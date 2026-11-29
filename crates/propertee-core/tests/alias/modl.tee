@@ -1,0 +1,9 @@
+function run() do
+    ::state = [{"v": 1}, {"v": 2}]
+    out = []
+    loop e in ::state do
+        out = PUSH(out, e.v)
+        ::state.2.v = 22
+    end
+    return out
+end

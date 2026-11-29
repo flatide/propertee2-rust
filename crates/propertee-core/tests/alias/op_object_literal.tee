@@ -1,0 +1,6 @@
+g = {"a": 1}
+function mut() do
+    ::g.a = 2
+    return 0
+end
+PRINT({"k": g, "m": mut()})

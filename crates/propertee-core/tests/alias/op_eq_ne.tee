@@ -1,0 +1,12 @@
+g = {"x": 1}
+function h() do
+    ::g.x = 2
+    return {"x": 2}
+end
+PRINT(g == h())
+g = {"x": 1}
+function k() do
+    ::g.x = 3
+    return {"x": 1}
+end
+PRINT(g != k())

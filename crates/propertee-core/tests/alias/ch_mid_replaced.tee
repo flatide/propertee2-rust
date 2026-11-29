@@ -1,0 +1,8 @@
+b = {"k": {"v": 1}}
+old = 0
+function g() do
+    ::b.k = {"v": 3}
+    return "v"
+end
+b.k.$(g()) = 9
+PRINT(b)

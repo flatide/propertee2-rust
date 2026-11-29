@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue x) = (expression (atom 10)))) (statement (functionDef function badRead ( ) do (block (statement (flowControl return (expression (atom x))))) end)) (statement (expression (atom (functionCall badRead ( ))))) <EOF>)
+pos root@2:0[62,120) statement@2:0[62,68) assignment@2:0[62,68) lvalue@2:0[62,63) expression@2:4[66,68) atom@2:4[66,68) statement@4:0[70,108) functionDef@4:0[70,108) block@5:4[96,104) statement@5:4[96,104) flowControl@5:4[96,104) expression@5:11[103,104) atom@5:11[103,104) statement@8:0[110,119) expression@8:0[110,119) atom@8:0[110,119) functionCall@8:0[110,119)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=5 d32@3=2 d6@3=4 d6@8=8 d28@9=1 d35@9=3 d32@10=2 d6@11=9 d35@11=1 d36@11=2 d32@14=2

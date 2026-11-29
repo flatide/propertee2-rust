@@ -1,0 +1,7 @@
+a = [[1, 2, 3]]
+function f() do
+    ::a.1 = [1]
+    return 3
+end
+a.1.$(f()) = 9
+PRINT(a)

@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue x) = (expression (atom true)))) (statement (assignment (lvalue y) = (expression (atom false)))) (statement (expression (atom (functionCall PRINT ( (expression (expression (atom x)) + (expression (atom y))) ))))) <EOF>)
+pos root@2:0[60,92) statement@2:0[60,68) assignment@2:0[60,68) lvalue@2:0[60,61) expression@2:4[64,68) atom@2:4[64,68) statement@3:0[69,78) assignment@3:0[69,78) lvalue@3:0[69,70) expression@3:4[73,78) atom@3:4[73,78) statement@4:0[79,91) expression@4:0[79,91) atom@4:0[79,91) functionCall@4:0[79,91) expression@4:6[85,90) expression@4:6[85,86) atom@4:6[85,86) expression@4:10[89,90) atom@4:10[89,90)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=7 d32@3=2 d6@3=1 d13@4=2 d35@5=7 d32@6=2 d6@6=9 d35@6=1 d36@6=2 d35@8=3 d32@9=1 d31@9=2 d35@10=3 d32@11=2 d32@11=2 d32@12=2

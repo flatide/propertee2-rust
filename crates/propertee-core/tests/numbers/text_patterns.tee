@@ -1,0 +1,34 @@
+// TEXT(n, pattern): a number written as a number pattern draws it (spec v0.31.0). Each line: the
+// pattern, then every value under it; {pattern} in a format writes the same text.
+values = [0, 1, -1, 5, 7, 12, 42, 999, 1000, 1234, -1234, 1234567, 0.5, -0.5, 0.05, 0.005, -0.004, 0.145, 1.005, 2.675, 2.5, -2.5, 3.5, 9.995, 99.5, 0.999, 0.9995, 1234567.891, -1234.5, 3.14159, 3.4, 87.6, 0.4567, 1.5, -0.001, 0.1 + 0.2, 10 / 3, 2000.0, 999999.9999, 0.00001, 9007199254740991, -9007199254740991, TO_NUMBER("1e21"), TO_NUMBER("1e-7"), TO_NUMBER("-0.0"), TO_NUMBER("123456789012345680000"), TO_NUMBER("-2.5e-7"), TO_NUMBER("12345.678901234567")]
+patterns = ["0", "#", "00", "000", "0.0", "0.00", "0.000", "#.#", "#.##", "0.#", "0.##", "0.0#", "0.00##", "#,##0", "#,##0.00", "#,###", "0,000", "#,0", "0,0", "#,#", "##,##", "#,##0.0#", "0%", "0.0%", "0.##%", "#,##0%", "#%", "#.#%", "000.000", "#,#00.0", "0.0000000000", "#.##########", "#,##0.################", "00000000", "0,0,0,0", "#,#,#,0", "#,##0.00%", "0000.0000#"]
+same = true
+loop p in patterns do
+    out = []
+    loop v in values do
+        out = PUSH(out, TEXT(v, p))
+        same = same and (TEXT(v, p) == FORMAT("{" + p + "}", v))
+    end
+    PRINT(p + ": " + JOIN(out, " "))
+end
+PRINT(same)
+
+// the decimals of a long pattern: a tiny number written in full, a huge one never with an exponent
+h = "#"
+z = "0"
+loop i in [1, 2, 3, 4, 5, 6, 7, 8, 9] do
+    h = h + h
+    z = z + z
+end
+PRINT(LEN(h), LEN(z))
+loop text in ["5e-324", "-5e-324", "2.2250738585072014e-308", "1e-7", "1.2345678901234567e-300", "0.1", "1e300", "1.7976931348623157e308", "-1.7976931348623157e308", "123.456"] do
+    v = TO_NUMBER(text)
+    PRINT(text, TEXT(v, "0." + h), LEN(TEXT(v, "0." + z)), LEN(TEXT(v, z + "." + z)), LEN(TEXT(v, "#,##0")), LEN(TEXT(v, "#,##0.0%")), LEN(TEXT(v, "0." + h + "%")))
+end
+big = TO_NUMBER("1.7976931348623157e308")
+PRINT(TEXT(big, "#,##0"))
+PRINT(TEXT(-big, "0.0%"))
+PRINT(TEXT(TO_NUMBER("5e-324"), "0." + h))
+PRINT(TEXT(TO_NUMBER("5e-324"), "0." + h + "%"))
+grouped = TEXT(1, "0," + z)
+PRINT(LEN(grouped), SUBSTRING(grouped, 1, 12), SUBSTRING(grouped, LEN(grouped) - 11), TEXT(1234567, "#," + h), TEXT(-1234567.5, "#," + h + "." + h))

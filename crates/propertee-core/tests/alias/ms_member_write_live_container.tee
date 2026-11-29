@@ -1,0 +1,4 @@
+a = {"inner": {"n": 1}}
+ref = [a.inner]
+a.inner.n = 2
+PRINT(ref)

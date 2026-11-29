@@ -1,0 +1,30 @@
+a j 가 나 차 é j f e ́ a ̈
+아 사 자 h i f g 가 b
+a가a,b나b,g사g,h아h,i자i,é마é,f바f,g사g,j차j,i자i,j차j
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index must be an integer
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index out of bounds
+[THREAD ERROR] Runtime Error at line 3:12: String index must be an integer
+[THREAD ERROR] Runtime Error at line 3:12: String index must be an integer
+[THREAD ERROR] Runtime Error at line 3:12: String index must be a number
+e0 false Runtime Error at line 3:12: String index out of bounds
+e1 false Runtime Error at line 3:12: String index out of bounds
+e2 false Runtime Error at line 3:12: String index out of bounds
+e3 false Runtime Error at line 3:12: String index out of bounds
+e4 false Runtime Error at line 3:12: String index must be an integer
+e5 false Runtime Error at line 3:12: String index out of bounds
+e6 false Runtime Error at line 3:12: String index out of bounds
+e7 false Runtime Error at line 3:12: String index out of bounds
+e8 false Runtime Error at line 3:12: String index out of bounds
+e9 false Runtime Error at line 3:12: String index must be an integer
+e10 false Runtime Error at line 3:12: String index must be an integer
+e11 false Runtime Error at line 3:12: String index must be a number
+whole true 나
+ok true j
+300 300 300

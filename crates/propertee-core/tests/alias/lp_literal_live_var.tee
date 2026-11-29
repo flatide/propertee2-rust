@@ -1,0 +1,10 @@
+a = {"n": 1}
+b = {"n": 2}
+loop e in [a, b] do
+    PRINT(e.n)
+    b.n = 20
+end
+loop k, v in {"p": a, "q": b} do
+    PRINT(k, v.n)
+    b.n = 200
+end

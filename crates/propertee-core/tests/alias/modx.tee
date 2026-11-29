@@ -1,0 +1,14 @@
+function init() do
+    ::m = {"n": 1}
+    return 0
+end
+function get() do
+    return ::m
+end
+function bump() do
+    ::m.n = ::m.n + 1
+    return 0
+end
+function both() do
+    return [get(), bump(), ::m]
+end

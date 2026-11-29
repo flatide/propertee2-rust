@@ -1,0 +1,9 @@
+function f() do
+    return OK({"n": 1})
+end
+multi r do
+    thread a: f()
+end
+PRINT(IS_RESULT(r.a), IS_RESULT(r.a.value))
+e = r.a
+PRINT(IS_RESULT(e))

@@ -1,0 +1,4 @@
+x = FILE_LINES(f)
+PRINT(x == x, [x] == [x])
+y = x
+PRINT(x == y)

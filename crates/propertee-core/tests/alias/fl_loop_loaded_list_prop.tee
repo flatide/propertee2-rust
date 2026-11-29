@@ -1,0 +1,6 @@
+x = FILE_LINES(f)
+PRINT(LEN(x), x.1)
+loop i, l in x do
+    PRINT(i, l)
+    x.3 = "changed"
+end

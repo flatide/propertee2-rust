@@ -1,0 +1,8 @@
+g = [{"x": 1}, {"x": 2}]
+old = 0
+loop e in g do
+    PRINT(e.x)
+    g.2.x = 5
+    g = [{"x": 7}, {"x": 7}]
+    g.2.x = 6
+end

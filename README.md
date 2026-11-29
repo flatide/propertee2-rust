@@ -1,0 +1,455 @@
+# propertee-rust
+
+[한국어](README.ko.md)
+
+`propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
+scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
+Release 0.50.0 (HEAD `d5ac487`), implementing the language specification **v0.38.0**
+([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of the spec). Values (including which
+containers are shared and where they are copied), error messages, error positions and output
+formatting are byte-for-byte those of the Java runtime; the few deliberate differences are listed
+in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
+
+It ships three things built from one core crate:
+
+- **`propertee2`** — a single native binary (no JDK) with the Java CLI's options, exit codes,
+  REPL, debugger console and DAP server, so the VS Code extension can use it in place of the jar.
+- **`propertee-core`** — the runtime as a library, embedded by path dependency (`floe/rust`;
+  [`docs/embedding.md`](docs/embedding.md)).
+- **`propertee.wasm`** + **`propertee.js`** — the same core for `wasm32-unknown-unknown` with a
+  dependency-free JavaScript glue (browsers and Node), and the playground page that uses them.
+
+The execution model is the Java runtime's single baton with deterministic round-robin, but the
+logical threads are compiler-generated async state machines driven by a single-threaded executor
+instead of virtual threads, so native and wasm builds run the same code. The parser is
+hand-written and replays the ANTLR parser's decisions from the grammar's ATN. The original porting
+plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md)
+(Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
+
+## Status
+
+Version **0.3.0** (2026-11-29), which follows propertee2-java from Release 0.47.0 to 0.50.0
+(specification v0.37.0 to v0.38.0): `HAS_KEY(obj, key, ...)` follows several keys into nested
+data and `GET(obj, key, ...)` reads what may not be there as a Result (spec v0.38.0, Java 0.50.0),
+the debugger console lists the source around the paused line with `:list` (Java 0.49.0), and
+`--show-shell` shows what `SHELL` commands print while they run (Java 0.48.0;
+[`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.50.0 jar on OpenJDK
+25.0.4.1 (Homebrew), on 2026-11-29:
+
+- **Conformance:** 175/175 fixtures byte-exact, natively and on wasm32 under Node, under the real
+  clock and a virtual clock (natively the 178 tests of `tests/conformance.rs`; on wasm32 350/350
+  checks in 1,050 runs, 3 repetitions each), and through the CLI the release binary prints what
+  the jar prints for every fixture (`tools/diff-run.sh`: 177/177 scripts, the two
+  module files included).
+- **Parser:** no grammar change since 0.47.0. For all 177 fixture files (the three new fixtures
+  included) this runtime's parser gives the trees, positions, load-time verdicts and decision
+  traces stored from the jar's ANTLR parser (`tests/parser_fixtures.rs`), and the 0.50.0 jar
+  reproduces the stored references byte for byte; the corpus run of 0.2.0 (139,792 inputs,
+  1,665,276 with the extended corpus; [`tools/ast/`](tools/ast/README.md)) was not repeated.
+- **Tests:** 1,525 tests pass in the workspace, 18 of them doctests (`cargo test --workspace`; 4
+  more are ignored: three helpers of the differential tools and one test that needs a JDK and the
+  jar). The CLI, REPL and debugger-console scenarios also pass against the 0.50.0 jar itself
+  (`PROPERTEE2_CMD`).
+- **Differential testing against the jar** for this update, comparing stdout, stderr and exit
+  codes: 8,000 generated programs making 177,106 `HAS_KEY` and `GET` calls over nested objects,
+  arrays, Results, JSON data and `FILE_LINES` arrays (7,763 identical; the other 237 differ only
+  in the order of the `[THREAD ERROR]` lines of workers reading a `FILE_LINES` array, R-CONC-3),
+  the same 8,000 through the wasm build (identical to the native binary), and 10,912 calls over
+  22 kinds of container; 710 REPL sessions with `:list` at 7,540 stops (707 identical, 3 a
+  documented debugger difference, R-DBG-1); `--show-shell` in 245 runs (35 scripts in 7 modes)
+  and with three commands running together; and an independent review that read the change
+  against the Java code line by line and ran 11,200 more `HAS_KEY` and `GET` calls, about 20
+  `--show-shell` runs and 14 REPL sessions. No difference was a defect of this update; two older
+  differences the validation found are now documented (R-HOST-7, R-DBG-1).
+- **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
+  `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
+  five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
+  of 3.9 MB against 66 MB; the macOS binary is about 3.9 MB (3.3 MB stripped), the static musl build
+  about 4.7 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.89 MB, 647 KB
+  with `gzip -9`.
+
+Release 0.2.0 followed propertee2-java from 0.35.0 to 0.47.0 (specification v0.26.0 to v0.37.0:
+`on error` and `otherwise`, positions on every runtime error, integers up to
+±9,007,199,254,740,991, finite decimals, rounding to digits, `FORMAT`/`PRINTF`/`TEXT`/`ALIGN_*`,
+regular-expression match objects, `LIST_DIR` patterns, strict JSON, strings in UTF-16 code units,
+call depth 64). It was validated against the 0.47.0 jar with 779,550 JSON texts through
+`JSON_PARSE` and 2,118,565 through the JSON parser, 2,911,971 number cases, 381,869
+regular-expression cases, 139,792 parser inputs, 19,997 `LIST_DIR` patterns through the listings
+(about 27.8 million name decisions) and 410,168 against the JDK's matcher (45.5 million), 32,800
+string cases, 1,566 CLI scripts and 766 REPL and
+debugger-console sessions, and an independent review round of 5,261 cases; release 0.1.0 had been
+validated the same way against the 0.35.0 jar ([`CHANGELOG.md`](CHANGELOG.md)).
+
+Not yet checked by a person: the playground in Safari and Firefox, a real VS Code session against
+the binary, the Linux binaries on a Linux host (the musl build is cross-built on macOS; the gnu
+build needs a Linux build machine), and `--show-shell` and `:list` at `debug>` on a real terminal
+(both were compared with the jar through pipes and a pseudo-terminal). The 0.2.0 playground was checked in Chrome 154 on macOS, but
+by Claude, the agent that led that update, through browser automation — not by a person: every
+sample, an `on error` handler and Stop inside it, columns counted from 1, the debugger, the help
+in English and Korean, wide characters lining up, and the stack budgets on the main thread and in
+a dedicated worker. The 0.3.0 playground changes only in its function reference and the
+highlighter's list of built-ins (`HAS_KEY`, `GET`), checked by the Node page harness, not in a
+browser. See
+[`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 175 fixtures in `tests/fixtures/` |
+| `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, file module resolver |
+| `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
+| `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
+| `dist/` | build outputs: `wasm/` (`propertee.wasm`, `propertee.js`, `.sha256`) from `build-wasm.sh`; `propertee2-*` binaries from `build-linux.sh` |
+| `docs/` | `LANGUAGE.md` (spec v0.38.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
+| `tools/` | `ast/` (parser diff against ANTLR), `diff-run.sh` (jar against binary), `third-party-notices.py` (writes `THIRD-PARTY-NOTICES`) |
+| `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | release builds: the binaries to carry into a closed network, the wasm engine (Korean) |
+
+## Quick start
+
+### Build
+
+Rust 1.97 or newer (edition 2021). The only external crates are five pure-Rust ones (`regex`,
+`regex-automata`, `regex-syntax`, `aho-corasick`, `memchr`) from crates.io, pinned in
+`Cargo.lock`: the first build downloads them, and later builds work offline from cargo's cache.
+
+```sh
+cargo build --release --locked -p propertee-cli   # -> target/release/propertee2
+```
+
+That binary embeds local paths (the checkout's and cargo's registry cache's, in panic locations).
+Build a binary to hand out with `sh build-linux.sh` instead: it remaps both, so its outputs in
+`dist/` (`propertee2-macos-<arch>` on macOS, the Linux binaries) contain no local path.
+
+A closed network gets the built binary, not the source: the Linux deployables (a glibc build made
+on Linux, and a fully static musl build that also cross-builds on macOS) and the wasm build are
+described in [`BUILD.md`](BUILD.md).
+
+### Run a script
+
+```sh
+$ cat hello.tee
+PRINT("hello", 1 + 2)
+PRINT("args:", _ARGS)
+$ propertee2 hello.tee a b
+hello 3
+args: [ 'a', 'b' ]
+$ echo 'PRINT(::width * 2)' > props.tee
+$ propertee2 -p '{"width": 50}' props.tee
+100
+```
+
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only] [script.tee] [args...]`
+
+| Option | Effect |
+|---|---|
+| `-p`, `--props <json>` | host-injected properties, a JSON object: `::name` and `_PROPS` in the script |
+| `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `on error` handler returned |
+| `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode and the REPL |
+| `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
+| `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
+| `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
+| `-v`, `--version` | print `propertee2 0.3.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-h`, `--help` | print the usage and exit |
+
+Options must come before the script path; everything after it becomes `_ARGS`. Without a script,
+`propertee2` starts the REPL. `SHELL` works out of the box (an in-process `/bin/sh -c` runner).
+
+Exit codes, as in the Java CLI (since its 0.46.0, spec v0.37.0):
+
+| Code | Meaning |
+|---|---|
+| 0 | the run completed |
+| 1 | the run failed or was refused: a runtime error (also one the script's `on error` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
+| 2 | bad usage (the message and the usage text go to stderr), also a `-p` value that is not a JSON object or holds a number too large to represent |
+
+A runtime error is reported as `Runtime error: Runtime Error at line L:C: <message>` on stdout (on
+stderr under `--result-only`), the line and the column counted from 1; a built-in's error carries
+the position of its call. When the script has an `on error do … end` handler, that line comes first
+and the handler runs after it, with `_ERROR` describing the failure; the run still fails (exit code
+1). A script that breaks a load-time rule (an `on error` that is not right after the imports, a
+`break` or `continue` outside a loop of its function, a `return` whose value starts on the next
+line) is refused before its first statement runs, with the same kind of line.
+
+### REPL and debugger console
+
+```sh
+$ echo 'FIND("abcd", "c")' | propertee2
+[ 3 ]
+```
+
+Globals and functions persist between inputs; an unclosed block continues on the next line
+(`...>`), a blank line abandons it, and the value of a trailing bare expression is echoed (`{}`
+is not). Commands: `:help`, `:load <file>` (load without running), `:run [file]`,
+`:debug [file]` (pause at the first statement), `:list [file]`, `:b [line]` / `:bd [line]`
+(breakpoints), `:exit` / `:quit` (or Ctrl-D). Prompts and the banner appear only when stdin and
+stdout are terminals.
+
+A `debug` statement or a breakpoint opens the `debug>` console in the paused scope. Bare input
+is evaluated there (locals and globals can be read and assigned); `:c` continue, `:n` step over,
+`:s` step into, `:r` step out, `:w` call stack and position, `:l` / `:list` the paused line with
+the five lines before and after it (`>` marks it, `*` a breakpoint; `:list all` the whole source),
+`:vars`, `:globals`, `:b`/`:bd`, `:q` abort the run (the REPL session keeps its state). The source
+`:list` shows is the one the paused statement is in — the script, an imported module, or the input
+a function was typed in — as it was when it was read. `propertee2 -i script.tee` runs a script
+with the debugger live, then stays in the REPL.
+
+### VS Code
+
+The ProperTee extension (`ProperTee/editors/vscode`, 0.6.1) starts `<command> <args…> <file>` for
+Run and `<command> <args…> --dap` for Debug. Point it at the binary in the user or workspace
+`settings.json`:
+
+```jsonc
+"propertee.runtime.command": "/absolute/path/to/propertee2",
+"propertee.runtime.args": []
+```
+
+With `propertee2` on `PATH` the defaults (`"propertee2"`, `[]`) already select it. If the
+settings point at the jar (`"java"` with `["-jar", "…/propertee2.jar"]`), replace the command and
+reset the arguments to `[]`. A `launch.json` configuration can override both with `command` and
+`commandArgs`; `program`, `props` (the `-p` properties) and `args` (`_ARGS`) work as with the jar.
+
+### Environment variables
+
+| Variable | Read by | Meaning |
+|---|---|---|
+| `PROPERTEE_STACK_MB` | `propertee2` | stack of every interpreter thread, in MiB (default 64, minimum 4: a smaller value is raised to 4 with a warning; an invalid one is ignored with a warning). Function calls nest at most 64 deep whatever the stack; a smaller stack only makes a recursion whose every level sits in many nested blocks stop earlier, with the same `Function calls exceeded maximum depth (N). …` error naming the depth it reached |
+| `TZ` | `propertee2`, `SystemClock` | the zone of `DATE`/`TIME` (else `/etc/localtime`, else UTC) |
+| `CARGO_TARGET_DIR` | `build-linux.sh`, `build-wasm.sh`, `tools/diff-run.sh` | cargo's target directory (the build scripts also follow `CARGO_BUILD_TARGET_DIR` and `build.target-dir`) |
+| `PROPERTEE_WASM_KEEP_NAMES=1` | `build-wasm.sh` | keep the wasm function-name section (readable trap stacks) |
+| `PROPERTEE_CONFORMANCE_REPEAT` | `tests/conformance.rs` | run every fixture N times |
+| `PROPERTEE_WASM`, `NODE` | `cargo test -p propertee-wasm` | the wasm file (default `dist/wasm/propertee.wasm`) and the Node binary for the Node harness |
+| `PROPERTEE_WASM_HEAVY=1` | `web/test/engine-checks.mjs` | also run the 4 GiB out-of-memory check |
+| `PROPERTEE_JAR_CMD`, `PROPERTEE2_BIN` | `tools/diff-run.sh` | the reference command and the binary |
+
+Scripts read the process environment with `ENV(name)`.
+
+## Values: shared containers, copies where Java copies
+
+The specification describes pure value semantics ("All assignments produce a deep copy of the
+right-hand side. Modifying a variable never affects any other variable"). The Java runtime is more
+precise than that sentence (propertee-js and the first Java implementation share containers too):
+an object or an array is a container with identity, a read (a variable, `::x`, a member or element,
+a function's return value, a builtin that hands its argument back, such as `OK` or `UNWRAP`)
+yields that live container, and a deep copy is made only at the copy points:
+
+- every store: an assignment to a variable, a member or an element, loop variables and
+  parameters, the promotion of a property;
+- thread arguments (each copied as it is evaluated), the `multi` snapshot of the globals, a
+  monitor's captured collection;
+- returns across a module boundary and from external functions, a debugger step's returns, and
+  the builtins that copy (`PUSH`, `CONCAT`, `SLICE`, `VALUES`, `ENTRIES`, …);
+- at a host boundary the value is materialized (a `FILE_LINES` array is read in full);
+- a loop iterates a shallow copy of its collection's element list, taken when it starts.
+
+Between the copy points a change made to a container shows through everything that holds it:
+
+```
+g = [{"a": 1}, {"a": 1}]
+loop e in g do
+    PRINT(e.a)          // 1, then 99: the second element was changed in place
+    g.2.a = 99
+end
+a = [1, 2]
+function m() do
+    ::a.1 = 99
+    return 0
+end
+PRINT(a, m())           // [ 99, 2 ] 0: the argument a is the live container
+```
+
+This runtime does exactly what the jar does (a 242-script aliasing corpus is identical): where
+the specification's sentence and the jar disagree, it follows the jar. The proposed wording for
+the specification is in [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (f). An assignment
+still copies, as the specification says: after `b = a`, `b.1 = 5` leaves `a` unchanged. An
+embedder sees the same rules ([`docs/embedding.md`](docs/embedding.md)): cloning a `Value` aliases
+its containers, and `Value::deep_copy()` makes an independent copy.
+
+## Embedding
+
+```rust
+use propertee_core::value::format;
+use propertee_core::{Engine, EngineError, Obj, Value};
+
+fn main() -> Result<(), EngineError> {
+    let mut engine = Engine::new();
+    engine
+        .register_external("GET_BALANCE", |args| match args.first().and_then(Value::as_str) {
+            Some("alice") => Ok(Value::Int(3000)),
+            _ => Err("account not found".to_string()),
+        })
+        .expect("not an interpreter-dispatched name");
+    engine.set_ignored_functions(["SHELL"]);
+
+    let mut props = Obj::new();
+    props.insert("width", Value::Int(100));
+    let script = r#"
+r = GET_BALANCE("alice")
+PRINT("balance", r.value, "width", ::width)
+return {"ok": r.ok}
+"#;
+    let outcome = engine.execute(
+        script,
+        &props,
+        Box::new(|line| println!("{line}")),
+        Box::new(|line| eprintln!("{line}")),
+    )?;
+    println!("result: {}", format::json(&outcome.result()?)?);
+    Ok(())
+}
+```
+
+It prints `balance 3000 width 100` and `result: {"ok":true}`. An external's value becomes
+`Result.ok(value)` and its `Err(message)` becomes `Result.error(message)`. The core never writes
+to stdout or stderr itself; output goes to the two sinks.
+
+[`docs/embedding.md`](docs/embedding.md) covers the path dependency for `floe/rust` (also in a
+workspace that vendors its crates), the features (`regex`, `shell`), the blocking and poll-driven
+entry points, values and aliasing (container handles, `deep_copy`), host traits (platform, clock,
+module resolver, task runner), the three kinds of external functions, aborting, sessions, the
+debugger API and thread safety.
+
+## WebAssembly and the playground
+
+```sh
+sh build-wasm.sh                       # -> dist/wasm/propertee.wasm, dist/wasm/propertee.js (+ .sha256)
+python3 -m http.server 8000            # from the repository root
+# open http://localhost:8000/web/playground/
+```
+
+The playground needs no build step of its own, only an HTTP server (`fetch` cannot read
+`file://`). It finds the engine either next to `index.html` (deployed layout: copy
+`dist/wasm/propertee.js` and `propertee.wasm` beside it) or in the repository layout above.
+
+The glue is one ES module for browsers and Node:
+
+```js
+import { load } from './propertee.js';
+const pt = await load();            // ./propertee.wasm next to the glue; or a URL, path, bytes or Response
+const run = pt.createRun('PRINT("hi", 1 + 2)', {}, { out: line => console.log(line) });
+const outcome = await run.done;     // { ok: true, result, returnValue, hasExplicitReturn } or { ok: false, error, handler? }
+```
+
+A failed run whose script has an `on error` handler carries `handler` beside `error`:
+`{ kind: 'returned' | 'failed' | 'stopped', value, error? }` — what the handler returned (`{}`
+unless it returned), and its own error when it failed. The engine wrote the original error to
+`err` as `Runtime error: …` before the handler ran, so a host that shows a run's error itself
+skips an outcome that has `handler`. Lines and columns in errors, validation findings and debugger
+pauses count from 1 (ABI revision 2).
+
+The engine has no file system, environment, network or processes of its own: every file, `ENV`,
+HTTP, external-function and debugger operation is a request to the host object passed to
+`createRun` (HTTP defaults to `fetch`, so `https` works in the browser subject to CORS). Each run
+gets a fresh instance, so a trap ends only that run. Function calls nest at most 64 deep there too
+(`cfg.maxCallDepth`). The interpreter recurses on the JavaScript engine's stack, so a stack budget
+per poll (`cfg.stackBudget`, 256 KiB; in a browser worker, whose stack is smaller, the glue gives
+runs 160 KiB by default — its `stackBudget: 'auto'` load option) ends a recursion whose levels are
+nested too deeply with the same positioned depth error before that stack overflows (`x = f(n - 1)`
+inside 10 nested `if` blocks still reaches 64, inside 64 it stops at 21; loops cost more per level:
+`return 1 + f(n - 1)` inside 10 nested loops stops at 53). Objects inside
+values reach the host
+as plain JS objects by default, which list integer-like keys first; `load(source, { ordered: true })`
+(the playground's mode) decodes them as Maps in the script's order, and the PT-JSON texts
+(`outcome.resultJson`, an external's `argsJson`, a pause's `snapshotJson`) keep the order in both
+modes. The ABI, the configuration keys and the host contract are specified in
+[`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md); sizes and measurements are in
+[`BUILD.md`](BUILD.md).
+
+## Testing
+
+```sh
+cargo test --workspace                                                # every crate (1,525 tests, 4 ignored)
+cargo test -p propertee-core --test conformance                       # the 175 fixtures: real and virtual clock, poll budgets 1-16
+PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
+cargo test -p propertee-core --test conformance f066_sort             # one fixture
+sh build-wasm.sh
+node web/test/wasm-conformance.mjs --repeat 5 --clock both            # the fixtures through the glue in Node
+node web/test/wasm-conformance.mjs --smoke                            # ABI, glue, playground and engine checks
+node web/test/playground-samples.mjs                                  # the 25 playground samples against jar output
+tools/diff-run.sh crates/propertee-core/tests/fixtures                # the jar against the binary
+```
+
+`cargo test -p propertee-wasm` runs the Node harness against `dist/wasm/propertee.wasm` when
+`node` is available (it builds nothing itself). The other Node harnesses are listed in
+[`BUILD.md`](BUILD.md).
+
+`tools/diff-run.sh [-j "JAR_CMD"] [-b BIN] [-n JAR_RUNS] [-t TIMEOUT] [-o RESULTS_DIR] PATH...`
+runs each `.tee` file (directories are searched recursively) in its own directory with stdin
+from `/dev/null`: through the jar `JAR_RUNS` times (default 3) and through the binary once, then
+compares stdout, stderr and the exit code. Each script is `SAME`, `DIFF`,
+`JAVA-NONDETERMINISTIC` (the jar runs disagree with each other) or `TIMEOUT` (default 60 s per
+run); the outputs of every case that is not `SAME` are kept under `.scratch/diff-run/`, and the
+exit status is 1 when anything is `DIFF`. The default jar command is
+`/opt/homebrew/opt/openjdk@25/bin/java -jar ../propertee2-java/dist/propertee2.jar` (relative to
+this repository); set `PROPERTEE_JAR_CMD` or `-j` elsewhere. Every script runs several times, so
+do not point it at scripts with side effects.
+
+## Differences from propertee2-java
+
+All 175 fixtures pass unchanged; the differences show outside them. The full list, with stable
+ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
+
+- **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both
+  runtimes, and the 65th call is the same positioned runtime error. Where every call level sits
+  inside many nested blocks (from about 64, depending on the JIT and the load), the jar's stack
+  overflows before 64 levels and the run dies with a `StackOverflowError`; natively this runtime
+  still reaches 64. With a smaller stack (`PROPERTEE_STACK_MB`) or a limit a host raised, it ends
+  the recursion with the same depth error, naming the depth reached, instead of overflowing
+  (R-VAL-2).
+- **Syntax nesting is limited** to 400 rule levels (at statement level 198 nested parentheses,
+  132 nested blocks, a 398-term `+` chain): deeper input is a syntax error that Java still parses
+  (R-VAL-3).
+- **Regular expressions** use Java syntax on the `regex` crate: linear time, but lookaround,
+  backreferences, atomic groups and possessive quantifiers are refused with
+  `<FN>() unsupported regex pattern: …`, and a few rare constructs match differently (a `$` before
+  more pattern, a repeated group that can match nothing, `\b` after combining marks, a match
+  between the two halves of a surrogate pair; R-BI-1).
+- **The default platform has no HTTPS**: `https://` gives
+  `HTTP request failed: https is not supported by the default platform`; an embedder supplies its
+  own `PlatformProvider`, and the wasm engine uses `fetch` (R-HOST-1).
+- **The wasm engine reaches the outside only through host requests** (files, `ENV`, HTTP,
+  externals, debugger), with `fetch`'s own limits on HTTP (R-WASM-1, R-WASM-2).
+- **Where the jar crashes** with an uncaught JVM exception (a stack overflow, an invalid path, out
+  of memory, a string longer than Java's longest of 2,147,483,647 UTF-16 code units (R-VAL-12), a
+  sort comparator that breaks its contract, an infinite decimal literal rounded to digits or used
+  as a range bound, …), this runtime reports an ordinary error or succeeds. In a
+  `multi` worker the jar does not crash: since 0.47.0 it reports the failure as that worker's
+  error, with other text than this runtime's, so such scripts differ there too (R-GEN-1).
+- **Performance, not output:** copying deep, narrow structures over and over costs a constant
+  factor more than the jar (3.4–4.1 times on chains of tiny containers, measured on 0.1.0;
+  R-VAL-11), and `multi` workers that interleave deep recursion pay for every hand-over in
+  proportion to the call depth, which the limit of 64 keeps small (R-CONC-5).
+- Smaller ones: an abort releases logical threads blocked in host work at once and kills running
+  `SHELL` processes, the debugger's frozen world while evaluating, a value that contains itself
+  (only reachable through a `FILE_LINES` array) is an error instead of a stack overflow, half of
+  a surrogate pair as an object key or in an error message (it becomes `?` there; string values
+  keep it as Java does — R-VAL-5), a few absurd `LIST_DIR` patterns, time zones, HTTP headers,
+  `--version`, output that does not depend on the locale (UTF-8, case mapping, `:list` line
+  numbers).
+
+## Documents
+
+- [`BUILD.md`](BUILD.md) — release builds for Linux servers (what to carry into a closed network) and wasm (Korean)
+- [`docs/embedding.md`](docs/embedding.md) — embedding `propertee-core`
+- [`docs/conformance-tests.md`](docs/conformance-tests.md) — the conformance suite and the Rust differences (Korean)
+- [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — the wasm ABI and the glue
+- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — the language specification v0.38.0
+- [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — the original porting plan, historical (Korean)
+- [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — release decisions and open manual checks (Korean)
+- [`CHANGELOG.md`](CHANGELOG.md)
+
+## License
+
+BSD 3-Clause License. See [`LICENSE`](LICENSE).
+
+The build outputs also contain third-party code: the five crates from crates.io and the Rust
+standard library, and in the static Linux binary LLVM's libunwind and musl libc. Their license
+notices are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES), which `build-linux.sh` and
+`build-wasm.sh` copy next to their outputs (`dist/`, `dist/wasm/`); distribute it with them.
+`tools/third-party-notices.py` writes `THIRD-PARTY-NOTICES` from the license files of the crates
+`Cargo.lock` pins and the Rust toolchain's notices. The Rust toolchain does not ship musl's own
+`COPYRIGHT` file, so before the static binary is handed out, add it with `python3
+tools/third-party-notices.py --musl-copyright <musl 1.2.5's COPYRIGHT>` before `sh build-linux.sh`,
+or run `sh build-linux.sh` again afterwards: the tool rewrites only the root file, and the script
+copies it into `dist/`.

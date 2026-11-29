@@ -1,0 +1,2 @@
+_PROPS.cfg.a = 3
+PRINT(cfg, _PROPS)

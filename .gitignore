@@ -1,0 +1,5 @@
+# Build outputs (cargo); dist/ holds the release builds and is tracked
+/target/
+# Scratch space of the differential tools (tools/diff-run.sh, tools/ast/diff.sh)
+/.scratch/
+node_modules/

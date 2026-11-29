@@ -1,0 +1,10 @@
+function run() do
+    x = {"y": {"z": 1}}
+    x.y.$(re()) = 5
+    PRINT(x)
+end
+function re() do
+    x = {"y": {"z": 100}}
+    return "z"
+end
+run()

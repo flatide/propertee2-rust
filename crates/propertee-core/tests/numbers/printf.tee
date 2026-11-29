@@ -1,0 +1,73 @@
+// PRINTF(format, values...) prints one line, PRINT(FORMAT(format, values...)), and returns {};
+// its errors are FORMAT's under its own name, at its call (spec v0.30.0, v0.37.0).
+PRINTF("no placeholders")
+PRINTF("")
+PRINTF("{}", "a string")
+PRINTF("{} {} {} {} {} {}", 42, 2.5, true, null, [1, "a"], {"k": "v"})
+PRINTF("{0.00}|{#,##0}|{0.0%}|{000}|{#.##}", 3.14159, 1234567, 0.4567, 7, 2.5)
+PRINTF("{{}} {{{}}} }}{{", 5)
+PRINTF("합계: {#,##0}원", 1234567)
+r = PRINTF("{} + {} = {}", 1, 2, 1 + 2)
+PRINT(r, TYPE_OF(r), r == {})
+PRINT(PRINTF("inside PRINT"))
+loop i in [1, 2, 3] do
+    PRINTF("{000}: {0.0#}", i, i / 4)
+end
+
+function show(label, v) do
+    PRINTF("{}: {0.00}", label, v)
+    return ROUND(v, 2)
+end
+
+function bad1() do
+    PRINTF("{#,##0}", true)
+    return "not reached"
+end
+
+function bad2() do
+    PRINTF("{} {}", 1)
+    return "not reached"
+end
+
+function bad3() do
+    PRINTF("{x}", 1)
+    return "not reached"
+end
+
+function bad4() do
+    PRINTF(5)
+    return "not reached"
+end
+
+function bad5() do
+    PRINTF()
+    return "not reached"
+end
+
+function bad6() do
+    PRINTF("a } b")
+    return "not reached"
+end
+
+function bad7() do
+    PRINTF("total {", 1)
+    return "not reached"
+end
+
+multi res do
+    thread a: show("a", 1.005)
+    thread b: show("b", -2.675)
+    thread c: bad1()
+    thread d: bad2()
+    thread e: bad3()
+    thread f: bad4()
+    thread g: bad5()
+    thread h: bad6()
+    thread i: bad7()
+end
+loop k, v in res do
+    PRINT(k, v.status, v.value)
+end
+PRINT("before")
+PRINTF("{0.0} {", 1)
+PRINT("not reached")

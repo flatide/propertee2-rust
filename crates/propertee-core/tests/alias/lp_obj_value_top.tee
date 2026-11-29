@@ -1,0 +1,5 @@
+o = {"a": {"n": 1}, "b": {"n": 2}}
+loop v in o do
+    PRINT(v.n)
+    o.b.n = 22
+end

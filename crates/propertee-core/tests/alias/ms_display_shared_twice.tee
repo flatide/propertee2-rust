@@ -1,0 +1,6 @@
+g = {"n": [1]}
+x = [g, g, {"a": g}]
+PRINT(x)
+PRINT(JSON_FORMAT(x))
+g.n.1 = 2
+PRINT(x)

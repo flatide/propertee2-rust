@@ -1,0 +1,12 @@
+g = {"n": 1}
+o = {"a": {"n": 1}, "b": {"n": 2}}
+l = [{"n": 1}, {"n": 2}]
+function mut() do
+    ::g.n = 99
+    ::o.a.n = 99
+    ::o.b.n = 99
+    ::l.1.n = 99
+    ::l.2.n = 99
+    return 0
+end
+PRINT(ENV("PROPERTEE_SURELY_UNSET_VAR_X", g), mut())

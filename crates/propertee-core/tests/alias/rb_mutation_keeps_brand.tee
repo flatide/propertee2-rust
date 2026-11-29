@@ -1,0 +1,6 @@
+x = OK(1)
+x.value = 2
+x.extra = 3
+PRINT(IS_RESULT(x), UNWRAP(x))
+y = {"status": "done", "ok": true, "value": 1}
+PRINT(IS_RESULT(y))

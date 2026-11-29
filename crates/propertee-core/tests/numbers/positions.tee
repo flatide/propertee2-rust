@@ -1,0 +1,82 @@
+// SUBSTRING(s, start, [length]) and SLICE(arr, start, [count]): start is an integer of 1 or
+// more, the length or count one of 0 or more, a whole decimal will do, and past the end there is
+// just less — also past 32 bits (spec v0.33.0, v0.34.0).
+k = "가나다라마바사아자차"
+loop i in [1, 2, 3, 4, 5, 6, 7] do
+    k = k + k
+end
+a = "abcdefghij"
+loop i in [1, 2, 3, 4, 5, 6, 7, 8] do
+    a = a + a
+end
+// a long text is shown as its ends and its length
+function show(s) do
+    if LEN(s) > 12 then
+        return "[" + SUBSTRING(s, 1, 4) + ".." + SUBSTRING(s, LEN(s) - 3) + " " + TO_STRING(LEN(s)) + "]"
+    end
+    return "[" + s + "]"
+end
+
+loop t in ["", "a", "é", "abc", "éaé", "éx", k, a, "x" + k] do
+    PRINT(show(SUBSTRING(t, 1, 2)), show(SUBSTRING(t, 2, 2147483647)), show(SUBSTRING(t, 2147483647, 5)), show(SUBSTRING(t, 2, 3000000000)), show(SUBSTRING(t, 3000000000)), show(SUBSTRING(t, 1)), show(SUBSTRING(t, 2, 0)), show(SUBSTRING(t, 1.0, 2.0)), show(SUBSTRING(t, 10000000000.0)), show(SUBSTRING(t, 2, 10000000000.0)), show(SUBSTRING(t, 9007199254740991, 9007199254740991)), show(SUBSTRING(t, 2, TO_NUMBER("1e300"))), show(SUBSTRING(t, 3, 1278)), show(SUBSTRING(t, 1281)))
+end
+loop p in [1, 127, 128, 129, 256, 1279, 1280, 1281, 1282, 4294967297] do
+    PRINT(p, "[" + SUBSTRING(k, p, 3) + "]", SUBSTRING(k, p, 130) == SUBSTRING(k + a, p, 130), LEN(SUBSTRING(k, p, 200)), "[" + SUBSTRING(a, p, 3) + "]")
+end
+PRINT(SUBSTRING(k, 1) == k, SUBSTRING(k, 1, LEN(k)) == k, SUBSTRING(k + "é", LEN(k) + 1), SUBSTRING("é" + k, 2) == k)
+list = [10, 20, 30, 40, 50]
+PRINT(SLICE(list, 1), SLICE(list, 5), SLICE(list, 6), SLICE(list, 2, 2), SLICE(list, 2.0, 3.0), SLICE(list, 3, 3000000000), SLICE(list, 4294967297), SLICE(list, 2, 0), SLICE([], 1), SLICE([], 1, 5), SLICE(list, 9007199254740991, 9007199254740991))
+nested = [[1, 2], {"k": [3]}, "s", null]
+part = SLICE(nested, 1, 2)
+part.1.1 = 99
+PRINT(part, nested)
+
+function sub2(s, start) do
+    return "[" + SUBSTRING(s, start) + "]"
+end
+
+function sub3(s, start, length) do
+    return "[" + SUBSTRING(s, start, length) + "]"
+end
+
+function sl2(arr, start) do
+    return SLICE(arr, start)
+end
+
+function sl3(arr, start, count) do
+    return SLICE(arr, start, count)
+end
+
+function sub1(s) do
+    return SUBSTRING(s)
+end
+
+function sl1(arr) do
+    return SLICE(arr)
+end
+
+positions = [0, 1, 2, 6, -1, 2.0, 2.5, 3000000000, 9007199254740991, TO_NUMBER("1e300"), "2", null]
+multi r do
+    n = 0
+    loop p in ::positions do
+        n = n + 1
+        thread $(TO_STRING(n) + " SUBSTRING(hello, " + TO_STRING(p) + " " + TYPE_OF(p) + ")"): sub2("hello", p)
+        thread $(TO_STRING(n) + " SLICE(list, " + TO_STRING(p) + " " + TYPE_OF(p) + ")"): sl2(::list, p)
+        loop q in ::positions do
+            n = n + 1
+            thread $(TO_STRING(n) + " SUBSTRING(hello, " + TO_STRING(p) + " " + TYPE_OF(p) + ", " + TO_STRING(q) + " " + TYPE_OF(q) + ")"): sub3("hello", p, q)
+            thread $(TO_STRING(n) + " SLICE(list, " + TO_STRING(p) + " " + TYPE_OF(p) + ", " + TO_STRING(q) + " " + TYPE_OF(q) + ")"): sl3(::list, p, q)
+        end
+    end
+    thread "SUBSTRING(hello)": sub1("hello")
+    thread "SLICE(list)": sl1(::list)
+    thread "SUBSTRING(5, 1)": sub2(5, 1)
+    thread "SUBSTRING(5, 0)": sub2(5, 0)
+    thread "SUBSTRING(list, 1)": sub2(::list, 1)
+    thread "SLICE(hello, 1)": sl2("hello", 1)
+    thread "SLICE(hello, 0)": sl2("hello", 0)
+    thread "SLICE({}, 1, 2)": sl3({}, 1, 2)
+end
+loop key, v in r do
+    PRINT(key, v.status, v.value)
+end

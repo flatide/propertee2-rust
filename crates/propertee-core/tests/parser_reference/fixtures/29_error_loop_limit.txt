@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue i) = (expression (atom 0)))) (statement (iterationStmt loop (expression (atom true)) do (block (statement (assignment (lvalue i) = (expression (expression (atom i)) + (expression (atom 1)))))) end)) <EOF>)
+pos root@2:0[74,111) statement@2:0[74,79) assignment@2:0[74,79) lvalue@2:0[74,75) expression@2:4[78,79) atom@2:4[78,79) statement@3:0[80,110) iterationStmt@3:0[80,110) expression@3:5[85,89) atom@3:5[85,89) block@4:4[97,106) statement@4:4[97,106) assignment@4:4[97,106) lvalue@4:4[97,98) expression@4:8[101,106) expression@4:8[101,102) atom@4:8[101,102) expression@4:12[105,106) atom@4:12[105,106)
+load -
+gate 3:0 'loop' is not available in this environment
+scan line 3:1: 'loop' is not available in this environment
+trace d6@0=1 d13@1=2 d35@2=5 d32@3=2 d6@3=3 d26@3=1 d35@4=7 d32@5=2 d6@6=1 d13@7=2 d35@8=3 d32@9=1 d31@9=2 d35@10=5 d32@11=2 d32@11=2

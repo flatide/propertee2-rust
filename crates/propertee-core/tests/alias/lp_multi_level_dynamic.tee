@@ -1,0 +1,12 @@
+function inner() do
+    data.list.2.v = "changed"
+    return 0
+end
+function outer() do
+    data = {"list": [{"v": "a"}, {"v": "b"}]}
+    loop e in data.list do
+        PRINT(e.v)
+        inner()
+    end
+end
+outer()

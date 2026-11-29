@@ -1,0 +1,10 @@
+g = {"a": 1}
+function show(x, y) do
+    PRINT(x, y)
+    return 0
+end
+function mut() do
+    ::g.a = 2
+    return "m"
+end
+show(g, mut())

@@ -1,0 +1,12 @@
+function mark() do
+    items.2.done = true
+    return 0
+end
+function walk() do
+    items = [{"done": false}, {"done": false}]
+    loop it in items do
+        PRINT(it.done)
+        mark()
+    end
+end
+walk()

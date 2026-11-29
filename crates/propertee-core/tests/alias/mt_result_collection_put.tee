@@ -1,0 +1,11 @@
+function f() do
+    return [1, 2]
+end
+multi r do
+    thread a: f()
+end
+keep = r
+keep.a.value.1 = 50
+PRINT(r.a.value, keep.a.value)
+alias = r.a
+PRINT(IS_RESULT(alias))

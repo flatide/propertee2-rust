@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom (functionCall TO_NUMBER ( (expression (atom " 16 ")) )))) ))))) (statement (expression (atom (functionCall PRINT ( (expression (atom (functionCall TO_NUMBER ( (expression (atom "0x10")) )))) ))))) <EOF>)
+pos root@3:0[191,241) statement@3:0[191,215) expression@3:0[191,215) atom@3:0[191,215) functionCall@3:0[191,215) expression@3:6[197,214) atom@3:6[197,214) functionCall@3:6[197,214) expression@3:16[207,213) atom@3:16[207,213) statement@4:0[216,240) expression@4:0[216,240) atom@4:0[216,240) functionCall@4:0[216,240) expression@4:6[222,239) atom@4:6[222,239) functionCall@4:6[222,239) expression@4:16[232,238) atom@4:16[232,238)
+load -
+gate -
+scan
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=1 d36@2=2 d35@4=6 d32@5=2 d32@6=2 d32@7=2 d6@7=9 d35@7=1 d36@7=2 d35@9=1 d36@9=2 d35@11=6 d32@12=2 d32@13=2 d32@14=2

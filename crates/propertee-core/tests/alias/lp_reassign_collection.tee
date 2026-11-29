@@ -1,0 +1,6 @@
+g = [{"x": 1}, {"x": 2}, {"x": 3}]
+loop e in g do
+    PRINT(e.x)
+    g = [{"x": 9}, {"x": 9}, {"x": 9}]
+end
+PRINT(g)

@@ -1,0 +1,4 @@
+cfg.a = 5
+PRINT(cfg, _PROPS)
+cfg.a = 6
+PRINT(cfg, _PROPS.cfg)

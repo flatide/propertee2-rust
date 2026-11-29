@@ -1,0 +1,7 @@
+o = {"a": {"n": 1}, "b": {"n": 2}, "c": {"n": 3}}
+loop k, v in o do
+    PRINT(k, v.n)
+    o.c.n = o.c.n + 10
+    o.z = {"n": 0}
+end
+PRINT(LEN(o))

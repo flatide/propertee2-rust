@@ -1,0 +1,9 @@
+g = {"inner": {"n": 1}}
+function f() do
+    return ::g.inner
+end
+function m() do
+    ::g.inner.n = 4
+    return 0
+end
+PRINT(f(), m())

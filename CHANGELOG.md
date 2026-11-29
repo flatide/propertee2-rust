@@ -1,0 +1,507 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-11-29
+
+Follows `propertee2-java` from Release 0.47.0 to Release 0.50.0 (HEAD `d5ac487`), implementing the
+language specification v0.38.0 (was v0.37.0). The conformance suite has the 175 fixtures of 0.50.0
+(was 172), all passing byte for byte natively and on wasm32. There is no grammar change. In
+`propertee-core` the public API changes in one place that breaks code outside this repository:
+`DebugFrame` has a new required method, as Java's interface has; `propertee-cli`'s library
+changes a few signatures and option structs (see "Changed"). The repository no longer vendors its
+five dependencies: they come from crates.io, pinned by `Cargo.lock`, and a closed network gets the
+built binaries, not the source (see "Removed").
+
+### Added
+
+- `GET(obj, key, ...)` (spec v0.38.0, Java 0.50.0) reads what may not be there: it follows the
+  keys as `HAS_KEY` does and returns a genuine Result — `ok` with a copy of what is there, an
+  object or an array included, or `error` naming the first step that is not there, written the
+  way a `JSON_PARSE` place is written (`GET() b.c.d does not exist`,
+  `GET() "unit price"."3" does not exist`). With `otherwise` it reads with a fallback:
+  `timeout = GET(config, "http", "timeout") otherwise 30`. The catalog has 80 names; a host
+  external named `GET` replaces the built-in, as with any catalog name.
+- `:list` (or `:l`) at the REPL's `debug>` prompt (Java 0.49.0) shows the paused line with the
+  five lines before and after it, `:list all` the whole source; `>` marks the paused line and `*`
+  a breakpoint line. The source is the one the paused statement is in — the script, an imported
+  module, or the input a function was typed in — as it was when it was read; in a module no
+  breakpoints are marked, since `:b` sets lines of the session's own scripts and input. Any other
+  argument is `propertee2: usage: :list [all]`. For hosts: `DebugFrame::source_text`.
+- `propertee2 --show-shell` (Java 0.48.0; script mode and the REPL, not `--dap`) writes every
+  `SHELL` command's output — stdout and stderr, as the command's bytes — to stderr while the
+  command runs, in whole lines: the lines of commands running at the same time in a `multi` block
+  follow one another instead of mixing, a last line without a line break gets one, and a line
+  longer than 64 KiB goes out in pieces. What `SHELL` returns and what goes to stdout are the same
+  with and without it. For hosts: `SimpleTaskRunner::with_live(writer)` (Java's
+  `new SimpleTaskRunner(OutputStream live)`); when a write to it fails, that stream of the task (its
+  stdout or its stderr — one stream for `SHELL`, which merges them) is no longer passed on, and the
+  output is still captured.
+- `value::format::member` is public (Java `TeeFormat.member`): how a key is written in a place.
+- Tests: the 3 new fixtures (`178_has_key_path`, `179_get`, `180_error_get_arguments`) with their
+  parser reference dumps from the 0.50.0 jar; ports of Java's new tests (`BuiltinsTest`'s
+  `hasKeyAndGetFollowKeys`, `ShellTest`'s six live-output cases, `CliTest`'s four `--show-shell`
+  cases, `ReplTest`'s five listing cases, the source-text cases of `DebugHandlerTest` and
+  `ImportTest`) and more listing and `--show-shell` scenarios, every CLI one checked against the
+  0.50.0 jar.
+
+### Changed
+
+- `HAS_KEY(obj, key, ...)` follows several keys into nested data and is `true` only when every
+  step is there (spec v0.38.0). Arguments after the second were ignored (`HAS_KEY(a, "b", "c")`
+  answered for `"b"` alone) and are now followed. `obj` may be an array, and a key an integer — a
+  position in an array, counted from 1, or on an object the member of that number, as `obj.1` is;
+  both were runtime errors. A step into a number, a string, a boolean or `null` gives `false`. The
+  arguments are checked before the first step. `HAS_KEY() missing argument 2` is unchanged, and the
+  two errors about the arguments' kinds read `HAS_KEY() argument must be an object or an array`
+  (was `… must be an object`) and `HAS_KEY() keys must be strings or integers` (was
+  `HAS_KEY() requires a string argument`).
+- **Breaking for hosts:** `DebugFrame` has the required method `source_text(&self) -> String`
+  (Java made `DebugFrame.sourceText()` abstract the same way); a host's own `DebugFrame` must add
+  it. The interpreter's frame is the only one in this repository besides test doubles.
+- The CLI usage text is that of 0.50.0 (`[--show-shell]`), and the `debug>` help lists `:l, :list`.
+- `propertee-cli`'s library: `DebugConsole::new` and `debug_console::debug_session` take the source
+  id of the session's own scripts and input (the lines `:b` sets are theirs), and `args::Options`,
+  `script::ScriptRun` and `repl::ReplOptions` have a `show_shell` field.
+- The crates are 0.3.0; `SPEC_VERSION` is `0.38.0` and `JAVA_BASELINE` `0.50.0`.
+  [`docs/LANGUAGE.md`](docs/LANGUAGE.md) is the byte copy of spec v0.38.0.
+
+- `build-linux.sh` and `build-wasm.sh` build with `--locked` (no longer `--offline`, so the first
+  build downloads the five crates) and also remap cargo's home directory (`$CARGO_HOME`, whose
+  registry cache holds the crates' sources) to `cargo-home`, so the outputs still carry no local
+  path. `tools/third-party-notices.py` reads the crates' license files where cargo keeps them
+  (`cargo metadata --offline`); `THIRD-PARTY-NOTICES` names them as `COPYING of aho-corasick
+  1.1.4`, with the same texts. BUILD.md's section B is now what to carry into a closed network.
+- The deviation list names two older differences the validation of this update found: a
+  background child's output after its shell ends, which the jar loses on the first `SHELL` call of
+  a JVM only (R-HOST-7), and a `debug` statement inside a block or a called function run at a
+  worker's `debug>` prompt, during which the jar lets the other workers run (R-DBG-1).
+
+### Removed
+
+- `vendor/` (the five crates, 7.0 MB) and the crates.io source replacement in
+  `.cargo/config.toml`: closed networks get the built binaries (`dist/`), not the source, as floe2
+  does (BUILD.md, `docs/m9-decisions.ko.md` (h)6). A workspace that vendors its crates, such as
+  `floe/rust`, gets the five from `cargo vendor` in this repository (`docs/embedding.md`).
+
+### Fixed
+
+- `THIRD-PARTY-NOTICES` still named propertee-rust 0.1.0: 0.2.0 never regenerated it. It names
+  0.3.0 now, and `web/test/build-scripts.mjs` checks its first line against the version.
+
+## [0.2.0] - 2026-11-18
+
+Follows `propertee2-java` from Release 0.35.0 to Release 0.47.0 (HEAD `53b0c2c`), implementing the
+language specification v0.37.0 (was v0.26.0). The conformance suite has the 172 fixtures of 0.47.0
+(was 136; Java removed 155 and 156 in 0.45.0), all passing byte for byte natively and on wasm32.
+The specification changes in between break some scripts written for 0.1.0 — see "Changed" and the
+changelog at the end of [`docs/LANGUAGE.md`](docs/LANGUAGE.md). Values, error messages and
+positions, output and scheduling remain those of the Java runtime byte for byte; the deliberate
+differences are listed in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
+
+### Added
+
+- `on error do … end` and `otherwise` (spec v0.37.0, Java 0.46.0). A handler right after the
+  imports runs when the run stops on a runtime error: the error is reported first (the line
+  `Runtime error: <report>` on the error sink, or the host's failure reporter), then the handler
+  runs as top-level code with `_ERROR` (`message`, `line`, `column` from 1, `source`); an error in it
+  is `[HANDLER ERROR] …`, and the run fails either way. `otherwise` at the end of an assignment, a
+  `return` or an expression statement says what to use or do when the Result on its left failed:
+  a value, `continue`, `break`, `return`, or a block that may name the failure. `on` and
+  `otherwise` are reserved words.
+- Load-time checks (Java `LoadChecks`, `parser::load_checks`): an `on error` that is not right
+  after the imports, a second one, or `on` without `error`; a `return` whose value starts on a
+  later line; a `break` or `continue` without a loop in the same function body. A script that
+  breaks one is refused before its first statement — in runs, sessions and modules, in document
+  order together with the host's restrictions.
+- Built-ins: `TRUNC` and `ROUND`/`FLOOR`/`CEIL`/`TRUNC(n, [digits])`, which round the digits
+  `PRINT` shows (spec v0.30.0); `FORMAT` and `PRINTF` with spreadsheet-style number patterns
+  (`{0.00}`, `{#,##0}`, `{0.0%}`) and `TEXT` (v0.31.0); `ALIGN_LEFT`, `ALIGN_RIGHT` and
+  `ALIGN_CENTER`, padding to screen columns from Java's frozen Unicode 16.0 tables
+  (`value::width`); `REGEX_FIND_ALL` (v0.29.0); `LIST_DIR_NAMES` (v0.27.0, `{name, type}` entries
+  since v0.28.0). The catalog has 79 names; `PRINTF` is dispatched by the interpreter beside
+  `PRINT`, `SLEEP`, `FAIL` and `UNWRAP`, so no external can take its name.
+- `LIST_DIR(path, [pattern])`: the name pattern is Java's glob path matcher, ported as
+  `host::Glob` with the JDK's syntax errors and their texts — with canonical equivalence on macOS,
+  as the macOS JDK matches, and without it on Linux and wasm32.
+- Host API: `EngineError::Handled { error, handler }` and `HandlerOutcome` (`Returned(value)`,
+  `Failed(error)`, `Stopped`) for a failed run whose handler ran; `Engine::set_failure_reporter`
+  (`FailureReporter`); `TeeError::column()`, the column counted from 1 (`col` keeps ANTLR's 0);
+  `value::{MAX_INTEGER, fits_integer, INTEGER_OVERFLOW, NUMBER_OVERFLOW, decimal,
+  literal_out_of_range}`, `Value::from_long` and `Value::from_u64`;
+  `value::format::{try_json, NotJson, first_non_finite, NonFinite, host_non_finite}`;
+  `value::digits` (Java `DecimalDigits`) and `value::width` (Java `DisplayWidth`);
+  `interp::MAX_CALL_DEPTH`; `PlatformProvider::list_dir_matching` and `list_dir_names`, with
+  Java's defaults, so an existing provider keeps compiling and working; `host::{FileError,
+  file_error_message}` and `host::{Glob, GlobError}`; `builtin::random`, the catalog's `RANDOM` over
+  a host's source of random words; `parser::load_checks`.
+- Tests: the 36 new fixtures; ports of Java's new unit tests (`OnErrorTest`, `CallDepthTest`,
+  `ListDirTest`, `DecimalDigitsTest`, `DisplayWidthTest`, `JsonParserTest`, and the new cases of
+  `BuiltinsTest`, `InterpreterTest`, `CoopRuntimeTest` and `FileIoErrorTest`); jar-recorded corpora
+  for numbers (`tests/numbers/`), strings holding halves of surrogate pairs
+  (`tests/strings/str_pairs`), regular expressions, glob patterns (JDK answers) and the parser's
+  load-time verdicts (`tests/parser_reference/`); the CLI, REPL, debugger-console and DAP sessions
+  re-recorded from the 0.47.0 jar.
+
+### Changed
+
+- Integers are 64-bit within ±(2^53 − 1) (spec v0.33.0): `Value::Int` holds an `i64` (was `i32`),
+  and the errors name the limit — `Integer overflow: the result is outside ±9,007,199,254,740,991`,
+  `Integer literal out of range: 9007199254740992 is larger than 9,007,199,254,740,991`.
+  `MILTIME()`, `FILE_INFO`'s `size` and `modified`, `LIST_DIR` sizes, HTTP statuses and the integer
+  text of `JSON_PARSE` and `TO_NUMBER` are integers within the range. `RANDOM(min, max)` takes
+  integer bounds anywhere in it, refuses `min` greater than `max`, and draws every integer of the
+  span equally often (v0.34.0).
+- Numbers are finite (spec v0.36.0): decimal arithmetic too large to represent — `+`, `-`, `*`,
+  `/`, `SUM`, rounding with digits — is `Number overflow: the result is too large to represent`.
+  A decimal literal past the double range still reads as Infinity, as in Java, which then crashes
+  on a few uses of it where this runtime reports an error (R-VAL-7, R-BI-6, R-CLI-9).
+  A host value holding Infinity or NaN is refused where it comes in: a property makes
+  `Engine::start` fail (a session with one fails every evaluation), an external's result is an
+  error Result, a host builtin's result a runtime error. A host integer beyond the range becomes
+  the nearest decimal.
+- `SUM`, `MAX` and `MIN` take arrays (`MAX() requires at least one number`); a negative `SLEEP`
+  fails, and a `SLEEP` without a number says `SLEEP() requires a number argument` (v0.36.0).
+- `ROUND` sends a tie away from zero (`ROUND(-2.5)` is `-3`; v0.30.0).
+- Positions (v0.34.0): a `SUBSTRING`/`SLICE` start must be an integer of 1 or more and a length
+  or count an integer of 0 or more; array and string indexes must be integers; a string index
+  error says `String index …`.
+- `REGEX_FIND` returns a match object `{match, position, groups, named}` instead of an array
+  (v0.29.0).
+- `LIST_DIR` lists a link that cannot be followed as `{type: "link", size: 0}` and leaves out an
+  entry removed while it reads (v0.27.0); the Result-returning file builtins name the reason before
+  the path (`No such file or directory: ./x`). For hosts: `host::default::path_error` returns an
+  error that carries a `host::FileError` naming the file (its `to_string()` is unchanged, Java's
+  `getMessage()`), and gives EPERM the kind `Other` instead of `PermissionDenied`, since Java throws
+  no `AccessDeniedException` for it.
+- JSON (v0.32.0, v0.35.0): `JSON_PARSE`, `READ_JSON_FILE` and `-p` read JSON as RFC 8259 writes
+  it, nested at most 1000 levels (was 10,000), and refuse a numeral too large to represent
+  (`JSON_PARSE() value.rows.2.size is a number too large to represent`); `JSON_FORMAT`,
+  `WRITE_JSON_FILE` and a non-string HTTP body refuse Infinity and NaN, which a script now reaches
+  only through a decimal literal past the double range (`value::format::json` fails on them).
+- Errors (v0.37.0): every runtime error has a position — a built-in's carries its call's — and
+  the column counts from 1 in every report, in syntax errors and `Engine::validate`'s lines too. A
+  host builtin's error or panic is a runtime error at its call, which the script's handler sees.
+- The loop-limit error suggests `Use 'loop ... infinite do'` for every loop (v0.35.0).
+- Function calls nest at most 64 deep on every target (Java 0.47.0, `interp::MAX_CALL_DEPTH`; was
+  5,000 natively and 128 on wasm32): the 65th call is
+  `Function calls exceeded maximum depth (64). Check for a function that calls itself without end.`
+  at that call. The count goes on into imported functions and into `multi` workers, which start at
+  the depth of their block; the `on error` handler starts at 0. `Engine::set_max_call_depth`
+  stays, and the stack guards name the depth they stopped at.
+- An aborted run starts no new work (Java 0.46.1): a `multi` worker started after the abort runs
+  none of its statements, and `SLEEP`, blocking work and host calls check the abort before they
+  start. A `monitor` interval is checked when the `multi` starts, before its setup, and a `return`
+  in a monitor body ends that iteration (v0.37.0).
+- The CLI exits with code 1 after a runtime error, handled or not, and after a load-time refusal
+  (was 0), prints the 0.47.0 usage text, and under `--result-only` prints the value the handler
+  returned after a failure; `-p` refuses a numeral too large to represent (exit code 2); the REPL's
+  debugger console counts columns from 1; the DAP server reports a failure before the handler runs,
+  exits with code 1 after one, and fails a launch whose props hold a numeral too large to
+  represent.
+- Strings count UTF-16 code units, as Java's do (spec v0.29.0): `LEN("a😀b")` is 4, and `CHARS`,
+  indexing, `SUBSTRING`, `FIND`, `FIND_FIRST`, `FIND_LAST` and `REGEX_FIND`'s `position` count
+  units. A position may fall between the two halves of a surrogate pair, and a string then holds
+  that half, as a Java string does: it prints as `?`, and halves that meet again make the
+  character. For hosts (`value::Text`): `char_len` is now `len_utf16` and `char_at` `unit_at`;
+  `from_utf16`, `has_unpaired_surrogate` and `utf16()` are new; `Text` is no longer `Borrow<str>`,
+  and a `Text` holding a half equals no `&str`. What is left of the old difference: a half used as
+  an object key or in an error message becomes `?` (R-VAL-5), a path holding one is an error where
+  the jar crashes (R-HOST-4), and Java's regular expressions also search between the halves of a
+  pair (R-BI-1).
+- Strings longer than Java's longest (2,147,483,647 UTF-16 code units) are a positioned runtime
+  error, `String is too long: more than 2147483647 UTF-16 code units`, where the jar dies of
+  `OutOfMemoryError` (R-VAL-12); before, the native runtime went on building them until memory ran
+  out.
+- The wasm engine speaks ABI revision 2 (`pt_version().abi`; the glue refuses any other revision):
+  every `column` it hands the host — runtime and syntax errors, `pt_validate` findings, a paused
+  frame and its call sites — counts from 1. A failed run whose `on error` handler ran has
+  `handler: { kind, value, error }` beside `error`; the engine reported the error on `err` before
+  the handler ran, so a host that prints errors skips such an outcome (the glue decodes
+  `handler.value` and keeps its text as a non-enumerable `valueJson`). `pt_validate` reports the
+  first load-time violation as a `load` problem. `maxCallDepth` defaults to 64. Integers within
+  ±(2^53 − 1) cross the ABI exactly and stay integers; a host's Infinity is refused by the engine
+  and a NaN by the glue, in Java's words; host JSON nests at most 1,000 levels. The stack budgets
+  (256 KiB, 160 KiB in browser workers) were measured again at the new depth. The playground
+  highlights `on` and `otherwise`, knows `_ERROR` and the new built-ins (help in English and
+  Korean), shows a handled failure once and positions from 1, and has two new samples — `on error`
+  and `otherwise`, and rounding, number patterns, `TEXT` and `ALIGN_*` — 25 in all, each checked
+  against the 0.47.0 jar; its output pane boxes runs of wide characters to the engine's columns,
+  so tables padded with `ALIGN_*` line up as the jar prints them. A file operation's error reply
+  names the path that failed (`{"kind","message":<path>[,"reason"]}`), and the engine words the
+  error as the default platform does — `No such file or directory: <path>`, `Is a directory` for
+  reading a directory, … (spec v0.27.0); before, file errors on wasm showed the bare path. The
+  glue's `hostError(kind, path, reason?)` takes an optional reason, and a Node fs error gives its
+  path (EPERM: `Other`, `Operation not permitted`). `propertee.wasm` is about 1.89 MB (645 KB with
+  `gzip -9`).
+- Documentation: `docs/LANGUAGE.md` is the specification v0.37.0; `docs/conformance-tests.md`
+  describes the 172 fixtures, with a section for each specification version from v0.27.0, and its
+  list of differences was checked entry by entry against the 0.47.0 jar; `docs/embedding.md`
+  covers the new host API; `docs/m9-decisions.ko.md` (g) records the decisions of this release.
+- The crates are version 0.2.0; `propertee_core::SPEC_VERSION` is `0.37.0` and `JAVA_BASELINE`
+  `0.47.0`.
+
+### Removed
+
+- Documented differences the 0.47.0 jar no longer shows, kept in the list by their ids: malformed
+  JSON numbers and very deep JSON (R-VAL-4) and a malformed `-p` (R-CLI-4), on which the jar died
+  of a `NumberFormatException` or a stack overflow, and the `SLEEP` deadline that wrapped around in
+  Java (R-CONC-6).
+- The documented difference in string units (R-VAL-1), withdrawn and kept by its id: this runtime
+  now counts UTF-16 code units as Java does (see "Changed").
+
+### Fixed
+
+- Regular expressions gave a match other than Java's in two cases the `regex` crate decides its
+  own way, both found by differential runs against the jar: a match that was not the leftmost one
+  when the pattern held a literal (`REGEX_FIND("yxaac11", "a|.aa")` gave `a` at 3 where Java gives
+  `xaa` at 2) and alternatives whose shared prefix the crate factors out
+  (`REGEX_FIND("aabab", "a+ab|a+bab")` gave `aabab` where Java gives `aab`). Every pattern and every
+  alternation now gets an alternative that cannot match, which keeps the crate to Java's order; it
+  also turns off the crate's reverse searches, so an end-anchored pattern without a match on 1.2 MB
+  of input takes 250 µs instead of 0.3 µs, and other patterns up to 1.8 times as long.
+- A multi-line `^` matched where a match starts at the end of the input (after a final line
+  break, or in an empty input), which Java's never does: `MATCHES("", "(?m)^")` was true.
+- `SLEEP` with a duration past about 9.2 × 10^12 ms returned at once (its nanoseconds wrapped
+  around); the wake time now saturates, as Java's does since 0.42.0, so such a sleep does not end.
+
+## [0.1.0] - 2026-10-20
+
+Initial release: a Rust port of the ProperTee runtime `propertee2-java` Release 0.35.0 (HEAD
+`e76ad86`), implementing the language specification v0.26.0. Values (including which containers
+are shared and where they are copied), error messages and positions, output formatting and the
+scheduling order of logical threads are those of the Java runtime byte for byte; the deliberate
+differences are listed in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
+
+### Added
+
+- `propertee-core`, the runtime library:
+  - a hand-written lexer and parser that reproduces the reference ANTLR 4.9.3 parser (same trees,
+    same first syntax error with its position and message) by replaying the grammar's ATN, with a
+    nesting limit of 400 rule levels;
+  - the value model: 32-bit integers and doubles as nominal types, strings that know their length
+    in characters, insertion-ordered objects, `FILE_LINES` arrays read as they are used, and Java's
+    reference semantics — objects and arrays are shared, mutable containers, a read yields the
+    live container and a deep copy is made exactly where the Java runtime makes one (every store,
+    thread arguments, `multi` snapshots, returns across a module or host boundary, the copying
+    builtins); Java-exact display, JSON and number formatting;
+  - the builtin functions with Java's error strings (71 in the catalog, plus `PRINT`, `SLEEP`,
+    `FAIL` and `UNWRAP`, which the interpreter dispatches itself), a port of `java.util.TimSort`,
+    and `MATCHES`/`REGEX_FIND` that translate Java regular expressions to the `regex` crate;
+  - the cooperative executor: one baton, deterministic round-robin, logical threads as async state
+    machines on a single-threaded executor, blocking host work on a pool of helper threads,
+    `SLEEP`, a real and a virtual clock, a poll budget, and cooperative abort;
+  - the interpreter with `multi`/`thread`/`monitor`, `import` modules, sessions, the debugger hooks
+    (`debug` statements, breakpoints, stepping, evaluation in the paused frame) and a
+    user-function call-depth limit (5,000 natively, 128 on wasm32) with a stack guard;
+  - the host API: `Engine` (blocking `run`/`execute` on a dedicated big-stack thread, poll-driven
+    `start`), `Session`, external functions (blocking, pure, host-completed futures),
+    `PlatformProvider` with the native `DefaultPlatform` (ENV, files, an HTTP/1.1 client for
+    `http://`), `Clock`, `ModuleResolver`, `TaskRunner` with `SimpleTaskRunner` (`/bin/sh -c`),
+    `AbortHandle`;
+  - features `regex` and `shell` (both on by default); with neither, no external crate.
+- `propertee2`, the command-line runtime: script mode with `-p`, `--result-only`, `--module-root`
+  and `_ARGS`; the REPL (`:load`, `:run`, `:debug`, `:list`, breakpoints) and its `debug>` console;
+  the DAP server (`--dap`) for the VS Code extension; Java's exit codes; `--version` with the build
+  kind; `PROPERTEE_STACK_MB` for the interpreter threads' stack; the open-file limit raised at
+  startup as the JVM does.
+- `propertee-wasm`, the engine for `wasm32-unknown-unknown` behind a small C ABI (no wasm-bindgen;
+  `crates/propertee-wasm/ABI.md`), `web/propertee.js`, a dependency-free glue for browsers and
+  Node, and the playground page `web/playground/index.html` (the propertee-js playground with the
+  wasm engine: samples, a virtual file system, mocked HTTP and SHELL, a snapshot debugger).
+- Closed-network builds: the five dependencies vendored in `vendor/`, `build-linux.sh` (a glibc
+  build on Linux and a fully static musl build, cross-built with rust-lld), `build-wasm.sh`, and
+  `BUILD.md` for offline toolchain installation. The artifacts do not depend on the checkout path
+  and rebuild byte for byte.
+- Tests: the 136 conformance fixtures of propertee2-java with a native harness
+  (`crates/propertee-core/tests/conformance.rs`) and a Node harness for the wasm build
+  (`web/test/wasm-conformance.mjs`), both passing byte for byte, 5 times under a real and a virtual
+  clock; ports of the Java unit tests; jar-checked aliasing and string corpora; 1,168 tests in the
+  workspace (12 of them doctests).
+- Tools: `tools/ast/` (parser diff against the jar's ANTLR parser) and `tools/diff-run.sh`
+  (differential runs of the jar against the binary).
+- Documentation: `README.md`, `README.ko.md`, `docs/embedding.md`, `docs/conformance-tests.md`
+  (with the list of differences from the Java runtime), `docs/LANGUAGE.md` (the specification
+  v0.26.0), `docs/m9-decisions.ko.md` and `docs/PORTING_PLAN.ko.md` (the original plan, kept as a
+  historical document).
+- `THIRD-PARTY-NOTICES`: the license notices of the third-party code in the build outputs (the
+  vendored crates, the Rust standard library and its crates, and in the static Linux binary LLVM's
+  libunwind and musl libc), written by `tools/third-party-notices.py` from local files only; the
+  build scripts copy it next to their outputs.
+
+### Changed
+
+Against the release candidate of 2026-10-19, after the cross-validation rounds against the jar
+(interpreter semantics, concurrency, a differential corpus with fuzzing, robustness, end to end)
+and the final six-lens validation of the merged tree (semantics, CLI, robustness and limits, wasm
+and glue, build, docs: 41 findings, 2 major, 28 minor, 11 trivial, none critical) with its fix
+round, and the re-validation of the fixed tree (three rounds of two independent re-validators each,
+each round's findings fixed before the next and the last round's in a fourth, which one more
+re-validator checked: 14 distinct findings, 7 minor and 7 trivial, none critical or major, all fixed
+or documented):
+
+- Values follow Java's reference semantics instead of copy-on-write snapshots. Copy-on-write was
+  observably different from the jar: a loop saw a copy of its collection instead of the elements
+  the loop body changed in place, an operand evaluated before a call that changed its container
+  printed the old value, and graph traversals that mark visited nodes ran differently. Containers
+  now have identity (`Value::Object(ObjRef)`, `Value::Array(ArrRef)`; `Value::Lines` is gone), a
+  read yields the live container, and copies happen exactly at Java's `Values.deepCopy` and
+  `materialize` sites; a 242-script aliasing corpus is identical to the jar natively and on wasm.
+  Member and element writes are in place, O(1) (they copied the whole container). Two documented
+  differences are gone (copies of a `FILE_LINES` array sharing their lines; dynamic keys in an
+  assignment chain) and two are new (a value that contains itself is a runtime error where Java
+  overflows its stack, R-VAL-10; copying deep, narrow structures over and over costs a constant
+  factor more than the jar, R-VAL-11). The specification's "Modifying a variable never affects any
+  other variable" describes pure value semantics; where it disagrees with the jar this runtime
+  follows the jar (`docs/m9-decisions.ko.md` (e)1 and the proposed wording, (f)).
+- Embedding API for values: `Value::Str(Text)` (a string with its character count: `LEN` and
+  positions in ASCII text are O(1)), `ObjRef`/`ArrRef` handles with `Handle`/`HandleGuard`,
+  `Value::{deep_copy, same, into_copy, array_ref, file_lines}`, `Obj::deep_copy`; `as_object`
+  returns the handle and `as_array` a `Vec` of aliases. `Session::globals`, an `Outcome`'s
+  globals and debugger frames hand out the live containers, as Java's live maps do.
+- Copying and freeing deep, narrow values is 1.7–2.1 times faster: each thread keeps the cells of
+  the containers it frees for the next ones it makes (a bounded pool: at most about 9 MiB per
+  thread, about half on wasm32, never more cells than the thread made itself, none on the engine's
+  helper threads of blocking work; freed when the thread ends), and the copy walk and the teardown
+  are leaner. Copying chains of tiny containers over and over still takes 3.4–4.1 times the jar's
+  time (was 6.0–8.5 times; R-VAL-11).
+- `CONTAINS(array, x)` and `JOIN` read the array in place instead of copying its elements on every
+  call: `CONTAINS` of an integer over 10^6 integers takes 0.4 times the jar's time (was 8.6 times).
+- The glue's `stackBudget` load option defaults to `'auto'`: runs in a browser worker, whose stack
+  is about half the main thread's in Chrome, get 160 KiB (`SMALL_STACK_BUDGET`) instead of 256 KiB;
+  everywhere else the engine default stays. A run's own `cfg.stackBudget`, an explicit number or
+  `stackBudget: undefined` still win.
+- The glue decodes values as Maps in the script's key order with `load(…, { ordered: true })` (the
+  playground's mode), and hands out the PT-JSON text of every value (`outcome.resultJson`,
+  `returnValueJson`, `echoJson`, an external's `argsJson`, a pause's `snapshotJson`) and
+  `parsePtJson`; hosts may answer with Maps. The default decoding is unchanged.
+- Natively a blocking call made while another logical thread is ready gives its helper thread up
+  to 200 µs, so fast work (`ENV`, `FILE_EXISTS`) resumes in the jar's order; helper threads are a
+  process-wide warm pool.
+- The parser's prediction memo outlives a parse (a process-wide pool), and the REPL parses each
+  input once (`Session::parse`, `Session::eval_parsed`): a 20,000-input REPL session took 4–11 s
+  and now takes 0.4–1.2 s (the jar: 0.8–2.2 s).
+- Finishing an `Execution` early or dropping an unfinished `Execution` or `SessionEval` aborts the
+  run, so its running `SHELL` tasks are killed; `Execution::block_on` runs on the engine's
+  dedicated stack like `Engine::execute`.
+- The CLI raises the soft `RLIMIT_NOFILE` at startup like HotSpot's `MaxFDLimit`, so many
+  concurrent `SHELL`s no longer fail with "Too many open files" under macOS's default limit of 256.
+  `propertee-cli` is `#![deny(unsafe_code)]` with one audited module (`rlimit.rs`).
+- The static musl build prints glibc's `strerror` texts, as the jar on a glibc JDK does.
+- HTTP: `TRACE` with a body is refused only over `http` (over `https` Java connects), natively and in
+  the glue.
+- The playground's variables panel prints empty arrays and objects as `[]` / `{}` (the jar's
+  debugger does); Stop while paused ends the whole debug session; results print ±Infinity as Java
+  does and keep the script's key order.
+- `build-linux.sh` and `build-wasm.sh` copy from the target directory cargo actually uses
+  (`CARGO_TARGET_DIR`, `CARGO_BUILD_TARGET_DIR`, `build.target-dir`) and remap the checkout path
+  (`--remap-path-prefix`), so the artifacts are reproducible.
+- The build scripts build with the `cargo` first on `PATH` (`~/.cargo/bin` only when `PATH` has
+  none), stop when `RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS` is set (cargo would drop the config's
+  target flags and the path remap without a word), and copy `THIRD-PARTY-NOTICES` next to their
+  outputs. `build-linux.sh --musl-only` builds the static binary alone (no C compiler needed).
+  `build-wasm.sh` gives wasm-opt the module's features and changes `dist/wasm` only when wasm-opt
+  succeeds. The `propertee2` binary's root is `#![forbid(unsafe_code)]` too.
+- wasm32: the core's default call depth is 128 (was 400), and every poll has a stack budget
+  (256 KiB of shadow stack by default, `cfg.stackBudget`), so no recursion traps on V8's default
+  stack; new `Execution::set_stack_budget` / `SessionEval::set_stack_budget` and
+  `DEFAULT_POLL_STACK_BUDGET` (off natively).
+- `Engine::set_stack_size` raises values below 4 MiB to `MIN_STACK_SIZE` (4 MiB).
+- The wasm ABI has a diagnostic export, `pt_heap_live`: the bytes the module's allocator has
+  handed out and not taken back (a compatible addition; the ABI revision stays 1).
+- `host::default::jstring::{decode_lossy, decode_strict}` (the JDK's UTF-8 decoding),
+  `host::default::{path_error, io_error}` (Java's NIO error texts) and
+  `host::default::{MAX_ARRAY_SIZE, array_too_large, read_all_bytes}` (Java's array limit on
+  reads) are public; the CLI uses them.
+
+### Fixed
+
+- K1: a debugger evaluation at the deepest call on a small engine stack (below 4 MiB) overflowed
+  the thread in debug builds.
+- K2: a debugger step did not record the return of an imported module function called from
+  inside another function (`mf returned …`, DAP `(return) mf`).
+- K3/K4: deep recursion on wasm32 could trap the instance instead of ending with the depth error:
+  with the core's old default depth of 400 (embedders using the core directly), and in the wasm
+  engine when the recursive call sat inside about 12 or more nested blocks per level.
+- K5: an abort between two polls let the paused fiber run one more statement. (Other fibers parked
+  in a hand-off may still run one statement, as in Java; the docs now say so and a test pins it.)
+- K6, K7, K8: source comments that claimed Java's abort interrupts `SHELL`, a stale test comment,
+  and rustdoc warnings (`cargo doc` is clean with `-D warnings`).
+- K9: `multi` in code evaluated at a debugger break was rejected even when it starts no thread or
+  monitor; it now fails only where it would have to wait, after its `limit` and setup ran (and,
+  with only a monitor, after its interval literal is checked), as the jar reports those errors.
+- K10: the CLI's own JDK UTF-8 decoder is replaced by the core's (equivalent on 27 million inputs).
+- K11: the playground re-encoded a whole file for every 64 KiB chunk a `FILE_LINES` loop read.
+- Setting or removing the debug handler from inside a break, or from another thread while a
+  break waits, deadlocked.
+- `Execution::block_on` called on a small thread could overflow that thread's stack.
+- HTTP with a body to an out-of-range port gave the bodyless error text; the module root's ELOOP
+  message lacked Java's suffix.
+- `TZ=SystemV/EST5` and the JDK's 12 other `SystemV/*` zone ids gave UTC; they now follow the JDK's
+  own offsets and daylight-saving rules, as the jar does on every OS.
+- `SORT_BY`/`SORT_BY_DESC` made every key's text before sorting, so a key that contains itself
+  failed the sort even when it was never compared, and hid a later missing-key error; a key's text
+  is now made only inside a comparison of keys that are not both numbers, as in Java.
+- Reading a source of unknown size had no limit and could take all of the machine's memory:
+  `READ_FILE`, `READ_JSON_FILE` or `READ_LINES` of a FIFO, a pipe or `/dev/zero`, an HTTP body, and
+  the CLI's script, module, console and DAP reads. They now stop at Java's array limit
+  (2,147,483,639 bytes, or a line of that length) with `Required array size too large`, where the
+  jar dies of `OutOfMemoryError`. `READ_LINES` of a FIFO, or of a pipe that is empty when it is
+  opened, failed with `Illegal seek`; it now reads it (a pipe as the jar does; the jar opens a FIFO
+  twice and waits for a second writer, R-HOST-4).
+- The playground printed ±Infinity in results as `null` and listed integer-like object keys first
+  (in results, the variables panel and the SHELL mocks); it now loads the engine in the glue's
+  ordered mode.
+- `build-linux.sh` ignored `CARGO_TARGET_DIR` and could copy a stale binary into `dist/`.
+- `build-wasm.sh` ignored every argument but `--probe`, so a typo such as `--prob` built without
+  the probe and an option meant for `build-linux.sh` went unnoticed; it now stops with
+  `usage: sh build-wasm.sh [--probe]` (exit 1), as `build-linux.sh` does for its options.
+- `BUILD.md` checked the checksums with `sha256sum -c dist/…` from the repository root, where the
+  file names in the `.sha256` files are not found; it now runs the check inside `dist/`.
+  `tools/ast/diff.sh` defaulted to one developer's paths and passed with an empty corpus when the
+  directory was missing; it now looks next to the checkout and stops on a missing jar or corpus.
+- The ABI fuzzer's memory check compared rounds that were not the same (runs freed in an earlier
+  round entered the random picks), and a page count cannot tell allocator fragmentation from a
+  leak, so it failed now and then without a leak. Every round now replays round 0 event by event
+  (the fuzzer checks it), every round after round 1 must end with round 1's live heap bytes
+  (`pt_heap_live`), so a leak of any size fails, and memory that grows after round 1 fails only if
+  it grows again within 8 rounds.
+- Without `pt_heap_live` (an older build) the fuzzer passed such a re-run as "allocator
+  fragmentation", which it cannot tell from a slow leak there; it keeps the strict page check for
+  those builds, and says when fewer than 3 rounds compare no memory.
+- The glue dropped a leading U+FEFF from every output line (the WHATWG decoder's default); lines
+  reach `out` and `err` with it, as the jar prints them.
+- The glue's default `fetchHttp` read response bodies with `Response.text()`, which drops a
+  leading U+FEFF and replaces malformed UTF-8 by the WHATWG rules (`ED A0 80` became three U+FFFD);
+  it now decodes them as the jar does (Java's `new String(bytes, UTF_8)`), so the text of a body
+  that reaches the glue as it reaches the jar is the jar's (fetch decodes a `Content-Encoding`,
+  which Java leaves alone).
+- The glue's default `fetchHttp` timed the whole exchange with one timer, so a body that kept
+  arriving failed with `Read timed out` where the jar, which times each read, read it to its end;
+  it now starts the timer again when the response head arrives and at every body chunk, so after
+  the head each chunk gets a wait of its own. The first wait still covers the connection, the
+  upload, every redirect hop and the whole response head, which fetch does in one call: Java times
+  the connect on its own, does not time the upload, and times each read of the head and each
+  redirect hop afresh, so a slowly sent head, a redirect chain or an upload that together take
+  longer than the timeout fail with `Read timed out` under the glue where the jar and the native
+  platform finish (under a 1,000 ms timeout: a head sent a header line every 300 ms for 1.5 s, 3
+  responses that take 600 ms each, an 8 MiB upload that the server reads in about 7 s; R-WASM-2). A
+  host that needs the jar's HTTP passes its own `host.http`. The glue also sends
+  `Accept-Encoding: identity` unless the script names an `Accept-Encoding` (Node's fetch asked for
+  `gzip, deflate`), so a server that compresses on request answers it as it answers the jar.
+- The deviation list described the inputs on which the jar dies only at the top level: in a
+  `multi` worker the jar fails the worker (or, after a stack overflow, leaves it `running`) and
+  the run goes on, with outcomes that differ from Rust's (R-GEN-1). It also said that the glue's
+  `fetchHttp` sends the request Java would; fetch adds and orders headers, decodes content codings,
+  follows its own redirect rules and refuses framing Java reads, now each listed with the jar's
+  answer (R-WASM-2).
+- A debugger pause on wasm read every `FILE_LINES` array of the frame that was not read yet, which
+  changed what the run did next (a file rewritten since no longer failed the loop over it); the
+  snapshot now shows such an array as `<lines of 'PATH', not read yet>` and leaves it unread.
+- The glue's `load(…, { stackBudget })` accepted numbers above 4294967295, after which every run
+  was a `config` outcome, and `run.setBreakpoints` ignored a set holding a line that is not a whole
+  number from 1 (the old breakpoints stayed live); both are now a `TypeError` at the call.
+- The playground highlights `import` and `as`, and its keyword bar offers them and `limit`.

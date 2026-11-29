@@ -1,0 +1,1045 @@
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+1 ROUND 0.5 done 1
+2 FLOOR 0.5 done 0
+3 CEIL 0.5 done 1
+4 TRUNC 0.5 done 0
+5 ROUND -0.5 done -1
+6 FLOOR -0.5 done -1
+7 CEIL -0.5 done 0
+8 TRUNC -0.5 done 0
+9 ROUND 1.5 done 2
+10 FLOOR 1.5 done 1
+11 CEIL 1.5 done 2
+12 TRUNC 1.5 done 1
+13 ROUND 2.5 done 3
+14 FLOOR 2.5 done 2
+15 CEIL 2.5 done 3
+16 TRUNC 2.5 done 2
+17 ROUND -2.5 done -3
+18 FLOOR -2.5 done -3
+19 CEIL -2.5 done -2
+20 TRUNC -2.5 done -2
+21 ROUND 3.5 done 4
+22 FLOOR 3.5 done 3
+23 CEIL 3.5 done 4
+24 TRUNC 3.5 done 3
+25 ROUND -3.5 done -4
+26 FLOOR -3.5 done -4
+27 CEIL -3.5 done -3
+28 TRUNC -3.5 done -3
+29 ROUND 0.49 done 0
+30 FLOOR 0.49 done 0
+31 CEIL 0.49 done 1
+32 TRUNC 0.49 done 0
+33 ROUND -0.49 done 0
+34 FLOOR -0.49 done -1
+35 CEIL -0.49 done 0
+36 TRUNC -0.49 done 0
+37 ROUND 0.51 done 1
+38 FLOOR 0.51 done 0
+39 CEIL 0.51 done 1
+40 TRUNC 0.51 done 0
+41 ROUND 3.9 done 4
+42 FLOOR 3.9 done 3
+43 CEIL 3.9 done 4
+44 TRUNC 3.9 done 3
+45 ROUND -3.9 done -4
+46 FLOOR -3.9 done -4
+47 CEIL -3.9 done -3
+48 TRUNC -3.9 done -3
+49 ROUND 7 done 7
+50 FLOOR 7 done 7
+51 CEIL 7 done 7
+52 TRUNC 7 done 7
+53 ROUND -7 done -7
+54 FLOOR -7 done -7
+55 CEIL -7 done -7
+56 TRUNC -7 done -7
+57 ROUND 0 done 0
+58 FLOOR 0 done 0
+59 CEIL 0 done 0
+60 TRUNC 0 done 0
+61 ROUND 2147483647.5 done 2147483648
+62 FLOOR 2147483647.5 done 2147483647
+63 CEIL 2147483647.5 done 2147483648
+64 TRUNC 2147483647.5 done 2147483647
+65 ROUND -2147483648.5 done -2147483649
+66 FLOOR -2147483648.5 done -2147483649
+67 CEIL -2147483648.5 done -2147483648
+68 TRUNC -2147483648.5 done -2147483648
+69 ROUND 3000000000.5 done 3000000001
+70 FLOOR 3000000000.5 done 3000000000
+71 CEIL 3000000000.5 done 3000000001
+72 TRUNC 3000000000.5 done 3000000000
+73 ROUND 4503599627370495.5 done 4503599627370496
+74 FLOOR 4503599627370495.5 done 4503599627370495
+75 CEIL 4503599627370495.5 done 4503599627370496
+76 TRUNC 4503599627370495.5 done 4503599627370495
+77 ROUND -4503599627370495.5 done -4503599627370496
+78 FLOOR -4503599627370495.5 done -4503599627370496
+79 CEIL -4503599627370495.5 done -4503599627370495
+80 TRUNC -4503599627370495.5 done -4503599627370495
+81 ROUND 4503599627370494.5 done 4503599627370495
+82 FLOOR 4503599627370494.5 done 4503599627370494
+83 CEIL 4503599627370494.5 done 4503599627370495
+84 TRUNC 4503599627370494.5 done 4503599627370494
+85 ROUND 9007199254740991 done 9007199254740991
+86 FLOOR 9007199254740991 done 9007199254740991
+87 CEIL 9007199254740991 done 9007199254740991
+88 TRUNC 9007199254740991 done 9007199254740991
+89 ROUND -9007199254740991 done -9007199254740991
+90 FLOOR -9007199254740991 done -9007199254740991
+91 CEIL -9007199254740991 done -9007199254740991
+92 TRUNC -9007199254740991 done -9007199254740991
+93 ROUND 0.49999999999999994 done 0
+94 FLOOR 0.49999999999999994 done 0
+95 CEIL 0.49999999999999994 done 1
+96 TRUNC 0.49999999999999994 done 0
+97 ROUND -0.49999999999999994 done 0
+98 FLOOR -0.49999999999999994 done -1
+99 CEIL -0.49999999999999994 done 0
+100 TRUNC -0.49999999999999994 done 0
+101 ROUND 0.5000000000000001 done 1
+102 FLOOR 0.5000000000000001 done 0
+103 CEIL 0.5000000000000001 done 1
+104 TRUNC 0.5000000000000001 done 0
+105 ROUND -0.0 done 0
+106 FLOOR -0.0 done 0
+107 CEIL -0.0 done 0
+108 TRUNC -0.0 done 0
+109 ROUND 9007199254740991.0 done 9007199254740991
+110 FLOOR 9007199254740991.0 done 9007199254740991
+111 CEIL 9007199254740991.0 done 9007199254740991
+112 TRUNC 9007199254740991.0 done 9007199254740991
+113 ROUND -9007199254740991.0 done -9007199254740991
+114 FLOOR -9007199254740991.0 done -9007199254740991
+115 CEIL -9007199254740991.0 done -9007199254740991
+116 TRUNC -9007199254740991.0 done -9007199254740991
+117 ROUND 9007199254740992 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+118 FLOOR 9007199254740992 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+119 CEIL 9007199254740992 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+120 TRUNC 9007199254740992 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+121 ROUND -9007199254740992 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+122 FLOOR -9007199254740992 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+123 CEIL -9007199254740992 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+124 TRUNC -9007199254740992 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+125 ROUND 9007199254740993 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+126 FLOOR 9007199254740993 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+127 CEIL 9007199254740993 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+128 TRUNC 9007199254740993 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+129 ROUND 9007199254740990.0 done 9007199254740990
+130 FLOOR 9007199254740990.0 done 9007199254740990
+131 CEIL 9007199254740990.0 done 9007199254740990
+132 TRUNC 9007199254740990.0 done 9007199254740990
+133 ROUND 1e16 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+134 FLOOR 1e16 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+135 CEIL 1e16 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+136 TRUNC 1e16 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+137 ROUND -1e16 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+138 FLOOR -1e16 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+139 CEIL -1e16 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+140 TRUNC -1e16 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+141 ROUND 10000000000000000.7 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+142 FLOOR 10000000000000000.7 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+143 CEIL 10000000000000000.7 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+144 TRUNC 10000000000000000.7 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+145 ROUND 9223372036854775807 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+146 FLOOR 9223372036854775807 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+147 CEIL 9223372036854775807 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+148 TRUNC 9223372036854775807 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+149 ROUND 9223372036854775808 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+150 FLOOR 9223372036854775808 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+151 CEIL 9223372036854775808 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+152 TRUNC 9223372036854775808 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+153 ROUND -9223372036854775808 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+154 FLOOR -9223372036854775808 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+155 CEIL -9223372036854775808 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+156 TRUNC -9223372036854775808 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+157 ROUND 1e19 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+158 FLOOR 1e19 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+159 CEIL 1e19 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+160 TRUNC 1e19 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+161 ROUND 1e300 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+162 FLOOR 1e300 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+163 CEIL 1e300 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+164 TRUNC 1e300 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+165 ROUND -1e300 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+166 FLOOR -1e300 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+167 CEIL -1e300 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+168 TRUNC -1e300 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+169 ROUND 1.7976931348623157e308 error Runtime Error at line 6:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+170 FLOOR 1.7976931348623157e308 error Runtime Error at line 8:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+171 CEIL 1.7976931348623157e308 error Runtime Error at line 10:16: Integer overflow: the result is outside ±9,007,199,254,740,991
+172 TRUNC 1.7976931348623157e308 error Runtime Error at line 12:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+173 ROUND 5e-324 done 0
+174 FLOOR 5e-324 done 0
+175 CEIL 5e-324 done 1
+176 TRUNC 5e-324 done 0
+177 ROUND -5e-324 done 0
+178 FLOOR -5e-324 done -1
+179 CEIL -5e-324 done 0
+180 TRUNC -5e-324 done 0
+181 ROUND 1e-7 done 0
+182 FLOOR 1e-7 done 0
+183 CEIL 1e-7 done 1
+184 TRUNC 1e-7 done 0
+185 ROUND -1e-7 done 0
+186 FLOOR -1e-7 done -1
+187 CEIL -1e-7 done 0
+188 TRUNC -1e-7 done 0
+189 ROUND 4503599627370496.5 done 4503599627370496
+190 FLOOR 4503599627370496.5 done 4503599627370496
+191 CEIL 4503599627370496.5 done 4503599627370496
+192 TRUNC 4503599627370496.5 done 4503599627370496
+193 ROUND 2251799813685247.75 done 2251799813685248
+194 FLOOR 2251799813685247.75 done 2251799813685247
+195 CEIL 2251799813685247.75 done 2251799813685248
+196 TRUNC 2251799813685247.75 done 2251799813685247
+197 ROUND 2251799813685248.25 done 2251799813685248
+198 FLOOR 2251799813685248.25 done 2251799813685248
+199 CEIL 2251799813685248.25 done 2251799813685248
+200 TRUNC 2251799813685248.25 done 2251799813685248
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+1 ROUND 3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+1 ROUND 3.9, 0 done 9007199254740992
+1 ROUND 3.9, -1 done 9007199254740992
+2 FLOOR 3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+2 FLOOR 3.9, 0 done 9007199254740992
+2 FLOOR 3.9, -1 done 9007199254740992
+3 CEIL 3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+3 CEIL 3.9, 0 done 9007199254740992
+3 CEIL 3.9, -1 done 9007199254740992
+4 TRUNC 3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+4 TRUNC 3.9, 0 done 9007199254740992
+4 TRUNC 3.9, -1 done 9007199254740992
+5 ROUND -3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+5 ROUND -3.9, 0 done 9007199254740992
+5 ROUND -3.9, -1 done 9007199254740992
+6 FLOOR -3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+6 FLOOR -3.9, 0 done 9007199254740992
+6 FLOOR -3.9, -1 done 9007199254740992
+7 CEIL -3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+7 CEIL -3.9, 0 done 9007199254740992
+7 CEIL -3.9, -1 done 9007199254740992
+8 TRUNC -3.9 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+8 TRUNC -3.9, 0 done 9007199254740992
+8 TRUNC -3.9, -1 done 9007199254740992
+9 ROUND 7 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+9 ROUND 7, 0 done 9007199254740992
+9 ROUND 7, -1 done 9007199254740992
+10 FLOOR 7 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+10 FLOOR 7, 0 done 9007199254740992
+10 FLOOR 7, -1 done 9007199254740992
+11 CEIL 7 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+11 CEIL 7, 0 done 9007199254740992
+11 CEIL 7, -1 done 9007199254740992
+12 TRUNC 7 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+12 TRUNC 7, 0 done 9007199254740992
+12 TRUNC 7, -1 done 9007199254740992
+13 ROUND 0 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+13 ROUND 0, 0 done 9007199254740992
+13 ROUND 0, -1 done 9007199254740992
+14 FLOOR 0 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+14 FLOOR 0, 0 done 9007199254740992
+14 FLOOR 0, -1 done 9007199254740992
+15 CEIL 0 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+15 CEIL 0, 0 done 9007199254740992
+15 CEIL 0, -1 done 9007199254740992
+16 TRUNC 0 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+16 TRUNC 0, 0 done 9007199254740992
+16 TRUNC 0, -1 done 9007199254740992
+17 ROUND 0.5 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+17 ROUND 0.5, 0 done 9007199254740992
+17 ROUND 0.5, -1 done 9007199254740992
+18 FLOOR 0.5 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+18 FLOOR 0.5, 0 done 9007199254740992
+18 FLOOR 0.5, -1 done 9007199254740992
+19 CEIL 0.5 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+19 CEIL 0.5, 0 done 9007199254740992
+19 CEIL 0.5, -1 done 9007199254740992
+20 TRUNC 0.5 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+20 TRUNC 0.5, 0 done 9007199254740992
+20 TRUNC 0.5, -1 done 9007199254740992
+21 ROUND 9007199254740991 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+21 ROUND 9007199254740991, 0 done 9007199254740992
+21 ROUND 9007199254740991, -1 done 9007199254740992
+22 FLOOR 9007199254740991 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+22 FLOOR 9007199254740991, 0 done 9007199254740992
+22 FLOOR 9007199254740991, -1 done 9007199254740992
+23 CEIL 9007199254740991 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+23 CEIL 9007199254740991, 0 done 9007199254740992
+23 CEIL 9007199254740991, -1 done 9007199254740992
+24 TRUNC 9007199254740991 error Runtime Error at line 28:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+24 TRUNC 9007199254740991, 0 done 9007199254740992
+24 TRUNC 9007199254740991, -1 done 9007199254740992
+[THREAD ERROR] Runtime Error at line 17:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 17:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 17:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 17:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 17:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 19:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+[THREAD ERROR] Runtime Error at line 21:16: Number overflow: the result is too large to represent
+1 ROUND 1.7976931348623157e308, -307 error Runtime Error at line 17:16: Number overflow: the result is too large to represent
+2 FLOOR 1.7976931348623157e308, -307 done 1.7e+308
+3 CEIL 1.7976931348623157e308, -307 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+4 TRUNC 1.7976931348623157e308, -307 done 1.7e+308
+5 ROUND 1.7976931348623157e308, -308 error Runtime Error at line 17:16: Number overflow: the result is too large to represent
+6 FLOOR 1.7976931348623157e308, -308 done 1e+308
+7 CEIL 1.7976931348623157e308, -308 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+8 TRUNC 1.7976931348623157e308, -308 done 1e+308
+9 ROUND 1.7976931348623157e308, -309 done 0
+10 FLOOR 1.7976931348623157e308, -309 done 0
+11 CEIL 1.7976931348623157e308, -309 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+12 TRUNC 1.7976931348623157e308, -309 done 0
+13 ROUND 1.7976931348623157e308, -400 done 0
+14 FLOOR 1.7976931348623157e308, -400 done 0
+15 CEIL 1.7976931348623157e308, -400 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+16 TRUNC 1.7976931348623157e308, -400 done 0
+17 ROUND 1.7976931348623157e308, -401 done 0
+18 FLOOR 1.7976931348623157e308, -401 done 0
+19 CEIL 1.7976931348623157e308, -401 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+20 TRUNC 1.7976931348623157e308, -401 done 0
+21 ROUND 1.7976931348623157e308, -2147483649 done 0
+22 FLOOR 1.7976931348623157e308, -2147483649 done 0
+23 CEIL 1.7976931348623157e308, -2147483649 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+24 TRUNC 1.7976931348623157e308, -2147483649 done 0
+25 ROUND 1.7976931348623157e308, -9007199254740991 done 0
+26 FLOOR 1.7976931348623157e308, -9007199254740991 done 0
+27 CEIL 1.7976931348623157e308, -9007199254740991 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+28 TRUNC 1.7976931348623157e308, -9007199254740991 done 0
+29 ROUND -1.7976931348623157e308, -307 error Runtime Error at line 17:16: Number overflow: the result is too large to represent
+30 FLOOR -1.7976931348623157e308, -307 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+31 CEIL -1.7976931348623157e308, -307 done -1.7e+308
+32 TRUNC -1.7976931348623157e308, -307 done -1.7e+308
+33 ROUND -1.7976931348623157e308, -308 error Runtime Error at line 17:16: Number overflow: the result is too large to represent
+34 FLOOR -1.7976931348623157e308, -308 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+35 CEIL -1.7976931348623157e308, -308 done -1e+308
+36 TRUNC -1.7976931348623157e308, -308 done -1e+308
+37 ROUND -1.7976931348623157e308, -309 done 0
+38 FLOOR -1.7976931348623157e308, -309 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+39 CEIL -1.7976931348623157e308, -309 done 0
+40 TRUNC -1.7976931348623157e308, -309 done 0
+41 ROUND -1.7976931348623157e308, -400 done 0
+42 FLOOR -1.7976931348623157e308, -400 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+43 CEIL -1.7976931348623157e308, -400 done 0
+44 TRUNC -1.7976931348623157e308, -400 done 0
+45 ROUND -1.7976931348623157e308, -401 done 0
+46 FLOOR -1.7976931348623157e308, -401 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+47 CEIL -1.7976931348623157e308, -401 done 0
+48 TRUNC -1.7976931348623157e308, -401 done 0
+49 ROUND -1.7976931348623157e308, -2147483649 done 0
+50 FLOOR -1.7976931348623157e308, -2147483649 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+51 CEIL -1.7976931348623157e308, -2147483649 done 0
+52 TRUNC -1.7976931348623157e308, -2147483649 done 0
+53 ROUND -1.7976931348623157e308, -9007199254740991 done 0
+54 FLOOR -1.7976931348623157e308, -9007199254740991 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+55 CEIL -1.7976931348623157e308, -9007199254740991 done 0
+56 TRUNC -1.7976931348623157e308, -9007199254740991 done 0
+57 ROUND 1e308, -307 done 1e+308
+58 FLOOR 1e308, -307 done 1e+308
+59 CEIL 1e308, -307 done 1e+308
+60 TRUNC 1e308, -307 done 1e+308
+61 ROUND 1e308, -308 done 1e+308
+62 FLOOR 1e308, -308 done 1e+308
+63 CEIL 1e308, -308 done 1e+308
+64 TRUNC 1e308, -308 done 1e+308
+65 ROUND 1e308, -309 done 0
+66 FLOOR 1e308, -309 done 0
+67 CEIL 1e308, -309 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+68 TRUNC 1e308, -309 done 0
+69 ROUND 1e308, -400 done 0
+70 FLOOR 1e308, -400 done 0
+71 CEIL 1e308, -400 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+72 TRUNC 1e308, -400 done 0
+73 ROUND 1e308, -401 done 0
+74 FLOOR 1e308, -401 done 0
+75 CEIL 1e308, -401 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+76 TRUNC 1e308, -401 done 0
+77 ROUND 1e308, -2147483649 done 0
+78 FLOOR 1e308, -2147483649 done 0
+79 CEIL 1e308, -2147483649 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+80 TRUNC 1e308, -2147483649 done 0
+81 ROUND 1e308, -9007199254740991 done 0
+82 FLOOR 1e308, -9007199254740991 done 0
+83 CEIL 1e308, -9007199254740991 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+84 TRUNC 1e308, -9007199254740991 done 0
+85 ROUND 9.99e307, -307 done 1e+308
+86 FLOOR 9.99e307, -307 done 9e+307
+87 CEIL 9.99e307, -307 done 1e+308
+88 TRUNC 9.99e307, -307 done 9e+307
+89 ROUND 9.99e307, -308 done 1e+308
+90 FLOOR 9.99e307, -308 done 0
+91 CEIL 9.99e307, -308 done 1e+308
+92 TRUNC 9.99e307, -308 done 0
+93 ROUND 9.99e307, -309 done 0
+94 FLOOR 9.99e307, -309 done 0
+95 CEIL 9.99e307, -309 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+96 TRUNC 9.99e307, -309 done 0
+97 ROUND 9.99e307, -400 done 0
+98 FLOOR 9.99e307, -400 done 0
+99 CEIL 9.99e307, -400 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+100 TRUNC 9.99e307, -400 done 0
+101 ROUND 9.99e307, -401 done 0
+102 FLOOR 9.99e307, -401 done 0
+103 CEIL 9.99e307, -401 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+104 TRUNC 9.99e307, -401 done 0
+105 ROUND 9.99e307, -2147483649 done 0
+106 FLOOR 9.99e307, -2147483649 done 0
+107 CEIL 9.99e307, -2147483649 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+108 TRUNC 9.99e307, -2147483649 done 0
+109 ROUND 9.99e307, -9007199254740991 done 0
+110 FLOOR 9.99e307, -9007199254740991 done 0
+111 CEIL 9.99e307, -9007199254740991 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+112 TRUNC 9.99e307, -9007199254740991 done 0
+113 ROUND 1.5e308, -307 done 1.5e+308
+114 FLOOR 1.5e308, -307 done 1.5e+308
+115 CEIL 1.5e308, -307 done 1.5e+308
+116 TRUNC 1.5e308, -307 done 1.5e+308
+117 ROUND 1.5e308, -308 error Runtime Error at line 17:16: Number overflow: the result is too large to represent
+118 FLOOR 1.5e308, -308 done 1e+308
+119 CEIL 1.5e308, -308 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+120 TRUNC 1.5e308, -308 done 1e+308
+121 ROUND 1.5e308, -309 done 0
+122 FLOOR 1.5e308, -309 done 0
+123 CEIL 1.5e308, -309 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+124 TRUNC 1.5e308, -309 done 0
+125 ROUND 1.5e308, -400 done 0
+126 FLOOR 1.5e308, -400 done 0
+127 CEIL 1.5e308, -400 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+128 TRUNC 1.5e308, -400 done 0
+129 ROUND 1.5e308, -401 done 0
+130 FLOOR 1.5e308, -401 done 0
+131 CEIL 1.5e308, -401 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+132 TRUNC 1.5e308, -401 done 0
+133 ROUND 1.5e308, -2147483649 done 0
+134 FLOOR 1.5e308, -2147483649 done 0
+135 CEIL 1.5e308, -2147483649 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+136 TRUNC 1.5e308, -2147483649 done 0
+137 ROUND 1.5e308, -9007199254740991 done 0
+138 FLOOR 1.5e308, -9007199254740991 done 0
+139 CEIL 1.5e308, -9007199254740991 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+140 TRUNC 1.5e308, -9007199254740991 done 0
+141 ROUND -3.48, -307 done 0
+142 FLOOR -3.48, -307 done -1e+307
+143 CEIL -3.48, -307 done 0
+144 TRUNC -3.48, -307 done 0
+145 ROUND -3.48, -308 done 0
+146 FLOOR -3.48, -308 done -1e+308
+147 CEIL -3.48, -308 done 0
+148 TRUNC -3.48, -308 done 0
+149 ROUND -3.48, -309 done 0
+150 FLOOR -3.48, -309 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+151 CEIL -3.48, -309 done 0
+152 TRUNC -3.48, -309 done 0
+153 ROUND -3.48, -400 done 0
+154 FLOOR -3.48, -400 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+155 CEIL -3.48, -400 done 0
+156 TRUNC -3.48, -400 done 0
+157 ROUND -3.48, -401 done 0
+158 FLOOR -3.48, -401 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+159 CEIL -3.48, -401 done 0
+160 TRUNC -3.48, -401 done 0
+161 ROUND -3.48, -2147483649 done 0
+162 FLOOR -3.48, -2147483649 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+163 CEIL -3.48, -2147483649 done 0
+164 TRUNC -3.48, -2147483649 done 0
+165 ROUND -3.48, -9007199254740991 done 0
+166 FLOOR -3.48, -9007199254740991 error Runtime Error at line 19:16: Number overflow: the result is too large to represent
+167 CEIL -3.48, -9007199254740991 done 0
+168 TRUNC -3.48, -9007199254740991 done 0
+169 ROUND 5e-324, -307 done 0
+170 FLOOR 5e-324, -307 done 0
+171 CEIL 5e-324, -307 done 1e+307
+172 TRUNC 5e-324, -307 done 0
+173 ROUND 5e-324, -308 done 0
+174 FLOOR 5e-324, -308 done 0
+175 CEIL 5e-324, -308 done 1e+308
+176 TRUNC 5e-324, -308 done 0
+177 ROUND 5e-324, -309 done 0
+178 FLOOR 5e-324, -309 done 0
+179 CEIL 5e-324, -309 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+180 TRUNC 5e-324, -309 done 0
+181 ROUND 5e-324, -400 done 0
+182 FLOOR 5e-324, -400 done 0
+183 CEIL 5e-324, -400 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+184 TRUNC 5e-324, -400 done 0
+185 ROUND 5e-324, -401 done 0
+186 FLOOR 5e-324, -401 done 0
+187 CEIL 5e-324, -401 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+188 TRUNC 5e-324, -401 done 0
+189 ROUND 5e-324, -2147483649 done 0
+190 FLOOR 5e-324, -2147483649 done 0
+191 CEIL 5e-324, -2147483649 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+192 TRUNC 5e-324, -2147483649 done 0
+193 ROUND 5e-324, -9007199254740991 done 0
+194 FLOOR 5e-324, -9007199254740991 done 0
+195 CEIL 5e-324, -9007199254740991 error Runtime Error at line 21:16: Number overflow: the result is too large to represent
+196 TRUNC 5e-324, -9007199254740991 done 0
+[THREAD ERROR] Runtime Error at line 96:16: ROUND() missing argument 1
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 6:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 17:16: ROUND() digits must be an integer
+[THREAD ERROR] Runtime Error at line 98:16: FLOOR() missing argument 1
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 8:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 19:16: FLOOR() digits must be an integer
+[THREAD ERROR] Runtime Error at line 100:16: CEIL() missing argument 1
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 10:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 21:16: CEIL() digits must be an integer
+[THREAD ERROR] Runtime Error at line 102:12: TRUNC() missing argument 1
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 12:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() requires numeric arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+[THREAD ERROR] Runtime Error at line 23:12: TRUNC() digits must be an integer
+ROUND() error Runtime Error at line 96:16: ROUND() missing argument 1
+1 ROUND(3.48) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+1 ROUND(3.48, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+1 ROUND(3.48, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+1 ROUND(3.48, 3.48) error Runtime Error at line 17:16: ROUND() digits must be an integer
+1 ROUND(3.48, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+1 ROUND(3.48, 3.48, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+2 ROUND() error Runtime Error at line 6:16: ROUND() requires numeric arguments
+2 ROUND(, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+2 ROUND(, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+2 ROUND(3.48, ) error Runtime Error at line 17:16: ROUND() digits must be an integer
+2 ROUND(, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+2 ROUND(3.48, , 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+3 ROUND(true) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+3 ROUND(true, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+3 ROUND(true, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+3 ROUND(3.48, true) error Runtime Error at line 17:16: ROUND() digits must be an integer
+3 ROUND(true, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+3 ROUND(3.48, true, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+4 ROUND(null) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+4 ROUND(null, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+4 ROUND(null, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+4 ROUND(3.48, null) error Runtime Error at line 17:16: ROUND() digits must be an integer
+4 ROUND(null, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+4 ROUND(3.48, null, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+5 ROUND([ 1 ]) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+5 ROUND([ 1 ], 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+5 ROUND([ 1 ], 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+5 ROUND(3.48, [ 1 ]) error Runtime Error at line 17:16: ROUND() digits must be an integer
+5 ROUND([ 1 ], 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+5 ROUND(3.48, [ 1 ], 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+6 ROUND([]) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+6 ROUND([], 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+6 ROUND([], 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+6 ROUND(3.48, []) error Runtime Error at line 17:16: ROUND() digits must be an integer
+6 ROUND([], 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+6 ROUND(3.48, [], 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+7 ROUND({}) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+7 ROUND({}, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+7 ROUND({}, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+7 ROUND(3.48, {}) error Runtime Error at line 17:16: ROUND() digits must be an integer
+7 ROUND({}, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+7 ROUND(3.48, {}, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+8 ROUND({ "a": 1 }) error Runtime Error at line 6:16: ROUND() requires numeric arguments
+8 ROUND({ "a": 1 }, 1) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+8 ROUND({ "a": 1 }, 1.5) error Runtime Error at line 17:16: ROUND() requires numeric arguments
+8 ROUND(3.48, { "a": 1 }) error Runtime Error at line 17:16: ROUND() digits must be an integer
+8 ROUND({ "a": 1 }, 1, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+8 ROUND(3.48, { "a": 1 }, 2) error Runtime Error at line 107:16: ROUND() takes at most 2 arguments
+9 ROUND(3.456, 1.5) error Runtime Error at line 17:16: ROUND() digits must be an integer
+10 ROUND(3.456, -1.5) error Runtime Error at line 17:16: ROUND() digits must be an integer
+11 ROUND(3.456, 0.5) error Runtime Error at line 17:16: ROUND() digits must be an integer
+12 ROUND(3.456, 2) done 3.46
+13 ROUND(3.456, -2) done 0
+14 ROUND(3.456, 0) done 3
+15 ROUND(3.456, 2.5) error Runtime Error at line 17:16: ROUND() digits must be an integer
+16 ROUND(3.456, 2) done 3.46
+17 ROUND(3.456, 1e+300) done 3.456
+18 ROUND(3.456, 1.5e+300) done 3.456
+19 ROUND(3.456, 0.1) error Runtime Error at line 17:16: ROUND() digits must be an integer
+FLOOR() error Runtime Error at line 98:16: FLOOR() missing argument 1
+20 FLOOR(3.48) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+20 FLOOR(3.48, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+20 FLOOR(3.48, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+20 FLOOR(3.48, 3.48) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+20 FLOOR(3.48, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+20 FLOOR(3.48, 3.48, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+21 FLOOR() error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+21 FLOOR(, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+21 FLOOR(, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+21 FLOOR(3.48, ) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+21 FLOOR(, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+21 FLOOR(3.48, , 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+22 FLOOR(true) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+22 FLOOR(true, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+22 FLOOR(true, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+22 FLOOR(3.48, true) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+22 FLOOR(true, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+22 FLOOR(3.48, true, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+23 FLOOR(null) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+23 FLOOR(null, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+23 FLOOR(null, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+23 FLOOR(3.48, null) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+23 FLOOR(null, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+23 FLOOR(3.48, null, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+24 FLOOR([ 1 ]) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+24 FLOOR([ 1 ], 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+24 FLOOR([ 1 ], 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+24 FLOOR(3.48, [ 1 ]) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+24 FLOOR([ 1 ], 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+24 FLOOR(3.48, [ 1 ], 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+25 FLOOR([]) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+25 FLOOR([], 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+25 FLOOR([], 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+25 FLOOR(3.48, []) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+25 FLOOR([], 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+25 FLOOR(3.48, [], 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+26 FLOOR({}) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+26 FLOOR({}, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+26 FLOOR({}, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+26 FLOOR(3.48, {}) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+26 FLOOR({}, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+26 FLOOR(3.48, {}, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+27 FLOOR({ "a": 1 }) error Runtime Error at line 8:16: FLOOR() requires numeric arguments
+27 FLOOR({ "a": 1 }, 1) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+27 FLOOR({ "a": 1 }, 1.5) error Runtime Error at line 19:16: FLOOR() requires numeric arguments
+27 FLOOR(3.48, { "a": 1 }) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+27 FLOOR({ "a": 1 }, 1, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+27 FLOOR(3.48, { "a": 1 }, 2) error Runtime Error at line 109:16: FLOOR() takes at most 2 arguments
+28 FLOOR(3.456, 1.5) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+29 FLOOR(3.456, -1.5) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+30 FLOOR(3.456, 0.5) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+31 FLOOR(3.456, 2) done 3.45
+32 FLOOR(3.456, -2) done 0
+33 FLOOR(3.456, 0) done 3
+34 FLOOR(3.456, 2.5) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+35 FLOOR(3.456, 2) done 3.45
+36 FLOOR(3.456, 1e+300) done 3.456
+37 FLOOR(3.456, 1.5e+300) done 3.456
+38 FLOOR(3.456, 0.1) error Runtime Error at line 19:16: FLOOR() digits must be an integer
+CEIL() error Runtime Error at line 100:16: CEIL() missing argument 1
+39 CEIL(3.48) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+39 CEIL(3.48, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+39 CEIL(3.48, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+39 CEIL(3.48, 3.48) error Runtime Error at line 21:16: CEIL() digits must be an integer
+39 CEIL(3.48, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+39 CEIL(3.48, 3.48, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+40 CEIL() error Runtime Error at line 10:16: CEIL() requires numeric arguments
+40 CEIL(, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+40 CEIL(, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+40 CEIL(3.48, ) error Runtime Error at line 21:16: CEIL() digits must be an integer
+40 CEIL(, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+40 CEIL(3.48, , 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+41 CEIL(true) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+41 CEIL(true, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+41 CEIL(true, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+41 CEIL(3.48, true) error Runtime Error at line 21:16: CEIL() digits must be an integer
+41 CEIL(true, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+41 CEIL(3.48, true, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+42 CEIL(null) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+42 CEIL(null, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+42 CEIL(null, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+42 CEIL(3.48, null) error Runtime Error at line 21:16: CEIL() digits must be an integer
+42 CEIL(null, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+42 CEIL(3.48, null, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+43 CEIL([ 1 ]) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+43 CEIL([ 1 ], 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+43 CEIL([ 1 ], 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+43 CEIL(3.48, [ 1 ]) error Runtime Error at line 21:16: CEIL() digits must be an integer
+43 CEIL([ 1 ], 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+43 CEIL(3.48, [ 1 ], 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+44 CEIL([]) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+44 CEIL([], 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+44 CEIL([], 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+44 CEIL(3.48, []) error Runtime Error at line 21:16: CEIL() digits must be an integer
+44 CEIL([], 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+44 CEIL(3.48, [], 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+45 CEIL({}) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+45 CEIL({}, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+45 CEIL({}, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+45 CEIL(3.48, {}) error Runtime Error at line 21:16: CEIL() digits must be an integer
+45 CEIL({}, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+45 CEIL(3.48, {}, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+46 CEIL({ "a": 1 }) error Runtime Error at line 10:16: CEIL() requires numeric arguments
+46 CEIL({ "a": 1 }, 1) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+46 CEIL({ "a": 1 }, 1.5) error Runtime Error at line 21:16: CEIL() requires numeric arguments
+46 CEIL(3.48, { "a": 1 }) error Runtime Error at line 21:16: CEIL() digits must be an integer
+46 CEIL({ "a": 1 }, 1, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+46 CEIL(3.48, { "a": 1 }, 2) error Runtime Error at line 111:16: CEIL() takes at most 2 arguments
+47 CEIL(3.456, 1.5) error Runtime Error at line 21:16: CEIL() digits must be an integer
+48 CEIL(3.456, -1.5) error Runtime Error at line 21:16: CEIL() digits must be an integer
+49 CEIL(3.456, 0.5) error Runtime Error at line 21:16: CEIL() digits must be an integer
+50 CEIL(3.456, 2) done 3.46
+51 CEIL(3.456, -2) done 100
+52 CEIL(3.456, 0) done 4
+53 CEIL(3.456, 2.5) error Runtime Error at line 21:16: CEIL() digits must be an integer
+54 CEIL(3.456, 2) done 3.46
+55 CEIL(3.456, 1e+300) done 3.456
+56 CEIL(3.456, 1.5e+300) done 3.456
+57 CEIL(3.456, 0.1) error Runtime Error at line 21:16: CEIL() digits must be an integer
+TRUNC() error Runtime Error at line 102:12: TRUNC() missing argument 1
+58 TRUNC(3.48) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+58 TRUNC(3.48, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+58 TRUNC(3.48, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+58 TRUNC(3.48, 3.48) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+58 TRUNC(3.48, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+58 TRUNC(3.48, 3.48, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+59 TRUNC() error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+59 TRUNC(, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+59 TRUNC(, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+59 TRUNC(3.48, ) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+59 TRUNC(, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+59 TRUNC(3.48, , 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+60 TRUNC(true) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+60 TRUNC(true, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+60 TRUNC(true, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+60 TRUNC(3.48, true) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+60 TRUNC(true, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+60 TRUNC(3.48, true, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+61 TRUNC(null) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+61 TRUNC(null, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+61 TRUNC(null, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+61 TRUNC(3.48, null) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+61 TRUNC(null, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+61 TRUNC(3.48, null, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+62 TRUNC([ 1 ]) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+62 TRUNC([ 1 ], 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+62 TRUNC([ 1 ], 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+62 TRUNC(3.48, [ 1 ]) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+62 TRUNC([ 1 ], 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+62 TRUNC(3.48, [ 1 ], 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+63 TRUNC([]) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+63 TRUNC([], 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+63 TRUNC([], 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+63 TRUNC(3.48, []) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+63 TRUNC([], 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+63 TRUNC(3.48, [], 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+64 TRUNC({}) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+64 TRUNC({}, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+64 TRUNC({}, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+64 TRUNC(3.48, {}) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+64 TRUNC({}, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+64 TRUNC(3.48, {}, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+65 TRUNC({ "a": 1 }) error Runtime Error at line 12:12: TRUNC() requires numeric arguments
+65 TRUNC({ "a": 1 }, 1) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+65 TRUNC({ "a": 1 }, 1.5) error Runtime Error at line 23:12: TRUNC() requires numeric arguments
+65 TRUNC(3.48, { "a": 1 }) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+65 TRUNC({ "a": 1 }, 1, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+65 TRUNC(3.48, { "a": 1 }, 2) error Runtime Error at line 113:12: TRUNC() takes at most 2 arguments
+66 TRUNC(3.456, 1.5) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+67 TRUNC(3.456, -1.5) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+68 TRUNC(3.456, 0.5) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+69 TRUNC(3.456, 2) done 3.45
+70 TRUNC(3.456, -2) done 0
+71 TRUNC(3.456, 0) done 3
+72 TRUNC(3.456, 2.5) error Runtime Error at line 23:12: TRUNC() digits must be an integer
+73 TRUNC(3.456, 2) done 3.45
+74 TRUNC(3.456, 1e+300) done 3.456
+75 TRUNC(3.456, 1.5e+300) done 3.456
+76 TRUNC(3.456, 0.1) error Runtime Error at line 23:12: TRUNC() digits must be an integer

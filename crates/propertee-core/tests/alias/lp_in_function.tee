@@ -1,0 +1,9 @@
+function run() do
+    items = [{"done": false}, {"done": false}, {"done": false}]
+    loop it in items do
+        PRINT(it.done)
+        items.3.done = true
+    end
+    return items
+end
+PRINT(run())

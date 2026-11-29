@@ -1,0 +1,13 @@
+g = [{"seen": false}, {"seen": false}, {"seen": false}]
+function visit(i) do
+    ::g.$(i + 1).seen = true
+    return 0
+end
+i = 0
+loop n in g do
+    i = i + 1
+    PRINT(i, n.seen)
+    if i < 3 then
+        visit(i)
+    end
+end

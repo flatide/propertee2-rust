@@ -1,0 +1,6 @@
+import modx as mx
+mx::init()
+PRINT("inside", mx::both())
+b = mx::both()
+b.1.n = 0
+PRINT(mx::get())

@@ -1,0 +1,94 @@
+// SUM, MAX and MIN take numbers and arrays of numbers, one level deep (spec v0.36.0): the
+// integers add in order and the running total stays inside the integer range (v0.33.0), a
+// decimal sum too large to represent is an error, MAX and MIN give the number itself (the first
+// of equals) and need at least one.
+function agg0(f) do
+    if f == "SUM" then
+        return SUM()
+    elseif f == "MAX" then
+        return MAX()
+    end
+    return MIN()
+end
+
+function agg1(f, a) do
+    if f == "SUM" then
+        return SUM(a)
+    elseif f == "MAX" then
+        return MAX(a)
+    end
+    return MIN(a)
+end
+
+function agg2(f, a, b) do
+    if f == "SUM" then
+        return SUM(a, b)
+    elseif f == "MAX" then
+        return MAX(a, b)
+    end
+    return MIN(a, b)
+end
+
+function agg3(f, a, b, c) do
+    if f == "SUM" then
+        return SUM(a, b, c)
+    elseif f == "MAX" then
+        return MAX(a, b, c)
+    end
+    return MIN(a, b, c)
+end
+
+// an integer overflows here; a decimal gives 9007199254740992
+function kind1(f, a) do
+    return agg1(f, a) * 0 + 9007199254740991 + 1
+end
+
+function kind2(f, a, b) do
+    return agg2(f, a, b) * 0 + 9007199254740991 + 1
+end
+
+names = ["SUM", "MAX", "MIN"]
+max = 9007199254740991
+big = TO_NUMBER("1.7976931348623157e308")
+ones = [5, -2.5, [], [5], [1, 2, 3], [12.5, 3, 7.25, 3], [1, 2.5], [2.5, 1], [0, -0.0], [-0.0, 0], [3, 3.0], [3.0, 3], [max, 1], [max, -1, 1], [max, 1, -1], [-max, -1], [4503599627370496, 4503599627370495], [big, big], [big, -big, big], [big, big, -big], [-big, -big], [1, "2"], ["a"], [[1], 2], [1, [2]], [null], [true], [{}], "5", "", true, null, {}, {"a": 1}, [TO_NUMBER("1e308"), TO_NUMBER("1e308")], [0.1, 0.2], [0.1, 0.2, 0.3], [max, 0.5], [max, 1.0]]
+pairs = [[1, 2], [2, 1], [1, 1.0], [1.0, 1], [0, -0.0], [-0.0, 0], [2.5, [1, 4]], [[1, 4], 2.5], [[], []], [[], 7], [7, []], [[1], [2.5]], [max, 1], [max, [1]], [[max], -1], [max, 1.5], [-max, -1], [-max, -1.0], [big, big], [big, 1], [big, [big]], [1, "2"], ["2", 1], [[1], "x"], ["x", [1, [2]]], [[1, [2]], "x"], [null, 1], [1, null], [[], "x"], [{}, []], [5000000000000000, 5000000000000000], [3, 7.5], [7.5, 7.5], [-1, -1.0], [2147483647, 1], [-2147483648, -1]]
+triples = [[1, 2, 3], [3, 2, 1], [1, [2, 3], 4], [[1], [2], [3]], [max, 1, -1], [max, -1, 1], [[max, -1], 1, 0.0], [max, [1], [-1]], [1.5, [], 2], [big, big, -big], [big, -big, big], [1, 2, "3"], ["1", 2, 3], [1, [], [[2]]], [3, 7.5, 7.5], [2, -1, -1.0], [-1.0, -1, 2], [[], [], []], [0.1, 0.2, 0.3], [1, 0.5, [0.25, 0.125]]]
+multi r do
+    n = 0
+    loop f in ::names do
+        thread $(f + "()"): agg0(f)
+        loop a in ::ones do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ")"): agg1(f, a)
+        end
+        loop p in ::pairs do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(p.1) + ", " + TO_STRING(p.2) + ")"): agg2(f, p.1, p.2)
+        end
+        loop t in ::triples do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(t.1) + ", " + TO_STRING(t.2) + ", " + TO_STRING(t.3) + ")"): agg3(f, t.1, t.2, t.3)
+        end
+    end
+end
+loop k, v in r do
+    PRINT(k, v.status, v.value)
+end
+
+// the kind of the result: SUM of integers is an integer, MAX and MIN keep the kind of the number chosen
+multi kinds do
+    n = 0
+    loop f in ::names do
+        loop a in [[1, 2], [1, 2.5], [2.5], [3, 3.0], [3.0, 3], [0, -0.0], [-0.0, 0], [], 4, 4.0] do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ")"): kind1(f, a)
+        end
+        loop p in [[1, 1.0], [1.0, 1], [2, [3.0]], [[3.0], 2], [1, 2], [1.5, 2.5], [[], 0.0], [0, []]] do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(p.1) + ", " + TO_STRING(p.2) + ")"): kind2(f, p.1, p.2)
+        end
+    end
+end
+loop k, v in kinds do
+    PRINT(k, v.status, v.value)
+end

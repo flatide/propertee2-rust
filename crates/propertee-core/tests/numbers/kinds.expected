@@ -1,0 +1,46 @@
+30 30 10 10 20 20 30 40 20 20
+three three two three two two
+[ 1, 2, 3 ] [ 1, 2, 3 ] [ 1, 2, 3 ] [ 1, 2, 3 ] 4
+el [ 20, 30 ] hello   x| x |
+2.6 3 3 1,235.0 1,235.0 3 3
+[3,3,0,0,0,0,0,0,0,0]
+x
+true number string string string object
+[THREAD ERROR] Runtime Error at line 25:19: multi limit must be a positive integer
+[THREAD ERROR] Runtime Error at line 25:19: multi limit must be a positive integer
+[THREAD ERROR] Runtime Error at line 25:19: multi limit must be a positive integer
+[THREAD ERROR] Runtime Error at line 25:19: multi limit must be a positive integer
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 22:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+[THREAD ERROR] Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+l1 done 2
+l2 error Runtime Error at line 25:19: multi limit must be a positive integer
+l3 done 2
+l4 error Runtime Error at line 25:19: multi limit must be a positive integer
+l5 error Runtime Error at line 25:19: multi limit must be a positive integer
+l6 done 2
+l7 error Runtime Error at line 25:19: multi limit must be a positive integer
+k1 done [ '3' ]
+k2 done [ '3' ]
+k3 done [ '2.6' ]
+k4 done [ '0.30000000000000004' ]
+s1 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s2 done 9007199254740992
+s3 error Runtime Error at line 22:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s4 done 27021597764222972
+s5 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s6 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s7 done 9007199254740992
+s8 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s9 done 9007199254740992
+s10 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s11 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s12 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s13 error Runtime Error at line 19:12: Integer overflow: the result is outside ±9,007,199,254,740,991
+s14 done 9007199254740992

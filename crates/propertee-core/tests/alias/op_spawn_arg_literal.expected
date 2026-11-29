@@ -1,0 +1,1 @@
+Runtime error: Runtime Error at line 10:18: Variable 'g' is not defined in local scope. Use ::g to access the global variable.

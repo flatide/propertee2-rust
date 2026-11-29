@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom "not printed: the script is refused before its first statement")) ))))) (statement (errorHandler on error do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "handler")) )))))) end)) <EOF>)
+pos root@1:0[0,108) statement@1:0[0,70) expression@1:0[0,70) atom@1:0[0,70) functionCall@1:0[0,70) expression@1:6[6,69) atom@1:6[6,69) statement@2:0[71,107) errorHandler@2:0[71,107) block@3:4[87,103) statement@3:4[87,103) expression@3:4[87,103) atom@3:4[87,103) functionCall@3:4[87,103) expression@3:10[93,102) atom@3:10[93,102)
+load 2:0 'on error' must come right after the imports
+gate 2:0 'on error' must come right after the imports
+scan
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=6 d32@3=2 d32@4=2 d6@4=7 d6@7=9 d35@7=1 d36@7=2 d35@9=6 d32@10=2 d32@11=2

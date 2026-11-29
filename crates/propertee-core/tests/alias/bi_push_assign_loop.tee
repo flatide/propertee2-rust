@@ -1,0 +1,7 @@
+a = []
+loop i in [1..5] do
+    a = PUSH(a, {"i": i})
+end
+b = a
+b.1.i = 100
+PRINT(a.1, b.1, LEN(a))

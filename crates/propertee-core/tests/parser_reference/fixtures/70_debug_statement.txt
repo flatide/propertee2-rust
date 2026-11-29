@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (flowControl debug)) (statement (assignment (lvalue x) = (expression (atom 2)))) (statement (flowControl debug)) (statement (expression (atom (functionCall PRINT ( (expression (atom x)) ))))) <EOF>)
+pos root@1:0[0,33) statement@1:0[0,5) assignment@1:0[0,5) lvalue@1:0[0,1) expression@1:4[4,5) atom@1:4[4,5) statement@2:0[6,11) flowControl@2:0[6,11) statement@3:0[12,17) assignment@3:0[12,17) lvalue@3:0[12,13) expression@3:4[16,17) atom@3:4[16,17) statement@4:0[18,23) flowControl@4:0[18,23) statement@5:0[24,32) expression@5:0[24,32) atom@5:0[24,32) functionCall@5:0[24,32) expression@5:6[30,31) atom@5:6[30,31)
+load -
+gate 2:0 'debug' is not available in this environment
+scan line 2:1: 'debug' is not available in this environment | line 4:1: 'debug' is not available in this environment
+trace d6@0=1 d13@1=2 d35@2=5 d32@3=2 d6@3=8 d6@4=1 d13@5=2 d35@6=5 d32@7=2 d6@7=8 d6@8=9 d35@8=1 d36@8=2 d35@10=3 d32@11=2 d32@12=2

@@ -1,0 +1,6 @@
+tree (root (statement (functionDef function dummy ( ) do (block (statement (flowControl return (expression (atom 1))))) end)) (statement (parallelStmt multi result do (block (statement (spawnStmt thread (access dup) : (functionCall dummy ( )))) (statement (spawnStmt thread (access dup) : (functionCall dummy ( ))))) end)) <EOF>)
+pos root@2:0[60,166) statement@2:0[60,96) functionDef@2:0[60,96) block@3:4[84,92) statement@3:4[84,92) flowControl@3:4[84,92) expression@3:11[91,92) atom@3:11[91,92) statement@6:0[98,165) parallelStmt@6:0[98,165) block@7:4[118,161) statement@7:4[118,137) spawnStmt@7:4[118,137) access@7:11[125,128) functionCall@7:16[130,137) statement@8:4[142,161) spawnStmt@8:4[142,161) access@8:11[149,152) functionCall@8:16[154,161)
+load -
+gate 6:0 'multi' is not available in this environment
+scan line 6:1: 'multi' is not available in this environment
+trace d6@0=4 d6@5=8 d28@6=1 d35@6=5 d32@7=2 d6@8=5 d6@11=6 d34@12=1 d36@14=2 d6@17=6 d34@18=1 d36@20=2

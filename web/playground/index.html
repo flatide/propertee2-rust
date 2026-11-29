@@ -1,0 +1,3486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProperTee - Playground</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        /* Header */
+        .top-bar {
+            background: #1a1a2e;
+            color: #fff;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .top-bar h1 {
+            font-size: 1.2em;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .top-bar h1 span {
+            color: #8b9cf7;
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .github-link {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.85em;
+            transition: color 0.2s;
+        }
+
+        .github-link:hover {
+            color: #fff;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 8px 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 3px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-run {
+            background: rgba(137, 180, 250, 0.15);
+            color: #89b4fa;
+        }
+
+        .btn-run:hover {
+            background: rgba(137, 180, 250, 0.25);
+        }
+
+        .btn-run:active {
+            background: rgba(137, 180, 250, 0.35);
+        }
+
+        .example-select {
+            border: 1px solid #d1d5db;
+            color: #374151;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            cursor: pointer;
+            background: #fff;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        .example-select:hover,
+        .example-select:focus {
+            border-color: #4f46e5;
+        }
+
+        .btn-restore {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .btn-restore:hover {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-fn-toggle {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .btn-fn-toggle:hover {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-fn-toggle.active {
+            background: #4f46e5;
+            color: #fff;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 24px;
+            background: #e0e0e0;
+            margin: 0 4px;
+        }
+
+        /* Main layout */
+        .main {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Right column */
+        .right-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1e1e2e;
+        }
+
+        /* Section labels */
+        .section-label {
+            font-size: 0.75em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 10px 16px 6px;
+            color: #9ca3af;
+            flex-shrink: 0;
+        }
+
+        .right-col .section-label {
+            color: #6b7280;
+            background: #1e1e2e;
+        }
+
+        /* Output */
+        .output-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-top: 1px solid #313244;
+            min-height: 100px;
+        }
+
+        .output-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #181825;
+            padding: 6px 16px 4px;
+            flex-shrink: 0;
+        }
+
+        .output-header .section-label {
+            padding: 0;
+        }
+
+        .btn-clear-output {
+            background: none;
+            border: none;
+            color: #6c7086;
+            font-size: 0.7em;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: all 0.15s;
+        }
+
+        .btn-clear-output:hover {
+            color: #cdd6f4;
+            background: rgba(205, 214, 244, 0.1);
+        }
+
+        #output {
+            flex: 1;
+            padding: 8px 16px;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow: auto;
+            color: #cdd6f4;
+            background: #181825;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* A run of wide characters in the output: a box two columns per character wide, its
+           width set where it is made (appendColumns) */
+        #output .wide {
+            display: inline-block;
+        }
+
+        /* Editor row: editor + function panel, split vertically (side by side) */
+        .editor-row {
+            flex: 2;
+            display: flex;
+            overflow: hidden;
+            min-height: 120px;
+        }
+
+        /* Editor wrapper */
+        .editor-wrapper {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            position: relative;
+            min-width: 0;
+        }
+
+        /* Drag handle to resize the function panel */
+        .fn-resizer {
+            width: 6px;
+            flex-shrink: 0;
+            cursor: col-resize;
+            background: #313244;
+            transition: background 0.12s;
+            touch-action: none;   /* keep Safari from claiming the drag as a scroll gesture */
+            position: relative;
+        }
+
+        /* Invisible wider hit area so the 6px handle is grabbable by touch */
+        .fn-resizer::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -8px;
+            right: -8px;
+        }
+
+        .fn-resizer:hover,
+        .fn-resizer.dragging {
+            background: #89b4fa;
+        }
+
+        /* Function panel toggled off (Functions button in the toolbar / ✕ in the header) */
+        .editor-row.fn-collapsed .fn-panel,
+        .editor-row.fn-collapsed .fn-resizer {
+            display: none;
+        }
+
+        /* Narrow screens: a side-by-side split leaves no usable editor, so the panel
+           becomes a full-width overlay over the editor and the drag handle goes away.
+           (Defaults to collapsed on load — see setFnPanelOpen.) */
+        @media (max-width: 768px) {
+            .fn-resizer {
+                display: none;
+            }
+
+            .editor-row {
+                position: relative;
+            }
+
+            .fn-panel {
+                position: absolute;
+                inset: 0;
+                width: auto !important;   /* beat the inline width set by desktop drags */
+                border-left: none;
+                z-index: 10;
+            }
+        }
+
+        /* Built-in function panel (right of editor) */
+        .fn-panel {
+            width: 600px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            background: #181825;
+            border-left: 1px solid #313244;
+            overflow: hidden;
+        }
+
+        .fn-panel .section-label {
+            background: #181825;
+            color: #9ca3af;
+            padding-bottom: 6px;
+        }
+
+        .fn-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #181825;
+        }
+
+        .fn-lang-toggle {
+            display: flex;
+            gap: 2px;
+            padding: 6px 12px 0 0;
+        }
+
+        .fn-lang-btn {
+            font-size: 11px;
+            font-weight: 600;
+            background: #313244;
+            color: #9ca3af;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 2px 8px;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .fn-lang-btn:hover { color: #fff; }
+
+        .fn-lang-btn.active {
+            background: #89b4fa;
+            color: #11111b;
+            border-color: #89b4fa;
+        }
+
+        .fn-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 8px 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-content: flex-start;
+        }
+
+        .fn-cat {
+            width: 100%;
+            font-size: 0.62em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #585b70;
+            padding: 8px 2px 2px;
+        }
+
+        .fn-item {
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 11.5px;
+            background: #313244;
+            color: #f9e2af;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 3px 8px;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .fn-item:hover {
+            background: #45475a;
+            color: #fff;
+        }
+
+        .fn-item.active {
+            background: #f9e2af;
+            color: #181825;
+            border-color: #f9e2af;
+        }
+
+        .fn-detail {
+            flex-shrink: 0;
+            max-height: 46%;
+            overflow-y: auto;
+            border-top: 1px solid #313244;
+            background: #1e1e2e;
+            padding: 10px 12px;
+        }
+
+        .fn-detail-empty {
+            color: #6c7086;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .fn-detail .fn-sig {
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 13px;
+            color: #89b4fa;
+            font-weight: 600;
+            word-break: break-word;
+            margin-bottom: 6px;
+        }
+
+        .fn-detail .fn-desc {
+            font-size: 12px;
+            color: #cdd6f4;
+            line-height: 1.5;
+            margin-bottom: 8px;
+        }
+
+        .fn-detail .fn-field-label,
+        .fn-detail .fn-sample-label {
+            font-size: 0.62em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #585b70;
+            margin-bottom: 4px;
+        }
+
+        .fn-detail .fn-field {
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: #bac2de;
+            margin-bottom: 8px;
+        }
+
+        .fn-detail .fn-field-fail {
+            color: #f0b8c0;
+        }
+
+        /* Hover tooltip over function names in the editor */
+        .fn-tooltip {
+            position: fixed;
+            display: none;
+            z-index: 1000;
+            max-width: 360px;
+            background: #11111b;
+            border: 1px solid #45475a;
+            border-radius: 6px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+            padding: 10px 12px;
+            pointer-events: none;
+        }
+
+        .fn-tooltip .fn-tt-sig {
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #89b4fa;
+            word-break: break-word;
+            margin-bottom: 5px;
+        }
+
+        .fn-tooltip .fn-tt-desc {
+            font-size: 12px;
+            color: #cdd6f4;
+            line-height: 1.5;
+            margin-bottom: 6px;
+        }
+
+        .fn-tooltip .fn-tt-label {
+            font-size: 0.6em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #585b70;
+            margin-bottom: 2px;
+        }
+
+        .fn-tooltip .fn-tt-row {
+            font-size: 11px;
+            line-height: 1.45;
+            color: #bac2de;
+            margin-bottom: 6px;
+        }
+
+        .fn-tooltip .fn-tt-row.fail {
+            color: #f0b8c0;
+            margin-bottom: 0;
+        }
+
+        .fn-detail pre.fn-sample {
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 11.5px;
+            line-height: 1.6;
+            color: #a6e3a1;
+            background: #11111b;
+            border-radius: 4px;
+            padding: 8px 10px;
+            margin: 0 0 8px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .fn-detail .fn-insert {
+            font-size: 11px;
+            background: #585b70;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 10px;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+
+        .fn-detail .fn-insert:hover {
+            background: #6c7086;
+        }
+
+        .line-numbers {
+            width: 48px;
+            background: #181825;
+            color: #6c7086;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            padding: 8px 8px 16px 0;
+            text-align: right;
+            overflow: hidden;
+            user-select: none;
+            flex-shrink: 0;
+            border-right: 1px solid #313244;
+        }
+
+        .line-numbers span {
+            display: block;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .line-numbers span.line-error {
+            color: #f38ba8;
+            background: rgba(243, 139, 168, 0.12);
+            font-weight: 600;
+        }
+
+        .line-numbers span.line-debug {
+            color: #f9e2af;
+            background: rgba(250, 204, 21, 0.15);
+            font-weight: 600;
+        }
+
+        .line-numbers span.line-breakpoint::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #f38ba8;
+            position: absolute;
+            left: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* Editor highlight overlay */
+        .editor-highlight {
+            position: absolute;
+            top: 0;
+            left: 48px;
+            right: 0;
+            bottom: 0;
+            background: #1e1e2e;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .editor-highlight-inner {
+            position: relative;
+        }
+
+        .error-line-highlight {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: rgba(243, 139, 168, 0.15);
+        }
+
+        .debug-line-highlight {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: rgba(250, 204, 21, 0.18);
+        }
+
+        /* Syntax highlight overlay.
+           The 12px gap left of the code is the offset from the gutter (left: 48px + 12px),
+           NOT padding-left: scrollable left padding gets consumed when the browser scrolls
+           the caret back into view, leaving the text stuck flush against the gutter. */
+        .editor-syntax {
+            position: absolute;
+            top: 0;
+            left: 60px;
+            right: 0;
+            bottom: 0;
+            margin: 0;
+            padding: 8px 12px 16px 0;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            white-space: pre;
+            overflow: hidden;
+            pointer-events: none;
+            background: transparent;
+            z-index: 0;
+            color: #cdd6f4;
+            tab-size: 4;        /* must match #script or columns drift on tab characters */
+            -moz-tab-size: 4;
+        }
+
+        .syn-kw { color: #cba6f7; }
+        .syn-fn { color: #89b4fa; }
+        .syn-str { color: #a6e3a1; }
+        .syn-num { color: #fab387; }
+        .syn-bool { color: #fab387; }
+        .syn-cmt { color: #6c7086; }
+        .syn-gl { color: #f9e2af; }
+        .syn-op { color: #89dceb; }
+
+        /* Script editor */
+        #script {
+            flex: 1;
+            width: 100%;
+            border: none;
+            margin-left: 12px;             /* fixed gap — see .editor-syntax comment */
+            padding: 8px 12px 16px 0;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            resize: none;
+            background: transparent;
+            color: transparent;
+            caret-color: #cdd6f4;
+            outline: none;
+            tab-size: 4;
+            -moz-tab-size: 4;
+            white-space: pre;
+            word-wrap: normal;
+            overflow-wrap: normal;
+            position: relative;
+            z-index: 1;
+        }
+
+        #script::placeholder {
+            color: #585b70;
+        }
+
+        #script::selection {
+            background: #45475a;
+            color: #cdd6f4;
+        }
+
+        /* Reference bar */
+        .reference-bar {
+            background: #181825;
+            padding: 8px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex-shrink: 0;
+            border-bottom: 1px solid #313244;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+
+        .ref-chip {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', monospace;
+            font-size: 0.75em;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none;
+            background: none;
+        }
+
+        .ref-chip.kw {
+            color: #cba6f7;
+        }
+
+        .ref-chip.kw:hover {
+            background: rgba(203, 166, 247, 0.15);
+        }
+
+        .ref-chip.fn {
+            color: #89b4fa;
+        }
+
+        .ref-chip.fn:hover {
+            background: rgba(137, 180, 250, 0.15);
+        }
+
+        /* Debug buttons */
+        .btn-debug {
+            background: rgba(249, 226, 175, 0.15);
+            color: #f9e2af;
+        }
+
+        .btn-debug:hover {
+            background: rgba(249, 226, 175, 0.25);
+        }
+
+        .btn-step {
+            background: rgba(137, 220, 235, 0.15);
+            color: #89dceb;
+        }
+
+        .btn-step:hover {
+            background: rgba(137, 220, 235, 0.25);
+        }
+
+        .btn-continue {
+            background: rgba(166, 227, 161, 0.15);
+            color: #a6e3a1;
+        }
+
+        .btn-continue:hover {
+            background: rgba(166, 227, 161, 0.25);
+        }
+
+        .btn-stop {
+            background: rgba(243, 139, 168, 0.15);
+            color: #f38ba8;
+        }
+
+        .btn-stop:hover {
+            background: rgba(243, 139, 168, 0.25);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .debug-info {
+            font-size: 0.75em;
+            color: #6c7086;
+            margin-left: 4px;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', monospace;
+        }
+
+        .debug-info .thread-name {
+            color: #d97706;
+            font-weight: 500;
+        }
+
+        /* Variables panel */
+        .variables-section {
+            display: none;
+            border-top: 1px solid #313244;
+            max-height: 200px;
+            flex-shrink: 0;
+        }
+
+        .variables-section.visible {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .variables-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #181825;
+            padding: 6px 16px 4px;
+            flex-shrink: 0;
+        }
+
+        .variables-header .section-label {
+            padding: 0;
+        }
+
+        .variables-content {
+            padding: 6px 16px;
+            font-family: 'SF Mono', 'Fira Code', 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            overflow: auto;
+            color: #cdd6f4;
+            background: #181825;
+            flex: 1;
+        }
+
+        .var-scope-label {
+            color: #6c7086;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 4px;
+            margin-bottom: 2px;
+        }
+
+        .var-scope-label:first-child {
+            margin-top: 0;
+        }
+
+        .var-entry {
+            display: flex;
+            gap: 8px;
+            padding: 1px 0;
+        }
+
+        .var-name {
+            color: #89b4fa;
+            min-width: 80px;
+            flex-shrink: 0;
+        }
+
+        .var-value {
+            color: #a6e3a1;
+            word-break: break-all;
+        }
+
+        .var-value.type-string { color: #f9e2af; }
+        .var-value.type-number { color: #a6e3a1; }
+        .var-value.type-boolean { color: #cba6f7; }
+        .var-value.type-object { color: #89dceb; }
+
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <h1><span>ProperTee</span> Playground</h1>
+        <div class="top-bar-right">
+            <a href="https://github.com/flatide/ProperTee" class="github-link" target="_blank">GitHub</a>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <select class="example-select" id="exampleSelect" onchange="loadExample(this.value)">
+            <option value="01_hello" selected>01 Hello World</option>
+            <option value="02_variables">02 Variables</option>
+            <option value="03_arithmetic">03 Arithmetic</option>
+            <option value="04_comparisons">04 Comparisons</option>
+            <option value="05_if_else">05 If / Elseif / Else</option>
+            <option value="06_loops">06 Loops</option>
+            <option value="07_functions">07 Functions</option>
+            <option value="08_strings">08 Strings</option>
+            <option value="09_arrays">09 Arrays</option>
+            <option value="10_objects">10 Objects</option>
+            <option value="11_threads_basic">11 Threads Basic</option>
+            <option value="12_threads_sleep">12 Threads Sleep</option>
+            <option value="13_threads_monitor">13 Monitor</option>
+            <option value="14_threads_results">14 Thread Results</option>
+            <option value="15_infinite_loop">15 Infinite Loop</option>
+            <option value="16_comments">16 Comments</option>
+            <option value="17_file_io">17 File I/O</option>
+            <option value="18_env">18 Environment</option>
+            <option value="19_json_file">19 JSON File</option>
+            <option value="20_shell">20 Shell</option>
+            <option value="21_http">21 HTTP</option>
+            <option value="22_worker_pool">22 Worker Pool</option>
+            <option value="23_import">23 Imports and Modules</option>
+            <option value="mod:util.strings">&nbsp;&nbsp;module: util.strings</option>
+            <option value="mod:util.tax.2">&nbsp;&nbsp;module: util.tax (v2)</option>
+            <option value="mod:util.tax.1">&nbsp;&nbsp;module: util.tax.1</option>
+            <option value="24_on_error">24 On Error and Otherwise</option>
+            <option value="25_formatting">25 Rounding and Number Patterns</option>
+        </select>
+        <button class="btn btn-restore" onclick="restoreExample()">Restore</button>
+        <div style="flex:1"></div>
+        <button class="btn btn-fn-toggle" id="fnToggleBtn" onclick="toggleFnPanel()">Functions</button>
+    </div>
+
+    <div class="main">
+        <div class="right-col">
+            <div class="reference-bar">
+                <button class="ref-chip kw" onclick="insertText('if')">if</button>
+                <button class="ref-chip kw" onclick="insertText('then')">then</button>
+                <button class="ref-chip kw" onclick="insertText('elseif')">elseif</button>
+                <button class="ref-chip kw" onclick="insertText('else')">else</button>
+                <button class="ref-chip kw" onclick="insertText('end')">end</button>
+                <button class="ref-chip kw" onclick="insertText('loop')">loop</button>
+                <button class="ref-chip kw" onclick="insertText('in')">in</button>
+                <button class="ref-chip kw" onclick="insertText('do')">do</button>
+                <button class="ref-chip kw" onclick="insertText('infinite')">infinite</button>
+                <button class="ref-chip kw" onclick="insertText('limit')">limit</button>
+                <button class="ref-chip kw" onclick="insertText('break')">break</button>
+                <button class="ref-chip kw" onclick="insertText('continue')">continue</button>
+                <button class="ref-chip kw" onclick="insertText('function')">function</button>
+                <button class="ref-chip kw" onclick="insertText('thread')">thread</button>
+                <button class="ref-chip kw" onclick="insertText('return')">return</button>
+                <button class="ref-chip kw" onclick="insertText('otherwise')">otherwise</button>
+                <button class="ref-chip kw" onclick="insertText('on error do')">on error</button>
+                <button class="ref-chip kw" onclick="insertText('debug')">debug</button>
+                <button class="ref-chip kw" onclick="insertText('multi')">multi</button>
+                <button class="ref-chip kw" onclick="insertText('monitor')">monitor</button>
+                <button class="ref-chip kw" onclick="insertText('import')">import</button>
+                <button class="ref-chip kw" onclick="insertText('as')">as</button>
+                <button class="ref-chip kw" onclick="insertText('and')">and</button>
+                <button class="ref-chip kw" onclick="insertText('or')">or</button>
+                <button class="ref-chip kw" onclick="insertText('not')">not</button>
+                <button class="ref-chip kw" onclick="insertText('true')">true</button>
+                <button class="ref-chip kw" onclick="insertText('false')">false</button>
+                <button class="ref-chip kw" onclick="insertText('null')">null</button>
+            </div>
+            <div class="editor-row">
+                <div class="editor-wrapper">
+                    <div class="line-numbers" id="lineNumbers">1</div>
+                    <div class="editor-highlight" id="editorHighlight"><div class="editor-highlight-inner" id="editorHighlightInner"></div></div>
+                    <pre class="editor-syntax" id="editorSyntax" aria-hidden="true"></pre>
+                    <textarea id="script" placeholder="// Enter ProperTee code..." spellcheck="false">// 01 - Hello World
+// The simplest ProperTee program. PRINT is a built-in function.
+
+PRINT("Hello, World!")</textarea>
+                </div>
+                <div class="fn-resizer" id="fnResizer" title="Drag to resize"></div>
+                <div class="fn-panel" id="fnPanel">
+                    <div class="fn-panel-header">
+                        <div class="section-label" id="fnPanelLabel">Built-in Functions</div>
+                        <div class="fn-lang-toggle">
+                            <button class="fn-lang-btn active" id="fnLangEn" onclick="setFnLang('en')">EN</button>
+                            <button class="fn-lang-btn" id="fnLangKo" onclick="setFnLang('ko')">KR</button>
+                            <button class="fn-lang-btn" onclick="setFnPanelOpen(false)" title="Close panel">✕</button>
+                        </div>
+                    </div>
+                    <div class="fn-list" id="fnList"></div>
+                    <div class="fn-detail" id="fnDetail">
+                        <div class="fn-detail-empty">Select a function to see its definition and a sample.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="output-section">
+                <div class="output-header">
+                    <div class="section-label">Output</div>
+                    <button class="btn btn-run" id="runButton" onclick="run()">Run</button>
+                    <button class="btn btn-debug" id="debugButton" onclick="startDebug()">Debug</button>
+                    <button class="btn btn-step" id="stepButton" onclick="debugStep()" style="display:none">Step</button>
+                    <button class="btn btn-continue" id="continueButton" onclick="debugContinue()" style="display:none">Continue</button>
+                    <button class="btn btn-stop" id="stopButton" onclick="debugStop()" style="display:none">Stop</button>
+                    <span class="debug-info" id="debugInfo"></span>
+                    <div style="flex:1"></div>
+                    <button class="btn-clear-output" onclick="clearOutput()">Clear</button>
+                </div>
+                <pre id="output"></pre>
+            </div>
+            <div class="variables-section" id="variablesSection">
+                <div class="variables-header">
+                    <div class="section-label">Variables</div>
+                </div>
+                <div class="variables-content" id="variablesContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Engine: the Rust runtime compiled to wasm, driven by propertee.js -------------------
+        // Serve over HTTP (fetch cannot read file:// URLs). Two layouts are looked up, in order:
+        //   deployed:   index.html, propertee.js and propertee.wasm side by side
+        //               (copy dist/wasm/propertee.{js,wasm} next to this file);
+        //   repository: serve the repo root and open /web/playground/ — the glue is
+        //               ../propertee.js (web/) and the engine ../../dist/wasm/propertee.wasm
+        //               (sh build-wasm.sh).
+        const ENGINE_LAYOUTS = [['./propertee.js', './propertee.wasm'], ['../propertee.js', '../../dist/wasm/propertee.wasm']];
+        // Objects of script values arrive as Maps, in the script's key order (a plain JS object
+        // would put integer-like keys such as "2" and "10" first): every value display below,
+        // and the SHELL mocks, take Maps.
+        const PLAYGROUND_ENGINE = { ordered: true };
+        let enginePromise = null;
+        let ptGlue = null;
+        function getEngine() {
+            if (!enginePromise) {
+                enginePromise = (async () => {
+                    for (const [glue, wasm] of ENGINE_LAYOUTS) {
+                        const res = await fetch(new URL(wasm, document.baseURI)).catch(() => null);
+                        if (!res || !res.ok) continue;
+                        ptGlue = await import(new URL(glue, document.baseURI).href);
+                        return ptGlue.load(res, PLAYGROUND_ENGINE);
+                    }
+                    throw new Error('propertee.wasm not found — build it with sh build-wasm.sh and serve the repository root');
+                })();
+                enginePromise.catch(() => { enginePromise = null; });
+            }
+            return enginePromise;
+        }
+
+        // Script values arrive as JSON values with objects as Maps (PLAYGROUND_ENGINE; a plain
+        // object is shown in its own key order). The members of a container, as [key, value]
+        // pairs (key null for an array element); null for a scalar.
+        function membersOf(v) {
+            if (v === null || typeof v !== 'object') return null;
+            if (Array.isArray(v)) return v.map(x => [null, x]);
+            return v instanceof Map ? [...v] : Object.entries(v);
+        }
+
+        // A result as JSON_FORMAT writes it — key order, escapes, numbers; ±Infinity (a decimal
+        // literal past the double range: JSON_FORMAT refuses it) as `Infinity` / `-Infinity`, as
+        // PRINT shows it — compact, or indented by `indent` like JSON.stringify(v, null,
+        // indent). Values may nest deeper than the JS stack allows (JSON_PARSE stops at
+        // json::MAX_DEPTH, 1,000 levels; a script can build deeper ones): deeper than a few dozen
+        // they print compact (indenting grows quadratically). Iterative: one frame per open
+        // container.
+        const PRETTY_DEPTH = 64;
+        function teeStringify(value, indent) {
+            const pad = indent > 0 && depthWithin(value, PRETTY_DEPTH) ? ' '.repeat(indent) : '';
+            const colon = pad ? ': ' : ':';
+            const breaks = [];
+            const lineAt = depth => breaks[depth] ??= pad ? '\n' + pad.repeat(depth) : '';
+            const stack = []; // open containers: { items, keys (null for an array), i }
+            let out = '';
+            let v = value;
+            for (;;) {
+                if (v === null || typeof v !== 'object') {
+                    out += typeof v === 'string' ? JSON.stringify(v) : v === undefined || Number.isNaN(v) ? 'null' : String(v);
+                } else {
+                    let frame;
+                    if (Array.isArray(v)) frame = { items: v, keys: null, i: 0 };
+                    else if (v instanceof Map) frame = { items: [...v.values()], keys: [...v.keys()], i: 0 };
+                    else frame = { items: Object.values(v), keys: Object.keys(v), i: 0 };
+                    if (frame.items.length === 0) out += frame.keys ? '{}' : '[]';
+                    else {
+                        out += frame.keys ? '{' : '[';
+                        stack.push(frame);
+                    }
+                }
+                // the next member of the innermost open container, closing the finished ones
+                for (;;) {
+                    const depth = stack.length;
+                    if (depth === 0) return out;
+                    const top = stack[depth - 1];
+                    if (top.i < top.items.length) {
+                        out += (top.i > 0 ? ',' : '') + lineAt(depth);
+                        if (top.keys) out += JSON.stringify(top.keys[top.i]) + colon;
+                        v = top.items[top.i++];
+                        break;
+                    }
+                    stack.pop();
+                    out += lineAt(depth - 1) + (top.keys ? '}' : ']');
+                }
+            }
+        }
+
+        // True when `value` nests at most `limit` containers deep (iterative).
+        function depthWithin(value, limit) {
+            const values = [value], depths = [0];
+            while (values.length > 0) {
+                const v = values.pop(), depth = depths.pop();
+                if (v === null || typeof v !== 'object') continue;
+                if (depth >= limit) return false;
+                for (const item of Array.isArray(v) ? v : v instanceof Map ? v.values() : Object.values(v)) {
+                    values.push(item);
+                    depths.push(depth + 1);
+                }
+            }
+            return true;
+        }
+
+        // `not a == b` parses as `(not a) == b` (LANGUAGE.md §Precedence) — with a boolean a and
+        // a non-boolean b this silently always yields false. Hint at the parse before running.
+        const NOT_COMPARISON = /\bnot\s+(?!\()((?:::)?[A-Za-z_]\w*(?:\.\$?[A-Za-z_]\w*|\.\d+)*|\d+(?:\.\d+)?)\s*(==|!=)/g;
+        function emitNotComparisonHints(scriptText) {
+            const lines = scriptText.split('\n');
+            for (let i = 0; i < lines.length; i++) {
+                // blank string contents and drop the line comment so neither can false-match
+                let code = '', inStr = false, esc = false;
+                for (const c of lines[i]) {
+                    if (inStr) {
+                        if (esc) { esc = false; code += ' '; }
+                        else if (c === '\\') { esc = true; code += ' '; }
+                        else if (c === '"') { inStr = false; code += '"'; }
+                        else code += ' ';
+                    } else {
+                        if (c === '"') { inStr = true; code += '"'; }
+                        else if (c === '/' && code.endsWith('/')) { code = code.slice(0, -1); break; }
+                        else code += c;
+                    }
+                }
+                NOT_COMPARISON.lastIndex = 0;
+                let m;
+                while ((m = NOT_COMPARISON.exec(code)) !== null) {
+                    const flipped = m[2] === '==' ? '!=' : '==';
+                    appendOutput(`Hint: line ${i + 1}: 'not ${m[1]} ${m[2]} …' parses as '(not ${m[1]}) ${m[2]} …' — ` +
+                        `write '${m[1]} ${flipped} …' or 'not (${m[1]} ${m[2]} …)' if you meant to negate the comparison.\n`, '#f9e2af');
+                }
+            }
+        }
+
+        // The first syntax error, from engine.validate() (the engine's parser stops at the first
+        // one). Returns true (and reports) when the script should not run.
+        function reportSyntaxErrors(check) {
+            const syntax = check.problems.filter(p => p.kind === 'syntax');
+            if (syntax.length === 0) return false;
+            const lexer = syntax[0].message.startsWith('token recognition error');
+            appendOutput((lexer ? 'Lexer Error:\n' : 'Parser Error:\n') +
+                syntax.map(p => `Line ${p.line}:${p.column} - ${p.message}`).join('\n') + '\n', '#f38ba8');
+            highlightErrorLines(syntax.map(p => p.line));
+            return true;
+        }
+
+        // Zero-false-positive built-in typo lint (ALL-CAPS names are reserved for
+        // built-ins/host functions — spec v0.12.0): an unknown ALL-CAPS call is a
+        // guaranteed runtime failure, so surface it before running. Returns true
+        // (and reports) when the script should not run.
+        function reportUnknownFunctions(check) {
+            const problems = check.problems.filter(p => p.kind === 'unknown-function');
+            if (problems.length === 0) return false;
+            appendOutput('Unknown function' + (problems.length > 1 ? 's' : '') + ':\n' +
+                problems.map(p => `Line ${p.line}:${p.column} - unknown function '${p.name}'` +
+                    (p.suggestion ? ` (did you mean '${p.suggestion}'?)` : '')).join('\n') + '\n', '#f38ba8');
+            highlightErrorLines(problems.map(p => p.line));
+            return true;
+        }
+
+        let errorLineSet = new Set();
+        let debugLineSet = new Set();
+        let breakpointSet = new Set();
+        let activeRun = null;        // { done, abort(), setBreakpoints() } of the engine
+        let pendingDebug = null;     // resolves the paused debugger's answer
+        let isDebugging = false;
+        let stopRequested = false;   // Stop clicked before the run existed (engine loading, script check)
+
+        function updateLineNumbers() {
+            const script = document.getElementById('script');
+            const lineNumbers = document.getElementById('lineNumbers');
+            const lineCount = script.value.split('\n').length;
+            let html = '';
+            for (let i = 1; i <= lineCount; i++) {
+                let classes = [];
+                if (errorLineSet.has(i)) classes.push('line-error');
+                if (debugLineSet.has(i)) classes.push('line-debug');
+                if (breakpointSet.has(i)) classes.push('line-breakpoint');
+                if (classes.length > 0) {
+                    html += '<span class="' + classes.join(' ') + '" data-line="' + i + '">' + i + '</span>';
+                } else {
+                    html += '<span data-line="' + i + '">' + i + '</span>';
+                }
+            }
+            lineNumbers.innerHTML = html;
+        }
+
+        function updateEditorHighlight() {
+            const inner = document.getElementById('editorHighlightInner');
+            const highlight = document.getElementById('editorHighlight');
+            const script = document.getElementById('script');
+            if (errorLineSet.size === 0 && debugLineSet.size === 0) {
+                inner.innerHTML = '';
+                inner.style.height = '0';
+                return;
+            }
+            const style = getComputedStyle(script);
+            const lineHeight = parseFloat(style.lineHeight);
+            const paddingTop = parseFloat(style.paddingTop);
+            inner.style.height = script.scrollHeight + 'px';
+            let html = '';
+            errorLineSet.forEach(function(line) {
+                const top = paddingTop + (line - 1) * lineHeight;
+                html += '<div class="error-line-highlight" style="top:' + top + 'px;height:' + lineHeight + 'px"></div>';
+            });
+            debugLineSet.forEach(function(line) {
+                const top = paddingTop + (line - 1) * lineHeight;
+                html += '<div class="debug-line-highlight" style="top:' + top + 'px;height:' + lineHeight + 'px"></div>';
+            });
+            inner.innerHTML = html;
+            highlight.scrollTop = script.scrollTop;
+        }
+
+        function highlightErrorLines(lines) {
+            errorLineSet = new Set(lines);
+            updateLineNumbers();
+            updateEditorHighlight();
+            if (lines.length > 0) {
+                const script = document.getElementById('script');
+                const lineHeight = parseFloat(getComputedStyle(script).lineHeight);
+                const targetScroll = (lines[0] - 1) * lineHeight - script.clientHeight / 3;
+                script.scrollTop = Math.max(0, targetScroll);
+                document.getElementById('lineNumbers').scrollTop = script.scrollTop;
+                document.getElementById('editorHighlight').scrollTop = script.scrollTop;
+                document.getElementById('editorSyntax').scrollTop = script.scrollTop;
+            }
+        }
+
+        function clearErrorHighlights() {
+            if (errorLineSet.size > 0 || debugLineSet.size > 0) {
+                errorLineSet = new Set();
+                debugLineSet = new Set();
+                updateLineNumbers();
+                updateEditorHighlight();
+            }
+        }
+
+        function parseErrorLines(message) {
+            const lines = [];
+            const re = /(?:at |^)line (\d+):/gim;
+            let match;
+            while ((match = re.exec(message)) !== null) {
+                lines.push(parseInt(match[1], 10));
+            }
+            return lines;
+        }
+
+        function insertText(text) {
+            const scriptArea = document.getElementById('script');
+            const start = scriptArea.selectionStart;
+            const end = scriptArea.selectionEnd;
+            const value = scriptArea.value;
+            scriptArea.value = value.substring(0, start) + text + value.substring(end);
+            if (text.includes('()')) {
+                scriptArea.selectionStart = scriptArea.selectionEnd = start + text.length - 1;
+            } else {
+                scriptArea.selectionStart = scriptArea.selectionEnd = start + text.length;
+            }
+            scriptArea.focus();
+            updateLineNumbers();
+            updateSyntaxHighlight();
+        }
+
+        // --- Built-in function reference (right panel) --------------------------------------------
+        // Each entry: name, sig (signature), desc (one-line description), sample (runnable snippet).
+        // Two failure models:
+        //  - "Result" builtins (File I/O, JSON, SHELL) NEVER abort the script. They return a Result
+        //    object: on success .ok is true and .value holds the data; on failure .ok is false and
+        //    .value is an error message string. Always check res.ok.
+        //  - All other builtins THROW a runtime error on bad input, which stops the whole script
+        //    (shown in red in the Output). Pass correct argument types/counts to avoid it.
+        const RESULT_NOTE = 'A Result object: .ok=true with .value as below. On failure .ok=false and .value is an error message (the script keeps running — check res.ok).';
+        const BUILTIN_DOCS = [
+            { cat: 'I/O', fns: [
+                { name: 'PRINT', sig: 'PRINT(args...)', desc: 'Print values separated by spaces.', returns: 'The empty object {} (PRINT is used for its side effect).', fails: 'Does not fail.', sample: 'PRINT("x =", 1 + 2)' },
+                { name: 'PRINTF', sig: 'PRINTF(format, values...)', desc: 'Print one line made from format, each {} or {pattern} placeholder replaced by the next value: PRINT(FORMAT(format, values...)) (spec v0.30.0). A pattern draws the number as a spreadsheet does — see TEXT (spec v0.31.0).', returns: 'The empty object {} (PRINTF is used for its side effect).', fails: 'Runtime error if the format is not valid, the values and placeholders differ in number, or a pattern gets a value that is not a number.', sample: 'PRINTF("Total: {#,##0.00} won ({0.0%})", 1234.5, 0.456)' },
+            ]},
+            { cat: 'Math', fns: [
+                { name: 'SUM', sig: 'SUM(args...)', desc: 'Sum of the numbers given. Each argument is a number or an array of numbers, as a spreadsheet SUM(A1:A10) takes a range (spec v0.36.0).', returns: 'A number (0 with no numbers).', fails: 'Runtime error (stops the script) if an argument is neither a number nor an array of numbers, or the total is too large to represent.', sample: 'PRINT(SUM(1, 2, 3), SUM([1, 2, 3]))' },
+                { name: 'MAX', sig: 'MAX(args...)', desc: 'The largest of the numbers given. Each argument is a number or an array of numbers (spec v0.36.0).', returns: 'A number.', fails: 'Runtime error if there is no number at all, as in MAX() or MAX([]), or an argument is neither a number nor an array of numbers.', sample: 'PRINT(MAX(4, 9, 2), MAX([4, 9], 12))' },
+                { name: 'MIN', sig: 'MIN(args...)', desc: 'The least of the numbers given. Each argument is a number or an array of numbers, so MIN(prices) is the lowest price (spec v0.36.0).', returns: 'A number.', fails: 'Runtime error if there is no number at all, as in MIN() or MIN([]), or an argument is neither a number nor an array of numbers.', sample: 'PRINT(MIN(4, 9, 2), MIN([4, 9]))' },
+                { name: 'ABS', sig: 'ABS(n)', desc: 'Absolute value.', returns: 'A number.', fails: 'Runtime error if n is not a number.', sample: 'PRINT(ABS(-7))' },
+                { name: 'FLOOR', sig: 'FLOOR(n, [digits])', desc: 'Round down, toward -infinity. With digits, keep that many decimal places; a negative digits rounds to tens, hundreds, ... (spec v0.30.0). The digits PRINT shows are rounded, so FLOOR(0.29, 2) is 0.29.', returns: 'An integer without digits; a decimal with digits.', fails: 'Runtime error if n is not a number, digits is not an integer, or there is a third argument.', sample: 'PRINT(FLOOR(3.8), FLOOR(3.48, 1), FLOOR(-3.48, 1))' },
+                { name: 'CEIL', sig: 'CEIL(n, [digits])', desc: 'Round up, toward +infinity. With digits, keep that many decimal places; a negative digits rounds to tens, hundreds, ... (spec v0.30.0).', returns: 'An integer without digits; a decimal with digits.', fails: 'Runtime error if n is not a number, digits is not an integer, or there is a third argument.', sample: 'PRINT(CEIL(3.2), CEIL(3.41, 1), CEIL(1201, -2))' },
+                { name: 'ROUND', sig: 'ROUND(n, [digits])', desc: 'Round to the nearest; a tie goes away from zero, so ROUND(-2.5) is -3. With digits, keep that many decimal places (spec v0.30.0); the digits PRINT shows are rounded, so ROUND(2.675, 2) is 2.68.', returns: 'An integer without digits; a decimal with digits.', fails: 'Runtime error if n is not a number, digits is not an integer, or there is a third argument.', sample: 'PRINT(ROUND(3.5), ROUND(-2.5), ROUND(2.675, 2))' },
+                { name: 'TRUNC', sig: 'TRUNC(n, [digits])', desc: 'Round toward zero, cutting the digits off. With digits, keep that many decimal places (spec v0.30.0).', returns: 'An integer without digits; a decimal with digits.', fails: 'Runtime error if n is not a number, digits is not an integer, or there is a third argument.', sample: 'PRINT(TRUNC(3.48, 1), TRUNC(-3.48, 1), TRUNC(-3.9))' },
+                { name: 'RANDOM', sig: 'RANDOM() | RANDOM(min, max)', desc: 'Random decimal [0,1), or random integer in an inclusive range. The single-argument form was removed in spec v0.7.0.', returns: 'A number: decimal in [0,1) with no args, else an integer.', fails: 'Runtime error if called with one argument, arguments are not numbers, a bound is not an integer within ±9,007,199,254,740,991, or min > max.', sample: 'PRINT(RANDOM(1, 6))' },
+            ]},
+            { cat: 'Conversion', fns: [
+                { name: 'TO_NUMBER', sig: 'TO_NUMBER(s)', desc: 'Convert a decimal numeral to a number (spec v0.25.0): an optional sign, digits with an optional fraction (.5 and 5. included), and an optional exponent (1e3, 2.5E-4). Surrounding whitespace — the six TRIM characters — is ignored. Hexadecimal, octal and binary, type suffixes, Infinity and NaN do not convert.', returns: 'A number — an integer for digits-only text within ±9,007,199,254,740,991, otherwise a decimal.', fails: 'Runtime error if s is not a string, is not a decimal numeral (empty text included), or is too large to represent (1e999).', sample: 'PRINT(TO_NUMBER(" 42\\n") + 1, TO_NUMBER("2.5e3"))' },
+                { name: 'TO_STRING', sig: 'TO_STRING(v)', desc: 'Convert any value to its string form.', returns: 'A string.', fails: 'Does not fail (accepts any value).', sample: 'PRINT(TO_STRING(true))' },
+                { name: 'TYPE_OF', sig: 'TYPE_OF(v)', desc: 'Type name of a value.', returns: 'A string: "number", "string", "boolean", "array", "object", or "null".', fails: 'Does not fail (accepts any value).', sample: 'PRINT(TYPE_OF([1, 2]))' },
+            ]},
+            { cat: 'String', fns: [
+                { name: 'LEN', sig: 'LEN(s)', desc: 'Length of a string, array, or object.', returns: 'A number.', fails: 'Runtime error for other types (spec v0.7.0).', sample: 'PRINT(LEN("hello"))' },
+                { name: 'UPPERCASE', sig: 'UPPERCASE(s)', desc: 'Convert to uppercase.', returns: 'A string.', fails: 'Runtime error if s is not a string.', sample: 'PRINT(UPPERCASE("hi"))' },
+                { name: 'LOWERCASE', sig: 'LOWERCASE(s)', desc: 'Convert to lowercase.', returns: 'A string.', fails: 'Runtime error if s is not a string.', sample: 'PRINT(LOWERCASE("HI"))' },
+                { name: 'TRIM', sig: 'TRIM(s)', desc: 'Remove leading/trailing whitespace — exactly the six ASCII characters space, \\t, \\n, \\r, vertical tab and form feed (spec v0.24.0).', returns: 'A string.', fails: 'Runtime error if s is not a string.', sample: 'PRINT("[" + TRIM(" \\t hi \\n") + "]")' },
+                { name: 'SUBSTRING', sig: 'SUBSTRING(s, start, [length])', desc: 'Up to length characters from position start (1-based); length omitted = the rest of s.', returns: 'A string; past the end there is just less (SUBSTRING("abc", 3, 5) is "c").', fails: 'Runtime error if s is not a string, start is not an integer of 1 or more, or length is not an integer of 0 or more (spec v0.34.0).', sample: 'PRINT(SUBSTRING("ProperTee", 1, 6))' },
+                { name: 'SPLIT', sig: 'SPLIT(s, delimiter)', desc: 'Split s at every occurrence of the literal delimiter (not regex). Every field is kept — leading, interior and trailing empty strings — so JOIN(SPLIT(s, d), d) == s. For words, use WORDS.', returns: 'An array of strings.', fails: 'Runtime error if either argument is not a string, or the delimiter is empty (spec v0.24.0 — use CHARS for characters).', sample: 'PRINT(SPLIT("a,b,c", ","))\nPRINT(SPLIT(",a,,b,", ","))' },
+                { name: 'WORDS', sig: 'WORDS(s)', desc: 'Split s into its whitespace-separated words (spec v0.24.0): runs of whitespace separate words and leading/trailing whitespace is ignored. Whitespace is the same six characters as TRIM.', returns: 'An array of non-empty strings ([] for an empty or all-whitespace string).', fails: 'Runtime error if s is not a string.', sample: 'PRINT(WORDS("    test 1  2"))' },
+                { name: 'JOIN', sig: 'JOIN(arr, [separator])', desc: 'Join array elements into a string.', returns: 'A string (default separator is "").', fails: 'Runtime error if arr is not an array or separator is not a string.', sample: 'PRINT(JOIN(["a", "b"], "-"))' },
+                { name: 'CHARS', sig: 'CHARS(s)', desc: 'Split a string into characters.', returns: 'An array of single-character strings.', fails: 'Runtime error if s is not a string.', sample: 'PRINT(CHARS("hi"))' },
+                { name: 'CONTAINS', sig: 'CONTAINS(s, sub) / CONTAINS(arr, item)', desc: 'Substring test on a string, or array membership test (spec v0.15.0) — elements compared with == (by value, deep for objects/arrays, strict across types).', returns: 'A boolean.', fails: 'Runtime error if the first argument is not a string or array, or if it is a string and sub is not a string.', sample: 'PRINT(CONTAINS("hello", "ell"))\nPRINT(CONTAINS([1, 2, 3], 2))' },
+                { name: 'STARTS_WITH', sig: 'STARTS_WITH(s, prefix)', desc: 'Prefix test.', returns: 'A boolean.', fails: 'Runtime error if either argument is not a string.', sample: 'PRINT(STARTS_WITH("hello", "he"))' },
+                { name: 'ENDS_WITH', sig: 'ENDS_WITH(s, suffix)', desc: 'Suffix test.', returns: 'A boolean.', fails: 'Runtime error if either argument is not a string.', sample: 'PRINT(ENDS_WITH("hello", "lo"))' },
+                { name: 'FIND', sig: 'FIND(s, sub)', desc: 'All 1-based positions where sub occurs in s (spec v0.17.0). Literal match, not regex; ascending, overlapping occurrences included.', returns: 'An array of positions ([] if there is no occurrence).', fails: 'Runtime error if either argument is not a string, or sub is empty.', sample: 'PRINT(FIND("banana", "an"))\nPRINT(FIND("aaa", "aa"))' },
+                { name: 'FIND_FIRST', sig: 'FIND_FIRST(s, sub)', desc: 'Position of the first occurrence of sub in s (spec v0.17.0). Literal match, not regex.', returns: 'A 1-based position, or 0 if absent — so "if FIND_FIRST(s, sub) > 0" tests presence.', fails: 'Runtime error if either argument is not a string, or sub is empty.', sample: 'PRINT(FIND_FIRST("abcd", "c"))' },
+                { name: 'FIND_LAST', sig: 'FIND_LAST(s, sub)', desc: 'Position of the last occurrence of sub in s (spec v0.17.0). Literal match, not regex.', returns: 'A 1-based position, or 0 if absent.', fails: 'Runtime error if either argument is not a string, or sub is empty.', sample: 'PRINT(FIND_LAST("banana", "an"))' },
+                { name: 'MATCHES', sig: 'MATCHES(s, pattern)', desc: 'Regex match test.', returns: 'A boolean (true if pattern matches anywhere in s).', fails: 'Runtime error if arguments are not strings or pattern is an invalid regex.', sample: 'PRINT(MATCHES("abc123", "[0-9]+"))' },
+                { name: 'REGEX_FIND', sig: 'REGEX_FIND(s, pattern)', desc: 'Find the first regex match (spec v0.29.0).', returns: 'A match object {match, position, groups, named}: the whole match, its 1-based position, the groups in order (groups.N is group N) and the named groups by name; a group that took no part is {}. {} if there is no match.', fails: 'Runtime error if arguments are not strings or pattern is an invalid regex. NOTE: "no match" is not a failure — it returns {}.', sample: 'm = REGEX_FIND("id=42", "id=(?<n>[0-9]+)")\nPRINT(m.match, m.position, m.groups.1, m.named.n)' },
+                { name: 'REGEX_FIND_ALL', sig: 'REGEX_FIND_ALL(s, pattern)', desc: 'Find every regex match, left to right and without overlap (spec v0.29.0).', returns: 'An array of match objects like REGEX_FIND\'s ([] if there is no match).', fails: 'Runtime error if arguments are not strings or pattern is an invalid regex.', sample: 'loop m in REGEX_FIND_ALL("id=42, id=7", "id=([0-9]+)") do\n    PRINT(m.position, m.groups.1)\nend' },
+                { name: 'REPLACE', sig: 'REPLACE(s, target, replacement)', desc: 'Replace all literal occurrences of target.', returns: 'A string (literal match, not regex).', fails: 'Runtime error if any argument is not a string.', sample: 'PRINT(REPLACE("a.b.c", ".", "-"))' },
+                { name: 'FORMAT', sig: 'FORMAT(format, values...)', desc: 'Build a string (spec v0.30.0): each {} takes the next value as PRINT shows it, and {pattern} writes a number as the pattern draws it (spec v0.31.0) — 0 is a digit always written, # a digit written only when there is one, . the decimal point, a comma groups the integer digits by three, a final % writes the number times 100. {{ and }} are literal braces.', returns: 'A string.', fails: 'Runtime error if the format is not valid, the values and placeholders differ in number, or a pattern gets a value that is not a number.', sample: 'PRINT(FORMAT("{} items, {#,##0} won, order {00000}", 3, 1234567, 42))' },
+                { name: 'TEXT', sig: 'TEXT(n, pattern)', desc: 'Write a number as a pattern draws it, as a spreadsheet\'s TEXT does (spec v0.31.0): 0 is a digit always written, # a digit written only when there is one, . the decimal point, a comma in the integer part groups the digits by three, a final % writes the number times 100. Rounding is ROUND\'s, so 2.675 with "0.00" is 2.68.', returns: 'A string.', fails: 'Runtime error if pattern is not a string or not a number pattern, n is not a number, or there is a third argument.', sample: 'PRINT(TEXT(1234567.891, "#,##0.00"), TEXT(7, "000"), TEXT(0.4567, "0.0%"), TEXT(3.5, "0.##"))' },
+                { name: 'ALIGN_LEFT', sig: 'ALIGN_LEFT(value, width)', desc: 'Write the value as PRINT shows it and pad it with spaces on the right to width columns (spec v0.31.0). The width counts screen columns: a Hangul syllable, a Chinese character or most emoji take two. Longer text is not cut.', returns: 'A string.', fails: 'Runtime error if width is not an integer from 0 to 999, or there is a third argument.', sample: 'PRINT("[" + ALIGN_LEFT("ab", 5) + "]", "[" + ALIGN_LEFT("사과", 6) + "]")' },
+                { name: 'ALIGN_RIGHT', sig: 'ALIGN_RIGHT(value, width)', desc: 'Like ALIGN_LEFT, padded on the left (spec v0.31.0), so the numbers of a column line up on the right.', returns: 'A string.', fails: 'Runtime error if width is not an integer from 0 to 999, or there is a third argument.', sample: 'loop row in [["apple", 1500], ["pear", 25000]] do\n    PRINT(ALIGN_LEFT(row.1, 6), ALIGN_RIGHT(TEXT(row.2, "#,##0"), 8))\nend' },
+                { name: 'ALIGN_CENTER', sig: 'ALIGN_CENTER(value, width)', desc: 'Like ALIGN_LEFT, padded on both sides; an odd space goes on the right (spec v0.31.0).', returns: 'A string.', fails: 'Runtime error if width is not an integer from 0 to 999, or there is a third argument.', sample: 'PRINT("[" + ALIGN_CENTER("ab", 7) + "]")' },
+            ]},
+            { cat: 'Array', fns: [
+                { name: 'PUSH', sig: 'PUSH(arr, values...)', desc: 'Append values (original unchanged).', returns: 'A new array.', fails: 'Runtime error if the first argument is not an array.', sample: 'PRINT(PUSH([1, 2], 3))' },
+                { name: 'POP', sig: 'POP(arr)', desc: 'Remove the last element (original unchanged).', returns: 'A new array (empty stays empty).', fails: 'Runtime error if the argument is not an array.', sample: 'PRINT(POP([1, 2, 3]))' },
+                { name: 'CONCAT', sig: 'CONCAT(arrs...)', desc: 'Concatenate arrays.', returns: 'A new array.', fails: 'Runtime error if any argument is not an array.', sample: 'PRINT(CONCAT([1], [2, 3]))' },
+                { name: 'SLICE', sig: 'SLICE(arr, start, [count])', desc: 'Sub-array of up to count elements from start (1-based); count omitted = rest of the array. Same start+count convention as SUBSTRING (spec v0.7.0).', returns: 'A new array; past the end there are just fewer elements.', fails: 'Runtime error if arr is not an array, start is not an integer of 1 or more, or count is not an integer of 0 or more (spec v0.34.0).', sample: 'PRINT(SLICE([1, 2, 3, 4], 2, 2))' },
+                { name: 'SORT', sig: 'SORT(arr)', desc: 'Sort ascending.', returns: 'A new array.', fails: 'Runtime error if arr is not an array, or elements are mixed types (must be all numbers or all strings).', sample: 'PRINT(SORT([3, 1, 2]))' },
+                { name: 'SORT_DESC', sig: 'SORT_DESC(arr)', desc: 'Sort descending.', returns: 'A new array.', fails: 'Runtime error if arr is not an array, or elements are mixed types.', sample: 'PRINT(SORT_DESC([3, 1, 2]))' },
+                { name: 'SORT_BY', sig: 'SORT_BY(arr, key)', desc: 'Sort objects ascending by a key.', returns: 'A new array of objects.', fails: 'Runtime error if arr is not an array of objects, or the key values are not comparable.', sample: 'PRINT(SORT_BY([{"n": 2}, {"n": 1}], "n"))' },
+                { name: 'SORT_BY_DESC', sig: 'SORT_BY_DESC(arr, key)', desc: 'Sort objects descending by a key.', returns: 'A new array of objects.', fails: 'Runtime error if arr is not an array of objects, or the key values are not comparable.', sample: 'PRINT(SORT_BY_DESC([{"n": 1}, {"n": 2}], "n"))' },
+                { name: 'REVERSE', sig: 'REVERSE(arr)', desc: 'Reverse element order.', returns: 'A new array (any element types).', fails: 'Runtime error if the argument is not an array.', sample: 'PRINT(REVERSE([1, 2, 3]))' },
+            ]},
+            { cat: 'Object', fns: [
+                { name: 'HAS_KEY', sig: 'HAS_KEY(obj, key, ...)', desc: 'Key-presence test. With more keys it follows them into nested data, one after another — a string key names a member of an object, an integer key a position in an array (spec v0.38.0).', returns: 'A boolean: true only when every key is there. A step into a number, a string, a boolean or null gives false, not an error.', fails: 'Runtime error if obj is not an object or an array, or a key is not a string or an integer.', sample: 'a = {"b": {"c": 1}}\nPRINT(HAS_KEY(a, "b", "c"), HAS_KEY(a, "b", "c", "d"))' },
+                { name: 'GET', sig: 'GET(obj, key, ...)', desc: 'Read what may not be there (spec v0.38.0). Follows the keys as HAS_KEY does; with otherwise it reads with a fallback: x = GET(a, "b", "c") otherwise 0.', returns: RESULT_NOTE + ' .value = what is there — a number, a string, an object, an array, any value.', fails: 'Returns a Result with .ok=false and a message naming the first step that is not there (GET() b.c.d does not exist). Runtime error if obj is not an object or an array, or a key is not a string or an integer.', sample: 'a = {"b": {"c": 1}}\nd = GET(a, "b", "c", "d") otherwise 0\nPRINT(d, GET(a, "b").value)' },
+                { name: 'KEYS', sig: 'KEYS(obj)', desc: 'Keys in insertion order.', returns: 'An array of strings.', fails: 'Runtime error if obj is not an object.', sample: 'PRINT(KEYS({"a": 1, "b": 2}))' },
+                { name: 'VALUES', sig: 'VALUES(obj)', desc: 'Values in insertion order.', returns: 'An array.', fails: 'Runtime error if obj is not an object.', sample: 'PRINT(VALUES({"a": 1, "b": 2}))' },
+                { name: 'ENTRIES', sig: 'ENTRIES(obj)', desc: 'Key/value pairs in insertion order.', returns: 'An array of {"key": k, "value": v} objects.', fails: 'Runtime error if obj is not an object.', sample: 'PRINT(ENTRIES({"a": 1}))' },
+                { name: 'MERGE', sig: 'MERGE(obj1, obj2)', desc: 'Combine two objects.', returns: 'A new object (obj2 wins on key conflicts).', fails: 'Runtime error if either argument is not an object.', sample: 'PRINT(MERGE({"a": 1}, {"b": 2}))' },
+                { name: 'REMOVE_KEY', sig: 'REMOVE_KEY(obj, key)', desc: 'Drop a key.', returns: 'A new object (no error if the key is absent).', fails: 'Runtime error if obj is not an object or key is not a string.', sample: 'PRINT(REMOVE_KEY({"a": 1, "b": 2}, "a"))' },
+            ]},
+            { cat: 'JSON', fns: [
+                { name: 'JSON_PARSE', sig: 'JSON_PARSE(s)', desc: 'Parse a JSON string.', returns: RESULT_NOTE + ' .value = the parsed value (JSON null is preserved as null — spec v0.8.0).', fails: 'Returns a Result with .ok=false and .value = an error message if s is not a string, is not valid JSON (RFC 8259: no 01, .5 or raw control characters; at most 1000 levels deep), or holds a number too large to represent such as 1e999 (spec v0.35.0). Does NOT stop the script.', sample: 'res = JSON_PARSE("{\\"a\\": 1}")\nPRINT(res.ok, res.value.a)' },
+                { name: 'JSON_FORMAT', sig: 'JSON_FORMAT(v)', desc: 'Serialize any value to JSON.', returns: 'A JSON string.', fails: 'None: every value can be written, since numbers are finite (spec v0.36.0).', sample: 'PRINT(JSON_FORMAT({"a": [1, 2]}))' },
+            ]},
+            { cat: 'Results', fns: [
+                { name: 'FAIL', sig: 'FAIL(message)', desc: 'Raise a runtime error at the call site — the explicit escalation for errors a script decides are fatal (spec v0.10.0).', returns: 'Never returns.', fails: 'Always — that is its purpose. The script stops exactly as with any runtime error; inside a multi thread, only that thread fails.', sample: 'res = JSON_PARSE("{bad")\nif not res.ok then\n    FAIL("config parse failed: " + res.value)\nend' },
+                { name: 'UNWRAP', sig: 'UNWRAP(res, [message])', desc: 'The value of an ok genuine Result; an error Result escalates like FAIL with TO_STRING(res.value), prefixed "message: " when given.', returns: 'res.value when res.ok is true.', fails: 'Runtime error when res.ok is false, or when res is not a genuine Result (script literals are not — build them with OK/ERR).', sample: 'cfg = UNWRAP(JSON_PARSE("{\\"a\\": 1}"), "config")\nPRINT(cfg.a)' },
+                { name: 'OK', sig: 'OK([value])', desc: 'Construct a genuine Result {status: "done", ok: true, value}.', returns: 'A genuine Result. Missing value → {}.', fails: 'Does not fail.', sample: 'r = OK(42)\nPRINT(r.ok, UNWRAP(r))' },
+                { name: 'ERR', sig: 'ERR([value])', desc: 'Construct a genuine error Result {status: "error", ok: false, value}. value may be any type (structured errors allowed).', returns: 'A genuine Result. Missing value → {}.', fails: 'Does not fail (UNWRAP on it does).', sample: 'r = ERR("boom")\nPRINT(r.ok, r.value)' },
+                { name: 'IS_RESULT', sig: 'IS_RESULT(x)', desc: 'Observe the genuine-Result origin — true only for runtime- or OK/ERR-created Results (a hand-built {status, ok, value} literal is false).', returns: 'A boolean.', fails: 'Does not fail (accepts any value).', sample: 'PRINT(IS_RESULT(OK(1)))\nPRINT(IS_RESULT({"ok": true}))' },
+            ]},
+            { cat: 'Time', fns: [
+                { name: 'SLEEP', sig: 'SLEEP(ms)', desc: 'Pause the current thread for ms milliseconds.', returns: 'The empty object {}.', fails: 'Runtime error if ms is not a number or is negative (spec v0.36.0).', sample: 'PRINT("before")\nSLEEP(300)\nPRINT("after")' },
+                { name: 'MILTIME', sig: 'MILTIME()', desc: 'Current epoch time.', returns: 'An integer (epoch milliseconds).', fails: 'Does not fail.', sample: 'PRINT(MILTIME())' },
+                { name: 'DATE', sig: 'DATE()', desc: 'Current date.', returns: 'A string "YYYY-MM-DD".', fails: 'Does not fail.', sample: 'PRINT(DATE())' },
+                { name: 'TIME', sig: 'TIME()', desc: 'Current time of day.', returns: 'A string "HH:MM:SS".', fails: 'Does not fail.', sample: 'PRINT(TIME())' },
+            ]},
+            { cat: 'Environment', fns: [
+                { name: 'ENV', sig: 'ENV(name, [default])', desc: 'Read an environment variable. (Playground seeds USER/HOME/LANG/PT_ENV.)', returns: 'The variable value (string); else default; else {} when unset and no default.', fails: 'A missing variable is NOT a failure (returns default or {}). Runtime error only if name is not a string.', sample: 'PRINT(ENV("USER"))\nPRINT(ENV("REGION", "us-east-1"))' },
+            ]},
+            { cat: 'File I/O', fns: [
+                { name: 'FILE_EXISTS', sig: 'FILE_EXISTS(path)', desc: 'Existence test. (Playground uses an in-memory FS.)', returns: 'A boolean (true if a file or directory exists at path).', fails: 'Returns a Result with .ok=false if path is not a string. Missing path is not a failure — it returns false.', sample: 'MKDIR("/d")\nPRINT(FILE_EXISTS("/d"))' },
+                { name: 'FILE_INFO', sig: 'FILE_INFO(path)', desc: 'Metadata for a path.', returns: RESULT_NOTE + ' .value = {type: "file"|"dir", size, modified} — size in bytes and modified in epoch milliseconds, both integers.', fails: 'Returns .ok=false with an error message if path is not a string or does not exist.', sample: 'WRITE_FILE("/d/a.txt", "hi")\nres = FILE_INFO("/d/a.txt")\nPRINT(res.value.type, res.value.size)' },
+                { name: 'READ_FILE', sig: 'READ_FILE(path)', desc: 'Read the whole file as one string (spec v0.18.0). The counterpart of WRITE_FILE; for large files use FILE_LINES (spec v0.26.0).', returns: RESULT_NOTE + ' .value = the file content (content-exact).', fails: 'Returns .ok=false if the file cannot be read.', sample: 'WRITE_FILE("/d/a.txt", "hi\\nthere")\nres = READ_FILE("/d/a.txt")\nPRINT(res.ok, LEN(res.value))' },
+                { name: 'READ_LINES', sig: 'READ_LINES(path, [start], [count])', desc: 'Read lines (1-based start, count limit).', returns: RESULT_NOTE + ' .value = an array of line strings.', fails: 'Returns .ok=false if path is missing, or start/count are non-integers or < 1.', sample: 'WRITE_FILE("/d/a.txt", "x\\ny\\nz\\n")\nres = READ_LINES("/d/a.txt", 2, 1)\nPRINT(res.ok, res.value.1)' },
+                { name: 'FILE_LINES', sig: 'FILE_LINES(path)', desc: 'The file\'s lines as an ordinary array of strings (spec v0.26.0). The file is read as the array is used: a loop goes through it line by line keeping only the current line and LEN counts without keeping, so a file of any size can be processed in a loop; using the array as a whole (an element, SLICE, SORT, PRINT, ==, ...) reads it fully first and is refused above the host\'s whole-use limit (64 MB). The array is the file as it was at the call: lines appended later are not part of it, and any other change fails the next read. Lines end at \\n, \\r\\n or \\r; a leading UTF-8 BOM is dropped.', returns: 'An array of strings — not a Result.', fails: 'Runtime error at the call if the file does not exist or cannot be read; at the use if the file changed since the call, holds invalid UTF-8 or a line over 16 MB, or is too large to use as a whole.', sample: 'WRITE_LINES("/d/a.txt", ["name,age", "Alice,30", "Bob,25"])\nloop n, line in FILE_LINES("/d/a.txt") do\n    if n == 1 then continue end\n    PRINT(n, line)\nend' },
+                { name: 'READ_JSON_FILE', sig: 'READ_JSON_FILE(path)', desc: 'Read a JSON file and parse it in one call (spec v0.18.0). Same conversion as JSON_PARSE; a leading UTF-8 BOM is ignored. Replaces the READ_LINES + JOIN + JSON_PARSE idiom.', returns: RESULT_NOTE + ' .value = the parsed value (object, array, or scalar; JSON null preserved).', fails: 'Returns .ok=false if the file cannot be read, its content is not valid JSON, or it holds a number too large to represent such as 1e999 (spec v0.35.0). Does NOT stop the script.', sample: 'WRITE_FILE("/d/cfg.json", "{\\"port\\": 8080}")\nres = READ_JSON_FILE("/d/cfg.json")\nPRINT(res.ok, res.value.port)' },
+                { name: 'WRITE_FILE', sig: 'WRITE_FILE(path, content)', desc: 'Write a string to a file (overwrite).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false with an error message if path is not a string, or the write fails (e.g. bad path / permission on a real host).', sample: 'res = WRITE_FILE("/d/a.txt", "hello")\nPRINT(res.ok)' },
+                { name: 'WRITE_JSON_FILE', sig: 'WRITE_JSON_FILE(path, value)', desc: 'Serialize value as JSON (same output as JSON_FORMAT) and write it with a trailing newline, overwriting (spec v0.18.0). The counterpart of READ_JSON_FILE — the round-trip is lossless, null included.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or the write fails.', sample: 'WRITE_JSON_FILE("/d/cfg.json", {"port": 8080})\nPRINT(READ_JSON_FILE("/d/cfg.json").value.port)' },
+                { name: 'WRITE_LINES', sig: 'WRITE_LINES(path, lines)', desc: 'Write an array of strings as lines.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string or lines is not an array, or the write fails.', sample: 'WRITE_LINES("/d/a.txt", ["one", "two"])\nres = READ_LINES("/d/a.txt")\nPRINT(LEN(res.value))' },
+                { name: 'APPEND_FILE', sig: 'APPEND_FILE(path, content)', desc: 'Append a string to a file.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or the append fails.', sample: 'WRITE_FILE("/d/a.txt", "a\\n")\nAPPEND_FILE("/d/a.txt", "b\\n")\nPRINT(LEN(READ_LINES("/d/a.txt").value))' },
+                { name: 'MKDIR', sig: 'MKDIR(path)', desc: 'Create a directory (including parents).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or creation fails on a real host.', sample: 'res = MKDIR("/a/b/c")\nPRINT(res.ok, FILE_EXISTS("/a/b/c"))' },
+                { name: 'LIST_DIR', sig: 'LIST_DIR(path, [pattern])', desc: 'List directory entries. pattern (spec v0.27.0) is a glob over entry names: * any run of characters, ? one character, [abc] [a-z] [!abc], {csv,txt}; \\ makes the next character literal. On a real host a link is listed as the file or directory it points to, and a link that cannot be followed as type "link" (the playground has no links).', returns: RESULT_NOTE + ' .value = an array of {name, type, size}, sorted by name; size is 0 for a directory.', fails: 'Returns .ok=false if path is not a string or is not an existing directory, or if the pattern is empty, contains / or is malformed. A pattern that matches nothing gives an empty array.', sample: 'WRITE_FILE("/d/a.txt", "x")\nWRITE_FILE("/d/b.csv", "y")\nres = LIST_DIR("/d", "*.txt")\nPRINT(res.ok, res.value.1.name)' },
+                { name: 'LIST_DIR_NAMES', sig: 'LIST_DIR_NAMES(path, [pattern])', desc: 'The name and own type of each entry, sorted (spec v0.28.0; the names alone in v0.27.0). No link is followed: on a real host every link is type "link", so it is much faster than LIST_DIR for a large directory or one full of links (the playground has no links). pattern works as in LIST_DIR.', returns: RESULT_NOTE + ' .value = an array of {name, type}, sorted by name; type is "file", "dir" or "link".', fails: 'Same as LIST_DIR.', sample: 'WRITE_FILE("/d/a.txt", "x")\nWRITE_FILE("/d/b.csv", "y")\nMKDIR("/d/sub")\nloop e in LIST_DIR_NAMES("/d").value do\n    PRINT(e.name, e.type)\nend\nPRINT(LIST_DIR_NAMES("/d", "*.csv").value)' },
+                { name: 'DELETE_FILE', sig: 'DELETE_FILE(path)', desc: 'Delete a single file.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, does not exist, or is a directory (directories are rejected).', sample: 'WRITE_FILE("/d/a.txt", "x")\nres = DELETE_FILE("/d/a.txt")\nPRINT(res.ok, FILE_EXISTS("/d/a.txt"))' },
+            ]},
+            { cat: 'Shell', fns: [
+                { name: 'SHELL', sig: 'SHELL(cmd) | SHELL(ctx, cmd)', desc: 'Run a shell command. The playground mocks a tiny shell (echo, pwd, ls, cat, whoami, env, true, false) wired to the in-memory FS; a real host runs an actual shell.', returns: RESULT_NOTE + ' On exit code 0, .value = the command stdout.', fails: 'A non-zero exit returns .ok=false with the output in .value — e.g. cat on a missing file, false, or an unknown command ("... command not found").', sample: 'res = SHELL("echo hello")\nPRINT(res.ok, res.value)' },
+                { name: 'SHELL_CTX', sig: 'SHELL_CTX(cwd, [env])', desc: 'Create a shell context (working dir + env) to pass to SHELL. Pass the Result directly — SHELL auto-unwraps it.', returns: RESULT_NOTE + ' .value = a context object {cwd, env}.', fails: 'Returns .ok=false if cwd is not a string or the directory does not exist.', sample: 'MKDIR("/work")\nWRITE_FILE("/work/a.txt", "hi\\n")\nctx = SHELL_CTX("/work")\nres = SHELL(ctx, "cat a.txt")\nPRINT(res.value)' },
+            ]},
+            { cat: 'HTTP', fns: [
+                { name: 'HTTP_GET', sig: 'HTTP_GET(url, [options])', desc: 'HTTP GET. options = {headers, timeout}. The playground mocks responses (a real host makes real requests).', returns: RESULT_NOTE + ' .value = {status, body, headers}. .ok is true only for a 2xx status.', fails: 'A 4xx/5xx keeps the full .value with .ok=false. A transport failure (bad URL/DNS/connect/timeout) gives .ok=false with .value = {status:0, body:<message>, headers:{}}.', sample: 'res = HTTP_GET("http://api/data")\nPRINT(res.ok, res.value.status)\nPRINT(res.value.body)' },
+                { name: 'HTTP_POST', sig: 'HTTP_POST(url, body, [options])', desc: 'HTTP POST. A string body is sent as-is; an object/array body is serialized to JSON. options = {headers, timeout}.', returns: RESULT_NOTE + ' .value = {status, body, headers}, .ok = 2xx.', fails: 'Non-2xx -> .ok=false (value retained). Transport failure -> .ok=false, .value.status=0.', sample: 'data = {"test": "ok"}\nopts = {"headers": {"Content-Type": "application/json"}}\nres = HTTP_POST("http://api/submit", data, opts)\nPRINT(res.ok, res.value.body)' },
+                { name: 'HTTP', sig: 'HTTP(method, url, [options])', desc: 'General request for any method (PUT/DELETE/PATCH/...). options = {headers, timeout, body}.', returns: RESULT_NOTE + ' .value = {status, body, headers}, .ok = 2xx.', fails: 'Same as HTTP_GET: non-2xx -> .ok=false; transport failure -> .value.status=0.', sample: 'opts = {"headers": {"X-Token": "abc"}}\nres = HTTP("GET", "http://api/me", opts)\nPRINT(res.value.status)' },
+            ]},
+        ];
+
+        const FN_INDEX = {};
+        BUILTIN_DOCS.forEach(g => g.fns.forEach(f => { FN_INDEX[f.name] = f; }));
+        let activeFn = null;
+
+        // --- Korean translations (EN/KR toggle). Signatures + samples stay in English (code). ------
+        const RESULT_NOTE_KO = 'Result 객체: 성공 시 .ok=true 이고 .value 는 아래 내용. 실패 시 .ok=false 이고 .value 는 에러 메시지(스크립트는 계속 실행 — res.ok 확인).';
+        const FN_DOCS_KO = {
+            PRINT: { desc: '값들을 공백으로 구분해 출력.', returns: '빈 객체 {} (PRINT는 출력 부수효과용).', fails: '실패하지 않음.' },
+            PRINTF: { desc: 'format의 {}·{모양} 자리 표시를 차례로 다음 값으로 바꾼 한 줄을 출력: PRINT(FORMAT(format, values...)) (스펙 v0.30.0). 모양은 스프레드시트처럼 수를 그림 — TEXT 참고 (스펙 v0.31.0).', returns: '빈 객체 {} (PRINTF는 출력 부수효과용).', fails: '서식이 올바르지 않거나, 값과 자리 표시의 개수가 다르거나, 모양 자리 표시에 수가 아닌 값을 주면 런타임 에러.' },
+            SUM: { desc: '주어진 수의 합. 각 인자는 수이거나 수의 배열 — 스프레드시트의 SUM(A1:A10)이 범위를 받듯이 (스펙 v0.36.0).', returns: '숫자 (수가 없으면 0).', fails: '수도 수의 배열도 아닌 인자가 있거나, 합이 표현할 수 없을 만큼 크면 런타임 에러(스크립트 중단).' },
+            MAX: { desc: '주어진 수 중 가장 큰 수. 각 인자는 수이거나 수의 배열 (스펙 v0.36.0).', returns: '숫자.', fails: 'MAX()나 MAX([])처럼 수가 하나도 없거나, 수도 수의 배열도 아닌 인자가 있으면 런타임 에러.' },
+            MIN: { desc: '주어진 수 중 가장 작은 수. 각 인자는 수이거나 수의 배열이라 MIN(prices)가 가장 낮은 가격 (스펙 v0.36.0).', returns: '숫자.', fails: 'MIN()이나 MIN([])처럼 수가 하나도 없거나, 수도 수의 배열도 아닌 인자가 있으면 런타임 에러.' },
+            ABS: { desc: '절댓값.', returns: '숫자.', fails: 'n이 숫자가 아니면 런타임 에러.' },
+            FLOOR: { desc: '내림 — -무한대 쪽으로. digits를 주면 그만큼의 소수 자릿수를 남기고, 음수면 십·백 자리로 (스펙 v0.30.0). PRINT가 보여 주는 숫자를 반올림하므로 FLOOR(0.29, 2)는 0.29.', returns: 'digits가 없으면 정수, 있으면 소수.', fails: 'n이 숫자가 아니거나, digits가 정수가 아니거나, 인자가 셋 이상이면 런타임 에러.' },
+            CEIL: { desc: '올림 — +무한대 쪽으로. digits를 주면 그만큼의 소수 자릿수를 남기고, 음수면 십·백 자리로 (스펙 v0.30.0).', returns: 'digits가 없으면 정수, 있으면 소수.', fails: 'n이 숫자가 아니거나, digits가 정수가 아니거나, 인자가 셋 이상이면 런타임 에러.' },
+            ROUND: { desc: '반올림 — 가까운 쪽으로, 동점은 0에서 먼 쪽이라 ROUND(-2.5)는 -3. digits를 주면 그만큼의 소수 자릿수를 남김 (스펙 v0.30.0). PRINT가 보여 주는 숫자를 반올림하므로 ROUND(2.675, 2)는 2.68.', returns: 'digits가 없으면 정수, 있으면 소수.', fails: 'n이 숫자가 아니거나, digits가 정수가 아니거나, 인자가 셋 이상이면 런타임 에러.' },
+            TRUNC: { desc: '버림 — 0 쪽으로, 자릿수를 잘라 냄. digits를 주면 그만큼의 소수 자릿수를 남김 (스펙 v0.30.0).', returns: 'digits가 없으면 정수, 있으면 소수.', fails: 'n이 숫자가 아니거나, digits가 정수가 아니거나, 인자가 셋 이상이면 런타임 에러.' },
+            RANDOM: { desc: '난수: [0,1) 소수 또는 범위 내 정수.', returns: '숫자: 인자 없으면 [0,1) 소수, 그 외 정수.', fails: '인자가 하나뿐이거나, 숫자가 아니거나, 경계가 ±9,007,199,254,740,991 안의 정수가 아니거나, min > max이면 런타임 에러.' },
+            TO_NUMBER: { desc: '10진수 표기를 숫자로 변환(스펙 v0.25.0). 생략 가능한 부호, 숫자와 생략 가능한 소수부(.5와 5. 포함), 생략 가능한 지수(1e3, 2.5E-4)로 이루어짐. 앞뒤 공백(TRIM과 같은 6개 문자)은 무시. 16진수·8진수·2진수, 타입 접미사, Infinity, NaN은 변환되지 않음.', returns: '숫자 — 숫자만으로 된 텍스트가 ±9,007,199,254,740,991 안이면 정수, 나머지는 소수.', fails: 's가 문자열이 아니거나, 10진수 표기가 아니거나(빈 텍스트 포함), 표현할 수 없을 만큼 크면(1e999) 런타임 에러.' },
+            TO_STRING: { desc: '임의의 값을 문자열로 변환.', returns: '문자열.', fails: '실패하지 않음(모든 값 허용).' },
+            TYPE_OF: { desc: '값의 타입 이름.', returns: '문자열: "number", "string", "boolean", "array", "object", "null".', fails: '실패하지 않음(모든 값 허용).' },
+            LEN: { desc: '문자열/배열/객체의 길이.', returns: '숫자(그 외 타입은 0).', fails: '실패하지 않음(미지원 타입은 0 반환).' },
+            UPPERCASE: { desc: '대문자로 변환.', returns: '문자열.', fails: 's가 문자열이 아니면 런타임 에러.' },
+            LOWERCASE: { desc: '소문자로 변환.', returns: '문자열.', fails: 's가 문자열이 아니면 런타임 에러.' },
+            TRIM: { desc: '앞뒤 공백 제거 — 공백은 스페이스, \\t, \\n, \\r, 수직 탭, 폼 피드의 ASCII 문자 6개뿐(스펙 v0.24.0).', returns: '문자열.', fails: 's가 문자열이 아니면 런타임 에러.' },
+            SUBSTRING: { desc: '위치 start(1부터)에서 최대 length글자; length 생략 시 끝까지.', returns: '문자열. 끝을 넘으면 그만큼 덜 나옴(SUBSTRING("abc", 3, 5)는 "c").', fails: 's가 문자열이 아니거나, start가 1 이상의 정수가 아니거나, length가 0 이상의 정수가 아니면 런타임 에러(스펙 v0.34.0).' },
+            SPLIT: { desc: 's를 리터럴 delimiter(정규식 아님)가 나타나는 모든 위치에서 분할. 앞·중간·뒤의 빈 문자열까지 모든 필드를 유지하므로 JOIN(SPLIT(s, d), d) == s. 단어 단위 분할은 WORDS.', returns: '문자열 배열.', fails: '두 인자 중 문자열이 아닌 것이 있거나 delimiter가 빈 문자열이면 런타임 에러(스펙 v0.24.0 — 문자 단위 분할은 CHARS).' },
+            WORDS: { desc: 's를 공백으로 구분된 단어로 분할(스펙 v0.24.0). 연속된 공백은 하나의 구분으로 보고 앞뒤 공백은 무시. 공백은 TRIM과 같은 6개 문자.', returns: '빈 문자열이 없는 문자열 배열(빈 문자열이나 공백뿐이면 []).', fails: 's가 문자열이 아니면 런타임 에러.' },
+            JOIN: { desc: '배열 요소를 문자열로 결합.', returns: '문자열(기본 구분자는 "").', fails: 'arr가 배열이 아니거나 separator가 문자열이 아니면 런타임 에러.' },
+            CHARS: { desc: '문자열을 문자 배열로 분할.', returns: '한 글자 문자열의 배열.', fails: 's가 문자열이 아니면 런타임 에러.' },
+            CONTAINS: { desc: '문자열이면 부분 문자열 포함 여부, 배열이면 원소 포함 여부(스펙 v0.15.0) — 원소는 ==로 비교(값 기준, 객체/배열은 깊은 비교, 타입이 다르면 false).', returns: '불리언.', fails: '첫 인자가 문자열도 배열도 아니거나, 문자열인데 sub가 문자열이 아니면 런타임 에러.' },
+            STARTS_WITH: { desc: '접두사 여부.', returns: '불리언.', fails: '두 인자 중 문자열이 아닌 것이 있으면 런타임 에러.' },
+            ENDS_WITH: { desc: '접미사 여부.', returns: '불리언.', fails: '두 인자 중 문자열이 아닌 것이 있으면 런타임 에러.' },
+            FIND: { desc: 's에서 sub가 나타나는 모든 1-기반 위치(스펙 v0.17.0). 리터럴 매치(정규식 아님); 오름차순, 겹치는 발생 포함.', returns: '위치 배열(발생 없으면 []).', fails: '인자가 문자열이 아니거나 sub가 빈 문자열이면 런타임 에러.' },
+            FIND_FIRST: { desc: 's에서 sub의 첫 발생 위치(스펙 v0.17.0). 리터럴 매치(정규식 아님).', returns: '1-기반 위치, 없으면 0 — "if FIND_FIRST(s, sub) > 0"이 존재 검사.', fails: '인자가 문자열이 아니거나 sub가 빈 문자열이면 런타임 에러.' },
+            FIND_LAST: { desc: 's에서 sub의 마지막 발생 위치(스펙 v0.17.0). 리터럴 매치(정규식 아님).', returns: '1-기반 위치, 없으면 0.', fails: '인자가 문자열이 아니거나 sub가 빈 문자열이면 런타임 에러.' },
+            MATCHES: { desc: '정규식 매치 여부.', returns: '불리언(s 안에서 pattern이 매치되면 true).', fails: '인자가 문자열이 아니거나 pattern이 잘못된 정규식이면 런타임 에러.' },
+            REGEX_FIND: { desc: '첫 정규식 매치 찾기 (스펙 v0.29.0).', returns: '매치 객체 {match, position, groups, named}: 전체 매치, 1부터 세는 위치, 순서대로의 그룹(groups.N이 그룹 N), 이름 붙은 그룹(이름으로). 참여하지 않은 그룹은 {}. 매치 없으면 {}.', fails: '인자가 문자열이 아니거나 pattern이 잘못된 정규식이면 런타임 에러. 참고: "매치 없음"은 실패가 아니라 {} 반환.' },
+            REGEX_FIND_ALL: { desc: '모든 정규식 매치를 왼쪽부터 겹치지 않게 찾기 (스펙 v0.29.0).', returns: 'REGEX_FIND와 같은 매치 객체의 배열(매치 없으면 []).', fails: '인자가 문자열이 아니거나 pattern이 잘못된 정규식이면 런타임 에러.' },
+            REPLACE: { desc: 'target의 모든(리터럴) 출현을 치환.', returns: '문자열(정규식 아닌 리터럴 매치).', fails: '인자 중 문자열이 아닌 것이 있으면 런타임 에러.' },
+            FORMAT: { desc: '문자열 만들기 (스펙 v0.30.0): {}는 다음 값을 PRINT가 보여 주는 대로, {모양}은 수를 그 모양대로 (스펙 v0.31.0) — 0은 늘 쓰는 숫자 자리, #은 숫자가 있을 때만 쓰는 자리, .은 소수점, 쉼표는 정수 부분을 세 자리마다 나눔, 끝의 %는 100을 곱해 씀. {{와 }}는 글자 중괄호.', returns: '문자열.', fails: '서식이 올바르지 않거나, 값과 자리 표시의 개수가 다르거나, 모양 자리 표시에 수가 아닌 값을 주면 런타임 에러.' },
+            TEXT: { desc: '수를 모양대로 쓴 글자 — 스프레드시트의 TEXT와 같음 (스펙 v0.31.0): 0은 늘 쓰는 숫자 자리, #은 숫자가 있을 때만 쓰는 자리, .은 소수점, 정수 부분의 쉼표는 세 자리마다 나눔, 끝의 %는 100을 곱해 씀. 반올림은 ROUND와 같아서 2.675에 "0.00"은 2.68.', returns: '문자열.', fails: 'pattern이 문자열이 아니거나 숫자 모양이 아니거나, n이 수가 아니거나, 인자가 셋 이상이면 런타임 에러.' },
+            ALIGN_LEFT: { desc: '값을 PRINT가 보여 주는 글자로 쓰고 오른쪽에 공백을 채워 width 칸으로 맞춤 (스펙 v0.31.0). 너비는 화면 칸으로 세어 한글 음절·한자·대부분의 이모지는 2칸. 긴 글자는 자르지 않음.', returns: '문자열.', fails: 'width가 0부터 999까지의 정수가 아니거나 인자가 셋 이상이면 런타임 에러.' },
+            ALIGN_RIGHT: { desc: 'ALIGN_LEFT처럼 하되 왼쪽에 채움 (스펙 v0.31.0). 열의 수가 오른쪽으로 맞춰짐.', returns: '문자열.', fails: 'width가 0부터 999까지의 정수가 아니거나 인자가 셋 이상이면 런타임 에러.' },
+            ALIGN_CENTER: { desc: 'ALIGN_LEFT처럼 하되 양쪽에 채우고, 남는 한 칸은 오른쪽에 (스펙 v0.31.0).', returns: '문자열.', fails: 'width가 0부터 999까지의 정수가 아니거나 인자가 셋 이상이면 런타임 에러.' },
+            PUSH: { desc: '값들을 뒤에 추가(원본 불변).', returns: '새 배열.', fails: '첫 인자가 배열이 아니면 런타임 에러.' },
+            POP: { desc: '마지막 요소 제거(원본 불변).', returns: '새 배열(빈 배열은 그대로).', fails: '인자가 배열이 아니면 런타임 에러.' },
+            CONCAT: { desc: '배열들을 이어붙임.', returns: '새 배열.', fails: '인자 중 배열이 아닌 것이 있으면 런타임 에러.' },
+            SLICE: { desc: 'start(1부터)부터 최대 count개 요소의 부분 배열; count 생략 시 배열 끝까지.', returns: '새 배열. 끝을 넘으면 요소가 그만큼 적음.', fails: 'arr가 배열이 아니거나, start가 1 이상의 정수가 아니거나, count가 0 이상의 정수가 아니면 런타임 에러(스펙 v0.34.0).' },
+            SORT: { desc: '오름차순 정렬.', returns: '새 배열.', fails: 'arr가 배열이 아니거나 요소 타입이 섞이면(모두 숫자 또는 모두 문자열) 런타임 에러.' },
+            SORT_DESC: { desc: '내림차순 정렬.', returns: '새 배열.', fails: 'arr가 배열이 아니거나 요소 타입이 섞이면 런타임 에러.' },
+            SORT_BY: { desc: '키 기준 오름차순으로 객체 배열 정렬.', returns: '객체의 새 배열.', fails: 'arr가 객체 배열이 아니거나 키 값들이 비교 불가하면 런타임 에러.' },
+            SORT_BY_DESC: { desc: '키 기준 내림차순으로 객체 배열 정렬.', returns: '객체의 새 배열.', fails: 'arr가 객체 배열이 아니거나 키 값들이 비교 불가하면 런타임 에러.' },
+            REVERSE: { desc: '요소 순서 뒤집기.', returns: '새 배열(요소 타입 무관).', fails: '인자가 배열이 아니면 런타임 에러.' },
+            HAS_KEY: { desc: '키 존재 여부. 키를 여러 개 주면 중첩된 데이터 안으로 차례로 따라간다 — 문자열 키는 객체의 멤버, 정수 키는 배열의 위치 (스펙 v0.38.0).', returns: '불리언: 모든 키가 있을 때만 true. 숫자·문자열·불리언·null 안으로 들어가는 단계는 에러가 아니라 false.', fails: 'obj가 객체나 배열이 아니거나 키가 문자열이나 정수가 아니면 런타임 에러.' },
+            GET: { desc: '없을 수도 있는 값을 읽는다 (스펙 v0.38.0). HAS_KEY처럼 키를 따라가며, otherwise와 함께 쓰면 대신 쓸 값을 줄 수 있다: x = GET(a, "b", "c") otherwise 0.', returns: RESULT_NOTE_KO + ' .value = 그 자리에 있는 것 — 숫자, 문자열, 객체, 배열 등 어떤 값이든.', fails: '없으면 .ok=false 와 처음으로 없는 단계를 알리는 메시지 반환 (GET() b.c.d does not exist). obj가 객체나 배열이 아니거나 키가 문자열이나 정수가 아니면 런타임 에러.' },
+            KEYS: { desc: '삽입 순서의 키 목록.', returns: '문자열 배열.', fails: 'obj가 객체가 아니면 런타임 에러.' },
+            VALUES: { desc: '삽입 순서의 값 목록.', returns: '배열.', fails: 'obj가 객체가 아니면 런타임 에러.' },
+            ENTRIES: { desc: '삽입 순서의 키/값 쌍.', returns: '{"key": k, "value": v} 객체의 배열.', fails: 'obj가 객체가 아니면 런타임 에러.' },
+            MERGE: { desc: '두 객체 병합.', returns: '새 객체(키 충돌 시 obj2 우선).', fails: '인자 중 객체가 아닌 것이 있으면 런타임 에러.' },
+            REMOVE_KEY: { desc: '키 하나 제거.', returns: '새 객체(키가 없어도 에러 없음).', fails: 'obj가 객체가 아니거나 key가 문자열이 아니면 런타임 에러.' },
+            JSON_PARSE: { desc: 'JSON 문자열 파싱.', returns: RESULT_NOTE_KO + ' .value = 파싱된 값(JSON null은 null로 보존 — spec v0.8.0).', fails: 's가 문자열이 아니거나, 올바른 JSON이 아니거나(RFC 8259: 01·.5·제어 문자 불가, 중첩 1000단계까지), 1e999처럼 표현할 수 없을 만큼 큰 수가 있으면 .ok=false 와 에러 메시지 반환 (스펙 v0.35.0). 스크립트는 중단되지 않음.' },
+            JSON_FORMAT: { desc: '임의의 값을 JSON으로 직렬화.', returns: 'JSON 문자열.', fails: '없음: 수는 유한하므로 모든 값을 쓸 수 있음 (스펙 v0.36.0).' },
+            FAIL: { desc: '호출 지점에서 런타임 에러 발생 — 스크립트가 치명적이라고 판단한 에러의 명시적 승격 (spec v0.10.0).', returns: '반환하지 않음.', fails: '항상 — 그것이 목적. 여느 런타임 에러처럼 스크립트가 중단되며, multi 스레드 안에서는 해당 스레드만 실패.' },
+            UNWRAP: { desc: 'ok인 genuine Result의 값을 꺼냄; 에러 Result면 TO_STRING(res.value)로 FAIL처럼 승격(두 번째 인자가 있으면 "message: " 접두).', returns: 'res.ok가 true면 res.value.', fails: 'res.ok가 false이거나 res가 genuine Result가 아니면 런타임 에러(스크립트 리터럴은 genuine이 아님 — OK/ERR로 생성).' },
+            OK: { desc: 'genuine Result {status: "done", ok: true, value} 생성.', returns: 'genuine Result. 인자 생략 시 value = {}.', fails: '실패하지 않음.' },
+            ERR: { desc: 'genuine 에러 Result {status: "error", ok: false, value} 생성. value는 어떤 타입이든 가능(구조화된 에러 허용).', returns: 'genuine Result. 인자 생략 시 value = {}.', fails: '실패하지 않음(이걸 UNWRAP하면 실패).' },
+            IS_RESULT: { desc: 'genuine-Result 출처 관찰 — 런타임 또는 OK/ERR가 만든 Result만 true(수제 {status, ok, value} 리터럴은 false).', returns: '불리언.', fails: '실패하지 않음(모든 값 허용).' },
+            SLEEP: { desc: '현재 스레드를 ms 밀리초 동안 멈춤.', returns: '빈 객체 {}.', fails: 'ms가 숫자가 아니거나 음수면 런타임 에러 (스펙 v0.36.0).' },
+            MILTIME: { desc: '현재 epoch 시간.', returns: '정수(epoch 밀리초).', fails: '실패하지 않음.' },
+            DATE: { desc: '현재 날짜.', returns: '문자열 "YYYY-MM-DD".', fails: '실패하지 않음.' },
+            TIME: { desc: '현재 시각.', returns: '문자열 "HH:MM:SS".', fails: '실패하지 않음.' },
+            ENV: { desc: '환경 변수 읽기. (Playground는 USER/HOME/LANG/PT_ENV 기본 제공.)', returns: '변수 값(문자열); 없으면 default; default도 없으면 {}.', fails: '없는 변수는 실패가 아님(default 또는 {} 반환). name이 문자열이 아닐 때만 런타임 에러.' },
+            FILE_EXISTS: { desc: '존재 여부 확인. (Playground는 메모리 내 FS 사용.)', returns: '불리언(path에 파일/디렉토리가 있으면 true).', fails: 'path가 문자열이 아니면 .ok=false 인 Result 반환. 없는 경로는 실패가 아니라 false 반환.' },
+            FILE_INFO: { desc: '경로의 메타데이터.', returns: RESULT_NOTE_KO + ' .value = {type: "file"|"dir", size, modified} — size는 바이트, modified는 epoch 밀리초이며 둘 다 정수.', fails: 'path가 문자열이 아니거나 존재하지 않으면 .ok=false 와 에러 메시지.' },
+            READ_FILE: { desc: '파일 전체를 하나의 문자열로 읽기 (스펙 v0.18.0). WRITE_FILE의 대응 함수; 큰 파일에는 FILE_LINES가 적합 (스펙 v0.26.0).', returns: RESULT_NOTE_KO + ' .value = 파일 내용(내용 그대로).', fails: '파일을 읽을 수 없으면 .ok=false.' },
+            READ_LINES: { desc: '줄 읽기(start 1부터, count 제한).', returns: RESULT_NOTE_KO + ' .value = 줄 문자열 배열.', fails: 'path가 없거나 start/count가 정수가 아니거나 < 1이면 .ok=false.' },
+            FILE_LINES: { desc: '파일의 줄들을 평범한 문자열 배열로 (스펙 v0.26.0). 파일은 배열이 쓰일 때 읽힘: 루프는 현재 줄만 유지하며 한 줄씩 지나가고 LEN은 보관 없이 세므로 크기와 상관없이 루프로 처리 가능; 통째로 쓰면(요소, SLICE, SORT, PRINT, == 등) 먼저 전부 읽으며 호스트의 통째 사용 상한(64 MB)을 넘으면 거부. 배열은 호출 시점의 파일: 그 뒤 추가된 줄은 포함되지 않고, 그 밖의 변경은 다음 읽기에서 실패. 줄 끝은 \\n, \\r\\n, \\r; 선행 UTF-8 BOM은 제거.', returns: '문자열 배열 — Result가 아님.', fails: '파일이 없거나 읽을 수 없으면 호출 시점에 런타임 에러; 호출 뒤 파일이 바뀌었거나, 잘못된 UTF-8이거나, 16 MB를 넘는 줄이 있거나, 통째로 쓰기에 너무 크면 사용 시점에 런타임 에러.' },
+            WRITE_JSON_FILE: { desc: 'value를 JSON으로 직렬화(JSON_FORMAT과 동일 출력)해 끝 줄바꿈 하나와 함께 쓰기(덮어쓰기) (스펙 v0.18.0). READ_JSON_FILE의 대응 함수 — 왕복은 null 포함 무손실.', returns: RESULT_NOTE_KO + ' .value = 성공 시 {}.', fails: 'path가 문자열이 아니거나 쓰기 실패면 .ok=false.' },
+            READ_JSON_FILE: { desc: 'JSON 파일을 읽어 한 번에 파싱 (스펙 v0.18.0). JSON_PARSE와 동일한 변환; 선행 UTF-8 BOM 무시. READ_LINES + JOIN + JSON_PARSE 관용구를 대체.', returns: RESULT_NOTE_KO + ' .value = 파싱된 값(객체·배열·스칼라; JSON null 보존).', fails: '파일을 읽을 수 없거나, 유효한 JSON이 아니거나, 1e999처럼 표현할 수 없을 만큼 큰 수가 있으면 .ok=false (스펙 v0.35.0). 스크립트를 중단하지 않음.' },
+            WRITE_FILE: { desc: '문자열을 파일에 쓰기(덮어쓰기).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 쓰기 실패 시(실제 호스트에서 잘못된 경로/권한 등) .ok=false 와 에러 메시지.' },
+            WRITE_LINES: { desc: '문자열 배열을 줄 단위로 쓰기.', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 lines가 배열이 아니거나 쓰기 실패 시 .ok=false.' },
+            APPEND_FILE: { desc: '문자열을 파일에 덧붙이기.', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 덧붙이기 실패 시 .ok=false.' },
+            MKDIR: { desc: '디렉토리 생성(상위 포함).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 실제 호스트에서 생성 실패 시 .ok=false.' },
+            LIST_DIR: { desc: '디렉토리 항목 나열. pattern(스펙 v0.27.0)은 항목 이름에 맞춰 보는 glob: * 임의 길이 문자열, ? 한 문자, [abc] [a-z] [!abc], {csv,txt}; \\ 뒤의 문자는 글자 그대로. 실제 호스트에서 링크는 가리키는 파일이나 디렉토리로, 따라갈 수 없는 링크는 type "link"로 나열됨(playground에는 링크가 없음).', returns: RESULT_NOTE_KO + ' .value = 이름순 정렬된 {name, type, size} 배열; 디렉토리의 size는 0.', fails: 'path가 문자열이 아니거나 존재하는 디렉토리가 아니면, 또는 pattern이 비었거나 /가 들어 있거나 형식이 잘못되면 .ok=false. 맞는 것이 없으면 빈 배열.' },
+            LIST_DIR_NAMES: { desc: '각 항목의 이름과 그 항목 자체의 종류를 이름순으로 (스펙 v0.28.0; v0.27.0에서는 이름만). 링크를 따라가지 않으므로 실제 호스트에서 링크는 모두 type "link"이고, 항목이 많거나 링크가 많은 디렉토리에서 LIST_DIR보다 훨씬 빠름(playground에는 링크가 없음). pattern은 LIST_DIR와 같음.', returns: RESULT_NOTE_KO + ' .value = 이름순 정렬된 {name, type} 배열; type은 "file", "dir", "link" 중 하나.', fails: 'LIST_DIR와 같음.' },
+            DELETE_FILE: { desc: '파일 하나 삭제.', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 존재하지 않거나 디렉토리이면(디렉토리는 거부) .ok=false.' },
+            SHELL: { desc: '셸 명령 실행. Playground는 작은 셸을 흉내(echo, pwd, ls, cat, whoami, env, true, false)하며 메모리 FS와 연동; 실제 호스트는 진짜 셸 실행.', returns: RESULT_NOTE_KO + ' 종료 코드 0이면 .value = 명령의 stdout.', fails: '0이 아닌 종료는 .ok=false 와 출력 반환 — 예: 없는 파일 cat, false, 알 수 없는 명령("... command not found").' },
+            SHELL_CTX: { desc: 'SHELL에 넘길 셸 컨텍스트(작업 디렉토리 + env) 생성. Result를 그대로 넘기면 SHELL이 자동으로 풉니다.', returns: RESULT_NOTE_KO + ' .value = 컨텍스트 객체 {cwd, env}.', fails: 'cwd가 문자열이 아니거나 디렉토리가 없으면 .ok=false.' },
+            HTTP_GET: { desc: 'HTTP GET. options = {headers, timeout}. Playground는 응답을 흉내냅니다(실제 호스트는 실제 요청).', returns: RESULT_NOTE_KO + ' .value = {status, body, headers}. .ok는 2xx일 때만 true.', fails: '4xx/5xx는 .value를 유지한 채 .ok=false. 전송 실패(잘못된 URL/DNS/연결/타임아웃)는 .ok=false, .value = {status:0, body:<메시지>, headers:{}}.' },
+            HTTP_POST: { desc: 'HTTP POST. 문자열 body 는 그대로, 객체/배열 body 는 JSON 으로 직렬화. options = {headers, timeout}.', returns: RESULT_NOTE_KO + ' .value = {status, body, headers}, .ok = 2xx.', fails: '2xx 아니면 .ok=false(value 유지). 전송 실패는 .ok=false, .value.status=0.' },
+            HTTP: { desc: '임의 메서드(PUT/DELETE/PATCH/...)용 범용 요청. options = {headers, timeout, body}.', returns: RESULT_NOTE_KO + ' .value = {status, body, headers}, .ok = 2xx.', fails: 'HTTP_GET과 동일: 2xx 아니면 .ok=false, 전송 실패는 .value.status=0.' },
+        };
+        const CAT_KO = { 'I/O': '입출력', 'Math': '수학', 'Conversion': '변환', 'String': '문자열', 'Array': '배열', 'Object': '객체', 'JSON': 'JSON', 'Results': 'Result', 'Time': '시간', 'Environment': '환경', 'File I/O': '파일 입출력', 'Shell': '셸', 'HTTP': 'HTTP' };
+        const UI_STR = {
+            en: { panel: 'Built-in Functions', returns: 'Returns', fails: 'On failure', sample: 'Sample', empty: 'Select a function to see its definition and a sample.', insert: 'Insert' },
+            ko: { panel: '내장 함수', returns: '반환값', fails: '실패 시', sample: '예제', empty: '함수를 선택하면 정의와 예제를 볼 수 있습니다.', insert: '삽입' }
+        };
+        let fnLang = 'en';
+
+        // Localized field accessor: Korean when fnLang==='ko' and a translation exists, else English.
+        function fnText(f, field) {
+            if (fnLang === 'ko' && FN_DOCS_KO[f.name] && FN_DOCS_KO[f.name][field]) return FN_DOCS_KO[f.name][field];
+            return f[field];
+        }
+        function catLabel(cat) { return fnLang === 'ko' && CAT_KO[cat] ? CAT_KO[cat] : cat; }
+        function uiStr(key) { return UI_STR[fnLang][key]; }
+
+        function setFnLang(lang) {
+            fnLang = (lang === 'ko') ? 'ko' : 'en';
+            const enBtn = document.getElementById('fnLangEn'), koBtn = document.getElementById('fnLangKo');
+            if (enBtn) enBtn.classList.toggle('active', fnLang === 'en');
+            if (koBtn) koBtn.classList.toggle('active', fnLang === 'ko');
+            const label = document.getElementById('fnPanelLabel');
+            if (label) label.textContent = uiStr('panel');
+            renderFnList();
+            hideFnTooltip();
+            if (activeFn) showFnDoc(activeFn);
+            else {
+                const detail = document.getElementById('fnDetail');
+                if (detail) detail.innerHTML = '<div class="fn-detail-empty">' + escapeHtml(uiStr('empty')) + '</div>';
+            }
+        }
+
+        function renderFnList() {
+            const list = document.getElementById('fnList');
+            if (!list) return;
+            let html = '';
+            for (const group of BUILTIN_DOCS) {
+                html += '<div class="fn-cat">' + escapeHtml(catLabel(group.cat)) + '</div>';
+                for (const f of group.fns) {
+                    html += '<button class="fn-item" data-fn="' + f.name + '" onclick="showFnDoc(\'' + f.name + '\')">' + f.name + '</button>';
+                }
+            }
+            list.innerHTML = html;
+        }
+
+        function showFnDoc(name) {
+            const f = FN_INDEX[name];
+            if (!f) return;
+            activeFn = name;
+            const detail = document.getElementById('fnDetail');
+            const returnsHtml = fnText(f, 'returns')
+                ? '<div class="fn-field-label">' + escapeHtml(uiStr('returns')) + '</div><div class="fn-field">' + escapeHtml(fnText(f, 'returns')) + '</div>'
+                : '';
+            const failsHtml = fnText(f, 'fails')
+                ? '<div class="fn-field-label">' + escapeHtml(uiStr('fails')) + '</div><div class="fn-field fn-field-fail">' + escapeHtml(fnText(f, 'fails')) + '</div>'
+                : '';
+            detail.innerHTML =
+                '<div class="fn-sig">' + escapeHtml(f.sig) + '</div>' +
+                '<div class="fn-desc">' + escapeHtml(fnText(f, 'desc')) + '</div>' +
+                returnsHtml +
+                failsHtml +
+                '<div class="fn-sample-label">' + escapeHtml(uiStr('sample')) + '</div>' +
+                '<pre class="fn-sample">' + escapeHtml(f.sample) + '</pre>' +
+                '<button class="fn-insert" onclick="insertText(\'' + f.name + '()\')">' + escapeHtml(uiStr('insert')) + ' ' + f.name + '()</button>';
+            let activeItem = null;
+            document.querySelectorAll('.fn-item').forEach(el => {
+                const isActive = el.getAttribute('data-fn') === name;
+                el.classList.toggle('active', isActive);
+                if (isActive) activeItem = el;
+            });
+            // Scroll the function list so the selected item is visible.
+            if (activeItem) activeItem.scrollIntoView({ block: 'nearest' });
+        }
+
+        // --- Editor hover tooltip for built-in functions -----------------------------------------
+        let fnTooltipEl = null;
+        let fnTooltipCurrent = null;
+
+        function hideFnTooltip() {
+            if (fnTooltipEl) fnTooltipEl.style.display = 'none';
+            fnTooltipCurrent = null;
+        }
+
+        function showFnTooltipFor(span, name) {
+            const f = FN_INDEX[name];
+            if (!f) { hideFnTooltip(); return; }
+            if (!fnTooltipEl) {
+                fnTooltipEl = document.createElement('div');
+                fnTooltipEl.className = 'fn-tooltip';
+                document.body.appendChild(fnTooltipEl);
+            }
+            const cacheKey = name + ':' + fnLang;
+            if (fnTooltipCurrent !== cacheKey) {
+                fnTooltipEl.innerHTML =
+                    '<div class="fn-tt-sig">' + escapeHtml(f.sig) + '</div>' +
+                    '<div class="fn-tt-desc">' + escapeHtml(fnText(f, 'desc')) + '</div>' +
+                    (fnText(f, 'returns') ? '<div class="fn-tt-label">' + escapeHtml(uiStr('returns')) + '</div><div class="fn-tt-row">' + escapeHtml(fnText(f, 'returns')) + '</div>' : '') +
+                    (fnText(f, 'fails') ? '<div class="fn-tt-label">' + escapeHtml(uiStr('fails')) + '</div><div class="fn-tt-row fail">' + escapeHtml(fnText(f, 'fails')) + '</div>' : '');
+                fnTooltipCurrent = cacheKey;
+            }
+            fnTooltipEl.style.display = 'block';
+            // Position below the function name, flipping above / clamping to the viewport as needed.
+            const r = span.getBoundingClientRect();
+            const tw = fnTooltipEl.offsetWidth, th = fnTooltipEl.offsetHeight;
+            let left = r.left;
+            let top = r.bottom + 6;
+            if (left + tw > window.innerWidth - 8) left = window.innerWidth - tw - 8;
+            if (left < 8) left = 8;
+            if (top + th > window.innerHeight - 8) top = r.top - th - 6;
+            if (top < 8) top = 8;
+            fnTooltipEl.style.left = left + 'px';
+            fnTooltipEl.style.top = top + 'px';
+        }
+
+        // --- Playground virtual module repository (import) ---------------------------------------
+        // The core knows nothing about where module source lives — a host resolver maps a module
+        // request to source (spec v0.23.0). The playground's "repository" is this in-memory map,
+        // keyed by module identity: an unversioned id ("util.strings") or an exact one
+        // ("util.tax.1"). These entries are editable from the examples dropdown (the "module:"
+        // items), so you can change a module and re-run an importing example to see the effect.
+        const PLAYGROUND_MODULES_ORIGINAL = {
+            'util.strings': `// util.strings — a small, unversioned string helper module.
+// A module is just a script whose top-level code is skipped on import;
+// only its root functions become callable as strings::name(...).
+
+function shout(text) do
+    return UPPERCASE(text) + "!"
+end
+
+function repeat(text, n) do
+    out = ""
+    i = 0
+    loop i < n do
+        out = out + text
+        i = i + 1
+    end
+    return out
+end`,
+            'util.tax.1': `// util.tax version 1 — a flat rate. Imported as "util.tax.1" (exact),
+// or as "util.tax" only if no higher version exists.
+
+function rate() do
+    return 0.10
+end
+
+function apply(amount) do
+    return amount + amount * rate()
+end`,
+            'util.tax.2': `// util.tax version 2 — the active/latest version. "import util.tax"
+// (no version) resolves here because 2 is the greatest numeric version.
+// Module globals are private and per-run: configure() must be called
+// before rate(), just like an explicit init.
+
+function configure(pct) do
+    ::pct = pct
+end
+
+function rate() do
+    return ::pct
+end
+
+function apply(amount) do
+    return amount + amount * rate()
+end`
+        };
+        // The live, editable repository (a per-session copy of the originals above).
+        const PLAYGROUND_MODULES = Object.assign({}, PLAYGROUND_MODULES_ORIGINAL);
+
+        // Resolve a module request against the virtual repository, mirroring the CLI's file
+        // resolver: an exact ".N" must match that identity; an unversioned import picks the
+        // greatest numeric version, falling back to the bare id only when none exists.
+        function playgroundModuleResolver({ moduleId, version }) {
+            if (version !== null && version !== undefined) {
+                const identity = moduleId + '.' + version;
+                const source = PLAYGROUND_MODULES[identity];
+                if (source === undefined) return null;   // the engine: Module '<identity>' was not found
+                return { moduleId, version, sourceId: 'module:' + identity, source };
+            }
+            let newest = null;
+            const prefix = moduleId + '.';
+            for (const key of Object.keys(PLAYGROUND_MODULES)) {
+                if (!key.startsWith(prefix)) continue;
+                const tail = key.slice(prefix.length);
+                if (!/^[1-9][0-9]*$/.test(tail)) continue;
+                const n = Number(tail);
+                if (n <= 2147483647 && (newest === null || n > newest)) newest = n;
+            }
+            if (newest !== null) {
+                return { moduleId, version: newest, sourceId: 'module:' + moduleId + '.' + newest,
+                    source: PLAYGROUND_MODULES[moduleId + '.' + newest] };
+            }
+            const source = PLAYGROUND_MODULES[moduleId];
+            if (source === undefined) return null;
+            return { moduleId, version: null, sourceId: 'module:' + moduleId, source };
+        }
+
+        // --- Playground in-memory platform (File I/O + ENV + HTTP/SHELL mocks) ---------------------
+        // The engine's file builtins (READ_FILE, FILE_LINES, …) reach the host's platform through
+        // synchronous calls (propertee.js host.fs); the playground answers them from a fresh
+        // in-memory filesystem + ENV map per run, so they actually work for demos. The engine does
+        // the argument checks and the Result wrapping; the FS only stores, and fails with the io
+        // error kind and the path as the script gave it (hostError(kind, path), ABI.md §Calls),
+        // from which the engine words the error as Java does (`No such file or directory: <path>`).
+        // Paths are relative to `/`. Writes create missing parent directories (a playground
+        // convenience). HTTP and SHELL are deterministic mocks, as before.
+        const PLAYGROUND_EXTERNALS = ['SHELL', 'SHELL_CTX'];
+        function createPlaygroundHost(ioStreams) {
+            const hostError = ptGlue.hostError;
+            const utf8 = new TextEncoder();
+            const files = {};   // path -> string content
+            const mtimes = {};  // path -> epoch ms of the last write
+            const encoded = {}; // path -> UTF-8 bytes of the current content (dropped on write/delete)
+            const dirs = { '/': true };
+            const env = { USER: 'player', HOME: '/home/player', LANG: 'en_US.UTF-8', PT_ENV: 'playground' };
+            const now = Date.now();
+
+            const ok = (value) => ({ ok: true, value: value === undefined ? {} : value });
+            const err = (msg) => ({ ok: false, value: msg });
+            // a path as the FS keys it: absolute (relative ones from `/`), repeated and trailing
+            // slashes dropped
+            const norm = (p) => {
+                p = ('/' + String(p)).replace(/\/+/g, '/');
+                if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+                return p;
+            };
+            const parentOf = (p) => { const i = p.lastIndexOf('/'); return i <= 0 ? '/' : p.slice(0, i); };
+            const baseOf = (p) => { const i = p.lastIndexOf('/'); return i < 0 ? p : p.slice(i + 1); };
+            // whether a directory above `q` (a key) is a file
+            const underFile = (q) => {
+                for (let d = parentOf(q); d !== '/'; d = parentOf(d)) if (d in files) return true;
+                return false;
+            };
+            // Files.createDirectories: a file at the path is `AlreadyExists`; one above it stops
+            // the directories, made one by one, at the first that cannot be made (`NotADirectory`
+            // on its absolute path)
+            const mkdirp = (p) => {
+                const q = norm(p);
+                if (q in files) throw hostError('AlreadyExists', p);
+                let cur = '';
+                for (const part of q === '/' ? [] : q.slice(1).split('/')) {
+                    if (cur in files) throw hostError('NotADirectory', cur + '/' + part);
+                    cur += '/' + part;
+                    if (!(cur in files)) dirs[cur] = true;
+                }
+            };
+            const store = (p, content) => {
+                const q = norm(p);
+                if (q in dirs) throw hostError('IsADirectory', p);
+                if (underFile(q)) throw hostError('NotADirectory', p);
+                mkdirp(parentOf(q));
+                files[q] = content;
+                mtimes[q] = Date.now();
+                delete encoded[q];
+            };
+            // A file's bytes, encoded once per version: FILE_LINES reads a file in 64 KiB chunks,
+            // so encoding it per chunk would be quadratic in its size.
+            const bytesOf = (p) => {
+                if (!(p in encoded)) encoded[p] = utf8.encode(files[p]);
+                return encoded[p];
+            };
+
+            const fs = {
+                exists: (p) => { const q = norm(p); return (q in files) || (q in dirs); },
+                mkdir: (p) => mkdirp(p),
+                writeFile: (p, content) => store(p, content),
+                appendFile: (p, content) => store(p, (files[norm(p)] || '') + content),
+                readFile: (p) => {
+                    const q = norm(p);
+                    if (q in files) return files[q];
+                    throw hostError((q in dirs) ? 'IsADirectory' : underFile(q) ? 'NotADirectory' : 'NotFound', p);
+                },
+                // FILE_LINES reads files in byte chunks
+                readAt: (p, offset, length) => {
+                    fs.readFile(p);   // the missing-file and directory errors
+                    const bytes = bytesOf(norm(p));
+                    return bytes.subarray(Math.min(offset, bytes.length), Math.min(offset + length, bytes.length));
+                },
+                info: (p) => {
+                    const q = norm(p);
+                    if (q in files) return { type: 'file', size: bytesOf(q).length, modified: mtimes[q] };
+                    if (q in dirs) return { type: 'dir', size: 0, modified: now };
+                    throw hostError('NotFound', p);
+                },
+                list: (raw) => {
+                    const p = norm(raw);
+                    if (!(p in dirs)) throw hostError((p in files) || underFile(p) ? 'NotADirectory' : 'NotFound', raw);
+                    const seen = {};
+                    const entries = [];
+                    const scan = (store, type) => {
+                        for (const k of Object.keys(store)) {
+                            if (k === p || k === '/' || k === '') continue;
+                            if (parentOf(k) === p) {
+                                const name = baseOf(k);
+                                if (seen[name]) continue;
+                                seen[name] = true;
+                                entries.push({ name: name, type: type, size: type === 'file' ? bytesOf(k).length : 0 });
+                            }
+                        }
+                    };
+                    scan(files, 'file'); scan(dirs, 'dir');
+                    return entries;   // the engine sorts them
+                },
+                delete: (p) => {
+                    const q = norm(p);
+                    if (q in dirs) throw hostError('IsADirectory', p);
+                    if (!(q in files)) throw hostError(underFile(q) ? 'NotADirectory' : 'NotFound', p);
+                    delete files[q];
+                    delete mtimes[q];
+                    delete encoded[q];
+                },
+            };
+
+            // --- Shell mock --------------------------------------------------------------------
+            // A real host runs an actual shell; the browser can't. This tiny emulator supports a few
+            // common commands (echo, pwd, ls, cat, whoami, env, true, false) wired to the same
+            // in-memory FS/ENV above, so SHELL is demonstrable and follows the core Result contract:
+            // exit 0 -> .ok=true with stdout in .value; non-zero -> .ok=false with output in .value.
+            // (Host functions: a returned value becomes Result.ok, a thrown error Result.error.)
+            const tokenize = (cmd) => {
+                const toks = []; let m;
+                const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+                while ((m = re.exec(cmd)) !== null) toks.push(m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : m[3]));
+                return toks;
+            };
+            const resolvePath = (cwd, p) => norm(p.startsWith('/') ? p : (cwd === '/' ? '/' + p : cwd + '/' + p));
+            // Script objects arrive as Maps (PLAYGROUND_ENGINE), in the script's key order.
+            const isObject = (v) => v instanceof Map || (v !== null && typeof v === 'object' && !Array.isArray(v));
+            const field = (v, k) => (v instanceof Map ? v.get(k) : v[k]);
+            const runShell = (ctx, cmd) => {
+                const cwd = (ctx && field(ctx, 'cwd')) ? field(ctx, 'cwd') : '/';
+                const cenv = (ctx && field(ctx, 'env')) ? field(ctx, 'env') : env;
+                const toks = tokenize(String(cmd).trim());
+                if (toks.length === 0) return ok('');
+                const c = toks[0], rest = toks.slice(1);
+                switch (c) {
+                    case 'echo': return ok(rest.join(' ') + '\n');
+                    case 'pwd': return ok(cwd + '\n');
+                    case 'whoami': return ok((field(cenv, 'USER') || 'player') + '\n');
+                    case 'true': return ok('');
+                    case 'false': return err('');
+                    case 'env': return ok((cenv instanceof Map ? [...cenv] : Object.entries(cenv)).map(([k, v]) => k + '=' + v).join('\n') + '\n');
+                    case 'cat': {
+                        if (rest.length === 0) return err('cat: missing file operand\n');
+                        const fp = resolvePath(cwd, rest[0]);
+                        if (!(fp in files)) return err('cat: ' + rest[0] + ': No such file or directory\n');
+                        return ok(files[fp]);
+                    }
+                    case 'ls': {
+                        const dp = resolvePath(cwd, rest[0] || '.');
+                        const target = (rest[0] === undefined || rest[0] === '.') ? cwd : dp;
+                        if (!(target in dirs)) return err('ls: ' + (rest[0] || '.') + ': No such directory\n');
+                        const names = [];
+                        for (const k of Object.keys(files)) if (parentOf(k) === target) names.push(baseOf(k));
+                        for (const k of Object.keys(dirs)) if (k !== target && k !== '/' && k !== '' && parentOf(k) === target) names.push(baseOf(k));
+                        names.sort();
+                        return ok(names.join('\n') + (names.length ? '\n' : ''));
+                    }
+                    default:
+                        return err(c + ': command not found\n');
+                }
+            };
+            // the command's output without its trailing line breaks, as a real host's SHELL gives it
+            // (Java `Shell`: every trailing \n and \r removed, on success and failure alike)
+            const settle = (r) => {
+                const text = r.value.replace(/[\r\n]+$/, '');
+                if (!r.ok) throw new Error(text);
+                return text;
+            };
+
+            const external = {
+                SHELL_CTX: ([cwd, envObj]) => {
+                    if (typeof cwd !== 'string') throw new Error('SHELL_CTX() first argument must be a string (directory path)');
+                    const d = norm(cwd);
+                    if (!(d in dirs)) throw new Error('SHELL_CTX() directory does not exist: ' + cwd);
+                    const ctxEnv = new Map(Object.entries(env));   // the script's names in its order
+                    if (isObject(envObj)) {
+                        for (const [k, v] of membersOf(envObj)) ctxEnv.set(k, v);
+                    }
+                    return { cwd: d, env: ctxEnv };
+                },
+                SHELL: ([a, b]) => {
+                    // SHELL(cmd) or SHELL(ctx, cmd). A ctx is the (auto-unwrapped) SHELL_CTX result, i.e.
+                    // either {cwd, env} or a Result whose .value is {cwd, env}.
+                    let ctx = null, cmd;
+                    const asCtx = (v) => {
+                        if (!isObject(v)) return null;
+                        if (typeof field(v, 'cwd') === 'string') return v;
+                        const inner = field(v, 'value');
+                        if (isObject(inner) && typeof field(inner, 'cwd') === 'string') return inner;
+                        return null;
+                    };
+                    const maybeCtx = asCtx(a);
+                    if (maybeCtx && b !== undefined) { ctx = maybeCtx; cmd = b; }
+                    else { cmd = a; }
+                    if (typeof cmd !== 'string') throw new Error('SHELL() command must be a string');
+                    return settle(runShell(ctx, cmd));
+                },
+            };
+
+            // --- HTTP mock ---------------------------------------------------------------------
+            // The browser can't make arbitrary cross-origin requests, so the playground mocks HTTP
+            // deterministically: any URL containing "/notfound" -> 404; "/error" -> 500; otherwise
+            // 200 with a small JSON body echoing the request. The engine shapes the Result
+            // (value = {status, body, headers}, ok = 2xx); a "bad" URL (no http) is a transport
+            // failure (status 0, "HTTP request failed: …"). Bodies arrive already serialized.
+            const http = async (req) => {
+                const url = req.url;
+                if (typeof url !== 'string' || !/^https?:\/\//.test(url)) throw new Error('invalid URL: ' + url);
+                let status = 200;
+                if (url.indexOf('/notfound') >= 0) status = 404;
+                else if (url.indexOf('/error') >= 0) status = 500;
+                const payload = { method: req.method, url: url };
+                if (req.body !== undefined && req.body !== null) payload.received = req.body;
+                const respBody = (status === 200) ? JSON.stringify(payload)
+                    : JSON.stringify({ error: status === 404 ? 'not found' : 'server error' });
+                return { status: status, body: respBody, headers: { 'Content-Type': 'application/json', 'X-Mock': 'playground' } };
+            };
+
+            return {
+                out: (line) => ioStreams.stdout(line),
+                err: (line) => ioStreams.stderr(line),
+                env, fs, http, external,
+                resolveModule: playgroundModuleResolver,
+            };
+        }
+
+        const examples = {
+            '01_hello': `// 01 - Hello World
+// The simplest ProperTee program. PRINT is a built-in function.
+
+PRINT("Hello, World!")`,
+
+            '02_variables': `// 02 - Variables and Types
+// ProperTee has numbers, strings, booleans, arrays, and objects.
+
+// Numbers
+x = 10
+y = 3.14
+
+// Strings
+name = "ProperTee"
+
+// Booleans
+active = true
+done = false
+
+// Arrays (use 1-based indexing)
+colors = ["red", "green", "blue"]
+PRINT("First color:", colors.1)
+PRINT("Third color:", colors.3)
+
+// Objects
+person = {
+    "name": "Alice",
+    "age": 30,
+    "active": true
+}
+PRINT("Name:", person.name)
+PRINT("Age:", person.age)
+
+// Nested structures
+team = {
+    "lead": { "name": "Bob", "role": "manager" },
+    "members": ["Alice", "Charlie", "Dana"]
+}
+PRINT("Lead:", team.lead.name)
+PRINT("Second member:", team.members.2)`,
+
+            '03_arithmetic': `// 03 - Arithmetic and Expressions
+// Operators: +  -  *  /  %
+// Note: + also concatenates strings, but both sides must be the same type.
+
+a = 10
+b = 3
+
+PRINT("a + b =", a + b)
+PRINT("a - b =", a - b)
+PRINT("a * b =", a * b)
+PRINT("a / b =", a / b)
+PRINT("a % b =", a % b)
+
+// Unary minus
+PRINT("Negative a:", -a)
+
+// String concatenation
+greeting = "Hello" + " " + "World"
+PRINT(greeting)
+
+// To mix numbers and strings, convert first
+PRINT("Score: " + TO_STRING(100))
+
+// Built-in math functions
+PRINT("ABS(-5):", ABS(-5))
+PRINT("FLOOR(3.7):", FLOOR(3.7))
+PRINT("CEIL(3.2):", CEIL(3.2))
+PRINT("ROUND(3.5):", ROUND(3.5))
+PRINT("MIN(4, 2, 7):", MIN(4, 2, 7))
+PRINT("MAX(4, 2, 7):", MAX(4, 2, 7))
+PRINT("SUM(1, 2, 3, 4):", SUM(1, 2, 3, 4))`,
+
+            '04_comparisons': `// 04 - Comparisons and Logic
+// Comparison: ==  !=  >  <  >=  <=
+// Logic: and  or  not  (operands must be booleans -- no truthy/falsy coercion)
+
+x = 10
+y = 20
+
+PRINT("x == 10:", x == 10)
+PRINT("x != y:", x != y)
+PRINT("x > y:", x > y)
+PRINT("x < y:", x < y)
+PRINT("x >= 10:", x >= 10)
+PRINT("y <= 15:", y <= 15)
+
+// Logical operators (both sides must be booleans)
+a = true
+b = false
+
+PRINT("a and b:", a and b)
+PRINT("a or b:", a or b)
+PRINT("not a:", not a)
+
+// Combining comparisons
+age = 25
+PRINT("Is adult (18-65):", age >= 18 and age <= 65)`,
+
+            '05_if_else': `// 05 - If / Elseif / Else
+// Syntax: if <cond> then <body> [elseif <cond> then <body>]* [else <body>] end
+// Conditions are checked top to bottom; the first true arm wins and
+// later conditions are not evaluated. One "end" closes the whole chain.
+
+score = 85
+
+if score >= 90 then
+    PRINT("Grade: A")
+elseif score >= 80 then
+    PRINT("Grade: B")
+elseif score >= 70 then
+    PRINT("Grade: C")
+else
+    PRINT("Grade: F")
+end
+
+// Simple if (no else)
+logged_in = true
+if logged_in then
+    PRINT("Welcome back!")
+end`,
+
+            '06_loops': `// 06 - Loops
+// ProperTee has three loop forms: condition, value-in, and key-value-in.
+
+// --- Condition loop (like while) ---
+count = 0
+loop count < 5 do
+    PRINT("count =", count)
+    count = count + 1
+end
+
+PRINT("---")
+
+// --- Value loop (iterate over array) ---
+fruits = ["apple", "banana", "cherry"]
+loop fruit in fruits do
+    PRINT("Fruit:", fruit)
+end
+
+PRINT("---")
+
+// --- Key-value loop (iterate with index or key) ---
+// On arrays: key is the 1-based index
+scores = [95, 82, 71]
+loop i, score in scores do
+    PRINT("Student " + TO_STRING(i) + ": " + TO_STRING(score))
+end
+
+PRINT("---")
+
+// On objects: key is the property name
+config = { "host": "localhost", "port": "8080", "debug": "true" }
+loop key, val in config do
+    PRINT(key + " = " + val)
+end
+
+PRINT("---")
+
+// --- break and continue ---
+nums = [1, 2, 3, 4, 5, 6, 7, 8]
+loop n in nums do
+    if n == 3 then
+        continue       // skip 3
+    end
+    if n == 6 then
+        break          // stop at 6
+    end
+    PRINT(n)
+end`,
+
+            '07_functions': `// 07 - Functions
+// Syntax: function <name>(<params>) do <body> end
+
+// Basic function
+function greet(name) do
+    return "Hello, " + name + "!"
+end
+
+PRINT(greet("World"))
+
+// Function with multiple parameters
+function add(a, b) do
+    return a + b
+end
+
+PRINT("3 + 4 =", add(3, 4))
+
+// Functions can use local variables
+function factorial(n) do
+    result = 1
+    i = 1
+    loop i <= n infinite do
+        result = result * i
+        i = i + 1
+    end
+    return result
+end
+
+PRINT("5! =", factorial(5))
+
+// Recursive function
+function fib(n) do
+    if n <= 1 then
+        return n
+    end
+    return fib(n - 1) + fib(n - 2)
+end
+
+PRINT("fib(10) =", fib(10))
+
+// Function without return (returns empty object {})
+function say(msg) do
+    PRINT(">> " + msg)
+end
+
+result = say("no return value")
+PRINT("result:", result)`,
+
+            '08_strings': `// 08 - String Functions
+// Built-in functions for working with strings.
+
+text = "  Hello, ProperTee World!  "
+
+// Length
+PRINT("Length:", LEN(text))
+
+// Trim whitespace
+trimmed = TRIM(text)
+PRINT("Trimmed:", trimmed)
+
+// Case conversion
+PRINT("Upper:", UPPERCASE(trimmed))
+PRINT("Lower:", LOWERCASE(trimmed))
+
+// Substring (1-based start, optional length)
+PRINT("First 5 chars:", SUBSTRING(trimmed, 1, 5))
+PRINT("From position 8:", SUBSTRING(trimmed, 8))
+
+// Split and Join
+csv = "apple,banana,cherry,date"
+parts = SPLIT(csv, ",")
+PRINT("Split:", parts)
+PRINT("Second item:", parts.2)
+
+rejoined = JOIN(parts, " | ")
+PRINT("Joined:", rejoined)
+
+// Convert string to character array
+chars = CHARS("ABC")
+PRINT("Chars:", chars)
+
+// Type conversion
+num = TO_NUMBER("42")
+PRINT("As number:", num + 8)
+
+str = TO_STRING(3.14)
+PRINT("As string:", str + " is pi")`,
+
+            '09_arrays': `// 09 - Array Functions
+// Arrays use 1-based indexing.
+
+items = [10, 20, 30, 40, 50]
+PRINT("Array:", items)
+PRINT("Length:", LEN(items))
+
+// Access (1-based)
+PRINT("First:", items.1)
+PRINT("Third:", items.3)
+
+// PUSH - returns a new array with item added
+items = PUSH(items, 60)
+PRINT("After PUSH(60):", items)
+
+// POP - returns a new array with last item removed
+items = POP(items)
+PRINT("After POP:", items)
+
+// SLICE (1-based start, exclusive end)
+middle = SLICE(items, 2, 4)
+PRINT("Slice(2,4):", middle)
+
+tail = SLICE(items, 3)
+PRINT("Slice(3):", tail)
+
+// CONCAT - merge arrays
+a = [1, 2, 3]
+b = [4, 5, 6]
+c = CONCAT(a, b)
+PRINT("Concat:", c)
+
+// Modify elements
+items.2 = 999
+PRINT("After items.2 = 999:", items)
+
+// SUM on arrays (pass individual elements via loop)
+total = 0
+loop v in items do
+    total = total + v
+end
+PRINT("Total:", total)`,
+
+            '10_objects': `// 10 - Objects and Access Patterns
+// Objects are key-value maps with several access styles.
+
+person = {
+    "name": "Alice",
+    "age": 30,
+    "city": "Seoul"
+}
+
+// Static access
+PRINT("Name:", person.name)
+
+// String key access (useful for keys with special chars)
+PRINT("City:", person."city")
+
+// Dynamic access with a variable
+field = "age"
+PRINT("Age via $field:", person.$field)
+
+// Dynamic access with an expression
+fields = ["name", "age", "city"]
+loop f in fields do
+    PRINT(f + ":", person.$(f))
+end
+
+// Modify properties
+person.age = 31
+person."email" = "alice@example.com"
+PRINT("Updated age:", person.age)
+PRINT("Email:", person.email)
+
+// Nested objects
+company = {
+    "name": "Acme",
+    "address": {
+        "street": "123 Main St",
+        "zip": "10001"
+    }
+}
+PRINT("Street:", company.address.street)
+
+// Iterate over object keys and values
+loop key, val in person do
+    PRINT(key + " => " + TO_STRING(val))
+end`,
+
+            '11_threads_basic': `// 11 - Threads (Basic)
+// Functions run concurrently inside a "multi" block using "thread".
+// They are pure: can read globals (snapshot), cannot write globals.
+
+// Define functions normally with the "function" keyword
+function worker(name, steps) do
+    i = 0
+    loop i < steps infinite do
+        PRINT(name + " step " + TO_STRING(i + 1))
+        i = i + 1
+    end
+    return name + " done"
+end
+
+// Run functions concurrently with "multi result do ... end" (cooperative, deterministic)
+// Use "thread key: funcCall()" to name each result in the collection
+multi result do
+    thread resultA: worker("Alpha", 3)
+    thread resultB: worker("Beta", 3)
+end
+
+// Results are available after the multi block
+// Each entry is {status: "done", ok: true, value: <return value>}
+PRINT("---")
+PRINT("Alpha status:", result.resultA.status)
+PRINT("Alpha returned:", result.resultA.value)
+PRINT("Beta returned:", result.resultB.value)`,
+
+            '12_threads_sleep': `// 12 - Threads with SLEEP
+// SLEEP(ms) pauses only the calling thread.
+// Other threads keep running while one sleeps.
+
+function fast_worker(name) do
+    PRINT(name + ": start")
+    PRINT(name + ": working...")
+    PRINT(name + ": done!")
+    return "fast"
+end
+
+function slow_worker(name, ms) do
+    PRINT(name + ": start, sleeping " + TO_STRING(ms) + "ms")
+    SLEEP(ms)
+    PRINT(name + ": woke up, done!")
+    return "slow"
+end
+
+multi result do
+    thread r1: slow_worker("Sleepy", 200)
+    thread r2: fast_worker("Speedy")
+end
+
+// Speedy finishes while Sleepy is asleep
+PRINT("---")
+PRINT("Sleepy:", result.r1.value)
+PRINT("Speedy:", result.r2.value)`,
+
+            '13_threads_monitor': `// 13 - Monitor Blocks
+// A monitor runs periodically while threads are executing.
+// Monitors can read the live result collection to check thread progress.
+// Each result entry has a "status" field: "running", "done", or "error".
+
+function counter(name, target) do
+    i = 0
+    loop i < target infinite do
+        i = i + 1
+    end
+    PRINT(name + " counted to " + TO_STRING(target))
+    return i
+end
+
+multi result do
+    thread rA: counter("A", 20)
+    thread rB: counter("B", 15)
+monitor 50
+    PRINT("[monitor] A:" + result.rA.status + " B:" + result.rB.status)
+end
+
+PRINT("---")
+PRINT("A:", result.rA.status, result.rA.value)
+PRINT("B:", result.rB.status, result.rB.value)`,
+
+            '14_threads_results': `// 14 - Thread Results
+// Functions in multi blocks can return any value: numbers, strings, objects, arrays.
+// Results collected into a single object via multi result do ... end
+// Each entry is {status, ok, value} — check status/ok for success or error.
+
+function compute(n) do
+    res = n * n + n
+    PRINT("compute(" + TO_STRING(n) + ") = " + TO_STRING(res))
+    return res
+end
+
+function build_report(id) do
+    report = {
+        "id": id,
+        "value": id * 100,
+        "status": "complete"
+    }
+    PRINT("Built report #" + TO_STRING(id))
+    return report
+end
+
+multi result do
+    thread val1: compute(5)
+    thread val2: compute(3)
+    thread report: build_report(42)
+end
+
+PRINT("---")
+PRINT("val1:", result.val1.value)
+PRINT("val2:", result.val2.value)
+PRINT("report.id:", result.report.value.id)
+PRINT("report.value:", result.report.value.value)
+PRINT("report.status:", result.report.value.status)
+PRINT("Sum of computations:", result.val1.value + result.val2.value)`,
+
+            '15_infinite_loop': `// 15 - Infinite Loops
+// By default, loops are limited to 1000 iterations (safety net).
+// Add "infinite" keyword to allow unlimited iterations.
+
+// This would error after 1000 iterations without "infinite":
+//   loop count < 5000 do ... end
+
+// With "infinite", no limit is enforced
+count = 0
+loop count < 5 infinite do
+    PRINT("tick " + TO_STRING(count))
+    count = count + 1
+end
+
+PRINT("---")
+
+// Infinite loop with break
+i = 0
+loop true infinite do
+    i = i + 1
+    if i > 3 then
+        break
+    end
+    PRINT("loop " + TO_STRING(i))
+end
+
+PRINT("Broke out at i =", i)`,
+
+            '16_comments': `// 16 - Comments
+// ProperTee supports single-line and block comments.
+
+// This is a single-line comment
+
+/* This is a
+   block comment
+   spanning multiple lines */
+
+x = 42 // inline comment after code
+
+PRINT("Comments don't affect execution")
+PRINT("x =", x)`,
+
+            '17_file_io': `// 17 - File I/O
+// File functions return a Result object: { ok, value }.
+// FILE_EXISTS returns a plain boolean. (The playground uses an in-memory
+// filesystem; a real host provides actual disk access.)
+
+// Create a directory tree
+MKDIR("/data/logs")
+PRINT("exists /data/logs:", FILE_EXISTS("/data/logs"))
+
+// Write a file (\\n separates lines)
+res = WRITE_FILE("/data/notes.txt", "alpha\\nbeta\\ngamma\\n")
+PRINT("write ok:", res.ok)
+
+// Read all lines back (1-based array)
+res = READ_LINES("/data/notes.txt")
+PRINT("line count:", LEN(res.value))
+PRINT("first line:", res.value.1)
+
+// Read a slice: start at line 2, take 1 line
+res = READ_LINES("/data/notes.txt", 2, 1)
+PRINT("slice:", res.value.1)
+
+// Read the whole file as ONE string — WRITE_FILE's counterpart (spec v0.18.0)
+res = READ_FILE("/data/notes.txt")
+PRINT("whole file chars:", LEN(res.value))
+
+// Append, then re-read
+APPEND_FILE("/data/notes.txt", "delta\\n")
+res = READ_LINES("/data/notes.txt")
+PRINT("after append:", LEN(res.value))
+
+// Write an array of lines at once
+WRITE_LINES("/data/list.txt", ["one", "two", "three"])
+res = READ_LINES("/data/list.txt")
+PRINT("list lines:", LEN(res.value))
+
+// File metadata
+res = FILE_INFO("/data/notes.txt")
+PRINT("type:", res.value.type, "size>0:", res.value.size > 0)
+
+// List a directory
+res = LIST_DIR("/data")
+loop entry in res.value do
+    PRINT("  ", entry.name, "(" + entry.type + ")")
+end
+
+// Names and types only, filtered by a pattern (spec v0.28.0);
+// on a real host links are not followed, so each is listed as "link"
+res = LIST_DIR_NAMES("/data", "*.txt")
+loop entry in res.value do
+    PRINT("  txt:", entry.name, "(" + entry.type + ")")
+end
+
+// Delete a file
+DELETE_FILE("/data/list.txt")
+PRINT("exists list.txt:", FILE_EXISTS("/data/list.txt"))`,
+
+            '18_env': `// 18 - Environment Variables
+// ENV(name) returns the value, or ENV(name, default) for a fallback.
+// Unset with no default returns {} (the empty-object "no value" sentinel).
+// (The playground seeds a few demo variables.)
+
+PRINT("USER:", ENV("USER"))
+PRINT("HOME:", ENV("HOME"))
+PRINT("LANG:", ENV("LANG"))
+
+// With a default for an unset variable
+PRINT("REGION:", ENV("REGION", "us-east-1"))
+
+// Unset with no default → {}
+missing = ENV("NOT_SET")
+PRINT("missing type:", TYPE_OF(missing))
+
+// Use it in a path
+logDir = ENV("HOME") + "/logs"
+MKDIR(logDir)
+PRINT("created:", FILE_EXISTS(logDir))`,
+
+            '19_json_file': `// 19 - JSON File Round-Trip
+// Write an object to a JSON file and read it back with the one-call
+// built-ins WRITE_JSON_FILE / READ_JSON_FILE (spec v0.18.0), then
+// RETURN the parsed object as the script result.
+// (The playground uses an in-memory filesystem.)
+
+// 1) Build an object (null is a first-class JSON value — spec v0.8.0)
+config = {
+    "service": "teebox",
+    "port": 18080,
+    "tags": ["prod", "api"],
+    "owner": null
+}
+
+// 2) Write it as JSON in one call (JSON_FORMAT output + a trailing newline)
+res = WRITE_JSON_FILE("/data/config.json", config)
+PRINT("write ok:", res.ok)
+PRINT("on disk:", TRIM(READ_FILE("/data/config.json").value))
+
+// 3) Read + parse in one call — replaces READ_LINES + JOIN + JSON_PARSE
+parsed = READ_JSON_FILE("/data/config.json")
+PRINT("service:", parsed.value.service)
+PRINT("port:", parsed.value.port)
+PRINT("first tag:", parsed.value.tags.1)
+PRINT("owner is null:", parsed.value.owner == null)   // null survives the round-trip
+
+// 4) Return the parsed object — shown as the script's result
+return parsed.value`,
+
+            '20_shell': `// 20 - Shell Commands
+// SHELL runs a command and returns a Result: .ok=true with stdout in .value
+// on success, .ok=false with the output on a non-zero exit. The playground
+// mocks a tiny shell (echo, pwd, ls, cat, whoami, env, true, false) backed by
+// the in-memory filesystem. A real host runs an actual shell.
+
+// Simple command
+res = SHELL("echo hello world")
+PRINT("echo ok:", res.ok)
+PRINT("stdout:", TRIM(res.value))
+
+// Prepare some files, then list and read them
+MKDIR("/work")
+WRITE_FILE("/work/notes.txt", "alpha\\nbeta\\n")
+WRITE_FILE("/work/data.txt", "x")
+
+res = SHELL("ls /work")
+PRINT("ls:", SPLIT(TRIM(res.value), "\\n"))
+
+res = SHELL("cat /work/notes.txt")
+PRINT("cat ok:", res.ok, "lines:", LEN(SPLIT(TRIM(res.value), "\\n")))
+
+// A failing command: non-zero exit -> .ok is false (script keeps running)
+res = SHELL("cat /work/missing.txt")
+PRINT("missing ok:", res.ok)
+PRINT("error:", TRIM(res.value))
+
+// Use a context: working directory + relative paths
+ctx = SHELL_CTX("/work")
+PRINT("ctx ok:", ctx.ok)
+res = SHELL(ctx, "cat notes.txt")
+PRINT("first line:", SPLIT(TRIM(res.value), "\\n").1)`,
+
+            '21_http': `// 21 - HTTP Requests
+// HTTP_GET / HTTP_POST / HTTP return a Result: .value = {status, body, headers},
+// .ok is true only for a 2xx status. A transport failure gives .value.status = 0.
+// (The playground MOCKS responses; a real host makes real requests.)
+
+// GET
+res = HTTP_GET("http://api.example/data")
+PRINT("GET ok:", res.ok)
+PRINT("status:", res.value.status)
+PRINT("body:", res.value.body)
+
+// Parse a JSON response body
+parsed = JSON_PARSE(res.value.body)
+PRINT("echoed method:", parsed.value.method)
+
+// POST with a body (echoed back by the mock)
+res = HTTP_POST("http://api.example/submit", "payload42")
+PRINT("POST status:", res.value.status)
+PRINT("POST body:", res.value.body)
+
+// A non-2xx response: .ok is false but .value still has the details
+res = HTTP_GET("http://api.example/notfound")
+PRINT("404 ok:", res.ok, "status:", res.value.status)
+
+// General HTTP with custom headers
+opts = {"headers": {"X-Token": "abc123"}}
+res = HTTP("GET", "http://api.example/me", opts)
+PRINT("GEN status:", res.value.status)
+
+// Transport failure (not a real URL) -> status 0
+res = HTTP_GET("not-a-url")
+PRINT("bad ok:", res.ok, "status:", res.value.status)`,
+
+            '22_worker_pool': `// 22 - Worker Pool (limit)
+// Run an arbitrary list of jobs on a fixed number of threads with the
+// "limit K" clause (spec v0.19.0): one thread per job, at most K running
+// at once. A finishing job admits the next, in spawn order — the runtime
+// balances the load, and at most K blocking calls (SLEEP/SHELL/HTTP) are
+// in flight at any moment.
+
+// Input: any number of jobs + the concurrency cap
+jobs = [
+    {"name": "resize-image",  "ms": 400},
+    {"name": "send-mail",     "ms": 250},
+    {"name": "build-report",  "ms": 600},
+    {"name": "sync-db",       "ms": 300},
+    {"name": "compress-logs", "ms": 200},
+    {"name": "warm-cache",    "ms": 350},
+    {"name": "scan-files",    "ms": 150}
+]
+workerCount = 3
+
+// One job (SLEEP simulates the work — swap in SHELL / HTTP_GET on a real host)
+function runJob(job) do
+    SLEEP(job.ms)
+    return job.name + " (" + TO_STRING(job.ms) + "ms)"
+end
+
+// One thread per job — the limit clause does the pooling
+started = MILTIME()
+multi result limit workerCount do
+    loop job in ::jobs do
+        thread $(job.name): runJob(job)
+    end
+end
+elapsed = MILTIME() - started
+
+// Results are per job, in spawn (= list) order
+done = 0
+loop key, r in result do
+    PRINT(key, "->", r.value)
+    done = done + 1
+end
+PRINT("jobs done:", done, "/", LEN(jobs), "( limit:", workerCount, ")")
+
+// Sequential would take the sum of all job times (2250ms); with limit 3
+// the pool finishes in ~900ms — and unlike a fixed per-worker split, a
+// long job never strands the queue behind it.
+PRINT("ran in parallel:", elapsed < 2250)`,
+
+            '23_import': `// 23 - Imports and Modules (spec v0.23.0)
+// An import binds another script's root functions under an alias, without
+// exposing that script's globals. Call them as alias::function(...).
+//
+// The playground resolves imports from a virtual repository. Pick a
+// "module: ..." entry in the examples dropdown to view or EDIT a module,
+// then come back here and Run again to see your change take effect.
+//
+// Available modules in the repository:
+//   util.strings        shout(text), repeat(text, n)
+//   util.tax    (v2)     configure(pct), rate(), apply(amount)
+//   util.tax.1  (exact)  rate(), apply(amount)   // the older flat rate
+
+// No version -> the repository's latest (util.tax is at v2).
+import util.strings as str
+import util.tax as tax
+// A trailing .N pins an exact version, side by side with the latest.
+import util.tax.1 as tax_v1
+
+// Imported functions run against their OWN module globals. Initialize
+// them explicitly through an ordinary function — there is no shared state.
+tax::configure(0.20)
+
+PRINT(str::shout("hello"))            // HELLO!
+PRINT(str::repeat("ab", 3))           // ababab
+
+PRINT("v2 rate:", tax::rate())        // 0.2 (configured above)
+PRINT("v2 on 100:", tax::apply(100))  // 120
+PRINT("v1 rate:", tax_v1::rate())     // 0.1 (a separate module instance)
+PRINT("v1 on 100:", tax_v1::apply(100)) // 110
+
+// Arguments and return values are deep-copied at the module boundary,
+// and imported functions can run as multi workers too.
+multi totals do
+    thread a: tax::apply(50)
+    thread b: tax_v1::apply(50)
+end
+PRINT("parallel:", totals.a.value, totals.b.value)`,
+
+            '24_on_error': `// 24 - On Error and Otherwise (spec v0.37.0)
+// A failure the script expects is handled on its own line with "otherwise".
+// A failure nobody planned for stops the run; "on error" runs once just
+// before the run ends, to log or report. Neither resumes the script.
+
+// The handler: at most one, right after the imports. _ERROR describes the
+// error (message, line, column, source); its return value goes to the host.
+on error do
+    PRINT("handler:", _ERROR.message)
+    PRINT("at line", _ERROR.line, "column", _ERROR.column)
+    PRINT("records before the error:", saved)
+    return {"failed": true, "saved": saved}
+end
+
+saved = 0
+
+// otherwise <value>: what to use when the Result on the left failed
+config = JSON_PARSE("{port: 80}") otherwise {"port": 8080}
+PRINT("port:", config.port)
+
+// otherwise <name> do ... end: a block that names the failure; continue,
+// break and return leave it as they would anywhere
+loop text in ["{\\"id\\": 1}", "not json", "{\\"id\\": 3}"] do
+    record = JSON_PARSE(text) otherwise err do
+        PRINT("skipped:", err.message)
+        continue
+    end
+    PRINT("record", record.id)
+    saved = saved + 1
+end
+
+// A normal false, 0, "" or null is not a failure: only a failed Result is
+flag = OK(false) otherwise true
+PRINT("flag:", flag)
+
+// An error nobody handles stops the run: it is reported, then the handler runs
+total = UNWRAP(ERR("disk full"), "save report")
+PRINT("never printed")`,
+
+            '25_formatting': `// 25 - Rounding, Number Patterns and Columns (spec v0.30.0, v0.31.0)
+// ROUND, FLOOR, CEIL and TRUNC take a number of decimal places. A number
+// pattern draws a number as a spreadsheet does: 0 is a digit always written,
+// # a digit written only when there is one, a comma groups by three, and a
+// final % writes the number times 100. TEXT takes one; FORMAT and PRINTF
+// take them in {...} placeholders ({} writes a value as PRINT shows it).
+
+PRINT(ROUND(2.675, 2), ROUND(-2.5), FLOOR(3.48, 1), CEIL(1201, -2), TRUNC(-3.9))
+PRINT(TEXT(1234567.891, "#,##0.00"), TEXT(7, "000"), TEXT(0.4567, "0.0%"), TEXT(3.5, "0.##"))
+PRINT(FORMAT("{} items cost {#,##0} won", 3, 45000))
+PRINTF("Total: {#,##0.00} ({0.0%} of the budget)", 1234.5, 0.456)
+
+// ALIGN_LEFT / ALIGN_RIGHT / ALIGN_CENTER pad a value to a width in screen
+// columns (a Hangul syllable or a CJK character takes two), so tables line up
+items = [
+    {"name": "apple", "qty": 3, "price": 1500},
+    {"name": "사과", "qty": 12, "price": 25000},
+    {"name": "banana", "qty": 100, "price": 1234567}
+]
+PRINT(ALIGN_LEFT("item", 8), ALIGN_RIGHT("qty", 5), ALIGN_RIGHT("price", 11))
+loop item in items do
+    PRINT(ALIGN_LEFT(item.name, 8), ALIGN_RIGHT(item.qty, 5), ALIGN_RIGHT(TEXT(item.price, "#,##0"), 11))
+end
+PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
+        };
+
+        let currentExample = '01_hello';
+        const scriptCache = {};
+
+        // A "mod:<identity>" entry edits the live virtual repository directly, so imports pick up
+        // the change; ordinary examples are cached per session in scriptCache.
+        function isModuleKey(name) { return typeof name === 'string' && name.startsWith('mod:'); }
+        function moduleIdentity(name) { return name.slice('mod:'.length); }
+
+        function stashCurrent(value) {
+            if (!currentExample) return;
+            if (isModuleKey(currentExample)) {
+                PLAYGROUND_MODULES[moduleIdentity(currentExample)] = value;   // persist module edits
+            } else {
+                scriptCache[currentExample] = value;
+            }
+        }
+
+        function contentFor(name) {
+            if (isModuleKey(name)) return PLAYGROUND_MODULES[moduleIdentity(name)];
+            return scriptCache[name] !== undefined ? scriptCache[name] : examples[name];
+        }
+
+        function loadExample(name) {
+            if (!name) return;
+            const scriptEl = document.getElementById('script');
+            stashCurrent(scriptEl.value);
+            const content = contentFor(name);
+            if (content !== undefined) {
+                scriptEl.value = content;
+                currentExample = name;
+                clearErrorHighlights();
+                updateLineNumbers();
+                updateSyntaxHighlight();
+            }
+        }
+
+        function restoreExample() {
+            if (!currentExample) return;
+            if (isModuleKey(currentExample)) {
+                const id = moduleIdentity(currentExample);
+                if (PLAYGROUND_MODULES_ORIGINAL[id] === undefined) return;
+                PLAYGROUND_MODULES[id] = PLAYGROUND_MODULES_ORIGINAL[id];
+                document.getElementById('script').value = PLAYGROUND_MODULES[id];
+            } else {
+                if (!examples[currentExample]) return;
+                delete scriptCache[currentExample];
+                document.getElementById('script').value = examples[currentExample];
+            }
+            clearErrorHighlights();
+            updateLineNumbers();
+            updateSyntaxHighlight();
+        }
+
+        async function run() {
+            const output = document.getElementById('output');
+            const scriptText = document.getElementById('script').value;
+
+            stopRequested = false;
+            clearErrorHighlights();
+            setToolbarState('running');
+            appendOutput('Starting...\n', '#6c7086');
+
+            try {
+                const engine = await getEngine();
+                const check = await engine.validate(scriptText, { externals: PLAYGROUND_EXTERNALS });
+                if (reportSyntaxErrors(check)) return;
+
+                emitNotComparisonHints(scriptText);
+                if (reportUnknownFunctions(check)) return;
+
+                const ioStreams = {
+                    stdout: (line) => {
+                        appendOutput(line + '\n');
+                    },
+                    stderr: (line) => {
+                        appendOutput(errLineText(line) + '\n', '#f38ba8');
+                    }
+                };
+
+                const options = {
+                    props: {},
+                    loopLimit: 1000,
+                    loopLimitWarns: false,
+                    externals: PLAYGROUND_EXTERNALS
+                };
+
+                activeRun = engine.createRun(scriptText, options, createPlaygroundHost(ioStreams));
+                if (stopRequested) activeRun.abort(); // nothing runs
+                reportOutcome(await activeRun.done, 'Finished with result: ');
+
+            } catch (e) {
+                appendOutput('Engine error: ' + e.message + '\n', '#f38ba8');
+                console.error(e);
+            } finally {
+                activeRun = null;
+                setToolbarState('idle');
+                output.scrollTop = output.scrollHeight;
+            }
+        }
+
+        // A line of the engine's err sink as the output shows it: the report of a failure that the
+        // script's `on error` handler followed — the engine writes it as `Runtime error: <report>`
+        // before the handler runs, and no other err line starts so — as an unhandled runtime error
+        // is shown (the jar prints it there too); any other line ([THREAD ERROR], [HANDLER ERROR],
+        // a loop-limit warning) marked [ERROR].
+        function errLineText(line) {
+            return line.startsWith('Runtime error: ') ? line : '[ERROR] ' + line;
+        }
+
+        // Report how a run ended. `finished` prefixes the result of a completed run (null: say
+        // nothing). Returns true for a completed run. A failure the `on error` handler followed
+        // (`outcome.handler`, spec v0.37.0) was reported on the err sink before the handler ran:
+        // it is not shown again, only its line marked; a Stop while the handler ran says so.
+        function reportOutcome(outcome, finished) {
+            if (outcome.ok) {
+                if (finished !== null) appendOutput(finished + teeStringify(outcome.result, 2) + '\n', '#a6e3a1');
+                return true;
+            }
+            const e = outcome.error;
+            if (e.kind === 'aborted' || e.kind === 'debugQuit') {
+                appendOutput('Execution stopped.\n', '#d97706');
+            } else if (e.kind === 'runtime') {
+                if (!outcome.handler) appendOutput('Runtime error: ' + e.positioned + '\n', '#f38ba8');
+                else if (outcome.handler.kind === 'stopped') appendOutput('Execution stopped.\n', '#d97706');
+                const errLines = e.sourceId == null ? parseErrorLines(e.positioned) : [];
+                if (errLines.length > 0) highlightErrorLines(errLines);
+            } else if (e.kind === 'syntax') {
+                appendOutput('Parser Error:\nLine ' + e.line + ':' + e.column + ' - ' + e.message + '\n', '#f38ba8');
+                highlightErrorLines([e.line]);
+            } else {
+                appendOutput('Engine error: ' + e.message + '\n', '#f38ba8');
+                console.error(e);
+            }
+            return false;
+        }
+
+        // The columns a code point takes, by the engine's own rule (crates/propertee-core/src/value/
+        // width.rs, Java DisplayWidth, Unicode 16.0): tokens `<delta><width>`, delta (base 36) the
+        // distance from the previous token's first code point, each width holding up to the next
+        // token. Generated by `node web/test/width-table.mjs --write`; playground-page.mjs checks it.
+        const WIDTH_TABLE = [
+            '01,4t0,11,gi0,341,7n0,71,7b0,191,10,11,10,21,10,21,10,11,1k0,61,a0,b1,10,11,1a0,l1,g0,11,2t0,81',
+            '10,61,20,21,10,41,x0,11,10,11,u0,r1,2j0,b1,1m0,91,90,11,o0,41,10,91,10,31,10,51,170,31,1g0,21,50',
+            '91,160,1l1,1j0,11,10,11,40,81,40,11,30,71,a0,21,t0,11,1m0,11,40,41,80,11,k0,21,q0,11,20,21,1l0',
+            '11,40,21,40,21,20,31,30,11,u0,21,30,11,b0,21,1l0,11,40,51,10,21,40,11,k0,21,m0,61,10,11,1m0,11',
+            '20,11,10,41,80,11,70,21,b0,21,u0,11,1p0,11,c0,11,1e0,11,30,11,1j0,11,10,31,50,31,10,41,70,21,b0',
+            '21,t0,11,1m0,11,20,11,60,11,50,21,k0,21,s0,21,1l0,21,40,41,80,11,k0,21,t0,11,200,11,70,31,10,11',
+            '2i0,11,20,71,c0,81,2q0,11,20,91,b0,71,210,21,r0,11,10,11,10,11,1j0,e1,10,51,10,21,50,b1,10,101',
+            '90,11,2u0,41,10,61,10,21,20,21,p0,21,40,31,g0,41,d0,11,20,21,60,11,f0,11,2q2,2o0,4g1,9p0,31,qa0',
+            '31,t0,21,u0,21,u0,21,1s0,21,10,71,80,11,20,b1,90,11,190,51,390,21,y0,11,3a0,31,40,21,90,11,60,31',
+            '630,21,20,11,1m0,11,10,71,10,11,10,11,20,81,60,a1,20,11,1c0,v1,1d0,41,1c0,11,10,51,10,11,50,11',
+            '140,91,c0,21,w0,41,20,21,10,31,1k0,11,10,21,30,11,10,31,1m0,81,20,21,480,31,10,d1,10,71,40,11,60',
+            '11,30,21,5i0,1s1,ej0,51,q0,51,1d0,51,10,a1,2o0,x1,fd2,21,d2,21,5a2,41,32,11,22,11,eh2,21,l2,21',
+            'q2,81,g2,c1,172,11,a2,61,32,11,d2,11,82,21,h2,21,52,21,82,11,52,11,l2,11,72,21,12,11,42,11,22,11',
+            '72,11,42,21,s2,11,z2,11,12,11,42,31,12,11,1p2,31,o2,11,e2,11,nv2,21,1f2,11,42,11,bd0,31,3x0,11',
+            '2o0,w1,3k2,q1,12,2h1,c2,5y1,q2,1m0,42,h1,22,2e1,20,22,2t1,52,171,12,2m1,12,2e1,92,1c1,12,141,82',
+            'mkd1,32,1j1,bs0,41,10,a1,w0,21,280,21,7k0,11,30,11,40,11,p0,21,50,11,470,21,q0,i1,d0,11,120,81',
+            'p0,b1,e2,t1,30,31,1c0,11,20,41,20,21,130,11,1v0,61,20,21,20,21,c0,11,80,11,1b0,11,1f0,11,10,31',
+            '20,21,50,21,10,11,160,21,80,11,6m0,11,20,11,40,11,i2,8mc1,c0,281,6io2,e81,u0,11,kh0,g2,a1,60,g2',
+            'z1,12,j1,12,41,430,11,12,2o1,3j2,71,i0,31,e90,11,6a0,11,450,51,1ae0,31,10,21,50,41,140,31,40,11',
+            '4l0,21,fx0,41,1t0,51,8t0,21,270,41,1y0,b1,1d0,41,3f0,11,1i0,f1,150,11,20,21,a0,31,1d0,41,20,21',
+            '20,11,40,11,a0,11,1e0,31,100,51,10,81,1q0,11,c0,21,1g0,91,a0,41,20,11,2n0,31,20,11,10,21,60,11',
+            '20,11,4d0,11,30,81,l0,21,1l0,21,30,11,110,71,30,51,1y0,61,d0,11,10,11,10,11,e0,21,2d0,81,20,31',
+            '10,11,n0,11,2c0,61,10,11,40,21,10,21,6m0,41,60,21,10,21,r0,21,2d0,81,20,11,10,21,2y0,11,10,11,20',
+            '61,10,11,2t0,11,10,11,20,41,10,51,770,91,10,21,740,21,10,11,40,11,400,41,20,21,40,11,w0,a1,140',
+            '61,20,41,80,11,90,61,20,31,1a0,d1,10,21,ba0,71,10,61,10,11,2a0,m1,20,71,10,21,10,21,3e0,61,30,11',
+            '10,21,10,71,10,11,200,21,30,11,10,11,9n0,21,b0,21,1g0,51,50,11,10,11,n0,11,4450,h1,60,f1,8ug0,c1',
+            '30,31,1xc0,51,1n0,71,t40,11,1r0,41,252,40,11,b2,21,e2,4qg1,82,ye1,152,a1,6w72,41,12,71,12,21,12',
+            '831,f2,11,t2,31,22,11,e2,41,82,b01,1wh0,21,10,41,3mk0,1a1,20,n1,f40,31,90,g1,20,71,u0,41,440,31',
+            '572,2f1,92,n1,1ah0,1j1,40,1e1,80,11,e0,11,m0,51,10,f1,11s0,71,10,h1,20,71,10,21,10,51,2s0,11,4g0',
+            '71,af0,11,1p0,41,e40,41,720,21,kg0,71,310,71,1bt2,11,5m2,11,5a2,11,22,a1,2t2,31,d2,181,42,91,72',
+            '21,e2,61,4a2,x1,c2,91,12,1y1,12,m1,c2,171,42,51,c2,h1,32,11,32,1z1,12,11,12,571,22,1r1,d2,41,12',
+            'o1,i2,11,q2,21,d2,11,2e2,2d1,1c2,1y1,62,11,32,31,22,31,42,41,b2,21,72,91,6b2,c1,42,11,7v2,1b1,12',
+            'a1,12,551,342,d1,32,a1,52,1k1,72,f1,22,b1,62,91,zr2,1eke1,22,1eke1,e1oj0,11,u0,2o1,3k0,6o1',
+        ].join(',');
+
+        // A run of wide characters (two columns) with the zero-width ones that follow them, and one
+        // wide character, as regular expressions built from WIDTH_TABLE.
+        const [WIDE_RUN, WIDE_CHAR] = (() => {
+            const ranges = { 0: [], 2: [] };
+            let first = 0, previous = null;
+            for (const token of WIDTH_TABLE.split(',')) {
+                first += parseInt(token.slice(0, -1) || '0', 36);
+                if (previous) ranges[previous.width]?.push([previous.first, first - 1]);
+                previous = { first, width: token.at(-1) };
+            }
+            ranges[previous.width]?.push([previous.first, 0x10ffff]);
+            const set = list => list.map(([a, b]) => `\\u{${a.toString(16)}}` + (a < b ? `-\\u{${b.toString(16)}}` : '')).join('');
+            return [new RegExp(`[${set(ranges[2])}][${set(ranges[2])}${set(ranges[0])}]*`, 'gu'), new RegExp(`[${set(ranges[2])}]`, 'u')];
+        })();
+
+        // Append `text` to `parent` with the engine's columns kept. The output font draws a wide
+        // character (two columns by WIDTH_TABLE: Hangul, CJK, kana, fullwidth forms, most emoji) at
+        // another width than two of its columns (SF Mono 13 px: Hangul and CJK about 1.44), so a
+        // table ALIGN_LEFT / ALIGN_RIGHT / ALIGN_CENTER padded would drift after each one. So each
+        // run of wide characters, with the zero-width ones after them (combining marks, variation
+        // selectors, joiners: they stay with their character), goes into an inline-block exactly
+        // 2ch per wide character wide; a glyph drawn wider (an emoji can be, slightly) overhangs
+        // its box rather than push the rest of the line on. Zero-width characters elsewhere and all
+        // other text are left as they are; the text, and so a copy of the output, is unchanged. A
+        // box is never broken across lines, so a run is boxed WIDE_BOX_MAX characters at a time and
+        // long CJK text still wraps. Text all in ASCII (most output) is appended as it is.
+        const WIDE_BOX_MAX = 8;
+        function appendColumns(parent, text) {
+            if (/^[\x00-\x7f]*$/.test(text)) {
+                parent.appendChild(document.createTextNode(text));
+                return;
+            }
+            let at = 0;
+            for (const run of text.matchAll(WIDE_RUN)) {
+                if (run.index > at) parent.appendChild(document.createTextNode(text.slice(at, run.index)));
+                let chars = '', wide = 0;
+                const box = () => {
+                    const span = document.createElement('span');
+                    span.className = 'wide';
+                    span.style.width = 2 * wide + 'ch';
+                    span.textContent = chars;
+                    parent.appendChild(span);
+                };
+                for (const c of run[0]) {
+                    if (WIDE_CHAR.test(c)) {
+                        if (wide === WIDE_BOX_MAX) {
+                            box();
+                            chars = '';
+                            wide = 0;
+                        }
+                        wide++;
+                    }
+                    chars += c;
+                }
+                box();
+                at = run.index + run[0].length;
+            }
+            if (at < text.length) parent.appendChild(document.createTextNode(text.slice(at)));
+        }
+
+        // Reading scrollHeight forces a layout: a PRINT-heavy poll appends thousands of lines, so the
+        // output follows its end once per frame rather than once per line.
+        let outputScrollPending = false;
+        function appendOutput(text, color) {
+            const output = document.getElementById('output');
+            if (color) {
+                const span = document.createElement('span');
+                span.style.color = color;
+                appendColumns(span, text);
+                output.appendChild(span);
+            } else {
+                appendColumns(output, text);
+            }
+            if (!outputScrollPending) {
+                outputScrollPending = true;
+                const follow = () => {
+                    outputScrollPending = false;
+                    output.scrollTop = output.scrollHeight;
+                };
+                if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(follow);
+                else setTimeout(follow, 16);
+            }
+        }
+
+        function clearOutput() {
+            document.getElementById('output').textContent = '';
+        }
+
+        // --- Debug functions ---
+
+        function updateDebugHighlight(line) {
+            debugLineSet = line ? new Set([line]) : new Set();
+            updateLineNumbers();
+            updateEditorHighlight();
+            if (line) {
+                const script = document.getElementById('script');
+                const lineHeight = parseFloat(getComputedStyle(script).lineHeight);
+                const targetScroll = (line - 1) * lineHeight - script.clientHeight / 3;
+                script.scrollTop = Math.max(0, targetScroll);
+                document.getElementById('lineNumbers').scrollTop = script.scrollTop;
+                document.getElementById('editorHighlight').scrollTop = script.scrollTop;
+                document.getElementById('editorSyntax').scrollTop = script.scrollTop;
+            }
+        }
+
+        function setToolbarState(state) {
+            const runBtn = document.getElementById('runButton');
+            const debugBtn = document.getElementById('debugButton');
+            const stepBtn = document.getElementById('stepButton');
+            const contBtn = document.getElementById('continueButton');
+            const stopBtn = document.getElementById('stopButton');
+
+            if (state === 'idle') {
+                runBtn.disabled = false;
+                runBtn.textContent = 'Run';
+                debugBtn.disabled = false;
+                debugBtn.style.display = '';
+                stepBtn.style.display = 'none';
+                contBtn.style.display = 'none';
+                stopBtn.style.display = 'none';
+                document.getElementById('debugInfo').textContent = '';
+            } else if (state === 'running') {
+                runBtn.disabled = true;
+                runBtn.textContent = 'Running...';
+                debugBtn.disabled = true;
+                stepBtn.style.display = 'none';
+                contBtn.style.display = 'none';
+                stopBtn.style.display = '';
+            } else if (state === 'debugging') {
+                runBtn.disabled = true;
+                runBtn.textContent = 'Run';
+                debugBtn.style.display = 'none';
+                stepBtn.style.display = '';
+                contBtn.style.display = '';
+                stopBtn.style.display = '';
+            }
+        }
+
+        function formatVarValue(val) {
+            const cls = val === null || val === undefined || typeof val === 'object' || isSnapshotMarker(val) ? 'type-object'
+                : typeof val === 'string' ? 'type-string' : typeof val === 'number' ? 'type-number'
+                : typeof val === 'boolean' ? 'type-boolean' : '';
+            return { text: formatVarText(val), cls: cls };
+        }
+
+        // What a debug snapshot holds in place of a value the engine does not read or write: a
+        // FILE_LINES array not read yet (a pause reads no file, so the run goes on as without
+        // it) or a value that contains itself. Shown as is, not as a quoted string. A script
+        // string with exactly a marker's text shows the same way: the snapshot is plain JSON and
+        // cannot tell the two apart (ABI.md, "Debug snapshot").
+        function isSnapshotMarker(v) {
+            return typeof v === 'string' && /^<(?:lines of '[\s\S]*', not read yet|unreadable: [\s\S]*)>$/.test(v);
+        }
+
+        // '[ 1, 'a' ]', '{ "k": null }', an empty one '[]' / '{}' — the jar debugger's `:vars` /
+        // `:globals` text (objects in the script's key order: Maps). Iterative: values may nest
+        // deeper than the JS stack allows.
+        function formatVarText(root) {
+            const out = [];
+            const stack = [{ v: root }];
+            while (stack.length > 0) {
+                const top = stack.pop();
+                if (typeof top === 'string') { out.push(top); continue; }
+                const v = top.v;
+                if (v === null) out.push('null');
+                else if (v === undefined) out.push('{}');
+                else if (typeof v === 'string') out.push(isSnapshotMarker(v) ? v : "'" + v + "'");
+                else if (Array.isArray(v) && v.length === 0) out.push('[]');
+                else if (Array.isArray(v)) {
+                    stack.push(' ]');
+                    for (let i = v.length - 1; i >= 0; i--) { stack.push({ v: v[i] }); if (i > 0) stack.push(', '); }
+                    stack.push('[ ');
+                } else if (typeof v === 'object') {
+                    const members = membersOf(v);
+                    if (members.length === 0) { out.push('{}'); continue; }
+                    stack.push(' }');
+                    for (let i = members.length - 1; i >= 0; i--) {
+                        stack.push({ v: members[i][1] });
+                        stack.push('"' + members[i][0] + '": ');
+                        if (i > 0) stack.push(', ');
+                    }
+                    stack.push('{ ');
+                } else out.push(String(v));
+            }
+            return out.join('');
+        }
+
+        function updateVariableInspector(variables, scopeStack) {
+            const container = document.getElementById('variablesContent');
+            const section = document.getElementById('variablesSection');
+            section.classList.add('visible');
+
+            let html = '';
+
+            // Show local scope if present
+            if (scopeStack && scopeStack.length > 0) {
+                const localScope = scopeStack[scopeStack.length - 1];
+                const localKeys = Object.keys(localScope);
+                if (localKeys.length > 0) {
+                    html += '<div class="var-scope-label">Local Scope</div>';
+                    for (const key of localKeys) {
+                        const fv = formatVarValue(localScope[key]);
+                        html += '<div class="var-entry"><span class="var-name">' + key + '</span><span class="var-value ' + fv.cls + '">' + escapeHtml(fv.text) + '</span></div>';
+                    }
+                }
+            }
+
+            // Show globals
+            if (variables) {
+                const globalKeys = Object.keys(variables).filter(k => typeof variables[k] !== 'function');
+                if (globalKeys.length > 0) {
+                    html += '<div class="var-scope-label">Globals</div>';
+                    for (const key of globalKeys) {
+                        const fv = formatVarValue(variables[key]);
+                        html += '<div class="var-entry"><span class="var-name">' + key + '</span><span class="var-value ' + fv.cls + '">' + escapeHtml(fv.text) + '</span></div>';
+                    }
+                }
+            }
+
+            container.innerHTML = html || '<div class="var-scope-label">No variables</div>';
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // The panel shows the paused frame of a debug session: empty and hidden once it ends.
+        function clearVariableInspector() {
+            document.getElementById('variablesContent').innerHTML = '';
+            document.getElementById('variablesSection').classList.remove('visible');
+        }
+
+        function endDebugSession() {
+            isDebugging = false;
+            activeRun = null;
+            pendingDebug = null;
+            setToolbarState('idle');
+            updateDebugHighlight(null);
+            clearVariableInspector();
+        }
+
+        // Debug runs pause at the first statement, at `debug` statements and at breakpoints
+        // (line-number clicks); the engine sends a snapshot of the paused frame and waits for
+        // the answer: step_into (Step), continue (Continue) or quit (Stop).
+        async function startDebug() {
+            const scriptText = document.getElementById('script').value;
+
+            stopRequested = false;
+            clearErrorHighlights();
+            clearOutput();
+            setToolbarState('debugging');
+            isDebugging = true;
+            appendOutput('Debug session started. Click Step or Continue.\n', '#d97706');
+
+            try {
+                const engine = await getEngine();
+                const check = await engine.validate(scriptText, { externals: PLAYGROUND_EXTERNALS });
+                if (reportSyntaxErrors(check)) return;
+
+                emitNotComparisonHints(scriptText);
+                if (reportUnknownFunctions(check)) return;
+
+                const ioStreams = {
+                    stdout: (line) => {
+                        appendOutput(line + '\n');
+                    },
+                    stderr: (line) => {
+                        appendOutput(errLineText(line) + '\n', '#f38ba8');
+                    }
+                };
+
+                const options = {
+                    props: {},
+                    loopLimit: 1000,
+                    loopLimitWarns: false,
+                    externals: PLAYGROUND_EXTERNALS,
+                    debug: { pauseAtEntry: true, breakpoints: [...breakpointSet] }
+                };
+
+                const host = createPlaygroundHost(ioStreams);
+                host.debugBreak = (info) => new Promise(resolve => {
+                    pendingDebug = resolve;
+                    // A display failure must not answer the pause (a rejected promise continues).
+                    try {
+                        // only the entry script is in the editor; imported modules have their own ids
+                        const inEditor = info.sourceId === '<memory>';
+                        updateDebugHighlight(inEditor ? info.line : null);
+                        updateVariableInspector(info.globals, [info.vars]);
+                        const debugInfo = document.getElementById('debugInfo');
+                        debugInfo.innerHTML = '<span class="thread-name">' + escapeHtml(info.threadName) + '</span> line ' + info.line +
+                            (inEditor ? '' : ' (' + escapeHtml(info.sourceId) + ')');
+                    } catch (e) {
+                        console.error(e);
+                    }
+                });
+
+                activeRun = engine.createRun(scriptText, options, host);
+                if (stopRequested) activeRun.abort(); // nothing runs, no pause at entry
+                const outcome = await activeRun.done;
+                if (reportOutcome(outcome, null)) appendOutput('Debug session ended.\n', '#d97706');
+
+            } catch (e) {
+                appendOutput('Engine error: ' + e.message + '\n', '#f38ba8');
+                console.error(e);
+            } finally {
+                endDebugSession();
+            }
+        }
+
+        // Answer the paused debugger.
+        function resumeDebug(command) {
+            if (!pendingDebug) return false;
+            const resolve = pendingDebug;
+            pendingDebug = null;
+            document.getElementById('debugInfo').textContent = 'running…';
+            resolve(command);
+            return true;
+        }
+
+        function debugStep() {
+            resumeDebug('step_into');
+        }
+
+        function debugContinue() {
+            resumeDebug('continue');
+        }
+
+        // Stop ends the whole session with one click: it answers a paused debugger `quit` (Java's
+        // `:q`, which ends only the paused thread's pause — another multi worker would then stop
+        // at its own breakpoint) and aborts the run (mid-computation or in SLEEP; the glue answers
+        // any later pause `quit` itself), or, while the engine still loads or checks the script,
+        // keeps the run from starting.
+        function debugStop() {
+            resumeDebug('quit');
+            if (activeRun) activeRun.abort();
+            else stopRequested = true;
+        }
+
+        // Syntax highlighting
+        function highlightSyntax(code) {
+            var builtins = 'PRINT|PRINTF|FORMAT|TEXT|ALIGN_LEFT|ALIGN_RIGHT|ALIGN_CENTER|SUM|MAX|MIN|ABS|FLOOR|CEIL|ROUND|TRUNC|LEN|TO_NUMBER|TO_STRING|TYPE_OF|SLEEP|PUSH|POP|CONCAT|SLICE|CHARS|SPLIT|WORDS|JOIN|SUBSTRING|UPPERCASE|LOWERCASE|TRIM|CONTAINS|STARTS_WITH|ENDS_WITH|FIND|FIND_FIRST|FIND_LAST|MATCHES|REGEX_FIND|REGEX_FIND_ALL|REPLACE|HAS_KEY|GET|KEYS|VALUES|ENTRIES|MERGE|REMOVE_KEY|SORT|SORT_DESC|SORT_BY|SORT_BY_DESC|REVERSE|RANDOM|MILTIME|DATE|TIME|JSON_PARSE|JSON_FORMAT|ENV|FILE_EXISTS|FILE_INFO|READ_FILE|READ_LINES|FILE_LINES|READ_JSON_FILE|WRITE_JSON_FILE|WRITE_FILE|WRITE_LINES|APPEND_FILE|MKDIR|LIST_DIR|LIST_DIR_NAMES|DELETE_FILE|HTTP_GET|HTTP_POST|HTTP|SHELL|SHELL_CTX|FAIL|UNWRAP|OK|ERR|IS_RESULT';
+            var keywords = 'if|then|elseif|else|end|loop|in|do|infinite|limit|break|continue|return|debug|function|thread|multi|monitor|import|as|on|otherwise|and|or|not';
+            var pattern = new RegExp(
+                '(\\/\\*[\\s\\S]*?\\*\\/)'                         // block comments
+                + '|(\\/\\/[^\\n]*)'                               // line comments
+                + '|("(?:[^"\\\\]|\\\\.)*")'                       // strings
+                + '|(\\b(?:' + builtins + ')\\b(?=\\s*\\())'       // built-in functions
+                + '|(\\b(?:' + keywords + ')\\b)'                  // keywords
+                + '|(\\b(?:true|false|null)\\b)'                   // booleans / null
+                + '|(\\b\\d+\\.\\d+\\b|\\b\\d+\\b)'               // numbers
+                + '|(::)'                                          // global prefix
+                + '|(==|!=|>=|<=|\\.\\.|>|<|[+\\-*\\/%=])'         // operators
+                , 'g'
+            );
+            var result = '';
+            var lastIndex = 0;
+            var match;
+            while ((match = pattern.exec(code)) !== null) {
+                // Append unmatched text (HTML-escaped)
+                if (match.index > lastIndex) {
+                    result += escapeHtml(code.substring(lastIndex, match.index));
+                }
+                var text = escapeHtml(match[0]);
+                if (match[1]) result += '<span class="syn-cmt">' + text + '</span>';
+                else if (match[2]) result += '<span class="syn-cmt">' + text + '</span>';
+                else if (match[3]) result += '<span class="syn-str">' + text + '</span>';
+                else if (match[4]) result += '<span class="syn-fn">' + text + '</span>';
+                else if (match[5]) result += '<span class="syn-kw">' + text + '</span>';
+                else if (match[6]) result += '<span class="syn-bool">' + text + '</span>';
+                else if (match[7]) result += '<span class="syn-num">' + text + '</span>';
+                else if (match[8]) result += '<span class="syn-gl">' + text + '</span>';
+                else if (match[9]) result += '<span class="syn-op">' + text + '</span>';
+                else result += text;
+                lastIndex = pattern.lastIndex;
+            }
+            if (lastIndex < code.length) {
+                result += escapeHtml(code.substring(lastIndex));
+            }
+            return result + '\n';
+        }
+
+        function updateSyntaxHighlight() {
+            var script = document.getElementById('script');
+            var syntax = document.getElementById('editorSyntax');
+            syntax.innerHTML = highlightSyntax(script.value);
+            // Rebuilding the <pre> can reset its scroll position; keep it locked to the
+            // textarea so the caret stays over the visible characters.
+            syntax.scrollTop = script.scrollTop;
+            syntax.scrollLeft = script.scrollLeft;
+        }
+
+        // Code editor features
+        function initCodeEditor() {
+            const textareas = document.querySelectorAll('textarea');
+            textareas.forEach(textarea => {
+                textarea.addEventListener('keydown', function(e) {
+                    if (e.key === 'Tab') {
+                        e.preventDefault();
+                        const start = this.selectionStart;
+                        const end = this.selectionEnd;
+                        const value = this.value;
+                        if (e.shiftKey) {
+                            const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                            const line = value.substring(lineStart, end);
+                            if (line.startsWith('    ')) {
+                                this.value = value.substring(0, lineStart) + line.substring(4) + value.substring(end);
+                                this.selectionStart = Math.max(lineStart, start - 4);
+                                this.selectionEnd = end - 4;
+                            }
+                        } else {
+                            this.value = value.substring(0, start) + '    ' + value.substring(end);
+                            this.selectionStart = this.selectionEnd = start + 4;
+                        }
+                        updateLineNumbers();
+                        updateSyntaxHighlight();
+                    }
+
+                    if (e.key === 'Enter') {
+                        const start = this.selectionStart;
+                        const value = this.value;
+                        const currentLine = value.substring(0, start).split('\n').pop();
+                        const indent = currentLine.match(/^\s*/)[0];
+                        const trimmedLine = currentLine.trim();
+                        const indentKeywords = ['then', 'do', 'else'];
+                        const shouldIndent = indentKeywords.some(kw => trimmedLine.endsWith(kw));
+                        if (shouldIndent || indent.length > 0) {
+                            e.preventDefault();
+                            const newIndent = shouldIndent ? indent + '    ' : indent;
+                            const ins = '\n' + newIndent;
+                            this.value = value.substring(0, start) + ins + value.substring(start);
+                            this.selectionStart = this.selectionEnd = start + ins.length;
+                            updateLineNumbers();
+                            updateSyntaxHighlight();
+                        }
+                    }
+
+                    if (e.key === 'd' && this.value.substring(this.selectionStart - 2, this.selectionStart) === 'en') {
+                        setTimeout(() => {
+                            const start = this.selectionStart;
+                            const value = this.value;
+                            const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                            const line = value.substring(lineStart, start);
+                            if (line.trim() === 'end' && line.startsWith('    ')) {
+                                this.value = value.substring(0, lineStart) + line.substring(4) + value.substring(start);
+                                this.selectionStart = this.selectionEnd = start - 4;
+                                updateLineNumbers();
+                                updateSyntaxHighlight();
+                            }
+                        }, 0);
+                    }
+
+                    if (e.key === '/' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        const start = this.selectionStart;
+                        const end = this.selectionEnd;
+                        const value = this.value;
+                        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                        const lineEnd = value.indexOf('\n', end);
+                        const line = value.substring(lineStart, lineEnd === -1 ? value.length : lineEnd);
+                        if (line.trim().startsWith('//')) {
+                            const newLine = line.replace(/^(\s*)\/\/\s?/, '$1');
+                            this.value = value.substring(0, lineStart) + newLine + value.substring(lineEnd === -1 ? value.length : lineEnd);
+                            this.selectionStart = start;
+                            this.selectionEnd = end - (line.length - newLine.length);
+                        } else {
+                            const ind = line.match(/^\s*/)[0];
+                            const newLine = ind + '// ' + line.substring(ind.length);
+                            this.value = value.substring(0, lineStart) + newLine + value.substring(lineEnd === -1 ? value.length : lineEnd);
+                            this.selectionStart = start + 3;
+                            this.selectionEnd = end + 3;
+                        }
+                    }
+                });
+            });
+        }
+
+        window.addEventListener('load', () => {
+            initCodeEditor();
+            updateLineNumbers();
+            updateSyntaxHighlight();
+
+            const script = document.getElementById('script');
+            const lineNumbers = document.getElementById('lineNumbers');
+            const editorHighlight = document.getElementById('editorHighlight');
+            const editorSyntax = document.getElementById('editorSyntax');
+            // The textarea's text is transparent — the visible text lives in the syntax <pre>
+            // behind it, so both axes must track the textarea scroll or the caret and the
+            // visible characters drift apart on long lines.
+            const syncEditorScroll = () => {
+                lineNumbers.scrollTop = script.scrollTop;
+                editorHighlight.scrollTop = script.scrollTop;
+                editorSyntax.scrollTop = script.scrollTop;
+                editorSyntax.scrollLeft = script.scrollLeft;
+            };
+            script.addEventListener('input', () => {
+                clearErrorHighlights();
+                updateLineNumbers();
+                updateSyntaxHighlight();
+                // Safari can move scrollLeft on caret jumps (e.g. Enter on a scrolled long
+                // line) without a timely scroll event — re-sync right after the input.
+                syncEditorScroll();
+            });
+            script.addEventListener('scroll', () => {
+                syncEditorScroll();
+                hideFnTooltip();
+            });
+
+            // Hover a built-in function name in the editor -> balloon tooltip with its docs.
+            // The textarea is transparent and sits over the syntax-highlight <pre>; we hit-test the
+            // .syn-fn spans (which mirror the text exactly) against the mouse position.
+            script.addEventListener('mousemove', (e) => {
+                const spans = editorSyntax.querySelectorAll('.syn-fn');
+                let hit = null;
+                for (let i = 0; i < spans.length; i++) {
+                    const r = spans[i].getBoundingClientRect();
+                    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+                        hit = spans[i]; break;
+                    }
+                }
+                if (hit) {
+                    const name = hit.textContent.trim();
+                    if (FN_INDEX[name]) { showFnTooltipFor(hit, name); script.style.cursor = 'help'; return; }
+                }
+                hideFnTooltip();
+                script.style.cursor = '';
+            });
+            script.addEventListener('mouseleave', () => { hideFnTooltip(); script.style.cursor = ''; });
+            script.addEventListener('input', hideFnTooltip);
+
+            // Double-click a built-in function name -> pin its docs in the right panel.
+            script.addEventListener('dblclick', () => {
+                const sel = script.value.substring(script.selectionStart, script.selectionEnd).trim();
+                if (FN_INDEX[sel]) showFnDoc(sel);
+            });
+
+            // Breakpoint toggle via click on line numbers
+            lineNumbers.addEventListener('click', function(e) {
+                const span = e.target.closest('span[data-line]');
+                if (!span) return;
+                const line = parseInt(span.getAttribute('data-line'), 10);
+                if (isNaN(line)) return;
+                if (breakpointSet.has(line)) {
+                    breakpointSet.delete(line);
+                } else {
+                    breakpointSet.add(line);
+                }
+                updateLineNumbers();
+                if (activeRun) {
+                    activeRun.setBreakpoints([...breakpointSet]);
+                }
+            });
+
+            renderFnList();
+            initFnPanelResizer();
+            getEngine().catch(e => appendOutput('Engine error: ' + e.message + '\n', '#f38ba8'));
+            // Phones default to a full-width editor; the panel opens on demand as an overlay.
+            setFnPanelOpen(!window.matchMedia('(max-width: 768px)').matches);
+        });
+
+        // Show/hide the built-in function panel (toolbar "Functions" button + header ✕).
+        function setFnPanelOpen(open) {
+            const row = document.querySelector('.editor-row');
+            const btn = document.getElementById('fnToggleBtn');
+            if (!row) return;
+            row.classList.toggle('fn-collapsed', !open);
+            if (btn) btn.classList.toggle('active', open);
+        }
+
+        function toggleFnPanel() {
+            const row = document.querySelector('.editor-row');
+            setFnPanelOpen(row && row.classList.contains('fn-collapsed'));
+        }
+
+        // Drag the divider to resize the built-in function panel.
+        function initFnPanelResizer() {
+            const resizer = document.getElementById('fnResizer');
+            const panel = document.getElementById('fnPanel');
+            const row = document.querySelector('.editor-row');
+            if (!resizer || !panel || !row) return;
+            const MIN = 220;            // keep the panel usable
+            const EDITOR_MIN = 240;     // keep the editor usable
+            let dragging = false;
+
+            const onMove = (clientX) => {
+                const rowRect = row.getBoundingClientRect();
+                let width = rowRect.right - clientX;
+                const max = rowRect.width - EDITOR_MIN;
+                if (width < MIN) width = MIN;
+                if (width > max) width = Math.max(MIN, max);
+                panel.style.width = width + 'px';
+            };
+
+            // Pointer Events cover mouse and touch (iOS Safari included); capture keeps
+            // the drag alive when the finger/cursor leaves the 6px handle.
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                dragging = true;
+                resizer.setPointerCapture(e.pointerId);
+                resizer.classList.add('dragging');
+                document.body.style.cursor = 'col-resize';
+                document.body.style.userSelect = 'none';
+            });
+            resizer.addEventListener('pointermove', (e) => { if (dragging) onMove(e.clientX); });
+            const endDrag = () => {
+                if (!dragging) return;
+                dragging = false;
+                resizer.classList.remove('dragging');
+                document.body.style.cursor = '';
+                document.body.style.userSelect = '';
+            };
+            resizer.addEventListener('pointerup', endDrag);
+            resizer.addEventListener('pointercancel', endDrag);
+        }
+    </script>
+</body>
+</html>

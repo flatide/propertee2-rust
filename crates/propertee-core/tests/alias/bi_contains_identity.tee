@@ -1,0 +1,4 @@
+n = 0 / 1
+x = [n]
+y = {"k": [1, 2]}
+PRINT(CONTAINS([y], y), CONTAINS([y.k], y.k), CONTAINS([[1, 2]], y.k))

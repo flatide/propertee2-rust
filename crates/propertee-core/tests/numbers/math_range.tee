@@ -1,0 +1,92 @@
+// The integer range ±9,007,199,254,740,991 in the other built-ins (spec v0.33.0): ABS cannot
+// overflow, TO_NUMBER reads integer text inside the range as an integer and a wider one as a
+// decimal, RANDOM takes bounds anywhere in the range, MILTIME is an integer.
+function abs(x) do
+    return ABS(x)
+end
+
+function absKind(x) do
+    return ABS(x) * 0 + 9007199254740991 + 1
+end
+
+function number(text) do
+    return TO_NUMBER(text)
+end
+
+function numberKind(text) do
+    return TO_NUMBER(text) * 0 + 9007199254740991 + 1
+end
+
+function random0Kind() do
+    return RANDOM() * 0 + 9007199254740991 + 1
+end
+
+function random1(a) do
+    return RANDOM(a)
+end
+
+function random2(a, b) do
+    return RANDOM(a, b)
+end
+
+function random2Kind(a, b) do
+    return RANDOM(a, b) * 0 + 9007199254740991 + 1
+end
+
+function random3(a, b, c) do
+    return RANDOM(a, b, c)
+end
+
+function within(lo, hi) do
+    r = RANDOM(lo, hi)
+    return r >= lo and r <= hi and FLOOR(r) == r
+end
+
+function miltimeKind() do
+    return MILTIME() * 0 + 9007199254740991 + 1
+end
+
+function absNone() do
+    return ABS()
+end
+
+max = 9007199254740991
+multi r do
+    n = 0
+    loop x in [0, 5, -5, ::max, -::max, 2.5, -2.5, 0.0, -0.0, TO_NUMBER("-9007199254740992"), TO_NUMBER("-1.7976931348623157e308"), TO_NUMBER("-5e-324"), "5", true, null, [], {}] do
+        n = n + 1
+        thread $(TO_STRING(n) + " ABS(" + TO_STRING(x) + " " + TYPE_OF(x) + ")"): abs(x)
+        thread $(TO_STRING(n) + " kind of ABS(" + TO_STRING(x) + " " + TYPE_OF(x) + ")"): absKind(x)
+    end
+    thread "ABS()": absNone()
+    loop text in ["0", "-0", "+5", "007", "2147483647", "2147483648", "-2147483649", "9007199254740991", "-9007199254740991", "+9007199254740991", "009007199254740991", "9007199254740992", "-9007199254740992", "9007199254740993", "9223372036854775807", "9223372036854775808", "-9223372036854775809", "18446744073709551616", "100000000000000000000", "5.0", "5.", ".5", "1e3", "1E-3", "+.5e+2", "9007199254740991.0", "9007199254740991e0", "1e-999", "-1e-999", "1.7976931348623157e308", "1.7976931348623158e308", "1.797693134862315807e308", "1.797693134862315808e308", "1e309", "-1e309", "1e999", "4.9e-324", "2.4703282292062328e-324", "2.4703282292062327e-324", " 42 ", "0x10", "1f", "NaN", "Infinity", "1_000", "", "5..0", "- 5", "1e", ".", "e5"] do
+        n = n + 1
+        thread $(TO_STRING(n) + " TO_NUMBER(" + text + ")"): number(text)
+        thread $(TO_STRING(n) + " kind of TO_NUMBER(" + text + ")"): numberKind(text)
+    end
+    loop v in [5, 2.5, true, null, [], {}] do
+        n = n + 1
+        thread $(TO_STRING(n) + " TO_NUMBER(" + TO_STRING(v) + " " + TYPE_OF(v) + ")"): number(v)
+    end
+    bounds = [0, 5, -5, 3.0, 2.5, -0.0, ::max, -::max, 4000000000, TO_NUMBER("9007199254740992"), TO_NUMBER("1e300"), "1", null]
+    loop a in bounds do
+        n = n + 1
+        thread $(TO_STRING(n) + " RANDOM(" + TO_STRING(a) + " " + TYPE_OF(a) + ")"): random1(a)
+        thread $(TO_STRING(n) + " RANDOM(a, a) " + TO_STRING(a) + " " + TYPE_OF(a)): random2(a, a)
+        thread $(TO_STRING(n) + " RANDOM(a, a, x) " + TO_STRING(a) + " " + TYPE_OF(a)): random3(a, a, "ignored")
+        loop b in bounds do
+            n = n + 1
+            thread $(TO_STRING(n) + " within(" + TO_STRING(a) + " " + TYPE_OF(a) + ", " + TO_STRING(b) + " " + TYPE_OF(b) + ")"): within(a, b)
+        end
+    end
+    thread "kind of RANDOM()": random0Kind()
+    thread "kind of RANDOM(1, 6)": random2Kind(1, 6)
+    thread "kind of RANDOM(2.0, 3.0)": random2Kind(2.0, 3.0)
+    thread "kind of MILTIME()": miltimeKind()
+end
+loop k, v in r do
+    PRINT(k, v.status, v.value)
+end
+unit = RANDOM()
+t = MILTIME()
+PRINT(unit >= 0 and unit < 1, t > 1700000000000, t * 1000 > 0, MILTIME(1, "x") >= t, FLOOR(t / 1000) * 1000 <= t)

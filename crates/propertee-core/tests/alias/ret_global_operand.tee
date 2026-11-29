@@ -1,0 +1,12 @@
+g = {"a": 1}
+function f() do
+    return ::g
+end
+function h() do
+    ::g.a = 2
+    return 0
+end
+PRINT(f(), h())
+x = f()
+g.a = 3
+PRINT(x)

@@ -1,0 +1,7 @@
+x = cfg
+x.a = 2
+PRINT(cfg, x)
+function f() do
+    return ::cfg
+end
+PRINT(f() == cfg)

@@ -1,0 +1,583 @@
+//! `multi` / `thread` / `monitor` (Java `Interpreter.execSpawn` / `execMulti` / `runThreads` /
+//! `monitorCollection` / `runMonitor` / `failureText`, `MultiBuilder`; LANGUAGE.md §Multi Blocks).
+//!
+//! Evaluation order, exactly Java's: the `limit` expression (before anything else), the monitor's
+//! interval literal (spec v0.37.0: a block with an interval out of range starts no worker), the
+//! multi-entry snapshot of the entry and module globals (taken BEFORE the setup phase — fixture
+//! 121), the isolated setup phase collecting `thread` statements, the result collection
+//! pre-filled with `running` entries in spawn order, then the run: worker ids are assigned in
+//! spawn order, the first `limit` workers are spawned, then the monitor watchdog, and the parent
+//! waits for all of them. Each worker is its own fiber over a `Worker` context that starts at the
+//! call depth of its `multi` block; each finishing worker — normally, by error or by abort —
+//! admits the next one on the baton before it signals the parent, so admission (and every fiber
+//! id) is deterministic. A worker that gets the baton after the run was aborted (admitted by a
+//! dying one, or spawned just before the abort) ends at the checkpoint ahead of its body, before
+//! any of its statements run (Java 0.46.1).
+//!
+//! The monitor watchdog (spec v0.16.0) is one more fiber, spawned after the first batch: it
+//! sleeps its interval, runs one iteration in a fresh `Monitor` context while workers remain,
+//! stops mid-run iterations after a failed one, and always runs a final iteration once every
+//! worker is done (unless the run is aborted). When the multi has a result variable, each
+//! iteration's capture projects every worker's value to its thread information (spec v0.21.0,
+//! [`WorkerShellObservation`]).
+
+use super::context::{put, ExecContext};
+use super::eval::int_literal;
+use super::modules::{lock, ModuleInstance};
+use super::observation::WorkerShellObservation;
+use super::{Flow, Interp, R};
+use crate::ast::{Access, Block, Call, Expr, Ident, Monitor, Span, Stmt};
+use crate::builtin::ShellObserver;
+use crate::coop::{CoopHandle, FiberId};
+use crate::error::{Signal, TeeError};
+use crate::value::{result, Obj, Value};
+use std::collections::{HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// A captured `thread` statement (Java `MultiBuilder.Pending`): resolved key, function name,
+/// target module, arguments evaluated at spawn time, and the call's position (dispatch errors and
+/// the debugger's call stack point at the thread's call site).
+pub(crate) struct Pending {
+    pub(crate) key: String,
+    pub(crate) func_name: String,
+    pub(crate) module: Option<Arc<ModuleInstance>>,
+    pub(crate) args: Vec<Value>,
+    pub(crate) call_span: Span,
+}
+
+/// Java `MultiBuilder`: collects the `thread` statements of one setup phase. Named/dynamic keys
+/// must be unique; unnamed (or empty-string) threads get `#1`, `#2`, … by position among the
+/// unnamed ones only (51); an auto key colliding with an explicit one is its own error (61).
+#[derive(Default)]
+pub(crate) struct MultiBuilder {
+    pub(crate) pending: Vec<Pending>,
+    used_keys: HashSet<String>,
+    unnamed: u32,
+}
+
+impl MultiBuilder {
+    /// A named/dynamic-keyed thread; a duplicate explicit key fails at the thread statement.
+    pub(crate) fn add_named(&mut self, key: String, p: PendingCall, line: i32, col: i32) -> Result<(), TeeError> {
+        if !self.used_keys.insert(key.clone()) {
+            return Err(TeeError::at(format!("Duplicate result key '{key}' in multi block"), line, col));
+        }
+        self.pending.push(p.with_key(key));
+        Ok(())
+    }
+
+    /// An unnamed thread (`#N`); a collision with an explicit key fails at the function call.
+    pub(crate) fn add_unnamed(&mut self, p: PendingCall, line: i32, col: i32) -> Result<(), TeeError> {
+        self.unnamed += 1;
+        let key = format!("#{}", self.unnamed);
+        if !self.used_keys.insert(key.clone()) {
+            return Err(TeeError::at(
+                format!("Auto-generated key '{key}' conflicts with an explicit key in multi block"),
+                line,
+                col,
+            ));
+        }
+        self.pending.push(p.with_key(key));
+        Ok(())
+    }
+}
+
+/// A [`Pending`] before its key is known.
+pub(crate) struct PendingCall {
+    pub(crate) func_name: String,
+    pub(crate) module: Option<Arc<ModuleInstance>>,
+    pub(crate) args: Vec<Value>,
+    pub(crate) call_span: Span,
+}
+
+impl PendingCall {
+    fn with_key(self, key: String) -> Pending {
+        Pending { key, func_name: self.func_name, module: self.module, args: self.args, call_span: self.call_span }
+    }
+}
+
+/// What the multi runner needs from the `multi` statement.
+pub(crate) struct MultiPlan<'a> {
+    pub(crate) result_var: Option<&'a Ident>,
+    pub(crate) monitor: Option<&'a Arc<Monitor>>,
+    /// The concurrency cap (`i32::MAX` without `limit`).
+    pub(crate) limit: i32,
+    /// The threads in spawn order.
+    pub(crate) pending: Vec<Pending>,
+    /// The result collection, pre-filled with `running` entries in spawn order.
+    pub(crate) collection: Obj,
+    /// The read-only multi-entry snapshot of the entry globals (Java `snapshot`).
+    pub(crate) snapshot: Arc<Obj>,
+    /// The multi-entry snapshots of every module's globals (Java `moduleSnapshots`).
+    pub(crate) module_snapshots: Vec<(String, Arc<Obj>)>,
+    /// The module of the code executing the `multi` (the monitor runs in it).
+    pub(crate) enclosing_module: Option<Arc<ModuleInstance>>,
+    /// The monitor's interval in milliseconds (0 without a monitor).
+    pub(crate) interval: i64,
+}
+
+/// The runtime error for a `multi` evaluated from a debugger break that would start a thread or a
+/// monitor: the world is frozen (the paused fiber keeps the baton and its code runs inline), so
+/// they could never run. Raised where the multi would first have to wait — after its `limit` and
+/// setup phase ran, as in Java, before any thread is announced (a multi with a monitor and no
+/// thread checks the interval literal first, as Java does before starting the monitor); a multi
+/// with neither threads nor a monitor never waits and runs as in Java. Java lets the world advance
+/// for the duration of such an evaluation instead (documented deviation).
+pub(crate) const MULTI_WHILE_PAUSED: &str = "multi cannot run while the program is paused in the debugger";
+
+impl Interp {
+    /// Java `execSpawn`: a `thread key: f(args)` statement, valid only while collecting a setup
+    /// phase.
+    pub(crate) async fn exec_spawn(&self, cx: &mut ExecContext, s: &Stmt, key: Option<&Access>, call: &Call) -> R<()> {
+        self.require_keyword(cx, "thread", &s.span)?;
+        if cx.setup_builders.is_empty() {
+            return Err(cx.err("thread can only be used inside multi blocks", &s.span));
+        }
+        let module = self.resolve_call_module(cx, call)?;
+        let mut args = Vec::with_capacity(call.args.len());
+        for a in &call.args {
+            // captured at spawn time: each one copied as soon as it is evaluated (Java)
+            args.push(self.eval(cx, a).await?.into_copy()?);
+        }
+        // no key or "" -> unnamed (#N)
+        let key = match key {
+            Some(a) => {
+                let raw = self.access_raw(cx, a).await?;
+                self.object_key(cx, a, raw.as_ref())?.to_string()
+            }
+            None => String::new(),
+        };
+        let p = PendingCall { func_name: call.name.name.clone(), module, args, call_span: call.span.clone() };
+        let Some(builder) = cx.setup_builders.last_mut() else {
+            return Err(cx.err("thread can only be used inside multi blocks", &s.span));
+        };
+        let r = if key.is_empty() {
+            // auto-key conflicts report at the function-call position (61_duplicate_auto_key)
+            builder.add_unnamed(p, super::context::pos(call.span.line), super::context::pos(call.span.col))
+        } else {
+            builder.add_named(key, p, super::context::pos(s.span.line), super::context::pos(s.span.col))
+        };
+        r.map_err(Into::into)
+    }
+
+    /// Java `execMulti`: limit, snapshot, setup phase, result collection, run, result variable.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn exec_multi(
+        &self,
+        cx: &mut ExecContext,
+        s: &Stmt,
+        result_var: Option<&Ident>,
+        limit: Option<&Expr>,
+        body: &Block,
+        monitor: Option<&Arc<Monitor>>,
+    ) -> R<()> {
+        self.require_keyword(cx, "multi", &s.span)?;
+        // 0. the optional concurrency cap (spec v0.19.0): evaluated once, in textual order, before
+        //    the snapshot and the setup phase; nominal typing (`limit 2.0` is an error)
+        let mut cap = i32::MAX;
+        if let Some(le) = limit {
+            match self.eval(cx, le).await? {
+                Value::Int(i) if i > 0 => cap = i32::try_from(i).unwrap_or(i32::MAX),
+                _ => return Err(cx.err("multi limit must be a positive integer", &le.span)),
+            }
+        }
+        // The monitor interval is checked here too, before the setup and before the first worker
+        // starts (spec v0.37.0): an INTEGER literal, by the literal's range rule.
+        let interval = match monitor {
+            Some(m) => int_literal(cx, &m.interval.digits, &m.span)?,
+            None => 0,
+        };
+        // 1. the read-only snapshot all threads share, taken at multi ENTRY (before the setup
+        //    phase): a deep copy of the entry globals and of every module's, so a `::` write in
+        //    setup updates the real globals but stays invisible to the workers and the watchdog
+        //    (fixture 121); every worker reads the same copy
+        let snapshot = Arc::new(cx.root_globals.deep_copy()?);
+        let mut module_snapshots = Vec::with_capacity(cx.module_globals.len());
+        for (id, g) in &cx.module_globals {
+            module_snapshots.push((id.clone(), Arc::new(g.deep_copy()?)));
+        }
+        // 2. the setup phase: an isolated scope collecting thread statements
+        cx.frames.push(Obj::new());
+        cx.setup_builders.push(MultiBuilder::default());
+        let setup = self.exec_block(cx, body).await;
+        let builder = cx.setup_builders.pop().unwrap_or_default();
+        cx.frames.pop();
+        setup?;
+        // code evaluated from a debugger break cannot let threads run (the world is frozen): fail
+        // where the multi would first wait; one without threads or a monitor completes at once
+        if cx.coop.is_inline() && (!builder.pending.is_empty() || monitor.is_some()) {
+            return Err(cx.err(MULTI_WHILE_PAUSED, &s.span));
+        }
+        // 3. the result collection, pre-filled with "running" entries in spawn order
+        let mut collection = Obj::with_capacity(builder.pending.len());
+        for p in &builder.pending {
+            collection.insert(p.key.as_str(), result::running());
+        }
+        // 4. spawn the workers (+ the monitor), wait for all of them
+        let plan = MultiPlan {
+            result_var,
+            monitor,
+            limit: cap,
+            pending: builder.pending,
+            collection,
+            snapshot,
+            module_snapshots,
+            enclosing_module: cx.module_instance().cloned(),
+            interval,
+        };
+        // boxed: the run's state (plan, waits) stays out of this statement's future
+        let collection = Box::pin(self.run_threads(cx, plan)).await?;
+        // 5. the result variable: global at top level, local in a function — the collection
+        //    itself, whose entries hold the workers' return values uncopied (Java)
+        if let Some(rv) = result_var {
+            put(cx.current_scope_mut(), &rv.name, Value::object(collection));
+        }
+        Ok(())
+    }
+
+    /// Java `runThreads`: announce the workers (ids in spawn order), admit the first `limit` of
+    /// them, spawn the monitor, and wait for all of them; the finished result collection.
+    pub(crate) async fn run_threads(&self, cx: &mut ExecContext, plan: MultiPlan<'_>) -> R<Obj> {
+        let Some(interp) = self.arc() else {
+            return Err(Flow::internal("the interpreter is gone"));
+        };
+        let has_monitor = plan.monitor.is_some();
+        let n = plan.pending.len();
+        // every worker is announced up front, in spawn order: 1, 2, … (0 is the main thread); a
+        // worker waiting for admission is indistinguishable from a running one
+        let tids: Vec<i32> = (0..n).map(|_| self.worker_seq.fetch_add(1, Ordering::SeqCst).wrapping_add(1)).collect();
+        // thread information for the monitor's projection: only when it can read the collection
+        let observations = (has_monitor && plan.result_var.is_some()).then(|| {
+            let clock = cx.coop.clock();
+            plan.pending
+                .iter()
+                .zip(&tids)
+                .map(|(p, tid)| Arc::new(WorkerShellObservation::new(*tid, &p.func_name, &p.key, Arc::clone(&clock))))
+                .collect()
+        });
+        let run = Arc::new(MultiRun {
+            interp,
+            parent: cx.coop.id(),
+            keys: plan.pending.iter().map(|p| p.key.clone()).collect(),
+            tids,
+            observations,
+            admission: Mutex::new(Admission { next: 0, queue: plan.pending.into() }),
+            snapshot: plan.snapshot,
+            module_snapshots: plan.module_snapshots,
+            entry_source_id: Arc::clone(&cx.entry_source_id),
+            // read here, on the parent: a later worker is admitted by a finishing one
+            depth: cx.call_depth,
+            collection: Mutex::new(plan.collection),
+            remaining: AtomicUsize::new(n),
+            parent_pending: AtomicUsize::new(n + usize::from(has_monitor)),
+            debug_quit: AtomicBool::new(false),
+        });
+        // the admission gate (spec v0.19.0): the first `limit` workers start now; each finishing
+        // worker admits the next one
+        let seats = n.min(usize::try_from(plan.limit).unwrap_or(usize::MAX));
+        for _ in 0..seats {
+            run.admit_next(&cx.coop);
+        }
+        if let Some(m) = plan.monitor {
+            let watchdog = Watchdog {
+                run: Arc::clone(&run),
+                monitor: Arc::clone(m),
+                interval: plan.interval,
+                result_var: plan.result_var.map(|v| v.name.clone()),
+                module: plan.enclosing_module,
+            };
+            cx.coop.spawn("monitor", move |coop| Box::pin(watchdog.run(coop)));
+        }
+        let waiting = Arc::clone(&run);
+        match cx.coop.await_children(move || waiting.parent_pending.load(Ordering::SeqCst) == 0).await {
+            Ok(()) => {}
+            // a worker's debugger quit aborted the run: the parent ends as that quit
+            Err(Signal::Abort) if run.debug_quit.load(Ordering::SeqCst) => return Err(Flow::DebugQuit),
+            Err(e) => return Err(e.into()),
+        }
+        let collection = std::mem::take(&mut *lock(&run.collection));
+        Ok(collection)
+    }
+}
+
+/// The workers not yet admitted, in spawn order (Java `nextToAdmit` over `pending`).
+struct Admission {
+    next: usize,
+    queue: VecDeque<Pending>,
+}
+
+/// What the workers, the monitor and the parent of one `multi` share (Java `runThreads`' locals).
+struct MultiRun {
+    interp: Arc<Interp>,
+    /// The waiting parent fiber.
+    parent: FiberId,
+    /// The result keys, in spawn order.
+    keys: Vec<String>,
+    /// The worker thread ids, in spawn order.
+    tids: Vec<i32>,
+    /// One SHELL observation per worker, when the monitor projects thread information.
+    observations: Option<Vec<Arc<WorkerShellObservation>>>,
+    admission: Mutex<Admission>,
+    /// The multi-entry snapshots every worker and the monitor read (shared; the maps are never
+    /// written, but a worker may hand one of their containers back as its result).
+    snapshot: Arc<Obj>,
+    module_snapshots: Vec<(String, Arc<Obj>)>,
+    entry_source_id: Arc<str>,
+    /// The call depth of the `multi` block: every worker and monitor iteration starts there, so
+    /// a function cannot go deeper by starting itself as a thread.
+    depth: u32,
+    /// The result collection (workers write their entries, the monitor captures it).
+    collection: Mutex<Obj>,
+    /// Workers not finished yet (the monitor's loop condition).
+    remaining: AtomicUsize,
+    /// Workers plus the monitor not finished yet (the parent's wake condition).
+    parent_pending: AtomicUsize,
+    /// A worker quit from the debugger (the parent's abort becomes that quit).
+    debug_quit: AtomicBool,
+}
+
+impl MultiRun {
+    /// Java `admitNext`: spawn the next waiting worker, if any (on the baton, in spawn order).
+    fn admit_next(self: &Arc<Self>, coop: &CoopHandle) {
+        let (i, p) = {
+            let mut a = lock(&self.admission);
+            let Some(p) = a.queue.pop_front() else {
+                return;
+            };
+            a.next += 1;
+            (a.next - 1, p)
+        };
+        let run = Arc::clone(self);
+        let name = p.key.clone();
+        coop.spawn(&name, move |coop| Box::pin(run.worker(coop, i, p)));
+    }
+
+    /// The last finisher among the workers and the monitor wakes the parent.
+    fn signal_parent(&self, coop: &CoopHandle) {
+        if self.parent_pending.fetch_sub(1, Ordering::SeqCst) == 1 {
+            coop.wake(self.parent);
+        }
+    }
+
+    /// One worker fiber: the call over a `Worker` context, its result entry (or
+    /// `[THREAD ERROR]`), then — whatever happened — the next admission and the parent signal.
+    async fn worker(self: Arc<Self>, coop: CoopHandle, i: usize, p: Pending) {
+        let observation =
+            self.observations.as_ref().and_then(|o| o.get(i)).map(|o| Arc::clone(o) as Arc<dyn ShellObserver>);
+        let mut cx = ExecContext::worker(
+            coop,
+            Arc::clone(&self.snapshot),
+            self.module_snapshots.clone(),
+            p.module.clone(),
+            self.tids.get(i).copied().unwrap_or(0),
+            Arc::from(p.func_name.as_str()),
+            observation,
+            Arc::clone(&self.entry_source_id),
+            self.depth,
+        );
+        // A worker that gets the baton after the run was aborted must not start: without this
+        // checkpoint its first statement — a SLEEP, a SHELL — would run in full first.
+        let r = match cx.coop.checkpoint() {
+            Ok(()) => self.interp.invoke_named(&mut cx, &p.func_name, p.args, &p.call_span).await,
+            Err(e) => Err(e.into()),
+        };
+        match r {
+            // the returned value itself (Java `Result.ok(r)`): it may be shared with the
+            // snapshot, a built-in property or another entry
+            Ok(v) => self.set_entry(&p.key, result::ok(v)),
+            // the host aborted the run: no message, no entry (the run is unwinding)
+            Err(Flow::Abort) => {}
+            // a debugger quit ends the WHOLE run: abort this run only (a session stays usable);
+            // the parent turns its abort back into the quit
+            Err(Flow::DebugQuit) => {
+                self.debug_quit.store(true, Ordering::SeqCst);
+                cx.coop.abort_run();
+            }
+            // a script error or a stray control-flow signal: never leave the entry "running"
+            Err(Flow::Error(e)) => self.fail_entry(&p.key, &e.positioned()),
+            Err(Flow::Break) => self.fail_entry(&p.key, &failure_text("Break")),
+            Err(Flow::Continue) => self.fail_entry(&p.key, &failure_text("Continue")),
+            Err(Flow::Return(_)) => self.fail_entry(&p.key, &failure_text("Return")),
+        }
+        self.remaining.fetch_sub(1, Ordering::SeqCst);
+        self.admit_next(&cx.coop); // free the slot before releasing the parent
+        self.signal_parent(&cx.coop);
+    }
+
+    fn set_entry(&self, key: &str, value: Value) {
+        put(&mut lock(&self.collection), key, value);
+    }
+
+    /// A failed worker: `[THREAD ERROR] <text>` on the err sink, and an error Result entry.
+    fn fail_entry(&self, key: &str, text: &str) {
+        self.interp.err_line(&format!("[THREAD ERROR] {text}"));
+        self.set_entry(key, result::error(text));
+    }
+
+    /// Java `monitorCollection`: the watchdog's capture — a deep copy of the collection whose
+    /// entries stay genuine Results, each copied entry's `value` replaced by the worker's thread
+    /// information when the multi projects it (the live collection is never touched).
+    fn monitor_collection(&self) -> Result<Obj, TeeError> {
+        let snapshot = lock(&self.collection).clone();
+        let capture = snapshot.deep_copy()?;
+        let Some(observations) = &self.observations else {
+            return Ok(capture);
+        };
+        for (key, observation) in self.keys.iter().zip(observations) {
+            let Some(Value::Object(entry)) = capture.get(key) else {
+                continue;
+            };
+            let (status, return_value) = (entry.get("status"), entry.get("value").unwrap_or(Value::Null));
+            let state = status.map(|s| status_text(&s)).unwrap_or_else(|| "null".to_string());
+            entry.put("value", observation.monitor_value(&state, return_value)?);
+        }
+        Ok(capture)
+    }
+}
+
+/// Java `String.valueOf(entry.get("status"))` for a Result's status.
+fn status_text(v: &Value) -> String {
+    match v {
+        Value::Str(s) => s.to_string(),
+        other => crate::value::format::display(other).unwrap_or_default(),
+    }
+}
+
+/// Java `failureText` for a failure that is not a script error: `Runtime Error: ` with the
+/// exception's simple class name (Java's message-less control-flow signals `Break`, `Continue`
+/// and `Return` escaping the thread's function).
+fn failure_text(simple_name: &str) -> String {
+    format!("Runtime Error: {simple_name}")
+}
+
+/// The monitor watchdog of one `multi` (spec v0.16.0): its own fiber, exempt from `limit`.
+struct Watchdog {
+    run: Arc<MultiRun>,
+    monitor: Arc<Monitor>,
+    interval: i64,
+    result_var: Option<String>,
+    module: Option<Arc<ModuleInstance>>,
+}
+
+impl Watchdog {
+    /// The monitor fiber: the loop, then — however it ended — the parent signal.
+    async fn run(self, coop: CoopHandle) {
+        // an abort ends the watchdog quietly (Java: the fiber dies of AbortError)
+        let _ = self.watch(&coop).await;
+        self.run.signal_parent(&coop);
+    }
+
+    /// Java `runMonitor` (v1's observed tick counts): a mid-run tick fires only if workers remain
+    /// after each sleep; after a failed tick mid-run ticks stop, but one final tick still runs once
+    /// every worker is done (so a failing monitor reports exactly twice — 32). An aborted run
+    /// skips the final tick.
+    async fn watch(&self, coop: &CoopHandle) -> R<()> {
+        let mut failed = false;
+        while self.run.remaining.load(Ordering::SeqCst) > 0 {
+            coop.sleep(self.interval).await?;
+            if self.run.remaining.load(Ordering::SeqCst) == 0 {
+                break;
+            }
+            if !failed {
+                match self.tick(coop).await {
+                    Ok(()) => {}
+                    Err(f @ (Flow::Abort | Flow::DebugQuit)) => return Err(f),
+                    // a script error (already reported) or a stray control-flow signal
+                    Err(_) => failed = true,
+                }
+            }
+        }
+        coop.checkpoint()?;
+        match self.tick(coop).await {
+            Err(f @ (Flow::Abort | Flow::DebugQuit)) => Err(f),
+            _ => Ok(()),
+        }
+    }
+
+    /// One watchdog iteration: a fresh `Monitor` context whose base frame holds the capture of
+    /// the result collection under the result variable; a script error is reported as
+    /// `[MONITOR ERROR]` (then still fails the tick).
+    async fn tick(&self, coop: &CoopHandle) -> R<()> {
+        let run = &self.run;
+        let mut cx = ExecContext::monitor(
+            coop.clone(),
+            Arc::clone(&run.snapshot),
+            run.module_snapshots.clone(),
+            self.module.clone(),
+            Arc::clone(&run.entry_source_id),
+            run.depth,
+        );
+        let mut scope = Obj::new();
+        if let Some(name) = &self.result_var {
+            match run.monitor_collection() {
+                Ok(capture) => {
+                    scope.insert(name.as_str(), Value::object(capture));
+                }
+                Err(e) => {
+                    run.interp.err_line(&format!("[MONITOR ERROR] {}", e.positioned()));
+                    return Err(e.into());
+                }
+            }
+        }
+        cx.frames.push(scope);
+        match run.interp.exec_block(&mut cx, &self.monitor.body).await {
+            // a return ends this iteration, as it ends a function (spec v0.37.0)
+            Err(Flow::Return(_)) => Ok(()),
+            Err(Flow::Error(e)) => {
+                run.interp.err_line(&format!("[MONITOR ERROR] {}", e.positioned()));
+                Err(Flow::Error(e))
+            }
+            r => r,
+        }
+    }
+}
+
+/// The sizes of the `multi` futures (see `sizes.rs`): the statement, its run (the parent's wait),
+/// a worker fiber, one watchdog iteration and the monitor fiber.
+#[cfg(test)]
+pub(crate) fn future_sizes(interp: &Arc<Interp>, cx: &mut ExecContext, s: &Stmt) -> Vec<(&'static str, usize)> {
+    let crate::ast::StmtKind::Multi { result_var, limit, body, monitor } = &s.kind else {
+        return Vec::new();
+    };
+    let Some(m) = monitor else {
+        return Vec::new();
+    };
+    let mut out = vec![(
+        "stmt: multi",
+        std::mem::size_of_val(&interp.exec_multi(cx, s, result_var.as_ref(), limit.as_ref(), body, monitor.as_ref())),
+    )];
+    let plan = MultiPlan {
+        result_var: result_var.as_ref(),
+        monitor: monitor.as_ref(),
+        limit: 1,
+        pending: Vec::new(),
+        collection: Obj::new(),
+        snapshot: Arc::new(Obj::new()),
+        module_snapshots: Vec::new(),
+        enclosing_module: None,
+        interval: 1,
+    };
+    out.push(("multi run", std::mem::size_of_val(&interp.run_threads(cx, plan))));
+    let run = Arc::new(MultiRun {
+        interp: Arc::clone(interp),
+        parent: cx.coop.id(),
+        keys: Vec::new(),
+        tids: Vec::new(),
+        observations: None,
+        admission: Mutex::new(Admission { next: 0, queue: VecDeque::new() }),
+        snapshot: Arc::new(Obj::new()),
+        module_snapshots: Vec::new(),
+        entry_source_id: Arc::clone(&cx.entry_source_id),
+        depth: 0,
+        collection: Mutex::new(Obj::new()),
+        remaining: AtomicUsize::new(0),
+        parent_pending: AtomicUsize::new(0),
+        debug_quit: AtomicBool::new(false),
+    });
+    let pending = Pending { key: String::new(), func_name: String::new(), module: None, args: Vec::new(), call_span: s.span.clone() };
+    out.push(("worker fiber", std::mem::size_of_val(&Arc::clone(&run).worker(cx.coop.clone(), 0, pending))));
+    let watchdog = Watchdog { run, monitor: Arc::clone(m), interval: 1, result_var: None, module: None };
+    out.push(("monitor tick", std::mem::size_of_val(&watchdog.tick(&cx.coop))));
+    out.push(("monitor fiber", std::mem::size_of_val(&watchdog.run(cx.coop.clone()))));
+    out
+}

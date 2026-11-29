@@ -1,0 +1,306 @@
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ','
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '..'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'x%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'xx'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.#0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.0.0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0,,0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ',0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0%%'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '%0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0 %'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ' 0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0 '
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.0 '
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0e0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0원'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '０'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.#,#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0.0,0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#,##0,'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '-0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '+0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '(0)'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0;0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0"0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '{0}'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#.#0'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '0,#'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '#.'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: '.#'
+(empty) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+0 done 1235
+00 done 1235
+0# error Runtime Error at line 5:12: TEXT() invalid pattern: '0#'
+0, error Runtime Error at line 5:12: TEXT() invalid pattern: '0,'
+0. error Runtime Error at line 5:12: TEXT() invalid pattern: '0.'
+0% done 123450%
+0x error Runtime Error at line 5:12: TEXT() invalid pattern: '0x'
+# done 1235
+#0 done 1235
+## done 1235
+#, error Runtime Error at line 5:12: TEXT() invalid pattern: '#,'
+#. error Runtime Error at line 5:12: TEXT() invalid pattern: '#.'
+#% done 123450%
+#x error Runtime Error at line 5:12: TEXT() invalid pattern: '#x'
+, error Runtime Error at line 5:12: TEXT() invalid pattern: ','
+,0 error Runtime Error at line 5:12: TEXT() invalid pattern: ',0'
+,# error Runtime Error at line 5:12: TEXT() invalid pattern: ',#'
+,, error Runtime Error at line 5:12: TEXT() invalid pattern: ',,'
+,. error Runtime Error at line 5:12: TEXT() invalid pattern: ',.'
+,% error Runtime Error at line 5:12: TEXT() invalid pattern: ',%'
+,x error Runtime Error at line 5:12: TEXT() invalid pattern: ',x'
+. error Runtime Error at line 5:12: TEXT() invalid pattern: '.'
+.0 error Runtime Error at line 5:12: TEXT() invalid pattern: '.0'
+.# error Runtime Error at line 5:12: TEXT() invalid pattern: '.#'
+., error Runtime Error at line 5:12: TEXT() invalid pattern: '.,'
+.. error Runtime Error at line 5:12: TEXT() invalid pattern: '..'
+.% error Runtime Error at line 5:12: TEXT() invalid pattern: '.%'
+.x error Runtime Error at line 5:12: TEXT() invalid pattern: '.x'
+% error Runtime Error at line 5:12: TEXT() invalid pattern: '%'
+%0 error Runtime Error at line 5:12: TEXT() invalid pattern: '%0'
+%# error Runtime Error at line 5:12: TEXT() invalid pattern: '%#'
+%, error Runtime Error at line 5:12: TEXT() invalid pattern: '%,'
+%. error Runtime Error at line 5:12: TEXT() invalid pattern: '%.'
+%% error Runtime Error at line 5:12: TEXT() invalid pattern: '%%'
+%x error Runtime Error at line 5:12: TEXT() invalid pattern: '%x'
+x error Runtime Error at line 5:12: TEXT() invalid pattern: 'x'
+x0 error Runtime Error at line 5:12: TEXT() invalid pattern: 'x0'
+x# error Runtime Error at line 5:12: TEXT() invalid pattern: 'x#'
+x, error Runtime Error at line 5:12: TEXT() invalid pattern: 'x,'
+x. error Runtime Error at line 5:12: TEXT() invalid pattern: 'x.'
+x% error Runtime Error at line 5:12: TEXT() invalid pattern: 'x%'
+xx error Runtime Error at line 5:12: TEXT() invalid pattern: 'xx'
+'#,##0' done 1,235
+'#,##0.00' done 1,234.50
+'0.0#' done 1234.5
+'0.#0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.#0'
+'0#' error Runtime Error at line 5:12: TEXT() invalid pattern: '0#'
+'#0' done 1235
+'#0.0#' done 1234.5
+'0.0.0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.0.0'
+'0,0' done 1,235
+'0,,0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0,,0'
+',0' error Runtime Error at line 5:12: TEXT() invalid pattern: ',0'
+'0,' error Runtime Error at line 5:12: TEXT() invalid pattern: '0,'
+'#,' error Runtime Error at line 5:12: TEXT() invalid pattern: '#,'
+'#,#' done 1,235
+'#,#,#' done 1,235
+'0.' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.'
+'.0' error Runtime Error at line 5:12: TEXT() invalid pattern: '.0'
+'0.00%' done 123450.00%
+'0%%' error Runtime Error at line 5:12: TEXT() invalid pattern: '0%%'
+'%0' error Runtime Error at line 5:12: TEXT() invalid pattern: '%0'
+'0 %' error Runtime Error at line 5:12: TEXT() invalid pattern: '0 %'
+' 0' error Runtime Error at line 5:12: TEXT() invalid pattern: ' 0'
+'0 ' error Runtime Error at line 5:12: TEXT() invalid pattern: '0 '
+'0.0 ' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.0 '
+'0e0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0e0'
+'0원' error Runtime Error at line 5:12: TEXT() invalid pattern: '0원'
+'０' error Runtime Error at line 5:12: TEXT() invalid pattern: '０'
+'0.#,#' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.#,#'
+'0.0,0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0.0,0'
+'#,##0,' error Runtime Error at line 5:12: TEXT() invalid pattern: '#,##0,'
+'00,00.00' done 1,234.50
+'-0' error Runtime Error at line 5:12: TEXT() invalid pattern: '-0'
+'+0' error Runtime Error at line 5:12: TEXT() invalid pattern: '+0'
+'(0)' error Runtime Error at line 5:12: TEXT() invalid pattern: '(0)'
+'0;0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0;0'
+'0"0' error Runtime Error at line 5:12: TEXT() invalid pattern: '0"0'
+'{0}' error Runtime Error at line 5:12: TEXT() invalid pattern: '{0}'
+'0.00#%' done 123450.00%
+'#.#0' error Runtime Error at line 5:12: TEXT() invalid pattern: '#.#0'
+'##0' done 1235
+'#,0.0' done 1,234.5
+'0,#' error Runtime Error at line 5:12: TEXT() invalid pattern: '0,#'
+'#.' error Runtime Error at line 5:12: TEXT() invalid pattern: '#.'
+'.#' error Runtime Error at line 5:12: TEXT() invalid pattern: '.#'
+'#.0' done 1234.5
+'#%' done 123450%
+[THREAD ERROR] Runtime Error at line 9:12: TEXT() missing argument 1
+[THREAD ERROR] Runtime Error at line 13:12: TEXT() missing argument 2
+[THREAD ERROR] Runtime Error at line 17:12: TEXT() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 17:12: TEXT() takes at most 2 arguments
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got string
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got string
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got boolean
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got null
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got array
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got object
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT() error Runtime Error at line 9:12: TEXT() missing argument 1
+TEXT(3) error Runtime Error at line 13:12: TEXT() missing argument 2
+TEXT(3, 0, 1) error Runtime Error at line 17:12: TEXT() takes at most 2 arguments
+TEXT(x, y, 1) error Runtime Error at line 17:12: TEXT() takes at most 2 arguments
+TEXT(3 number, 0.00 string) done 3.00
+TEXT(3 number, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(3 number,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(3 number, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, 0.00 string) done 3.50
+TEXT(3.5 number, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(3.5 number,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(3.5 number, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got string
+TEXT(3.4 string, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(3.4 string,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(3.4 string, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got string
+TEXT( string, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT( string,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT( string, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got boolean
+TEXT(true boolean, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(true boolean,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(true boolean, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got null
+TEXT(null null, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(null null,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(null null, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null null, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got array
+TEXT([ 1 ] array, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT([ 1 ] array,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT([ 1 ] array, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got object
+TEXT({} object, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT({} object,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT({} object, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern

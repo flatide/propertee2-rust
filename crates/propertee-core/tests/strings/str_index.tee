@@ -1,0 +1,56 @@
+// s.$i / s.$(i) / s.N: the i-th character; out of bounds or a fraction an error
+function at(s, i) do
+    return s.$(i)
+end
+k = "가나다라마바사아자차"
+loop i in [1..7] do
+    k = k + k
+end
+m = ""
+loop i in [1..300] do
+    m = m + "abcdéfghij"
+end
+a = "abcdefghij"
+loop i in [1..8] do
+    a = a + a
+end
+c = "éä"
+PRINT(a.1, a.$(LEN(a)), k.1, k.2, k.$(LEN(k)), m.5, m.$(LEN(m)), m.6, c.1, c.2, c.3, c.4)
+i = 128
+PRINT(k.$i, k.$(i - 1), k.$(i + 1), m.$i, m.$(i + 1), m.$(2 * i), m.$(2 * i + 1), k.$(1.0), a.$(4 / 2))
+picks = []
+loop p in [1, 2, 127, 128, 129, 255, 256, 257, 1000, 1279, 1280] do
+    picks = PUSH(picks, m.$p + k.$p + m.$(p + 1720))
+end
+PRINT(JOIN(picks, ","))
+multi r do
+    thread e0: at(::k, 0)
+    thread e1: at(::k, -1)
+    thread e2: at(::k, LEN(::k) + 1)
+    thread e3: at("", 1)
+    thread e4: at(::m, 0.5)
+    thread e5: at(::a, LEN(::a) + 1)
+    thread e6: at(::c, 5)
+    thread e7: at(::k, 2147483647)
+    thread e8: at(::m, -2147483647 - 1)
+    thread e9: at(::k, 1.9)
+    thread e10: at(::a, 2.5)
+    thread e11: at(::m, "5")
+    thread whole: at(::k, 2.0)
+    thread ok: at(::m, LEN(::m))
+end
+loop key, v in r do
+    PRINT(key, v.ok, v.value)
+end
+// walking by position, three ways, agrees with CHARS
+n1 = 0
+n2 = 0
+n3 = 0
+loop j in [1..LEN(m)] infinite do
+    if m.$j == "é" then n1 = n1 + 1 end
+    if SUBSTRING(m, j, 1) == "é" then n2 = n2 + 1 end
+end
+loop ch in CHARS(m) infinite do
+    if ch == "é" then n3 = n3 + 1 end
+end
+PRINT(n1, n2, n3)

@@ -1,0 +1,21 @@
+[package]
+name = "propertee-wasm"
+description = "ProperTee runtime for wasm32-unknown-unknown (playground engine, no wasm-bindgen)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+propertee-core = { workspace = true, features = ["regex"] }
+
+# Stack-depth probe for V8 (web/test/depth-probe.mjs): a separate cdylib so the shipped
+# propertee.wasm carries no probe exports. Build:
+#   cargo build -p propertee-wasm --example depth_probe --target wasm32-unknown-unknown --profile wasm
+[[example]]
+name = "depth_probe"
+crate-type = ["cdylib"]

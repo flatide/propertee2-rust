@@ -1,0 +1,8 @@
+a = {"k": {"v": 1}}
+function f() do
+    ::saved = ::a.k
+    ::a.k = {"v": 2}
+    return "w"
+end
+a.k.$(f()) = 9
+PRINT(a, saved)

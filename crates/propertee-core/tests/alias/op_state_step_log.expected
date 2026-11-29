@@ -1,0 +1,2 @@
+before { "count": 1 } step 1
+[ { "count": 2 }, 2, { "count": 2 } ]

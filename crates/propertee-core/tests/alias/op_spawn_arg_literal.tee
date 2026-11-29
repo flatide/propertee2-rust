@@ -1,0 +1,12 @@
+g = {"a": 1}
+function w(x, y) do
+    return x
+end
+function m() do
+    ::g.a = 9
+    return 0
+end
+multi r do
+    thread t: w([g], m())
+end
+PRINT(r.t.value)

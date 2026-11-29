@@ -1,0 +1,20 @@
+// LEN: counted once when a string is made, added up by concatenation
+PRINT(LEN(""), LEN("a"), LEN("é"), LEN("가"), LEN("é"), LEN("각"))
+k = "가나다라마바사아자차"
+loop i in [1..6] do
+    k = k + k
+end
+m = ""
+loop i in [1..100] do
+    m = m + "abcdéfghij"
+end
+PRINT(LEN(k), LEN(m), LEN(k + m), LEN(m + 1), LEN(1 + m), LEN(m + 2.5), LEN("" + ""))
+PRINT(LEN("é" + [1, "가"]), LEN({"가": "é"} + "x"), LEN(true + "é"), LEN(null + "é"))
+PRINT(LEN(SUBSTRING(k, 100, 300)), LEN(SUBSTRING(m, 1000)), LEN(CHARS(k)), LEN(TO_STRING(k)))
+PRINT(LEN(UPPERCASE(m)), LEN(LOWERCASE(k)), LEN(JOIN(CHARS(m), "")), LEN(REPLACE(m, "é", "é")))
+PRINT(LEN(TRIM("  é  ")), LEN(SPLIT(m, "é").5), LEN(WORDS(" 가나  다 ").1))
+s = ""
+loop i in [1..3000] infinite do
+    s = s + "é"
+end
+PRINT(LEN(s), LEN(s + "a"), LEN(SUBSTRING(s, 2999)))

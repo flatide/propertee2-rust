@@ -1,0 +1,7 @@
+g = {"a": 1}
+function change(x) do
+    x.a = 50
+    return x
+end
+r = change(g)
+PRINT(g, r)

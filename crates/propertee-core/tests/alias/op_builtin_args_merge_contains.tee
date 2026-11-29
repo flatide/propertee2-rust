@@ -1,0 +1,12 @@
+g = {"a": 1}
+items = [1, 2]
+function mut() do
+    ::g.b = 3
+    return {}
+end
+function addy() do
+    ::items.2 = "y"
+    return "y"
+end
+PRINT(MERGE(g, mut()))
+PRINT(CONTAINS(items, addy()))

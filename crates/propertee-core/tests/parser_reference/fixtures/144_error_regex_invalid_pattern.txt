@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom (functionCall LEN ( (expression (atom (functionCall REGEX_FIND_ALL ( (expression (atom "abc")) , (expression (atom "[a-z]")) )))) )))) ))))) (statement (expression (atom (functionCall PRINT ( (expression (atom (functionCall REGEX_FIND_ALL ( (expression (atom "abc")) , (expression (atom "([a-z]")) )))) ))))) <EOF>)
+pos root@3:0[143,225) statement@3:0[143,185) expression@3:0[143,185) atom@3:0[143,185) functionCall@3:0[143,185) expression@3:6[149,184) atom@3:6[149,184) functionCall@3:6[149,184) expression@3:10[153,183) atom@3:10[153,183) functionCall@3:10[153,183) expression@3:25[168,173) atom@3:25[168,173) expression@3:32[175,182) atom@3:32[175,182) statement@4:0[186,224) expression@4:0[186,224) atom@4:0[186,224) functionCall@4:0[186,224) expression@4:6[192,223) atom@4:6[192,223) functionCall@4:6[192,223) expression@4:21[207,212) atom@4:21[207,212) expression@4:28[214,222) atom@4:28[214,222)
+load -
+gate 3:6 'LEN' is not available in this environment
+scan line 3:7: 'LEN' is not available in this environment
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=1 d36@2=2 d35@4=1 d36@4=2 d35@6=6 d32@7=2 d35@8=6 d32@9=2 d32@10=2 d32@11=2 d32@12=2 d6@12=9 d35@12=1 d36@12=2 d35@14=1 d36@14=2 d35@16=6 d32@17=2 d35@18=6 d32@19=2 d32@20=2 d32@21=2

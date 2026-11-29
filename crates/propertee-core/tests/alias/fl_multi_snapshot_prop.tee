@@ -1,0 +1,10 @@
+x = FILE_LINES(f)
+function w() do
+    return ::x
+end
+multi r do
+    thread a: w()
+    thread b: w()
+end
+r.a.value.1 = "first"
+PRINT(r.b.value.1)

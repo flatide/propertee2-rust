@@ -1,0 +1,26 @@
+x = OK([1])
+y = x
+PRINT(IS_RESULT(y))
+function f(r) do
+    return IS_RESULT(r)
+end
+PRINT(f(x))
+loop e in [x] do
+    PRINT(IS_RESULT(e))
+end
+p = PUSH([], x)
+PRINT(IS_RESULT(p.1))
+c = CONCAT([x], [ERR("e")])
+PRINT(IS_RESULT(c.1), IS_RESULT(c.2))
+m = MERGE(x, {})
+PRINT(IS_RESULT(m))
+v = VALUES({"a": x})
+PRINT(IS_RESULT(v.1))
+s = SLICE([x], 1)
+PRINT(IS_RESULT(s.1))
+r = REVERSE([x])
+PRINT(IS_RESULT(r.1))
+e = ENTRIES({"a": x})
+PRINT(IS_RESULT(e.1.value))
+rk = REMOVE_KEY(x, "ok")
+PRINT(IS_RESULT(rk))

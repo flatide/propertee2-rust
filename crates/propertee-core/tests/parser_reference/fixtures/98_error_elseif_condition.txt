@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue x) = (expression (atom 5)))) (statement (ifStatement if (expression (expression (atom x)) (comparisonOp ==) (expression (atom 1))) then (block (statement (expression (atom (functionCall PRINT ( (expression (atom "one")) )))))) elseif (expression (atom x)) then (block (statement (expression (atom (functionCall PRINT ( (expression (atom "unreachable")) )))))) end)) <EOF>)
+pos root@2:0[86,167) statement@2:0[86,91) assignment@2:0[86,91) lvalue@2:0[86,87) expression@2:4[90,91) atom@2:4[90,91) statement@3:0[92,166) ifStatement@3:0[92,166) expression@3:3[95,101) expression@3:3[95,96) atom@3:3[95,96) comparisonOp@3:5[97,99) expression@3:8[100,101) atom@3:8[100,101) block@4:4[111,123) statement@4:4[111,123) expression@4:4[111,123) atom@4:4[111,123) functionCall@4:4[111,123) expression@4:10[117,122) atom@4:10[117,122) expression@5:7[131,132) atom@5:7[131,132) block@6:4[142,162) statement@6:4[142,162) expression@6:4[142,162) atom@6:4[142,162) functionCall@6:4[142,162) expression@6:10[148,161) atom@6:10[148,161)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=5 d32@3=2 d6@3=2 d35@4=3 d32@5=1 d31@5=3 d35@6=5 d32@7=2 d32@7=2 d6@8=9 d35@8=1 d36@8=2 d35@10=6 d32@11=2 d32@12=2 d35@13=3 d32@14=2 d6@15=9 d35@15=1 d36@15=2 d35@17=6 d32@18=2 d32@19=2

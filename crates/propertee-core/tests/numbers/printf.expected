@@ -1,0 +1,34 @@
+no placeholders
+
+a string
+42 2.5 true null [ 1, 'a' ] { "k": 'v' }
+3.14|1,234,567|45.7%|007|2.5
+{} {5} }{
+합계: 1,234,567원
+1 + 2 = 3
+{} object true
+inside PRINT
+{}
+001: 0.25
+002: 0.5
+003: 0.75
+a: 1.01
+b: -2.68
+[THREAD ERROR] Runtime Error at line 23:5: PRINTF() {#,##0} requires a number, got boolean
+[THREAD ERROR] Runtime Error at line 28:5: PRINTF() format has 2 placeholders, got 1 value
+[THREAD ERROR] Runtime Error at line 33:5: PRINTF() invalid format: {x}
+[THREAD ERROR] Runtime Error at line 38:5: PRINTF() requires a string format
+[THREAD ERROR] Runtime Error at line 43:5: PRINTF() missing argument 1
+[THREAD ERROR] Runtime Error at line 48:5: PRINTF() invalid format: unmatched }
+[THREAD ERROR] Runtime Error at line 53:5: PRINTF() invalid format: unclosed {
+a done 1.01
+b done -2.68
+c error Runtime Error at line 23:5: PRINTF() {#,##0} requires a number, got boolean
+d error Runtime Error at line 28:5: PRINTF() format has 2 placeholders, got 1 value
+e error Runtime Error at line 33:5: PRINTF() invalid format: {x}
+f error Runtime Error at line 38:5: PRINTF() requires a string format
+g error Runtime Error at line 43:5: PRINTF() missing argument 1
+h error Runtime Error at line 48:5: PRINTF() invalid format: unmatched }
+i error Runtime Error at line 53:5: PRINTF() invalid format: unclosed {
+before
+Runtime error: Runtime Error at line 72:1: PRINTF() invalid format: unclosed {

@@ -1,0 +1,7 @@
+g = {"a": 1}
+function s() do
+    ::g.a = 2
+    return "!"
+end
+PRINT(g + s())
+PRINT("x" + TO_STRING(g) + s())

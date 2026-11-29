@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue x) = (expression (atom (objectLiteral { }))))) (statement (expression (atom (functionCall PRINT ( (expression (expression (atom x)) . (access name)) ))))) <EOF>)
+pos root@2:0[54,75) statement@2:0[54,60) assignment@2:0[54,60) lvalue@2:0[54,55) expression@2:4[58,60) atom@2:4[58,60) objectLiteral@2:4[58,60) statement@3:0[61,74) expression@3:0[61,74) atom@3:0[61,74) functionCall@3:0[61,74) expression@3:6[67,73) expression@3:6[67,68) atom@3:6[67,68) access@3:8[69,73)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=9 d32@4=2 d6@4=9 d35@4=1 d36@4=2 d35@6=3 d32@7=1 d31@7=6 d34@8=1 d32@9=2 d32@10=2

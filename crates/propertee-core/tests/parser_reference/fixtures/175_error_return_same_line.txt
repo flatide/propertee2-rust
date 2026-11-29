@@ -1,0 +1,6 @@
+tree (root (statement (functionDef function load ( (parameterList f) ) do (block (statement (assignment (lvalue lines) = (expression (atom (functionCall READ_LINES ( (expression (atom f)) ))))) (otherwiseClause otherwise (fallback return (expression (atom (functionCall process ( (expression (atom lines)) )))))))) end)) (statement (expression (atom (functionCall PRINT ( (expression (atom "not printed")) ))))) <EOF>)
+pos root@3:0[179,286) statement@3:0[179,264) functionDef@3:0[179,264) parameterList@3:14[193,194) block@4:4[203,260) statement@4:4[203,260) assignment@4:4[203,224) lvalue@4:4[203,208) expression@4:12[211,224) atom@4:12[211,224) functionCall@4:12[211,224) expression@4:23[222,223) atom@4:23[222,223) otherwiseClause@4:26[225,260) fallback@4:36[235,260) expression@5:4[246,260) atom@5:4[246,260) functionCall@5:4[246,260) expression@5:12[254,259) atom@5:12[254,259) statement@7:0[265,285) expression@7:0[265,285) atom@7:0[265,285) functionCall@7:0[265,285) expression@7:6[271,284) atom@7:6[271,284)
+load 4:36 The value of 'return' must start on the same line
+gate 4:36 The value of 'return' must start on the same line
+scan
+trace d6@0=4 d6@6=1 d13@7=2 d35@8=1 d36@8=2 d35@10=3 d32@11=2 d32@12=2 d11@13=3 d8@14=1 d35@14=1 d36@14=2 d35@16=3 d32@17=2 d32@18=2 d6@19=9 d35@19=1 d36@19=2 d35@21=6 d32@22=2 d32@23=2

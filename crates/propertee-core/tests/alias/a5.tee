@@ -1,0 +1,5 @@
+g = [{"a": 1}, {"a": 1}]
+loop e in g do
+  PRINT(e.a)
+  g.2 = {"a": 77}
+end

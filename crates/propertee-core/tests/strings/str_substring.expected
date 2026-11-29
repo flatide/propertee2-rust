@@ -1,0 +1,40 @@
+[] [] 0 [] 0 [] 0 [] [] [] [] 0
+[a] [a] 0 [] 0 [] 1 [] [] [a] [] 0
+[é] [é] 0 [] 0 [] 1 [] [] [é] [] 0
+[ab] [abc] 2 [] 2 [] 3 [] [] [ab] [] 2
+[éa] [éaé] 2 [] 2 [] 3 [] [] [éa] [] 2
+[é] [éx] 2 [] 2 [] 3 [] [] [é] [] 2
+[가나] [가나다라마바사] 1279 [] 1279 [] 1280 [] [] [가나] [] 1279
+[ab] [abcdefg] 2559 [] 2559 [] 2560 [] [] [ab] [] 2559
+[x가] [x가나다라마바] 1280 [] 1280 [] 1281 [] [] [x가] [] 1280
+k 1280 가나다 아자차
+a 2560 abc hij
+k+a 3840 가나다 hij
+1 가나다 true 200 abc
+127 사아자 true 200 ghi
+128 아자차 true 200 hij
+129 자차가 true 200 ija
+256 바사아 true 200 fgh
+1279 자차 false 2 ija
+1280 차 false 1 jab
+1281  false 0 abc
+true true é true
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 28:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() length must be an integer of 0 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() length must be an integer of 0 or more
+[THREAD ERROR] Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+[THREAD ERROR] Runtime Error at line 28:12: SUBSTRING() start must be an integer of 1 or more
+zero false Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+negative false Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+lowest false Runtime Error at line 28:12: SUBSTRING() start must be an integer of 1 or more
+lowestLength false Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+negativeLength false Runtime Error at line 25:12: SUBSTRING() length must be an integer of 0 or more
+fraction false Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+fractionLength false Runtime Error at line 25:12: SUBSTRING() length must be an integer of 0 or more
+farBelow false Runtime Error at line 25:12: SUBSTRING() start must be an integer of 1 or more
+empty false Runtime Error at line 28:12: SUBSTRING() start must be an integer of 1 or more
+ok true 자차

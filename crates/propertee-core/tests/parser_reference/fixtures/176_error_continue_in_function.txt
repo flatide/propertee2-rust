@@ -1,0 +1,6 @@
+tree (root (statement (functionDef function skip ( ) do (block (statement (flowControl continue))) end)) (statement (iterationStmt loop i in (expression (atom (arrayLiteral [ (expression (atom 1)) , (expression (atom 2)) ]))) do (block (statement (expression (atom (functionCall skip ( )))))) end)) <EOF>)
+pos root@3:0[123,194) statement@3:0[123,158) functionDef@3:0[123,158) block@4:4[146,154) statement@4:4[146,154) flowControl@4:4[146,154) statement@6:0[159,193) iterationStmt@6:0[159,193) expression@6:10[169,175) atom@6:10[169,175) arrayLiteral@6:10[169,175) expression@6:11[170,171) atom@6:11[170,171) expression@6:14[173,174) atom@6:14[173,174) block@7:4[183,189) statement@7:4[183,189) expression@7:4[183,189) atom@7:4[183,189) functionCall@7:4[183,189)
+load 4:4 'continue' must be inside a loop
+gate 4:4 'continue' must be inside a loop
+scan line 6:1: 'loop' is not available in this environment
+trace d6@0=4 d6@5=8 d6@7=3 d26@7=2 d35@10=10 d44@10=2 d35@11=5 d32@12=2 d35@13=5 d32@14=2 d32@15=2 d6@16=9 d35@16=1 d36@16=2 d32@19=2

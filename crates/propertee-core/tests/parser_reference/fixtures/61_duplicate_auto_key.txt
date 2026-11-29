@@ -1,0 +1,6 @@
+tree (root (statement (functionDef function worker ( ) do (block (statement (flowControl return (expression (atom 1))))) end)) (statement (parallelStmt multi result do (block (statement (spawnStmt thread (access $ ( (expression (atom "#1")) )) : (functionCall worker ( )))) (statement (spawnStmt thread : (functionCall worker ( ))))) end)) <EOF>)
+pos root@2:0[67,177) statement@2:0[67,104) functionDef@2:0[67,104) block@3:4[92,100) statement@3:4[92,100) flowControl@3:4[92,100) expression@3:11[99,100) atom@3:11[99,100) statement@6:0[106,176) parallelStmt@6:0[106,176) block@7:4[126,172) statement@7:4[126,150) spawnStmt@7:4[126,150) access@7:11[133,140) expression@7:13[135,139) atom@7:13[135,139) functionCall@7:20[142,150) statement@8:4[155,172) spawnStmt@8:4[155,172) functionCall@8:13[164,172)
+load -
+gate 6:0 'multi' is not available in this environment
+scan line 6:1: 'multi' is not available in this environment
+trace d6@0=4 d6@5=8 d28@6=1 d35@6=5 d32@7=2 d6@8=5 d6@11=6 d34@12=5 d35@14=6 d32@15=2 d36@17=2 d6@20=6 d36@22=2

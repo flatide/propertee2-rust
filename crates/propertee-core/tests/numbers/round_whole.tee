@@ -1,0 +1,138 @@
+// Without digits ROUND / FLOOR / CEIL / TRUNC give an integer inside ±9,007,199,254,740,991 or
+// the overflow error (spec v0.33.0); with digits a decimal, and one too large to represent is the
+// Number overflow error (spec v0.36.0). Each failure is its thread's error Result.
+function whole(f, x) do
+    if f == "ROUND" then
+        return ROUND(x)
+    elseif f == "FLOOR" then
+        return FLOOR(x)
+    elseif f == "CEIL" then
+        return CEIL(x)
+    end
+    return TRUNC(x)
+end
+
+function places(f, x, d) do
+    if f == "ROUND" then
+        return ROUND(x, d)
+    elseif f == "FLOOR" then
+        return FLOOR(x, d)
+    elseif f == "CEIL" then
+        return CEIL(x, d)
+    end
+    return TRUNC(x, d)
+end
+
+// an integer overflows here; a decimal gives 9007199254740992
+function kind(v) do
+    return v * 0 + 9007199254740991 + 1
+end
+
+function wholeKind(f, x) do
+    return kind(whole(f, x))
+end
+
+function placesKind(f, x, d) do
+    return kind(places(f, x, d))
+end
+
+names = ["ROUND", "FLOOR", "CEIL", "TRUNC"]
+values = [0.5, -0.5, 1.5, 2.5, -2.5, 3.5, -3.5, 0.49, -0.49, 0.51, 3.9, -3.9, 7, -7, 0, 2147483647.5, -2147483648.5, 3000000000.5, 4503599627370495.5, -4503599627370495.5, 4503599627370494.5, 9007199254740991, -9007199254740991]
+texts = ["0.49999999999999994", "-0.49999999999999994", "0.5000000000000001", "-0.0", "9007199254740991.0", "-9007199254740991.0", "9007199254740992", "-9007199254740992", "9007199254740993", "9007199254740990.0", "1e16", "-1e16", "10000000000000000.7", "9223372036854775807", "9223372036854775808", "-9223372036854775808", "1e19", "1e300", "-1e300", "1.7976931348623157e308", "5e-324", "-5e-324", "1e-7", "-1e-7", "4503599627370496.5", "2251799813685247.75", "2251799813685248.25"]
+multi w do
+    n = 0
+    loop x in ::values do
+        loop f in ::names do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + " " + TO_STRING(x)): whole(f, x)
+        end
+    end
+    loop text in ::texts do
+        loop f in ::names do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + " " + text): whole(f, TO_NUMBER(text))
+        end
+    end
+end
+loop k, v in w do
+    PRINT(k, v.status, v.value)
+end
+
+// the kind of the result: an integer without digits, a decimal with — also for digits 0 and for an integer n
+multi kinds do
+    n = 0
+    loop x in [3.9, -3.9, 7, 0, 0.5, 9007199254740991] do
+        loop f in ::names do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + " " + TO_STRING(x)): wholeKind(f, x)
+            thread $(TO_STRING(n) + " " + f + " " + TO_STRING(x) + ", 0"): placesKind(f, x, 0)
+            thread $(TO_STRING(n) + " " + f + " " + TO_STRING(x) + ", -1"): placesKind(f, x, -1)
+        end
+    end
+end
+loop k, v in kinds do
+    PRINT(k, v.status, v.value)
+end
+
+// a result too large to represent
+multi big do
+    n = 0
+    loop text in ["1.7976931348623157e308", "-1.7976931348623157e308", "1e308", "9.99e307", "1.5e308", "-3.48", "5e-324"] do
+        loop d in [-307, -308, -309, -400, -401, -2147483649, -9007199254740991] do
+            loop f in ::names do
+                n = n + 1
+                thread $(TO_STRING(n) + " " + f + " " + text + ", " + TO_STRING(d)): places(f, TO_NUMBER(text), d)
+            end
+        end
+    end
+end
+loop k, v in big do
+    PRINT(k, v.status, v.value)
+end
+
+// the arguments, checked in order: the count, the number, the digits
+function none(f) do
+    if f == "ROUND" then
+        return ROUND()
+    elseif f == "FLOOR" then
+        return FLOOR()
+    elseif f == "CEIL" then
+        return CEIL()
+    end
+    return TRUNC()
+end
+
+function three(f, x, d, extra) do
+    if f == "ROUND" then
+        return ROUND(x, d, extra)
+    elseif f == "FLOOR" then
+        return FLOOR(x, d, extra)
+    elseif f == "CEIL" then
+        return CEIL(x, d, extra)
+    end
+    return TRUNC(x, d, extra)
+end
+
+odd = ["3.48", "", true, null, [1], [], {}, {"a": 1}]
+multi bad do
+    n = 0
+    loop f in ::names do
+        thread $(f + "()"): none(f)
+        loop a in ::odd do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ")"): whole(f, a)
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ", 1)"): places(f, a, 1)
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ", 1.5)"): places(f, a, 1.5)
+            thread $(TO_STRING(n) + " " + f + "(3.48, " + TO_STRING(a) + ")"): places(f, 3.48, a)
+            thread $(TO_STRING(n) + " " + f + "(" + TO_STRING(a) + ", 1, 2)"): three(f, a, 1, 2)
+            thread $(TO_STRING(n) + " " + f + "(3.48, " + TO_STRING(a) + ", 2)"): three(f, 3.48, a, 2)
+        end
+        loop d in [1.5, -1.5, 0.5, 2.0, -2.0, 0.0, 10 / 4, 6 / 3, TO_NUMBER("1e300"), TO_NUMBER("1.5e300"), TO_NUMBER("0.1")] do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(3.456, " + TO_STRING(d) + ")"): places(f, 3.456, d)
+        end
+    end
+end
+loop k, v in bad do
+    PRINT(k, v.status, v.value)
+end

@@ -1,0 +1,11 @@
+// UPPERCASE / LOWERCASE on long text (most of it caseless), the final sigma included
+k = "가나다라마바사아자차"
+loop i in [1..7] do
+    k = k + k
+end
+PRINT(UPPERCASE(k) == k, LOWERCASE(k) == k, LEN(UPPERCASE(k)))
+m = k + "Straße Ärger İstanbul ΑΣ ΟΔΟΣ ΣΑΣ-Β ﬁ ǆ ÿ" + k
+PRINT(SUBSTRING(UPPERCASE(m), LEN(k) + 1, 60))
+PRINT(SUBSTRING(LOWERCASE(m), LEN(k) + 1, 60))
+PRINT(LEN(m), LEN(UPPERCASE(m)), LEN(LOWERCASE(m)), UPPERCASE(m) == UPPERCASE(UPPERCASE(m)))
+PRINT(UPPERCASE("abc éè xyz"), LOWERCASE("ABC ÉÈ XYZ"), UPPERCASE(""), LOWERCASE("123 가!"), UPPERCASE("µßŉ"), LOWERCASE("İΣ"))

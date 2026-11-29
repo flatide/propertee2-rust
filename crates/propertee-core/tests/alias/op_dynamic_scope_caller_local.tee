@@ -1,0 +1,9 @@
+function mut() do
+    x.a = 2
+    return 0
+end
+function caller() do
+    x = {"a": 1}
+    PRINT(x, mut())
+end
+caller()

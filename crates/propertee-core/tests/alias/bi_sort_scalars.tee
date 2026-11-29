@@ -1,0 +1,4 @@
+a = [3, 1, 2]
+s = SORT(a)
+a.1 = 0
+PRINT(s, a, SORT_DESC(a))

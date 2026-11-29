@@ -1,0 +1,6 @@
+function k() do
+    PRINT(::cfg)
+    return "b"
+end
+cfg.$(k()) = 2
+PRINT(cfg, _PROPS.cfg)

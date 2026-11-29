@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue res) = (expression (atom (functionCall REGEX_FIND ( (expression (atom "status=200")) , (expression (atom "status=([0-9]+)")) )))))) (statement (expression (atom (functionCall PRINT ( (expression (expression (expression (atom res)) . (access groups)) . (access 1)) ))))) (statement (expression (atom (functionCall PRINT ( (expression (expression (atom res)) . (access 2)) ))))) <EOF>)
+pos root@3:0[145,228) statement@3:0[145,194) assignment@3:0[145,194) lvalue@3:0[145,148) expression@3:6[151,194) atom@3:6[151,194) functionCall@3:6[151,194) expression@3:17[162,174) atom@3:17[162,174) expression@3:31[176,193) atom@3:31[176,193) statement@4:0[195,214) expression@4:0[195,214) atom@4:0[195,214) functionCall@4:0[195,214) expression@4:6[201,213) expression@4:6[201,211) expression@4:6[201,204) atom@4:6[201,204) access@4:10[205,211) access@4:17[212,213) statement@5:0[215,227) expression@5:0[215,227) atom@5:0[215,227) functionCall@5:0[215,227) expression@5:6[221,226) expression@5:6[221,224) atom@5:6[221,224) access@5:10[225,226)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=1 d36@2=2 d35@4=6 d32@5=2 d35@6=6 d32@7=2 d32@8=2 d6@8=9 d35@8=1 d36@8=2 d35@10=3 d32@11=1 d31@11=6 d34@12=1 d32@13=1 d31@13=6 d34@14=2 d32@15=2 d32@16=2 d6@16=9 d35@16=1 d36@16=2 d35@18=3 d32@19=1 d31@19=6 d34@20=2 d32@21=2 d32@22=2

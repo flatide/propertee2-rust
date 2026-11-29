@@ -1,0 +1,8 @@
+g = {"a": 1}
+function mut() do
+    ::g.a = 2
+    return 0
+end
+x = [g, mut()]
+PRINT(x)
+PRINT([g, mut(), g])

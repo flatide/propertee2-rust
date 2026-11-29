@@ -1,0 +1,19 @@
+g = {"n": 1}
+o = {"a": {"n": 1}, "b": {"n": 2}}
+l = [{"n": 1}, {"n": 2}]
+function mut() do
+    ::g.n = 99
+    ::o.a.n = 99
+    ::o.b.n = 99
+    ::l.1.n = 99
+    ::l.2.n = 99
+    return 0
+end
+loop v in VALUES(o) do
+    PRINT(v.n)
+    o.b.n = 50
+end
+loop e in ENTRIES(o) do
+    PRINT(e.key, e.value.n)
+    o.b.n = 60
+end

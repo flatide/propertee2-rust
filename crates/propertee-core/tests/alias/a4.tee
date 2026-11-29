@@ -1,0 +1,9 @@
+a = [1, 2]
+function m() do
+  ::a.1 = 99
+  return 0
+end
+PRINT(a, m())
+b = {"x": [1]}
+c = [b.x, m(), b]
+PRINT(c)

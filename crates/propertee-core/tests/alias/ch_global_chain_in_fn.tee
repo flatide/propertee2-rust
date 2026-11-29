@@ -1,0 +1,10 @@
+g = {"inner": {"n": 1}}
+function set() do
+    ::g.inner.$(key()) = 5
+end
+function key() do
+    ::g.inner = {"n": 0}
+    return "m"
+end
+set()
+PRINT(g)

@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/propertee-core",
+    "crates/propertee-cli",
+    "crates/propertee-wasm",
+]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.97"
+license = "BSD-3-Clause"
+repository = "https://github.com/flatide/propertee2-rust"
+
+[workspace.dependencies]
+# The only external dependency family (pure Rust, from crates.io). Versions are pinned in Cargo.lock.
+regex = "1.12.3"
+propertee-core = { path = "crates/propertee-core", default-features = false }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# wasm32-unknown-unknown build of the playground engine (build-wasm.sh).
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+panic = "abort"

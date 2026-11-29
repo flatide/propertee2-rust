@@ -1,0 +1,15 @@
+function f() do
+    return ::cfg
+end
+multi r do
+    thread a: f()
+end
+r.a.value.a = 99
+PRINT(cfg, _PROPS)
+function g() do
+    return ::cfg
+end
+multi s do
+    thread b: g()
+end
+PRINT(s.b.value)

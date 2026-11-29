@@ -1,0 +1,5 @@
+import moda as ma
+g = {"k": [1]}
+r = ma::keep(g)
+g.k.1 = 2
+PRINT(ma::kept(), r)

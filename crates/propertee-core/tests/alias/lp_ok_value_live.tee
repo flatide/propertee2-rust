@@ -1,0 +1,8 @@
+x = [1, 2, 3]
+loop e in UNWRAP(OK(x)) do
+    PRINT(e)
+    x.3 = 33
+end
+loop k, v in OK(x) do
+    PRINT(k)
+end

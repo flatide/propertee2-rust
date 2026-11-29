@@ -1,0 +1,8 @@
+g = [[1, 2], [3, 4]]
+loop row in g do
+    loop c in row do
+        PRINT(c)
+        g.2.1 = 99
+    end
+end
+PRINT(g)

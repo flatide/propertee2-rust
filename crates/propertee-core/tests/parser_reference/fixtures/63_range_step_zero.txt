@@ -1,0 +1,6 @@
+tree (root (statement (assignment (lvalue a) = (expression (atom (arrayLiteral [ (expression (atom 1)) .. (expression (atom 5)) , (expression (atom 0)) ]))))) <EOF>)
+pos root@2:0[25,39) statement@2:0[25,38) assignment@2:0[25,38) lvalue@2:0[25,26) expression@2:4[29,38) atom@2:4[29,38) arrayLiteral@2:4[29,38) expression@2:5[30,31) atom@2:5[30,31) expression@2:8[33,34) atom@2:8[33,34) expression@2:11[36,37) atom@2:11[36,37)
+load -
+gate -
+scan
+trace d6@0=1 d13@1=2 d35@2=10 d44@2=1 d35@3=5 d32@4=2 d35@5=5 d32@6=2 d35@7=5 d32@8=2 d32@9=2

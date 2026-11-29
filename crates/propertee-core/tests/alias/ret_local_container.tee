@@ -1,0 +1,8 @@
+function mk() do
+    x = {"a": [1, 2]}
+    return x
+end
+y = mk()
+z = mk()
+y.a.1 = 9
+PRINT(y, z)

@@ -1,0 +1,7 @@
+grid = [{"v": 1}, {"v": 2}, {"v": 3}]
+loop a in grid do
+    loop b in grid do
+        grid.$(b.v).v = b.v * 10
+    end
+    PRINT(a.v)
+end

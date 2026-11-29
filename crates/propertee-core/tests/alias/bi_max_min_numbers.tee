@@ -1,0 +1,4 @@
+a = 1
+b = 2.5
+m = MAX(a, b)
+PRINT(m, MIN(a, b), MAX(3, 3.0), MIN(3.0, 3))

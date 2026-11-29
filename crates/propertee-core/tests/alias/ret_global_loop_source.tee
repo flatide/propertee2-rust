@@ -1,0 +1,8 @@
+g = [{"v": 1}, {"v": 2}]
+function f() do
+    return ::g
+end
+loop e in f() do
+    PRINT(e.v)
+    ::g.2.v = 20
+end

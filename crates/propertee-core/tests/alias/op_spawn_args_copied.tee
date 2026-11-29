@@ -1,0 +1,9 @@
+g = {"a": 1}
+function w(x) do
+    return x
+end
+multi r do
+    thread t: w(g)
+    g.a = 2
+end
+PRINT(r.t.value, g)

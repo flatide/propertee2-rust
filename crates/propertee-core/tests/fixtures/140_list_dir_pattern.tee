@@ -1,0 +1,41 @@
+// LIST_DIR / LIST_DIR_NAMES name patterns (spec v0.27.0); LIST_DIR_NAMES entry types (spec v0.28.0)
+// Uses ::testDir injected as builtin property
+
+dir = ::testDir + "/in"
+MKDIR(dir + "/sub")
+loop name in ["b.ice", "a.ice", ".hidden.ice", "ab.ice", "c.tee", "data.txt", "[x].ice"] do
+    WRITE_FILE(dir + "/" + name, name)
+end
+
+function names(entries) do
+    out = []
+    loop e in entries do
+        out = PUSH(out, e.name)
+    end
+    return out
+end
+
+// Each entry's name and type, sorted by name
+loop e in UNWRAP(LIST_DIR_NAMES(dir)) do
+    PRINT(e.name, e.type)
+end
+
+// A pattern is a glob over the names
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.ice"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "?.ice"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.{ice,tee}"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "[ab]*"))))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "[!.a-c]*")))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "\\[x].ice"))))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "*.csv")))
+
+// LIST_DIR takes the same pattern; a directory has size 0
+loop e in UNWRAP(LIST_DIR(dir, "*.t*")) do
+    PRINT(e.name, e.type, e.size)
+end
+PRINT(LIST_DIR(dir, "s*"))
+
+// A pattern that can never match a name is an error Result, not an empty listing
+PRINT(LIST_DIR(dir, ""))
+PRINT(LIST_DIR_NAMES(dir, "in/*.ice"))
+PRINT(LIST_DIR(dir, "[a-"))

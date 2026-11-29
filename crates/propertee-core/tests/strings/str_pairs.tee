@@ -1,0 +1,46 @@
+// Text outside the BMP (spec v0.29.0): such a character is a surrogate pair, two UTF-16 units.
+// LEN, s.$i, SUBSTRING, CHARS and FIND count units on short, long (indexed) and mixed text; a
+// position between the two halves gives half a character, which prints as '?', and halves put
+// back together make the character again
+s = "a😀b"
+h = s.2
+l = s.3
+PRINT(LEN(s), CHARS(s), s.1, s.2, s.3, s.4, LEN(h), h + l, h + l == "😀", h == l, h == "?", TYPE_OF(h))
+PRINT(SUBSTRING(s, 1, 2), SUBSTRING(s, 3), SUBSTRING(s, 2, 2) == "😀", LEN(SUBSTRING(s, 2, 1)), SUBSTRING(s, 2, 1) == h, SUBSTRING(s, 3, 1) == l)
+long = ""
+loop i in [1..300] do
+    long = long + "x😀가𐐷"
+end
+PRINT(LEN(long), LEN(long + long), LEN(SUBSTRING(long, 2, 1000)), LEN(CHARS(long)), LEN("𝄞" + long + "é"))
+// walking by position, both ways, gives the text back
+t = ""
+loop i in [1..LEN(long)] infinite do
+    t = t + long.$i
+end
+u = ""
+loop i in [1..LEN(long)] infinite do
+    u = u + SUBSTRING(long, i, 1)
+end
+PRINT(t == long, u == long, LEN(t), JOIN(CHARS(long), "") == long, JOIN(CHARS(long), "-") == JOIN(SPLIT(JOIN(CHARS(long), "-"), "-"), "-"))
+// positions across the index (an entry every 128 units), a pair split at either end
+picks = []
+loop p in [1, 2, 3, 4, 5, 6, 127, 128, 129, 130, 255, 256, 257, 1023, 1024, 1025, 1797, 1798, 1799, 1800] do
+    piece = SUBSTRING(long, p, 3)
+    picks = PUSH(picks, LEN(piece) + ":" + (piece == long.$p + SUBSTRING(long, p + 1, 1) + SUBSTRING(long, p + 2, 1)) + ":" + piece)
+end
+PRINT(JOIN(picks, ","))
+mixed = ""
+loop i in [1..200] do
+    mixed = mixed + "é" + i + "😀"
+end
+PRINT(LEN(mixed), mixed.$(LEN(mixed)), mixed.$(LEN(mixed) - 1) + mixed.$(LEN(mixed)) == "😀", SUBSTRING(mixed, 700, 9), FIND_FIRST(mixed, "199"), FIND_LAST(mixed, "é"))
+// halves put together in other orders
+PRINT(l + h, LEN(l + h), l + h == h + l, h + l + h + l == "😀😀", JOIN([h, l, h], "") + l == "😀😀", REPLACE(h + "x" + l, "x", "") == "😀", JOIN(REVERSE(CHARS(s)), ""))
+PRINT(FIND(long, "😀") == FIND(long, h), LEN(FIND(long, l)), FIND_FIRST(long, l), FIND_LAST(long, h), FIND("😀😀", l), CONTAINS(s, l), STARTS_WITH("😀", h), ENDS_WITH("😀", l), ENDS_WITH("😀", h))
+PRINT(REPLACE("😀", "", "|"), REPLACE("a😀", "", "") == "a😀", REPLACE(long, h, "") == REPLACE(long, "😀", l), REPLACE(h + h + l, h + l, "-"))
+PRINT(SPLIT("a😀b😀c", "😀"), SPLIT("a😀b", h), SPLIT(h + "x" + h, h), SPLIT("x" + l + "y", l), SPLIT("a😀" + l + "b", l), LEN(SPLIT(long, "가")))
+PRINT(UPPERCASE(h + "a" + l), UPPERCASE("𐐷") == "𐐏", LOWERCASE("𐐏" + h) == "𐐷" + h, TRIM(" " + h + " ") == h, WORDS(h + " a" + l), LEN(WORDS(h + " a" + l).2))
+PRINT(SORT([l, h, "😀", "～", "a", h + "a", "😀a", "～"]), SORT_DESC([h, l, "a"]))
+PRINT(TO_STRING([h, l]), LEN(TO_STRING([h])), TO_STRING([h]) == "[ '" + h + "' ]", JSON_FORMAT([h + l, h]), JSON_PARSE(JSON_FORMAT(h)).value == h, JSON_PARSE(JSON_FORMAT([h, l])).value == [h, l])
+PRINT(ALIGN_LEFT(h, 3) + "|", ALIGN_RIGHT(l, 2), LEN(ALIGN_CENTER(h + l, 5)), FORMAT("{}{}", h, l), FORMAT(h + "{}", l) == "😀", FORMAT("{}", [h]) == TO_STRING([h]))
+PRINT(REGEX_FIND(long, "가").position, LEN(REGEX_FIND_ALL(long, "😀")), REGEX_FIND_ALL("a😀b", "b|a"), REGEX_FIND(mixed, "1(9)9").position)

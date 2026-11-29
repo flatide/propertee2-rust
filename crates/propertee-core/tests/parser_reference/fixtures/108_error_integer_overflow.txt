@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom "before")) ))))) (statement (assignment (lvalue x) = (expression (expression (atom 9007199254740991)) + (expression (atom 1))))) (statement (expression (atom (functionCall PRINT ( (expression (atom "unreachable")) ))))) <EOF>)
+pos root@2:0[99,161) statement@2:0[99,114) expression@2:0[99,114) atom@2:0[99,114) functionCall@2:0[99,114) expression@2:6[105,113) atom@2:6[105,113) statement@3:0[115,139) assignment@3:0[115,139) lvalue@3:0[115,116) expression@3:4[119,139) expression@3:4[119,135) atom@3:4[119,135) expression@3:23[138,139) atom@3:23[138,139) statement@4:0[140,160) expression@4:0[140,160) atom@4:0[140,160) functionCall@4:0[140,160) expression@4:6[146,159) atom@4:6[146,159)
+load -
+gate -
+scan
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=6 d32@3=2 d32@4=2 d6@4=1 d13@5=2 d35@6=5 d32@7=1 d31@7=2 d35@8=5 d32@9=2 d32@9=2 d6@9=9 d35@9=1 d36@9=2 d35@11=6 d32@12=2 d32@13=2

@@ -1,0 +1,712 @@
+# M9 결정 사항과 남은 확인
+
+0.1.0 릴리스(후보 2026-10-19, W4b 반영 2026-10-20), 0.2.0(propertee2-java 0.47.0을 따라간 갱신, 2026-11-18),
+0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
+[`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)·(b)는 제안이고 결정은 아직 하지 않았다. (c)는
+스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
+(g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이다.
+
+## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
+
+`ProperTee/README.md`의 `## Implementations` 표(열: `Implementation | Repository | Runtime | Status`)와
+`ProperTee/README.ko.md`의 `## 구현체` 표(열: `구현체 | 저장소 | 런타임 | 상태`)에 한 줄씩 넣는다. 자리는
+**JavaScript 행 바로 아래, Java (legacy) 행 위** — 활성 구현체 뒤, 유지보수 구현체 앞이다.
+
+`README.md`:
+
+```markdown
+| **Rust** | [propertee2-rust](https://github.com/flatide/propertee2-rust) | Rust (single native binary `propertee2`; async single-baton executor; `wasm32` build for browsers) | Active — port of propertee2-java 0.50.0 (spec v0.38.0); passes the 175-fixture suite natively and as wasm |
+```
+
+`README.ko.md`:
+
+```markdown
+| **Rust** | [propertee2-rust](https://github.com/flatide/propertee2-rust) | Rust (단일 네이티브 바이너리 `propertee2`, async 단일 바톤 실행기, 브라우저용 `wasm32` 빌드) | 활성 — propertee2-java 0.50.0 포팅(스펙 v0.38.0), 175개 픽스처를 네이티브와 wasm 모두 통과 |
+```
+
+함께 고칠 곳:
+
+- 표 아래 문단은 2026-11-29에도 "propertee2-java(0.10.0)… 스펙 v0.13.0… 108개 픽스처" 시점의 문장이다(스펙
+  저장소의 제목은 v0.38.0). Rust를 넣는다면 한 문장을 더한다: "propertee-rust (0.3.0) implements spec v0.38.0
+  and passes the same 175-fixture suite as propertee2-java 0.50.0, natively and as wasm32." /
+  "propertee-rust(0.3.0)는 스펙 v0.38.0을 구현하고 propertee2-java 0.50.0과 같은 175개 픽스처를 네이티브와
+  wasm32 모두에서 통과합니다."
+- 같은 문단의 "All implementations share the same ANTLR4 grammar"는 Rust에도 맞지만 방식이 다르므로 괄호를
+  붙이는 편이 정확하다: "(the Rust implementation parses with a hand-written parser that replays the
+  generated parser's ATN, so its trees and syntax errors match ANTLR's)".
+- (b)에서 A를 고르면 Rust 행 상태에 "powers the online playground"(KO: "온라인 플레이그라운드 구동")를
+  붙이고 JavaScript 행에서는 뗀다. B를 고르면 JavaScript 행은 그대로 두고 `## Online Playground` 절의
+  링크를 정한다.
+- 링크 `https://github.com/flatide/propertee2-rust`는 `Cargo.toml`의 `repository` 값이다. 그 공개 저장소에
+  2026-11-29에 0.3.0이 처음 올라갔다(crate와 이 문서들이 부르는 이름은 그대로 `propertee-rust`다).
+
+## (b) 플레이그라운드 호스팅 위치 (§8.2-4)
+
+지금 온라인 플레이그라운드는 propertee-js 저장소의 GitHub Pages(https://flatide.github.io/propertee-js/,
+propertee-js README의 파일 표에 따르면 `main` 브랜치의 `docs/index.html`)에 있고 JavaScript 엔진
+(`docs/dist/propertee-bundle.js`)을 쓴다. 이
+저장소의 `web/playground/index.html`은 그 페이지를 가져와 엔진 호출부만 wasm 글루로 바꾼 것이고, 엔진을 두
+배치에서 찾는다: 배포 배치(`index.html` 옆의 `propertee.js`와 `propertee.wasm`)와 저장소 배치(저장소
+루트를 서빙하고 `/web/playground/`를 열면 `../propertee.js`와 `../../dist/wasm/propertee.wasm`).
+`dist/wasm/`의 산출물은 저장소에 들어 있으므로 어느 쪽이든 Rust 빌드 없이 파일 복사만으로 배포된다.
+
+### A. propertee-js의 Pages에서 엔진을 교체
+
+```sh
+# propertee-rust에서 sh build-wasm.sh로 dist/wasm/을 갱신한 뒤, propertee-js 작업 사본에서:
+cp ../propertee-rust/web/playground/index.html docs/index.html
+cp ../propertee-rust/dist/wasm/propertee.js ../propertee-rust/dist/wasm/propertee.wasm ../propertee-rust/dist/wasm/THIRD-PARTY-NOTICES docs/
+git add docs/index.html docs/propertee.js docs/propertee.wasm docs/THIRD-PARTY-NOTICES
+```
+
+- Pages 설정은 그대로다(`main` / `docs`). URL이 바뀌지 않아 스펙 README와 propertee-js README의 링크가
+  그대로 맞는다.
+- `docs/dist/propertee-bundle.js`와 `docs/dist/scratch.html`은 남긴다 — 스펙 README의 "Embedding in a Web
+  Page" 절이 가리킨다.
+- 장점: 플레이그라운드가 하나이고, 방문자가 레퍼런스(Java)와 byte 단위로 같은 엔진을 쓴다.
+- 단점: 릴리스마다 저장소를 건너 세 파일을 복사해야 한다(페이지·글루·wasm은 ABI 리비전 2로 묶인 한 벌이라
+  어긋나면 안 된다). propertee-js가 다른 프로젝트의 바이너리(0.2.0에서 약 1.89 MB)를 릴리스마다 이력에 쌓는다.
+  JavaScript 구현은 브라우저 시연 페이지를 잃고, propertee-js의 README "Try the Playground"와 `CLAUDE.md`
+  (`docs/index.html`을 JS 플레이그라운드로 설명하고 `highlightSyntax()`의 빌트인 목록을 거기서 관리)가 실제와
+  달라지므로 함께 고쳐야 한다.
+
+### B. 이 저장소의 `web/`를 별도 Pages로 (https://flatide.github.io/propertee2-rust/)
+
+두 가지 방식이 있다.
+
+- **B1, 브랜치 배포.** Settings → Pages → Source: "Deploy from a branch", `main` / `(root)`. 페이지는
+  `https://flatide.github.io/propertee2-rust/web/playground/`가 되고 저장소 배치를 그대로 쓴다(추가 파일
+  없음). 루트 주소에는 페이지가 없으므로 루트에 `index.html`(리다이렉트)을 두거나 링크를
+  `/web/playground/`로 건다. 저장소 전체가 Pages로 공개된다.
+- **B2, Actions 배포(권장 형태).** Settings → Pages → Source: "GitHub Actions"로 두고 아래 워크플로를
+  `.github/workflows/pages.yml`로 추가한다. 사이트 루트에 배포 배치(`index.html`, `propertee.js`,
+  `propertee.wasm`)와 라이선스 고지 `THIRD-PARTY-NOTICES`만 올린다. (이 환경에서는 GitHub에 올려 실행해
+  보지 못했다 — 첫 배포에서 확인하고, 액션 버전은 그때의 최신으로 맞춘다.)
+
+  ```yaml
+  name: playground
+  on:
+    push:
+      branches: [main]
+      paths: ["web/playground/**", "dist/wasm/**"]
+    workflow_dispatch:
+  permissions:
+    contents: read
+    pages: write
+    id-token: write
+  concurrency:
+    group: pages
+    cancel-in-progress: true
+  jobs:
+    deploy:
+      runs-on: ubuntu-latest
+      environment:
+        name: github-pages
+        url: ${{ steps.deployment.outputs.page_url }}
+      steps:
+        - uses: actions/checkout@v4
+        - name: Assemble the site
+          run: |
+            (cd dist/wasm && sha256sum -c propertee.wasm.sha256 propertee.js.sha256)
+            mkdir _site
+            cp web/playground/index.html _site/index.html
+            cp dist/wasm/propertee.js dist/wasm/propertee.wasm dist/wasm/THIRD-PARTY-NOTICES _site/
+        - uses: actions/upload-pages-artifact@v3
+          with:
+            path: _site
+        - id: deployment
+          uses: actions/deploy-pages@v4
+  ```
+
+- 장점: 페이지·글루·wasm이 같은 커밋에서 함께 배포되어 어긋날 수 없다. propertee-js는 자기 엔진의
+  플레이그라운드를 그대로 갖는다. 다른 저장소에 바이너리를 쌓지 않는다.
+- 단점: URL이 하나 더 생긴다. 스펙 README의 `## Online Playground` 링크를 어느 쪽으로 둘지 정해야 하고,
+  기존 URL은 계속 JavaScript 엔진을 보여 준다. 저장소가 비공개면 요금제에 따라 Pages를 쓸 수 없을 수 있다.
+
+### 권장: B2
+
+페이지와 엔진은 ABI로 묶인 한 벌이므로 같은 커밋에서 배포하는 쪽이 안전하고, 릴리스 절차가
+`sh build-wasm.sh` → 커밋 → 푸시로 끝난다. 스펙 README의 `## Online Playground`는 새 URL을 "the online
+playground (the Rust engine, byte-exact with the reference runtime)"로 가리키고, propertee-js 플레이그라운드는
+"JavaScript runtime playground"로 남긴다. propertee-js 쪽 페이지에는 새 플레이그라운드로 가는 링크 한 줄만
+더하면 된다. 플레이그라운드를 하나로 합치는 것이 더 중요하면 A를 고르고, 위 복사 세 줄을 릴리스 절차에
+넣는다.
+
+## (c) 문자열 단위와 호출 깊이 상한을 스펙에 넣을지 (§8.2-2) — 스펙이 정했다
+
+0.1.0 때의 제안은 "호출 깊이 상한은 스펙에 넣지 않는다, 문자열 단위는 비파괴적인 설명으로 적되 하나로 고정한다면
+Unicode scalar value(code point) 쪽"이었다. 그 뒤 스펙이 둘 다 정했다:
+
+- **문자열 단위는 UTF-16 code unit이다.** 스펙 v0.29.0의 Regular expressions 절이 "Positions and lengths count
+  UTF-16 code units in both runtimes, as `LEN`, `SUBSTRING` and `FIND` do, so an emoji counts as 2"라고 적고,
+  v0.31.0의 `ALIGN_*` 절도 `LEN`이 UTF-16 code unit을 센다고 다시 적는다. fixture `153_align`은
+  `LEN("😀")`이 2이고 `SUBSTRING("😀", 1, 1)`이 짝 없는 surrogate 하나(한 칸)임을 고정한다. 0.1.0 때 권한
+  code point 쪽은 받아들여지지 않았다. 그래서 0.2.0은 R-VAL-1(문자 단위)을 거두고 Java처럼 UTF-16 code unit을
+  센다((g)1).
+- **호출 깊이는 여전히 런타임 재량이고, Java는 64로 정했다.** 스펙 v0.37.0의 Resource Limits는 재귀 깊이를
+  호스트·런타임 재량으로 두고 스크립트가 특정 깊이에 기대지 말라고 한다. Java 0.47.0은 그 안에서 64를
+  고정했고(`Interpreter.MAX_CALL_DEPTH`; Java 저장소의 `docs/LANGUAGE.md` §Recursion에 런타임 주석으로 적었고, 스펙
+  저장소의 정본에는 없다), 0.2.0도 모든 대상에서 64를 기본으로 한다((g)2). 숫자와 메시지를 스펙에 넣자는
+  제안은 하지 않는다 — 0.1.0 때의 권장 그대로다.
+
+`s = "a😀"`로 세 런타임을 직접 실행해 본 기록. 0.1.0 때의 표에 propertee-rust 0.2.0의 행을 더했다(2026-11-17
+jar 0.47.0과 함께 돌려 `PRINT(LEN(s), CHARS(s), s.2, SUBSTRING(s, 2, 1), FIND(s, "😀"), SORT(["Ａ", "😀"]))`가
+`3 [ 'a', '?', '?' ] ? ? [ 2 ] [ '😀', 'Ａ' ]`로 같았다):
+
+| | `LEN` | `CHARS` | `SUBSTRING`·`FIND`·`.N` | 문자열 정렬 |
+|---|---|---|---|---|
+| propertee2-java | 3 (UTF-16) | `[ 'a', '?', '?' ]` (반쪽 surrogate) | UTF-16 단위(`s.2`는 `?`) | UTF-16 순서 |
+| propertee-js | 3 (UTF-16) | `[ 'a', '😀' ]` (code point) | UTF-16 단위(`s.2`는 반쪽 surrogate) | UTF-16 순서 |
+| propertee-rust 0.1.0 | 2 (code point) | `[ 'a', '😀' ]` (code point) | code point 단위(`s.2`는 `😀`) | UTF-16 순서 |
+| propertee-rust 0.2.0 | 3 (UTF-16) | `[ 'a', '?', '?' ]` (반쪽 surrogate) | UTF-16 단위(`s.2`는 `?`) | UTF-16 순서 |
+
+(0.1.0 때 세 런타임으로 직접 실행해 확인했다. propertee-js는 `LEN`이 `a.length`, `CHARS`가 `Array.from(str)`이라 한
+런타임 안에서도 단위가 섞여 있다. 정렬은 셋 다 같다: `SORT(["Ａ", "😀"])`가 모두 `[ '😀', 'Ａ' ]`이다.)
+
+## (d) 사람이 직접 확인할 것
+
+### 1. Safari·Firefox에서 플레이그라운드 스모크
+
+0.1.0은 Chrome 154(macOS)에서 확인했다: 샘플 23개가 jar 출력과 같고, 폭주 재귀 세 모양이
+`Maximum function call depth exceeded (128)`(0.1.0의 문구)로 끝나고, SLEEP 루프의 Stop이 즉시 듣고, 디버거(진입 정지,
+Step, Continue, `multi` 워커 안의 브레이크포인트, Stop)가 동작했다. 최종 트리(2026-10-21)에서 다시 확인한 것:
+재귀 18가지 모양(`web/test/depth-probe.mjs`의 모양과 블록 20겹)을 `f(120)`·`f(127)`·`f(100000)`으로 돌린 54건이
+모두 트랩 없이 끝나고 Node 25와 결과가 같다. 일시 정지 중의 Stop은 `multi` 안에서도 세션 전체를 끝낸다. 세션이
+끝나면 VARIABLES 패널이 빈다. 읽지 않은 `FILE_LINES` 배열은 `<lines of '…', not read yet>`로 보이고 파일을
+읽지 않는다. Safari와 Firefox는 아직이다.
+
+0.2.0의 플레이그라운드는 2026-11-17에 macOS의 Chrome 154에서 확인했다. **사람이 아니라** 리드 에이전트(Claude)가
+사용자의 Chrome에서 브라우저 자동화로 한 것이다(병합 트리 ee74fe0을 `python3 -m http.server`로 서빙; 정렬은 그 뒤
+063162e에서 다시). 본 것:
+
+- 페이지가 콘솔 에러 없이 뜬다. 키워드 바에 `on error`와 `otherwise`가 있고 편집기가 `otherwise`를 강조하며,
+  빌트인 패널에 `PRINTF`, `TRUNC`, `FORMAT`, `TEXT`, `ALIGN_LEFT`/`RIGHT`/`CENTER`, `REGEX_FIND_ALL`이 있다.
+- 샘플 24: `Runtime error: Runtime Error at line 37:9: save report: disk full`이 한 번(빨간색) 보이고 그 뒤에
+  핸들러의 출력(`handler: save report: disk full`, `at line 37 column 9`, `records before the error: 2`)이 오며 37번
+  줄이 표시된다.
+- 핸들러가 `SLEEP(60000)`하는 동안 Stop(Run 1.5초 뒤)한 스크립트: `start`, `Runtime error: Runtime Error at line
+  7:9: boom`, `in handler: boom 7 9`, `Execution stopped.`이고 `never`는 찍히지 않으며 7번 줄이 표시된다(`_ERROR`의
+  필드가 맞다).
+- 4번 줄의 `PRINT(x +)`: `Parser Error: Line 4:14 - mismatched input ')' expecting {…}` — 열 14는 1부터 센 `)`이고,
+  4번 줄이 표시된다.
+- 디버거: 함수 안의 `debug`에서 3번 줄에 멈추고(표시) 변수가 n=3, total=6이며, Continue → `7`, "Debug session
+  ended.". 화면은 줄만 보이므로 스냅샷·호출 스택의 열은 Node 하네스가 고정한다.
+- `TEXT`의 도움말이 영어와 한국어로 보인다.
+- 샘플 25개가 모두 끝까지 돈다(각 약 0.15–1 s). 에러 줄은 일부러 실패하는 `SHELL` 명령을 담은 샘플 20에만 있다.
+- 샘플 25의 표가 처음에는 맞지 않았다: 출력 글꼴(SF Mono 13 px)이 한글·CJK·전각 문자를 2 × 7.8 px가 아니라
+  11.25 px로 그려 `사과`가 든 줄이 왼쪽으로 밀렸다(텍스트는 jar와 같다). wasm 패키지가 넓은 문자 구간을 엔진의
+  열 너비 상자로 감싸게 고친 뒤(063162e; BUILD.md의 플레이그라운드 절) 같은 Chrome에서 줄이 맞았다.
+- `depth-probe.mjs` Part D 방식(모양 17가지 × Run·디버그, 바이너리·모듈 경유: 35칸, 프로세스 하나씩; UTF-16 병합
+  전의 엔진 빌드): 트랩 없는 최대 예산이 메인 스레드 487 KiB로 기본 256 KiB에 1.90배 여유가 있고, 전용 워커는
+  247 KiB(두 번 모두)로 256 KiB 아래로 내려가는 칸이 넷이다 — 워커의 `'auto'`(160 KiB)는 아직 필요하고 1.54배
+  여유가 있다. 글루의 기본값으로는 두 곳 모두 트랩이 없었다(BUILD.md의 스택 예산 절, R-WASM-3).
+
+아직 사람이 할 것: Safari와 Firefox(아래), 실제 VS Code 세션(2), Linux 호스트(3, 4). Firefox·Safari의 스택 한계와
+스택 가드의 비용(`cpu.tee`)은 0.2.0에서 재지 않았다.
+
+```sh
+sh build-wasm.sh && python3 -m http.server 8000   # 저장소 루트에서
+# Safari(데스크톱, 가능하면 iOS)와 Firefox에서 http://<host>:8000/web/playground/
+```
+
+- 콘솔에 에러가 없다(엔진 트랩 때의 `console.error`는 예외).
+- 샘플을 모두 실행한다. 출력은 `node web/test/playground-samples.mjs`가 비교하는 참조와 같아야 한다.
+- 폭주 재귀: `return f(n - 1)`, `return 1 + f(n - 1)`, 루프·if·`{"a": [f(n - 1)]}` 모양이 모두 재귀 호출
+  위치가 붙은 `Function calls exceeded maximum depth (N). Check for a function that calls itself without
+  end.`(보통 64, 아주 깊게 중첩된 모양은 스택 예산 때문에 더 작은 N)으로 끝나고 트랩(`engine trap: …`)이
+  아니다. Safari와 Firefox의 메인 스레드와 워커 스택은 재지
+  않았다 — 트랩이 나면 `node web/test/depth-probe.mjs --part d` 방식으로 그 브라우저의 트랩 없는 최대 예산을
+  재고, `crates/propertee-wasm/src/config.rs`의 `DEFAULT_STACK_BUDGET`(워커는 글루의 `SMALL_STACK_BUDGET`)을
+  그보다 넉넉히 낮춘다(BUILD.md의 스택 예산 절).
+- `SLEEP`이 든 루프를 Stop하면 바로 `Execution stopped.`이고 그 뒤 출력이 없다.
+- 디버거: 진입 정지, Step(함수 안으로, 지역 변수 표시), Continue, 거터 브레이크포인트, Stop.
+- 200만 번 도는 CPU 루프 중에도 페이지가 반응한다(poll 예산 5,000 step).
+
+### 2. 바이너리를 쓰는 실제 VS Code 세션
+
+`tests/dap_vscode.rs`가 확장 0.6.1이 보내는 요청 순서를 재생해 검사하지만, 실제 VS Code에서 돌려 보지는
+않았다.
+
+1. 확장 설치: `ProperTee/editors/vscode/propertee-0.6.1.vsix`(Extensions → … → Install from VSIX…).
+2. `settings.json`: `"propertee.runtime.command": "<절대 경로>/propertee2"`, `"propertee.runtime.args": []`.
+3. `.tee` 파일을 열고 ▶(Run): 통합 터미널에 출력이 나온다.
+4. F5(launch.json 없이): 줄 브레이크포인트에서 멈춤, step over/into/out, 호출 스택, Locals/Globals,
+   Debug Console 평가와 hover 평가, `debug` 문, `multi` 워커 안의 브레이크포인트, Stop(disconnect)과
+   Restart.
+5. `launch.json`에 `"props": {"width": 100}`과 `"args": ["a", "b"]`를 넣고 `::width`·`_ARGS`가 보이는지,
+   "Run Without Debugging"이 멈추지 않고 끝나는지 본다.
+
+### 3. musl 바이너리를 Linux 호스트에서
+
+musl 바이너리(`build-linux.sh`가 `dist/propertee2-linux-x86_64`로 복사한다)는 macOS에서 rust-lld로 교차
+빌드되고 `file`로 `static-pie`임을 확인했을 뿐, 한 번도 실행하지 않았다.
+
+```sh
+file propertee2-linux-x86_64              # ELF 64-bit ... static-pie linked
+sha256sum -c propertee2-linux-x86_64.sha256
+./propertee2-linux-x86_64 --version       # propertee2 0.3.0 (musl-static)
+echo 'PRINT("hello", 1 + 2)' > /tmp/hello.tee && ./propertee2-linux-x86_64 /tmp/hello.tee
+```
+
+함께 볼 것: `SHELL("echo hi")`; `DATE()`/`TIME()`이 호스트 시간대와 맞는지(`/etc/localtime`과 `TZ` 직접 파싱 —
+Debian 계열과 RHEL 계열 각각); `http://` 요청; 검색 권한이 없는 디렉터리(root가 아닌 사용자로 `chmod 000`)를
+`SHELL_CTX`의 cwd로 줄 때의 메시지(R-HOST-6 — 없는 디렉터리는 그 전에 `directory does not exist`로 걸린다);
+`LIST_DIR`의 패턴이 Linux JDK처럼 정준 등가 없이 맞는지(분해된 한글 이름의 파일을 `한*`로 — macOS에서는 맞고
+Linux에서는 맞지 않아야 한다; `host::Glob`); 파일 에러가 jar와 같은지 — 파일 패키지의 비교는 macOS에서만 했으므로
+`ENOTDIR`와 `EACCES`가 겹치는 경로에서 어느 쪽이 먼저인지, `chattr +i`로 만든 `EPERM`(`Operation not permitted:
+<path>`), glibc·musl의 문구를 본다; OS
+에러 문구가 glibc의 것인지(예: 심볼릭 링크 고리의 `Too many levels of symbolic links`, R-HOST-8 — 바이너리 안에
+문구가 있음은 macOS에서 확인했다); `SHELL("ulimit -n")`이 올린 한도를 보이는지(R-CLI-8); UTF-8이 아닌 파일
+이름(macOS APFS가 거부해 단위 테스트로만 검사했다); 폐쇄망 서버에서 `--dap`. JDK 25와 jar가 있으면
+`tools/diff-run.sh`로 fixture와 샘플 스크립트를 비교한다(`-b`로 이 바이너리를 지정).
+
+배포하기 전에: Rust 툴체인에는 musl 1.2.5의 `COPYRIGHT` 파일이 없어 `THIRD-PARTY-NOTICES`의 musl 항목은 그
+파일이 빠졌다고만 적는다. musl 1.2.5 소스의 `COPYRIGHT`로
+`python3 tools/third-party-notices.py --musl-copyright <파일>`을 돌려 넣고, `dist/THIRD-PARTY-NOTICES`를
+바이너리와 함께 넘긴다. 도구는 루트의 파일만 고치므로 `sh build-linux.sh` 전에 돌리거나, 뒤에 돌렸다면
+`sh build-linux.sh`를 다시 돌린다(스크립트가 루트의 파일을 `dist/`로 복사한다).
+
+### 4. Linux에서 gnu 빌드
+
+gnu 빌드(`dist/propertee2-linux-gnu`)는 Linux 빌드 머신에서만 만들어지고 아직 만든 적이 없다.
+[`BUILD.md`](../BUILD.md)의 A 절차대로(인터넷 되는 Linux 빌드 머신에서):
+
+```sh
+sh build-linux.sh                         # gnu + musl, 각각 .sha256
+cargo test --workspace                    # Linux 전용 경로(시간대 파일, 파일 에러 메시지, 프로세스)까지 테스트
+file dist/propertee2-linux-gnu            # dynamically linked
+./dist/propertee2-linux-gnu --version     # propertee2 0.3.0 (gnu)
+```
+
+`build-linux.sh`는 cargo가 실제로 쓰는 target 디렉터리(`CARGO_TARGET_DIR`이나 cargo 설정)에서 복사한다.
+`cargo test`는 이때 macOS에서 확인하지 못한 glibc `strerror` 문구 11개(musl 빌드가 쓰는 표의 일부,
+`host/default/nio.rs`)도 확인한다 — `cargo test -p propertee-core --lib nio`만 돌려도 된다. macOS가 아닌
+곳에서만 도는 `tests/builtins_listdir.rs`의 두 테스트 갈래(정준 등가 없는 매처)도 그때 처음 돈다. 대상
+호스트의 glibc가 빌드 머신보다 오래되면(`GLIBC_x.xx not found`) 정적 바이너리를 쓴다.
+
+### 5. 터미널에서 `--show-shell`과 `debug>`의 `:list` (0.3.0)
+
+둘 다 파이프로 stdin·stdout·stderr를 받는 테스트로 jar와 비교했지만, 사람이 터미널에서 보는 모습은 확인하지
+않았다. 오래 걸리는 명령을 하나 돌려 출력이 끝나기 전부터 stderr에 줄 단위로 보이는지, 그리고 대화형 REPL에서
+`debug>` 프롬프트의 `:l`이 멈춘 줄을 `>`로 보여 주는지 본다:
+
+```sh
+printf 'r = SHELL("for i in 1 2 3; do echo step $i; sleep 1; done")\nPRINT(r.ok)\n' > /tmp/live.tee
+propertee2 --show-shell /tmp/live.tee        # step 1..3이 1초 간격으로 보이고, 끝에 true
+propertee2                                    # 대화형 REPL: 아래를 입력
+#   function f(n) do
+#       debug
+#       return n
+#   end
+#   f(1)
+#   :l          → 멈춘 줄에 ">"
+#   :c
+```
+
+## (e) W4b에서 정한 것 (2026-10-20)
+
+W4a의 교차 검증(의미·동시성·차등·견고성·종단 간)이 찾은 결함을 W4b에서 고치며 정한 것이다. 각 항목의 Java와의
+차이는 [`conformance-tests.md`의 "Rust 차이"](conformance-tests.md#rust-차이)에 id로 있다.
+
+### 1. 값은 Java의 참조 의미론을 따른다 (스펙과 충돌)
+
+PORTING_PLAN D3은 컨테이너를 `Arc` + copy-on-write로 두면 `Clone`이 곧 Java의 deep copy라서 관찰 결과가
+같다고 보았다. W4a가 그것이 틀렸음을 보였다: Java(그리고 다른 ProperTee 구현체 전부)는 복사 지점 사이에서
+**살아 있는 컨테이너 참조**를 넘긴다. jar와 W4b 이전 Rust의 차이(`propertee-js`, propertee-java v1도 a1–a4는
+jar와 같다):
+
+| 스크립트 | jar | W4b 이전 Rust |
+|---|---|---|
+| a1 `loop e in g` 중에 `g.2.a = 99` — 뒤 원소를 제자리에서 고침 | `1`, `99` | `1`, `1` |
+| a2 `loop k, v in {"x": 0, "y": a}` 중에 `a.1 = 99` | `y [ 99, 2, 3 ]` | `y [ 1, 2, 3 ]` |
+| a3 그래프의 방문 표시(`nodes.$(n.next).seen = true`) | `skip 2` | `visit 2` |
+| a4 `PRINT(a, m())`, `m`이 `::a.1 = 99` | `[ 99, 2 ] 0` | `[ 1, 2 ] 0` |
+| a5 루프 중에 뒤 원소를 통째로 바꿈(`g.2 = {...}`) | `1`, `1` | `1`, `1` |
+
+**결정: jar가 이긴다.** 컨테이너는 정체성이 있는 공유·가변 핸들(`Value::Object(ObjRef)`,
+`Value::Array(ArrRef)`)이고, 읽기(변수, `::x`, 멤버·원소, 함수 반환, `OK`·`UNWRAP`처럼 인자를 돌려주는
+빌트인)는 살아 있는 컨테이너를 넘긴다. 복사는 Java가 하는 곳에서만 한다: `Values.deepCopy`(대입, 멤버·원소 쓰기,
+루프·매개변수 바인딩, 프로퍼티 승격, 스레드 인자, `multi` 스냅샷, monitor 캡처, 모듈 간·외부 함수 반환, 디버거
+step 반환, 복사 빌트인 `PUSH`·`SLICE` 등), `Values.materialize`(호스트 경계), 그리고 원소 목록의 얕은 복사(루프의
+컬렉션). 위 다섯 스크립트와 별칭 말뭉치 242개가 jar와 같고(네이티브·wasm), 받아들였던 차이 둘이 없어졌다
+(R-VAL-8 `FILE_LINES` 복사본의 공유, R-VAL-9 할당 체인의 동적 키). 멤버·원소 쓰기는 제자리 O(1)이 됐다.
+새로 생긴 차이: 자기 자신을 담은 값(R-VAL-10 — Java에서도 `FILE_LINES`의 얕은 복사로만 생기며 Java는 스택이
+넘친다), 깊고 좁은 구조를 거듭 복사할 때의 상수 배 비용(R-VAL-11, W4b-2 성능 라운드에서 한 번 줄이고 남는
+배수를 기록했다 — (e)12).
+
+**스펙과의 충돌.** `LANGUAGE.md` §Value Semantics는 "All assignments produce a **deep copy** of the right-hand
+side. Modifying a variable never affects any other variable, even for objects and arrays"이고 "This applies
+everywhere values cross boundaries"라고 한다(changelog: "No shared mutable state between variables"). 대입은
+jar에서도 깊은 복사지만, 위의 a1–a4처럼 복사 지점 사이에서는 한 컨테이너를 고친 것이 이미 읽어 둔 값과 루프에
+보인다. 이 저장소의 문서는 jar의 동작을 적는다. 스펙 쪽 제안은 (f).
+
+### 2. 글루의 `stackBudget` 기본값은 `'auto'`
+
+Chrome 154(macOS)의 전용 워커는 메인 스레드의 절반쯤 되는 스택을 받는다: 트랩 없는 최대 예산이 메인 스레드
+515–519 KiB, 워커 267 KiB(배열 리터럴 모양)라 기본 256 KiB는 워커에서 4% 여유밖에 없다(W4b-2b에 프로세스를 여럿
+띄워 다시 재 보니 그 예산은 Node에서 프로세스마다 많아야 11% 달라서, 4%는 여유가 못 된다 — BUILD.md). **결정:**
+글루의 `stackBudget` 로드 옵션은 기본이 `'auto'`다 — 브라우저 워커(`WorkerGlobalScope`)에서는
+`SMALL_STACK_BUDGET` (160 KiB, 1.67배 여유), 그 밖(메인 스레드, Node — `worker_threads`도)에서는 엔진 기본값.
+run의 `cfg.stackBudget`이 언제나 이기고, `stackBudget: undefined`(또는 `null`)나 바이트 수도 받는다. 4% 여유로
+트랩을 걸기보다 일찍 깊이 에러로 끝나는 편이 낫다(R-WASM-3). 엔진의 기본값 256 KiB와 플레이그라운드(메인
+스레드)의 동작은 그대로다. Firefox·Safari의 워커는 재지 않았다((d)1). 0.2.0의 엔진(UTF-16 병합 전 빌드)으로
+2026-11-17에 다시 잰 값은 메인 스레드 487 KiB, 워커 247 KiB다: 이제 기본값은 워커에서 아예 맞지 않으므로 이
+결정이 더 필요해졌고, 160 KiB의 여유는 1.54배다((d)1).
+
+### 3. CONC-1(번갈아 도는 깊은 재귀의 제곱 비용)은 문서로 남긴다
+
+`multi` 워커들이 번갈아 깊이 재귀하면 재개마다 중첩된 future 사슬 전체를 다시 poll하므로 시간이 깊이의 제곱에
+비례한다(워커 4개 × 깊이 4,000: 2026-10-20 load average 약 3에서 Rust 1.98 s, jar 0.16 s로 약 12배이고 부하가
+크면 더 벌어진다 — R-CONC-5; 출력은 같다). jar의 워커는 hand-off 사이의 프레임만 스택에 두므로 Rust의 깊이 상한
+5,000보다 깊이 간다. 고치려면 stackful 네이티브 fiber가 필요해 async tree walk의 설계(D1)와 부딪친다. **결정:**
+고치지 않고 R-CONC-5와 R-VAL-2에 적는다. 깊이 약 50 아래에서는 Rust가 같거나 빠르다. (0.2.0: 깊이 상한이 Java
+0.47.0처럼 64가 되어 이 비용은 작게 묶였다 — (g)2, R-CONC-5.)
+
+### 4. SHELL 중단은 작업의 `/bin/sh`만 죽인다
+
+run이 중단되면(호스트 중단, 세션 latch, 끝나지 않은 run의 drop, 워커의 디버거 quit) 실행 중인 SHELL 작업을
+kill한다 — jar는 막힌 호출을 interrupt하지 않고 기다리므로 이것 자체가 받아들인 차이다(R-CONC-2). kill의
+범위는 jar의 `killTask`(`destroyForcibly()`)와 같게 `/bin/sh`에 SIGKILL 하나다: 셸이 `exec`한 단일 명령은 함께
+죽고, 복합 명령을 위해 셸이 띄운 프로세스는 끝까지 돈다(jar의 `SimpleTaskRunner.killTask`도 3회 모두 같다).
+프로세스 그룹 전체를 죽이려면 SHELL 자식을 새 그룹에 넣어야 하는데, 그러면 터미널의 foreground 그룹에서 빠져
+Ctrl-C가 닿지 않는다(CLI는 시그널을 전달할 수 없다, R-CLI-5). **결정:** jar의 범위를 유지하고 문서로 남긴다
+(`tests/task_kill_scope.rs`).
+
+### 5. `rlimit.rs`의 `unsafe` 예외
+
+JVM(HotSpot `-XX:+MaxFDLimit`)은 시작할 때 `RLIMIT_NOFILE`의 soft 한도를 올린다. macOS launchd의 기본 soft
+한도 256에서는 동시에 도는 SHELL이 파이프를 다 써 버리므로(W4a CONC-4) CLI도 같은 일을 해야 하는데, std에는
+`getrlimit`/`setrlimit`가 없고 `libc` 크레이트는 들이지 않는다(D6). **결정:** `propertee-cli`를
+`#![forbid(unsafe_code)]`에서 `#![deny(unsafe_code)]`로 바꾸고 `rlimit.rs` 한 모듈만 `#[allow(unsafe_code)]`로
+둔다 — 두 C 함수의 선언과 호출뿐이고 호출마다 SAFETY 주석이 있으며, `struct rlimit`이 64비트 두 필드이고
+리소스 번호를 아는 대상(64비트 macOS, 일반 번호를 쓰는 64비트 Linux)에서만 부른다. `propertee-core`는 여전히
+`#![forbid(unsafe_code)]`다(D7 행). macOS에서 시작 한도 13가지 조합에 jar와 같은 한도를 확인했다(R-CLI-8).
+
+### 6. musl 빌드는 glibc의 `strerror` 문구를 쓴다
+
+jar는 Linux에서 glibc JDK로 돌므로 파일·소켓 에러에 glibc 문구를 찍는데, musl 정적 빌드는 musl 문구를 찍고
+있었다(W4a E2E-4). **결정:** musl 문구가 다른 errno 72개의 glibc 문구 표(`host/default/nio.rs`의
+`glibc_text`)를 두고, 일반 errno 번호를 쓰는 아키텍처(x86, x86_64, arm, aarch64, riscv, s390x, loongarch64)의
+musl 빌드에서만 쓴다. glibc 표에 없는 코드는 musl 문구 그대로다. 11개 문구는 glibc 호스트에서 아직 확인하지
+못했다((d)4, R-HOST-8).
+
+### 7. 파서 예측 메모를 프로세스 전체 풀에 둔다
+
+REPL의 한 줄이나 짧은 스크립트도 파싱 때마다 ATN closure를 처음부터 다시 계산하고 있었다. ANTLR의 DFA가 JVM이
+살아 있는 동안 남는 것처럼, **결정:** 예측 메모를 파싱이 끝나도 버리지 않고 프로세스 전체의 작은 풀(최대
+4개, 131,072 항목을 넘은 메모는 버린다)에서 꺼내 쓴다. 메모는 순수해서 결과가 이전 파싱에 좌우되지 않는다 —
+입력 94,098개에서 데운 메모와 차가운 메모의 트리·위치·에러·예측 결정이 같았다(`src/parser/memo_tests.rs`,
+R-IMPL-1). REPL은 입력마다 한 번만 파싱한다(`Session::parse` + `Session::eval_parsed`).
+
+### 8. blocking 작업의 200 µs 선행 시간과 미리 데운 보조 스레드 풀
+
+Java는 바톤을 놓은 fiber 자신의 virtual thread에서 blocking 작업을 바로 돌리므로, `ENV`·`FILE_EXISTS` 같은
+빠른 작업은 다음 바톤 보유자의 첫 문장 경계 전에 끝난다. Rust는 보조 스레드를 띄우는 동안 형제가 먼저 돌아
+순서가 달라질 수 있었다(W4a CONC-5: 20회 중 0–3회만 jar 순서). **결정:** 다른 fiber가 READY이면 보조 스레드에
+최대 200 µs를 주고, 그 안에 끝난 작업은 wasm32처럼 바로 READY로 돌아온다. 더 오래 걸리는 작업은 전처럼
+BLOCKED다. 보조 스레드는 프로세스 전체의 미리 데운 풀이다(유휴 최대 16개, 각 5 s; run마다 하나를 미리 띄운다).
+결과: 같은 스크립트가 2026-10-20 8코어, load average 7–37(CPU만 쓰는 프로세스를 옆에 띄운 경우 포함)에서
+릴리스 빌드 실행의 98.6–98.9%, 디버그 빌드의 96.9–98.3% jar 순서다. 보조 스레드가 200 µs 안에 CPU를 받아야
+하므로 CPU 과다 할당이 이어지면 20회 묶음이 0–10회로 떨어지기도 한다. 비용: 오래 걸리는 작업에서
+형제가 최대 200 µs 늦게 시작한다(R-CONC-7; `tests/coop_head_start.rs`는 통계적이라 기준에 못 미친 묶음을 두
+번까지 다시 돈다).
+
+### 9. K5: 두 poll 사이의 중단은 Java의 규칙을 따른다
+
+K5 수정 뒤의 문서는 "두 poll 사이에 온 중단은 그 자리에서 run을 끝낸다(더는 문장을 시작하지 않는다)"고 했지만,
+`multi`에서는 사실이 아니었다: poll 예산으로 멈춘 fiber는 그 자리에서 끝나지만, hand-off로 바톤을 넘기고 기다리던
+워커나 아직 시작하지 않은 워커는 다음에 바톤을 받으면 문장 하나를 더 실행한다. Java도 같다(`Scheduler.yield_`
+→ `parkUntilRunning`에 중단 검사가 없고, 워커 본문은 검사 없이 시작한다; jar도 워커의 디버거 quit 뒤 다른 워커가
+한 줄을 더 찍는다). **결정:** 동작은 Java의 것으로 두고 문서(`Run::set_poll_budget`, 엔진 검사의 이름)를 고치고
+`multi_coop.rs::an_abort_between_polls_lets_each_worker_run_at_most_one_statement`로 고정한다(0.2.0: Java 0.46.1이
+워커 본문 앞에 중단 검사를 두어 아직 시작하지 않은 워커는 이제 아무 문장도 실행하지 않고, Rust도 따랐다 —
+hand-off로 기다리던 워커의 한 문장만 남는다). Stop 뒤에 아무것도
+찍지 않게 하는 엄격한 대안(중단 표시를 Yield 재개와 워커 시작에서 검사)은 시험해 보았지만 어떤 Java 실행도 낼
+수 없는 결과라 새 차이가 되므로 쓰지 않는다. 글루는 그런 문장이 만난 디버거 정지와 호스트 요청에 직접 답한다
+(R-WASM-8).
+
+### 10. 열린 제안: poll 방식 호스트를 위한 waker (D4)
+
+poll로 run을 구동하는 네이티브 호스트는 `Step::WaitHost` 뒤 보조 스레드의 작업(blocking 외부 함수, 플랫폼
+파일·HTTP, SHELL)이 끝나도 알림을 받지 못한다: 짧은 타이머로 다시 poll하거나 `Execution::block_on`(내부
+condvar로 기다린다)을 써야 한다(embedding.md). `std::task::Waker`를 받는 훅을 더하면(예:
+`Execution::set_waker` — 보조 스레드가 작업을 끝낼 때 wake) 비동기 런타임 안의 호스트가 깔끔하게 붙는다.
+기존 API에 더하기만 하는 변경이다. **아직 정하지 않았다** — floe처럼 비동기 런타임이 없는 소비처에는 지금의
+타이머 poll이나 `block_on`으로 충분하다.
+
+### 11. ABI 퍼저의 메모리 검사: 정말로 같은 라운드, 살아 있는 힙 바이트의 정확한 비교
+
+`web/test/abi-fuzz.mjs`의 "같은 라운드를 반복해도 선형 메모리가 자라지 않는다" 검사가 W4b-2 통합에서 시드 300개
+중 2개(6379, 6609)를 실패로 보고했는데, 누수가 아니라 라운드가 실제로는 같지 않았기 때문이다: 앞 라운드에서
+해제한 run이 다음 라운드의 무작위 선택에 섞여, 원래 퍼저로는 시드 300개 모두에서 라운드가 처음 1–11 동작 안에
+갈라졌다(main도 6379에서 실패했다). 호스트 `random` import가 퍼저의 난수열을 같이 쓰던 것은 잠재 원인일 뿐이었다
+(말뭉치에 `RANDOM` 호출이 없다).
+
+**결정 1(fuzz-fix):** 라운드마다 같은 시드·시계·모델 상태에서 시작하고(`random` import는 따로 둔 생성기를 라운드마다
+다시 seed, 앞 라운드에서 해제한 핸들은 무작위 선택에 넣지 않고 라운드 시작에서 정해진 순서로 `-4`인지 검사), 각
+라운드의 trace(export 호출과 반환 코드, import와 퍼저의 응답; 핸들은 라운드 안의 순번, 주소는 뺀다)가 라운드 0과
+사건 단위로 같아야 한다 — 처음 다른 사건에서 그 시드가 실패한다. 동작 배합과 기본값은 그대로다(시드 300개의
+통계 계수기가 3.4% 안에서 같고 합계는 +0.4%).
+
+**남은 문제:** 같은 라운드에서도 시드 약 2,100개에 1개(78432, 12106)가 라운드 1 뒤에 8 page 한 번 자랐다. 할당
+계수기를 넣은 빌드에서 라운드 경계의 살아 있는 바이트가 8 round 내내 바이트까지 같았으므로 누수가 아니라 할당기
+단편화다: 깊은 JSON 입력을 파싱하는 448 KiB의 일시 요청이 앞 라운드들이 남긴 빈 블록 배치에서 들어갈 자리를
+찾지 못하면 메모리가 한 번 늘고, 메모리는 줄지 않으므로 그 뒤로는 평평하다. 페이지 수만 보는 검사는 이것과
+누수를 가릴 수 없고, 누수 감도도 힙의 여유분(0–560 KB)에 묶였다(라운드마다 70 KB가 새도 3 round에서 시드의
+14%만 잡았다).
+
+**결정 2(W4b-2b):** 게이트는 흔들려서도, 누수에 느슨해져서도 안 된다. 그래서 wasm32 전역 할당자(`abi.rs`의
+`reporting_alloc`)가 살아 있는 바이트를 세고(alloc·alloc_zeroed·dealloc·realloc, 성공했을 때만) 진단 export
+`pt_heap_live`로 내준다. ABI.md에 진단 export로 적었고, export를 더하는 것은 호환되는 변경이라 ABI revision은 1
+그대로다(이전 빌드에는 없다). 메모리 검사는 두 부분이 된다.
+- **정확:** 라운드 2부터 각 라운드 끝의 살아 있는 바이트가 라운드 1 끝과 같아야 한다 — 크기와 상관없이 누수는
+  라운드 2에서 걸린다. 기준을 라운드 0이 아니라 라운드 1로 둔 것은 캐시나 풀(성능 작업의 deep-copy 풀처럼
+  해제한 컨테이너를 고정점에 이를 때까지 붙잡는 것)이 첫 라운드에 채워지는 것을 견디기 위해서다. 잰 시드에서는
+  그럴 필요가 없었다: 이 트리와, 이 트리에 성능 작업의 `value/mod.rs`(15:24 판)를 합친 빌드 모두 시드 200개 ×
+  3,000 step × 8 round에서 라운드 0 끝부터 모든 라운드 끝의 살아 있는 바이트가 같았다.
+- **페이지:** 정확 검사가 통과했는데 선형 메모리가 라운드 1 뒤에 자라면 그 시드를 8 round로 다시 돌리고, 라운드
+  1 뒤의 둘 이상의 라운드에서 자랄 때만 실패한다(단편화는 한 번 자라고 평평하다; 계속 자라는 것은 실패한다).
+  다시 돌린 것은 그 시드의 줄에 보인다.
+- `pt_heap_live`가 없는 빌드는 그렇다고 알리고 페이지 검사만, 그 export 전의 엄격한 꼴로 한다: 살아 있는
+  바이트 없이는 단편화와 누수를 가릴 수 없으므로 라운드 1 뒤에 한 번이라도 자라면 실패하고 다시 돌리지
+  않는다(W4b-2b 검증 web/F1: 다시 돌린 끝에 "단편화"로 통과시키면 그런 빌드에서 느린 누수를 덜 잡았다 —
+  `--leak 70000`에 시드 100개 중 7개, 엄격한 꼴로는 17개). 라운드가 3보다 적으면 메모리를 비교하지 않고
+  그렇다고 알린다.
+
+결과(성능 라운드 전 W4b-2 병합 트리의 wasm, 3,000 step × 3 round): 시드 3,300개(6325–6624, 10000–12699,
+78265–78564)가 모두 통과했다 — 12106과 78432는 라운드 2에서 한 번 자라고 8 round까지 평평하며 살아 있는 바이트가
+일정해(385,193 B, 385,245 B) 다시 돌린 끝에 통과했고, 6612는 라운드 1에서 자라 검사 밖이다. `--leak 70000`은
+시드 300개 중 300개가 정확 검사에서 실패한다(fuzz-fix 때의 페이지 검사로는 45개). 라운드마다 컨테이너 풀이 차던
+성능 작업의 이전 변형(`final1.wasm`, export 없음)은 페이지 검사만으로 시드 300개 중 266개가 실패한다(엄격한 꼴로
+다시 재도 266개).
+
+성능 라운드의 컨테이너 셀 풀과 수정 라운드를 합친 최종 트리의 wasm에서는(2026-10-20): 시드 200개 × 3,000 step ×
+8 round(6325–6524)에서 살아 있는 바이트가 모든 시드에서 라운드 0 끝부터 일정하고 페이지도 자라지 않았다 — 풀은
+라운드 0 안에서 고정점에 이르므로 라운드 1 기준이 그대로 맞다. 새 시드 3,000개(160000–162999)가 모두
+통과했고(160229만 라운드 2에서 한 번 자라고 8 round까지 평평하며 살아 있는 바이트 444,139 B가 일정해 다시 돌린
+끝에 통과), `--leak 70000`은 시드 300개(163000–163299) 중 300개가 정확 검사에서 실패한다.
+
+### 12. 깊은 복사의 상수 배: 성능 라운드 한 번과 스레드마다의 셀 풀
+
+값 모델을 Java의 참조 의미론으로 바꾼 뒤((e)1) 작은 컨테이너의 사슬을 거듭 복사하는 스크립트(`a = [a]` 반복,
+60–70단계 사슬을 루프에서 복사, `p = p.next`로 걷기)가 jar보다 6–9배 느렸다. 복잡도와 복사 횟수는 jar와 같고,
+복사한 컨테이너마다 malloc/free가 두 쌍 들며 macOS의 `free`가 블록을 0으로 채우는 것이 시간의 약 절반이었다.
+**결정:** 범위를 정한 성능 라운드를 한 번만 하고(`value/mod.rs`만, 안전한 Rust, API 그대로), 남는 배수는 문서에
+적는 것으로 받아들인다(R-VAL-11).
+
+결과: 스레드마다 상한이 있는 컨테이너 셀 풀 — 해제한 컨테이너의 셀과 작은 원소 버퍼(원소 1–3개)를 붙잡아
+두었다가 다음에 만드는 컨테이너에 쓴다 — 과 더 가벼운 복사 순회·제자리 해체. 복사와 해제가 1.7–2.1배 빨라져,
+2026-10-20 최종 트리에서 load average 1.6–2.4에 deep10k 3.4배, wide60 3.9배, wide70 4.1배, bo4000
+1.3배·1.5배다(풀이 없는 트리는 같은 측정에서 6.0배, 8.2배, 8.5배, 2.1배·2.8배). 남는 것은 복사하고 버리는
+컨테이너마다 안전한 Rust의 `Arc<RwLock>` 핸들에 드는 원자 연산 약 6개와 순회 자체다 — 더 줄이려면 저장할 때의
+복사를 줄이거나(인터프리터 변경) 다른 핸들 표현이 필요해 하지 않았고, 남는 배수는 받아들였다(W4b-2b).
+
+메모리: 풀은 스레드마다 종류별 셀 16,384개와 같은 수의 버퍼, 약 9 MiB(wasm32는 약 절반)를 넘지 않고, 스레드가
+스스로 만든 것보다 많은 셀은 붙잡지 않으며, 스레드가 끝나면 해제된다 — 스레드 사이의 합에는 상한이 없다.
+blocking 진입점은 run마다 스레드를 쓰므로 run과 함께 끝나고, 스크립트를 계속 돌리는 오래 사는 스레드(호스트의
+poll 스레드, wasm 인스턴스)는 그만큼을 살아 있는 동안 붙잡는다. 다른 곳에서 만든 값만 해제하는
+스레드(`Outcome`을 버리는 호스트 스레드)와 엔진의 blocking 보조 스레드는 하나도 붙잡지 않는다 — 처음 판은 유휴
+보조 스레드 16개가 58 MiB를 붙잡았고(검토 F1), 호스트 코드가 풀을 쓰는 동안 만든 컨테이너가 라운드마다
+쌓였다(F2). 고친 뒤 재검토를 통과했다. 다시 쓴 셀로 만든 컨테이너는 새 컨테이너와 구별되지 않는다: 순차 의미
+퍼저, 별칭 말뭉치 242개, 무작위 그래프 702,842줄이 풀 없는 트리·jar와 같고, ABI 퍼저의 살아 있는 바이트도 라운드
+0부터 일정하다((e)11). 임베더가 볼 곳: `value` 모듈 rustdoc, `docs/embedding.md`("Threads"), BUILD.md(wasm
+메모리).
+
+## (f) 스펙 수정 제안: Value Semantics의 문장
+
+(e)1의 충돌을 풀려면 스펙이 구현체 셋(jar, propertee-js, propertee-java v1)과 이 저장소가 실제로 하는 것을 적어야
+한다. 제안(영문 스펙의 §Value Semantics를 바꾼다):
+
+> Every store produces a **deep copy** of the value: assignment to a variable, a property or an element,
+> function arguments, loop variables, thread arguments and the `multi` snapshot. Between those points a value
+> read from a variable is the variable's own container, so a change made to it before the value is used is
+> visible — for example in `PRINT(a, f())` when `f` changes `::a`, or in a loop over an array whose later
+> elements the loop body changes in place. Assigning the value to another variable always gives an independent
+> copy.
+
+같은 뜻의 문장을 스펙 v0.26.0 changelog의 "Deep-copy value semantics" 항목 옆에도 단다. 이것은 동작을 바꾸지
+않는 설명이지만(jar가 이미 그렇다), "Modifying a variable never affects any other variable"을 믿고 쓴 스크립트가
+있다면 그 스크립트의 기대가 틀렸다는 뜻이다. **아직 정하지 않았다** — 스펙 저장소에서 정한다. fixture
+`68_cow_semantics`는 대입 뒤의 독립성만 검사하므로 바뀌지 않는다.
+
+## (g) 0.2.0에서 정한 것 (2026-11)
+
+propertee2-java 0.47.0(스펙 v0.37.0)을 따라가며 정한 것이다. 각 항목의 Java와의 차이는
+[`conformance-tests.md`의 "Rust 차이"](conformance-tests.md#rust-차이)에 id로 있다.
+
+### 1. R-VAL-1을 거둔다: 문자열은 UTF-16 code unit을 센다
+
+(c)대로 스펙이 UTF-16 code unit을 정했고 fixture `153_align`이 그것을 고정하므로, 포팅 계획에서 정했던 문자
+단위(R-VAL-1)를 거둔다. **결정:** `LEN`, 문자열 인덱스, `SUBSTRING`, `CHARS`, `FIND*`의 위치, 정규식의
+`position`이 Java처럼 UTF-16 code unit을 센다. 위치가 한 쌍의 두 반쪽 사이에 떨어지면 Java 문자열처럼 그
+반쪽(짝 없는 surrogate)을 담은 문자열이 생긴다.
+
+표현(`value::Text`; `Value` 하나의 크기는 그대로다): ASCII 텍스트와 512바이트보다 짧은 텍스트는 텍스트 옆에
+단위 수를 들고, 더 긴 비 ASCII 텍스트는 128단위마다 한 항목인 단위→바이트 색인을 처음 위치를 찾을 때 만든다.
+짝 없는 surrogate를 담은 문자열만 Java의 UTF-16 단위를 따로 들고(반쪽 하나는 값 안에 바로 둔다), 그 옆에
+Java의 UTF-8 인코더가 쓰는 텍스트(반쪽마다 `?`)를 둔다. `LEN`은 어느 표현이든 O(1)이고 ASCII는 위치도 O(1)이다.
+
+Java와 정확히 같게 한 것: 자르기(인덱스, `SUBSTRING`, `CHARS`)와 다시 잇기(`+`, `JOIN`; 만난 반쪽은 원래 문자가
+된다), 같음과 정렬(`SORT`는 단위 순서, `SORT_BY`의 키는 Java `String.valueOf`의 텍스트), `FIND*`·`CONTAINS`·
+`STARTS_WITH`·`ENDS_WITH`·`REPLACE`·`SPLIT`(쌍을 자르는 자리는 Java처럼 구분자가 아니다)·`TRIM`·`WORDS`,
+대소문자 변환(반쪽은 그대로 둔다), `FORMAT`·`PRINTF`·`ALIGN_*`(반쪽은 한 칸), `JSON_FORMAT`·`JSON_PARSE`(문자열
+값은 반쪽을 담는다), 반쪽이 든 내용을 쓰는 파일 빌트인(아무것도 쓰지 않고 `Input length = 1`). 출력(`PRINT`,
+`SHELL`, HTTP, 에러 메시지)은 Java처럼 반쪽을 `?`로 쓴다. 검증: jar와의 차등 실행 32,800건(스크립트 360개, 출력
+281,238줄)에서 마지막 바이너리의 출력이 2,314줄 말고 모두 같고, 그 2,314줄은 아래의 정규식 차이(2,303줄)와
+R-BI-3(U+FFFF 뒤의 `Σ`, 11줄)이다(2026-11-17).
+
+받아들인 차이: 객체 키와 에러 메시지는 평범한 텍스트라 반쪽이 `?`가 된다(R-VAL-5). 정규식 crate는 한 쌍의 반쪽
+사이를 찾지 않고, 검사할 문자열의 반쪽을 U+FFFF로 보며, 반쪽이 든 패턴은 지원하지 않는다(R-BI-1). 반쪽이 든
+경로는 jar가 죽는 곳에서 에러다(R-HOST-4). 호스트는 Java의 인코더가 쓰는 텍스트를 읽고, 정확한 단위는
+`Text::utf16()`이 준다(R-API-5). 공개 API가 바뀌었다: `Text::char_len`은 `len_utf16`, `char_at`은 `unit_at`이
+되었고, `from_utf16`·`has_unpaired_surrogate`·`utf16()`이 새로 생겼으며, 같음과 해시의 약속을 지키려고
+`Borrow<str>`를 뺐다(반쪽을 담은 `Text`는 어떤 `&str`와도 같지 않다).
+
+비용(UTF-16 패키지가 잰 CPU 시간, 9회의 최솟값/중앙값, 바꾸기 전 cdf241e와 번갈아, 2026-11-17 21:50–21:51,
+load average 5.5–6.7): ASCII 문자열의 인덱스 93.3/94.6 → 96.9/97.9 ms, `SUBSTRING` 129.3/132.6 → 132.2/135.5 ms,
+`LEN` 66.3/67.9 → 68.0/68.8 ms; BMP 텍스트의 인덱스 126.2/126.8 → 128.7/129.8 ms, `SUBSTRING` 163.1/164.7 →
+160.8/161.6 ms; 이모지가 든 텍스트는 같은 11글자 블록이 단위로 13이 되어 반복이 늘어서 인덱스 141.8 → 156.1 ms,
+`SUBSTRING` 181.7 → 220.8 ms였다(반복 하나로는 인덱스가 7% 빠르고 `SUBSTRING`이 약 3% 느리다). 한 글자 조각
+245K개로 문자열을 만드는 일(200회)은 `JOIN`이 8%, `TO_STRING`이 11%, `JSON_FORMAT`이 4% 느려졌다.
+`propertee.wasm`은 62.6 KB 커졌다.
+
+### 2. 호출 깊이 64를 기본으로 하고 `Engine::set_max_call_depth`는 남긴다
+
+Java 0.47.0은 스크립트 함수 호출이 64단계까지 중첩될 수 있게 고정했다(`Interpreter.MAX_CALL_DEPTH`): 끝없이
+자신을 부르는 함수가 Java 스택이 넘칠 때까지, 바톤을 넘기는 꼴이면 힙이 찰 때까지 돌았기 때문이다. 0.1.0은
+네이티브 5,000·wasm 128의 상한을 두고 그 위에서 같은 문구의 에러를 냈다(Java에는 상한이 없었다 — 옛
+R-VAL-2). **결정:** `interp::MAX_CALL_DEPTH` = 64를 모든 대상의 기본(`DEFAULT_MAX_CALL_DEPTH`)으로 하고 Java의
+문구 `Function calls exceeded maximum depth (64). Check for a function that calls itself without end.`를 쓴다.
+깊이는 import한 함수와 `multi` 워커로 이어지고(워커는 그 블록의 깊이에서 시작한다) `on error` 핸들러는 0에서
+시작한다 — Java의 `ExecContext.depth` 규칙 그대로다. `Engine::set_max_call_depth`는 남긴다: 상한을 바꾸면
+레퍼런스의 동작에서 벗어나지만, 임베더가 깊이를 고를 길을 없애지는 않는다(에러는 그때의 상한을 적는다). 스택
+가드(엔진 전용 스레드의 남은 스택, poll의 스택 예산)도 그대로 두고, 닿은 깊이를 적게 했다. 64단계에 드는
+네이티브 스택(2026-11-17 aarch64 macOS, 릴리스 / 디버그 빌드)은 단순한 `return 1 + f(n - 1)`이 135 / 269 KiB,
+루프·`if`·객체 리터럴 안의 호출이 244 / 613 KiB, `if` 10겹 안의 호출이 0.4 / 1.5 MiB, 40겹이 1.2 / 5.2 MiB,
+125겹이 3.5 / 15.7 MiB다 — 기본 64 MiB 스택이면 파서가 받는 가장 깊은 중첩에서도 64단계에 닿고, 그런 곳에서
+jar는 64 전에 스택이 넘친다(약 64겹부터 JIT와 부하에 따라, 80겹이면 늘 — R-VAL-2). 번갈아 도는 워커의 깊이 제곱
+비용(R-CONC-5, (e)3)도 이 상한으로 작게 묶인다.
+
+### 3. `Engine::session`은 프로퍼티 거부를 미룬다
+
+스펙 v0.36.0은 Infinity나 NaN이 든 호스트 값을 들어오는 곳에서 거부한다. Java의 `Engine.Session` 생성자는
+그런 props에 던진다. Rust의 `Engine::session`은 0.1.0부터 실패할 수 없는 생성자라 `Result`를 돌려주게 바꾸면
+세션을 만드는 모든 임베더의 코드가 깨진다. **결정:** 시그니처를 그대로 두고, 그런 세션의 모든 평가가 그
+에러(`EngineError::Runtime`, 위치 없음: `rates.2 is Infinity, which ProperTee numbers cannot represent`)로
+실패하게 한다(R-API-6). `Engine::start`·`run`·`execute`는 Java처럼 실행 전에 실패하고, CLI의 DAP 서버는 세션을
+만들기 전에 props를 검사해 jar처럼 launch 응답에서 실패한다.
+
+### 4. 핸들러가 끝난 방식은 `EngineError::Handled`로 넘긴다
+
+Java는 실패를 알리는 `TeeError`에 핸들러의 결과(`handler()`: `RETURNED`·`FAILED`·`STOPPED`와 값)를 붙인다.
+**결정:** Rust는 `EngineError`에 `Handled { error, handler }`를 더하고 `HandlerOutcome { Returned(value),
+Failed(error), Stopped }`로 결과를 넘긴다 — `Runtime`과 다른 갈래라서, 실행의 에러를 직접 찍는 호스트가 이미
+보고된 에러를 다시 찍지 않도록 구별할 수 있다(에러는 핸들러보다 먼저, `Engine::set_failure_reporter`의 보고자나
+err 싱크의 `Runtime error: …` 줄로 보고된다). `Engine::run`은 그 에러를 다시 붙이지 않는다. 0.1.0의
+`Runtime`만 보던 호스트는 `Handled`를 실패로 다뤄야 한다(`match`가 새 갈래 때문에 컴파일되지 않으면 그것이
+알림이다).
+
+### 5. wasm ABI: 열은 1부터 세고, 실패한 outcome에 `handler`를 둔다
+
+메시지와 `_ERROR.column`이 1부터 세므로(스펙 v0.37.0) **결정:** ABI가 호스트에 넘기는 모든 `column` — 런타임
+에러, 구문 에러, 검증 결과(`violations`, 모르는 함수), 멈춘 디버거 프레임과 그 호출 위치 — 도 1부터 센다(코어의
+`DebugFrame::column()`은 Java처럼 0부터다). 핸들러가 돈 실패의 outcome에는 원래의 `error` 옆에
+`"handler": {"kind": "returned" | "failed" | "stopped", "value": …, "error": …}`를 둔다(`error`는 `failed`일
+때만). 엔진은 그 에러를 핸들러 전에 err 싱크에 `Runtime error: <report>`로 보고하므로, 실행의 에러를 직접 찍는
+호스트(글루의 결과, 플레이그라운드)는 `handler`가 있는 에러를 다시 찍지 않는다. 열의 뜻이 바뀌므로 ABI 리비전을
+2로 올렸고, 글루는 다른 리비전의 모듈을 `propertee.wasm speaks ABI N, this glue 2`로 거부한다. `pt_validate`는
+로드 시점 검사의 첫 위반을 `load` 문제로 알린다(코어의 검사처럼 첫 것만). 글루는 `handler.value`를 디코딩
+방식대로 풀고 그 PT-JSON 텍스트를 열거되지 않는 `valueJson`으로 함께 준다. 핸들러가 돌려준 값을 쓸 수 없으면
+(자기 자신을 담은 값) `failed`(값 `{}`, 에러 `The value contains itself…`)로 알린다. 플레이그라운드는 핸들러가
+이어 돈 실패를 한 번만 보이고, 핸들러가 돌려준 값은 보이지 않는다(jar의 CLI도 기본 모드에서는 찍지 않는다).
+
+### 6. 정규식 crate의 우회와 그 비용
+
+차등 실행에서 `regex` crate(1.12.3)가 Java와 다른 매치를 고르는 두 경우가 나왔다: 패턴의 모든 매치가 리터럴로
+끝나거나 리터럴을 품으면 crate는 그 리터럴의 첫 위치에서 거꾸로 맞춰 가장 왼쪽이 아닌 매치를 내고
+(`REGEX_FIND("yxaac11", "a|.aa")`: jar `xaa`, Rust `a`), 대안들이 같은 접두로 시작하면 그것을 묶어 내어 첫
+대안이 먼저 시도되지 않는다(`REGEX_FIND("aabab", "a+ab|a+bab")`: jar `aab`, Rust `aabab`). **결정:** 모든 패턴에
+매치할 수 없는 대안을 덧붙여 crate가 거꾸로 찾지 않게 하고, 모든 대안 묶음 끝에도 매치할 수 없는 대안을 둔다
+(`jregex.rs`). 비용: crate의 거꾸로 찾기가 꺼져, 매치가 없는 끝 고정 패턴이 1.2 MB 입력에서 0.3 µs에서 250 µs가
+되고 다른 패턴은 많아야 1.8배 느려진다. 우회는 `Cargo.lock`에 고정된 regex 1.12.3 / regex-automata 0.4.14 /
+regex-syntax 0.8.10에서만 검증했다 — crate를 올리면 차등 실행으로 다시 본다. Java의 multi-line `^`가 입력 끝에서 맞지 않는 것을
+따르려고, 그런 `^`가 든 패턴은 입력 끝에서 시작하는 매치용으로 한 번 더 컴파일한다(`\G`가 있으면 검색마다
+한 번 더; 캐시 항목 하나에 많아야 여섯 개, R-IMPL-2).
+
+### 7. glob의 정준 등가는 macOS의 네이티브 빌드에만
+
+Java의 `LIST_DIR` 패턴은 JDK의 glob 매처이고, macOS JDK는 그것을 `Pattern.CANON_EQ`로 컴파일하며 Linux JDK는
+그러지 않는다. **결정:** `host::Glob::new`는 macOS에서 `Glob::canonical`, 그 밖에서 `Glob::plain`이다 —
+기본 플랫폼이 그 OS의 jar와 같은 이름을 고른다. wasm32 빌드에는 정준 등가를 넣지 않는다(그 표가 모듈을 82 KB
+키운다). 패턴의 클래스와 그룹은 상한 없이 중첩될 수 있게 했다(파서가 자기 스택에 둔다): Java는 자기 스택이
+다하는 수천 겹에서 멈추지만 그 깊이는 JVM마다 다르고, 중첩된 클래스는 어차피 닫히지 않아 둘 다 같은
+에러다(R-HOST-12). 파일
+패키지가 2026-11-17에 jar와 비교한 결과와 남는 차이(R-HOST-4, R-HOST-9–13)는 `conformance-tests.md`에 있다.
+
+### 8. 버전 0.2.0
+
+세 crate(`propertee-core`, `propertee-cli`, `propertee-wasm`)는 0.2.0이다. `SPEC_VERSION`은 `0.37.0`,
+`JAVA_BASELINE`은 `0.47.0`이다. 스펙이 열한 판 나아가며 깨지는 변경(정수 범위와 에러 문구, 위치 규칙, 매치
+객체, 1부터 세는 열, 예약어 `on`·`otherwise`, 런타임 에러 뒤의 종료 코드 1)과 임베딩 API의 깨지는 변경
+(`Value::Int(i64)`, `EngineError::Handled`, `INTERPRETER_DISPATCHED_NAMES`의 길이)이 들어가므로 0.1.x가 아니다.
+
+## (h) 0.3.0에서 정한 것 (2026-11-29)
+
+propertee2-java 0.48.0–0.50.0(스펙 v0.38.0)을 따라가며 정한 것이다. 바뀐 것은 셋뿐이다: `HAS_KEY`가 여러 키를
+따라가고 `GET`이 새로 생겼고(스펙), REPL의 `debug>`에서 `:list`가 되며, CLI에 `--show-shell`이 생겼다(둘 다 CLI와
+호스트 API만). 문법은 바뀌지 않았다.
+
+### 1. `DebugFrame::source_text`는 필수 메서드다
+
+Java는 `DebugFrame.sourceText()`를 기본 구현 없는 인터페이스 메서드로 더했다("a host with its own `DebugFrame`
+must add the method"). **결정:** Rust도 기본 구현 없이 더한다. 빈 문자열 같은 기본값을 두면 자기 `DebugFrame`을
+가진 호스트에서 `:list`가 아무 말 없이 빈 목록을 보이게 되기 때문이다. 영향: `DebugFrame`을 직접 구현한 코드는
+컴파일되지 않으므로 메서드를 더해야 한다. 이 저장소에서는 인터프리터의 프레임 말고는 테스트 대역(CLI 테스트의
+`FakeFrame`, wasm 크레이트 테스트의 `Frame`)뿐이고, floe 쪽 저장소에는 아직 `propertee_core`를 쓰는 코드가 없다
+(2026-11-29 확인).
+
+### 2. `--show-shell`의 출력 흐름: `SimpleTaskRunner::with_live`와 `Output`의 `Write`
+
+Java의 `new SimpleTaskRunner(OutputStream live)`는 Rust에서 `SimpleTaskRunner::with_live(writer)`다(`new()`는 그대로
+출력을 모으기만 한다). 줄 단위로 내보내는 규칙(`LiveLines`: 읽은 조각마다 마지막 줄바꿈까지 한 번에, 64 KiB를 넘는
+줄은 조각으로, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈)과, 여러 작업의 줄 묶음이 runner의 잠금 아래 한 번에 하나씩
+나가는 것은 Java와 같다. **결정:** CLI는 그 writer로 자기 stderr `Output`을 준다. `Output`은 Java `PrintStream`처럼
+쓰기 한 번을 자기 잠금 안에서 하고(`println`도 같은 잠금을 쓴다) 쓰기 에러를 삼킨다 — 그래서 `--show-shell`의 줄
+묶음은 CLI가 같은 stderr에 쓰는 `[THREAD ERROR]` 같은 줄과 섞이지 않고, stderr가 닫혀도 Java처럼 계속 시도한다.
+`LiveLines`의 "쓰기가 실패하면 그 스트림은 더 넘기지 않는다"(작업의 stdout과 stderr가 따로따로; `SHELL`은 둘을
+합친 한 스트림)는 Java의 `System.err`가 에러를 던지지 않으므로, 임베딩 호스트가 준 writer에서만 일어난다.
+
+### 3. `GET` 메시지 속의 쌍의 반쪽은 `?`로 둔다 (R-VAL-5)
+
+`GET`이 없는 단계를 알리는 메시지는 키를 그대로 담는다. Java에서는 문자열 키의 반쪽(짝 없는 surrogate)이 메시지에
+그대로 남고, Rust에서는 에러 메시지가 평범한 텍스트라 `?`가 된다 — 찍히는 출력과 `LEN`은 같고,
+`CONTAINS(r.value, h)`처럼 반쪽 자체를 찾을 때만 다르다. **결정:** 다른 에러 메시지와 같이 R-VAL-5로 문서에 남기고,
+메시지를 반쪽을 담는 `Text`로 만들지는 않는다. 객체 키가 이미 `?`로 합쳐지므로(R-VAL-5) 그런 키는 `GET`으로
+찾아도 `?`로 찾게 되고, 메시지만 따로 Java처럼 만들어도 얻는 것이 없다.
+
+### 4. 확인의 범위
+
+문법이 바뀌지 않았으므로 0.2.0의 파서 말뭉치 비교(입력 139,792개)는 다시 돌리지 않았다. 대신 fixture 파일
+177개의 파서 기준 덤프(트리·위치·로드 시점 판정·결정 기록)를 0.50.0 jar로 다시 만들어, 기존 174개가 byte 단위로
+같고 새 셋만 더해짐을 확인했다. 0.47.0 jar로 기록해 둔 말뭉치(`tests/alias/`·`tests/strings/`·`tests/numbers/`의
+스크립트 126개)와 CLI·REPL 시나리오도 0.50.0 jar로 다시 돌려 같음을 확인했다.
+
+### 5. 버전 0.3.0
+
+세 crate는 0.3.0이다. `SPEC_VERSION`은 `0.38.0`, `JAVA_BASELINE`은 `0.50.0`이다. 스크립트 쪽에서는 기존
+`HAS_KEY` 호출의 뜻이 바뀌고(세 번째부터의 인자를 따라가고, 배열과 정수 키가 에러 대신 답을 낸다; 두 에러
+문구가 바뀐다), 임베딩 API에서는 `DebugFrame`에 필수 메서드가 생기므로 0.2.x가 아니다.
+
+### 6. `vendor/`를 뺀다: 폐쇄망에는 실행 파일만 반입한다
+
+처음 계획(`PORTING_PLAN.ko.md` D6)은 폐쇄망 안에서도 빌드할 수 있도록 의존 크레이트 5개를 `vendor/`에 넣고
+`.cargo/config.toml`이 crates.io를 그것으로 대체하게 했다. 2026-11-29에 사용자가 정정했다: 폐쇄망에서는 빌드하지
+않고 실행 파일만 반입한다(floe2도 폐쇄망 밖에서 gnu 빌드해 반입한다). **결정:** `vendor/`(7.0 MB, 파일 311개)와
+대체 설정을 빼고, 저장소의 첫 커밋도 그렇게 고쳐 강제 푸시했다(사용자 요청). 의존 크레이트는 crates.io에서
+`Cargo.lock`이 고정한 버전과 체크섬으로 받는다 — 처음 빌드할 때만 인터넷이 필요하다. 함께 바꾼 것:
+`build-linux.sh`·`build-wasm.sh`는 `--offline` 없이 `--locked`로 빌드하고, cargo 레지스트리 캐시의 경로도
+`cargo-home`으로 리매핑한다(그러지 않으면 홈 경로가 바이너리에 박힌다); `tools/third-party-notices.py`는 라이선스
+파일을 cargo가 받아 둔 곳에서 읽는다(본문은 그대로이고 이름 표기만 `COPYING of aho-corasick 1.1.4` 식으로
+바뀌었다); BUILD.md의 B 절은 "소스 zip 반입 빌드"에서 "실행 파일만 반입"으로 바뀌었다. floe처럼 크레이트를
+vendor하는 워크스페이스는 이 저장소에서 `cargo vendor`로 받은 5개를 복사한다(embedding.md). 그 5개는 예전
+`vendor/`와 바이트 단위로 같다.

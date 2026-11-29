@@ -1,0 +1,15 @@
+4 [ 'a', '?', '?', 'b' ] a ? ? b 1 😀 true false false string
+a? ?b true 1 true true
+1800 3600 1000 1800 1803
+true true 1800 true true
+3:true:x😀,3:true:😀가,3:true:?가?,3:true:가𐐷,3:true:𐐷x,3:true:?x?,3:true:x😀,3:true:😀가,3:true:?가?,3:true:가𐐷,3:true:?가?,3:true:가𐐷,3:true:𐐷x,3:true:?가?,3:true:가𐐷,3:true:𐐷x,3:true:?가?,3:true:가𐐷,2:true:𐐷,1:true:?
+1092 ? true 5😀é136😀 1082 1087
+?? 2 false true true true b??a
+true 300 3 1796 [ 2, 4 ] true true true false
+|?|?| true true ?-
+[ 'a', 'b', 'c' ] [ 'a😀b' ] [ '', 'x', '' ] [ 'x', 'y' ] [ 'a😀', 'b' ] 301
+?A? true true true [ '?', 'a?' ] 2
+[ 'a', '?', '?a', '😀', '😀a', '?', '～', '～' ] [ '?', '?', 'a' ]
+[ '?', '?' ] 7 true ["😀","?"] true true
+?  |  ? 5 😀 true true
+4 300 [ { "match": 'a', "position": 1, "groups": [], "named": {} }, { "match": 'b', "position": 4, "groups": [], "named": {} } ] 1082

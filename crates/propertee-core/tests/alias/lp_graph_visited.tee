@@ -1,0 +1,9 @@
+nodes = {"a": {"next": "b", "seen": false}, "b": {"next": "c", "seen": false}, "c": {"next": "a", "seen": false}}
+loop k, n in nodes do
+    if n.seen then
+        PRINT("skip", k)
+    else
+        PRINT("visit", k)
+        nodes.$(n.next).seen = true
+    end
+end

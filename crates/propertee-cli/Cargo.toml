@@ -1,0 +1,22 @@
+[package]
+name = "propertee-cli"
+description = "propertee2 — the ProperTee command-line runtime (script, REPL, debugger, DAP)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The command's logic lives in the library (argument parsing, script mode, REPL, debugger
+# console, DAP server) so the integration tests can drive it in-process; the binary is a thin
+# wrapper that runs it on a big-stack thread.
+[lib]
+name = "propertee_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "propertee2"
+path = "src/main.rs"
+
+[dependencies]
+propertee-core = { workspace = true, features = ["regex", "shell"] }

@@ -1,0 +1,10 @@
+g = {"a": 1}
+x = {}
+function mut() do
+    ::g.a = 2
+    return "k"
+end
+x.$(mut()) = g
+PRINT(x)
+g.a = 3
+PRINT(x)

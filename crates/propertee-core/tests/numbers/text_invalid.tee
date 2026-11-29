@@ -1,0 +1,50 @@
+// Which strings are number patterns (spec v0.31.0): every string of up to two symbols over
+// 0 # , . % x, and the rules one at a time; TEXT checks its arguments in order — the count, the
+// pattern's type, the pattern, then the number.
+function text(n, p) do
+    return TEXT(n, p)
+end
+
+function none() do
+    return TEXT()
+end
+
+function one(n) do
+    return TEXT(n)
+end
+
+function three(n, p, extra) do
+    return TEXT(n, p, extra)
+end
+
+symbols = ["0", "#", ",", ".", "%", "x"]
+multi r do
+    thread "(empty)": text(1234.5, "")
+    loop a in ::symbols do
+        thread $a: text(1234.5, a)
+        loop b in ::symbols do
+            thread $(a + b): text(1234.5, a + b)
+        end
+    end
+    loop p in ["#,##0", "#,##0.00", "0.0#", "0.#0", "0#", "#0", "#0.0#", "0.0.0", "0,0", "0,,0", ",0", "0,", "#,", "#,#", "#,#,#", "0.", ".0", "0.00%", "0%%", "%0", "0 %", " 0", "0 ", "0.0 ", "0e0", "0원", "０", "0.#,#", "0.0,0", "#,##0,", "00,00.00", "-0", "+0", "(0)", "0;0", "0\"0", "{0}", "0.00#%", "#.#0", "##0", "#,0.0", "0,#", "#.", ".#", "#.0", "#%"] do
+        thread $("'" + p + "'"): text(1234.5, p)
+    end
+end
+loop k, v in r do
+    PRINT(k, v.status, v.value)
+end
+
+multi args do
+    thread "TEXT()": none()
+    thread "TEXT(3)": one(3)
+    thread "TEXT(3, 0, 1)": three(3, "0", 1)
+    thread "TEXT(x, y, 1)": three("x", "y", 1)
+    loop n in [3, 3.5, "3.4", "", true, null, [1], {}] do
+        loop p in ["0.00", "y", "", 2, 2.5, true, null, [], {}] do
+            thread $("TEXT(" + TO_STRING(n) + " " + TYPE_OF(n) + ", " + TO_STRING(p) + " " + TYPE_OF(p) + ")"): text(n, p)
+        end
+    end
+end
+loop k, v in args do
+    PRINT(k, v.status, v.value)
+end

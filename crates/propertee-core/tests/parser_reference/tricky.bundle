@@ -1,0 +1,5602 @@
+@@ tricky0000 13
+x = 1 + 2 * 3
+@@ tricky0000_nl 14
+x = 1 + 2 * 3
+
+@@ tricky0001 15
+x = (1 + 2) * 3
+@@ tricky0001_nl 16
+x = (1 + 2) * 3
+
+@@ tricky0002 13
+x = 1 - 2 - 3
+@@ tricky0002_nl 14
+x = 1 - 2 - 3
+
+@@ tricky0003 13
+x = 8 / 4 / 2
+@@ tricky0003_nl 14
+x = 8 / 4 / 2
+
+@@ tricky0004 13
+x = 2 * 3 % 4
+@@ tricky0004_nl 14
+x = 2 * 3 % 4
+
+@@ tricky0005 17
+x = 1 + 2 - 3 + 4
+@@ tricky0005_nl 18
+x = 1 + 2 - 3 + 4
+
+@@ tricky0006 16
+x = a and b or c
+@@ tricky0006_nl 17
+x = a and b or c
+
+@@ tricky0007 16
+x = a or b and c
+@@ tricky0007_nl 17
+x = a or b and c
+
+@@ tricky0008 15
+x = a or b or c
+@@ tricky0008_nl 16
+x = a or b or c
+
+@@ tricky0009 17
+x = a and b and c
+@@ tricky0009_nl 18
+x = a and b and c
+
+@@ tricky0010 14
+x = not a == b
+@@ tricky0010_nl 15
+x = not a == b
+
+@@ tricky0011 15
+x = not a and b
+@@ tricky0011_nl 16
+x = not a and b
+
+@@ tricky0012 13
+x = not not a
+@@ tricky0012_nl 14
+x = not not a
+
+@@ tricky0013 10
+x = not -a
+@@ tricky0013_nl 11
+x = not -a
+
+@@ tricky0014 10
+x = -not a
+@@ tricky0014_nl 11
+x = -not a
+
+@@ tricky0015 9
+x = - - a
+@@ tricky0015_nl 10
+x = - - a
+
+@@ tricky0016 8
+x = -a.b
+@@ tricky0016_nl 9
+x = -a.b
+
+@@ tricky0017 10
+x = -a * b
+@@ tricky0017_nl 11
+x = -a * b
+
+@@ tricky0018 10
+x = -a + b
+@@ tricky0018_nl 11
+x = -a + b
+
+@@ tricky0019 10
+x = a * -b
+@@ tricky0019_nl 11
+x = a * -b
+
+@@ tricky0020 10
+x = a - -b
+@@ tricky0020_nl 11
+x = a - -b
+
+@@ tricky0021 8
+x = a--b
+@@ tricky0021_nl 9
+x = a--b
+
+@@ tricky0022 9
+x = a.b.c
+@@ tricky0022_nl 10
+x = a.b.c
+
+@@ tricky0023 9
+x = a.1.2
+@@ tricky0023_nl 10
+x = a.1.2
+
+@@ tricky0024 9
+x = 1.2.3
+@@ tricky0024_nl 10
+x = 1.2.3
+
+@@ tricky0025 9
+x = 1.2.a
+@@ tricky0025_nl 10
+x = 1.2.a
+
+@@ tricky0026 8
+x = a.$b
+@@ tricky0026_nl 9
+x = a.$b
+
+@@ tricky0027 10
+x = a.$::b
+@@ tricky0027_nl 11
+x = a.$::b
+
+@@ tricky0028 14
+x = a.$(b + 1)
+@@ tricky0028_nl 15
+x = a.$(b + 1)
+
+@@ tricky0029 9
+x = a."k"
+@@ tricky0029_nl 10
+x = a."k"
+
+@@ tricky0030 11
+x = a."k".b
+@@ tricky0030_nl 12
+x = a."k".b
+
+@@ tricky0031 17
+x = 1 < 2 == true
+@@ tricky0031_nl 18
+x = 1 < 2 == true
+
+@@ tricky0032 13
+x = 1 < 2 < 3
+@@ tricky0032_nl 14
+x = 1 < 2 < 3
+
+@@ tricky0033 15
+x = a == b == c
+@@ tricky0033_nl 16
+x = a == b == c
+
+@@ tricky0034 28
+x = a != b >= c <= d > e < f
+@@ tricky0034_nl 29
+x = a != b >= c <= d > e < f
+
+@@ tricky0035 36
+x = 1 + 2 > 3 and 4 * 5 < 6 or not 7
+@@ tricky0035_nl 37
+x = 1 + 2 > 3 and 4 * 5 < 6 or not 7
+
+@@ tricky0036 7
+x = (a)
+@@ tricky0036_nl 8
+x = (a)
+
+@@ tricky0037 9
+x = ((a))
+@@ tricky0037_nl 10
+x = ((a))
+
+@@ tricky0038 9
+x = (a).b
+@@ tricky0038_nl 10
+x = (a).b
+
+@@ tricky0039 9
+x = f().b
+@@ tricky0039_nl 10
+x = f().b
+
+@@ tricky0040 10
+x = f()(1)
+@@ tricky0040_nl 11
+x = f()(1)
+
+@@ tricky0041 11
+x = f(1)(2)
+@@ tricky0041_nl 12
+x = f(1)(2)
+
+@@ tricky0042 10
+x = a.b(1)
+@@ tricky0042_nl 11
+x = a.b(1)
+
+@@ tricky0043 13
+x = m::f(1).x
+@@ tricky0043_nl 14
+x = m::f(1).x
+
+@@ tricky0044 13
+x = [1, 2][0]
+@@ tricky0044_nl 14
+x = [1, 2][0]
+
+@@ tricky0045 10
+x = [1..3]
+@@ tricky0045_nl 11
+x = [1..3]
+
+@@ tricky0046 13
+x = [1..3, 1]
+@@ tricky0046_nl 14
+x = [1..3, 1]
+
+@@ tricky0047 13
+x = [a..b, c]
+@@ tricky0047_nl 14
+x = [a..b, c]
+
+@@ tricky0048 12
+x = [1 .. 3]
+@@ tricky0048_nl 13
+x = [1 .. 3]
+
+@@ tricky0049 13
+x = [1..2..3]
+@@ tricky0049_nl 14
+x = [1..2..3]
+
+@@ tricky0050 9
+x = [..3]
+@@ tricky0050_nl 10
+x = [..3]
+
+@@ tricky0051 12
+x = [1,2..3]
+@@ tricky0051_nl 13
+x = [1,2..3]
+
+@@ tricky0052 9
+x = [1..]
+@@ tricky0052_nl 10
+x = [1..]
+
+@@ tricky0053 12
+x = [(1..2)]
+@@ tricky0053_nl 13
+x = [(1..2)]
+
+@@ tricky0054 6
+x = {}
+@@ tricky0054_nl 7
+x = {}
+
+@@ tricky0055 12
+x = {"a": 1}
+@@ tricky0055_nl 13
+x = {"a": 1}
+
+@@ tricky0056 23
+x = {1: 2, "b": {3: 4}}
+@@ tricky0056_nl 24
+x = {1: 2, "b": {3: 4}}
+
+@@ tricky0057 13
+x = {"a": 1,}
+@@ tricky0057_nl 14
+x = {"a": 1,}
+
+@@ tricky0058 7
+x = 1.5
+@@ tricky0058_nl 8
+x = 1.5
+
+@@ tricky0059 7
+x = 007
+@@ tricky0059_nl 8
+x = 007
+
+@@ tricky0060 9
+x = 1 . 5
+@@ tricky0060_nl 10
+x = 1 . 5
+
+@@ tricky0061 16
+x = 1/*c*/./**/5
+@@ tricky0061_nl 17
+x = 1/*c*/./**/5
+
+@@ tricky0062 6
+x = 1.
+@@ tricky0062_nl 7
+x = 1.
+
+@@ tricky0063 6
+x = .5
+@@ tricky0063_nl 7
+x = .5
+
+@@ tricky0064 8
+x = 1..2
+@@ tricky0064_nl 9
+x = 1..2
+
+@@ tricky0065 24
+x = 99999999999999999999
+@@ tricky0065_nl 25
+x = 99999999999999999999
+
+@@ tricky0066 9
+x = 0.1e5
+@@ tricky0066_nl 10
+x = 0.1e5
+
+@@ tricky0067 13
+x = "a" + "b"
+@@ tricky0067_nl 14
+x = "a" + "b"
+
+@@ tricky0068 7
+x = ::y
+@@ tricky0068_nl 8
+x = ::y
+
+@@ tricky0069 8
+x = :: y
+@@ tricky0069_nl 9
+x = :: y
+
+@@ tricky0070 7
+::x = 1
+@@ tricky0070_nl 8
+::x = 1
+
+@@ tricky0071 9
+::x.y = 1
+@@ tricky0071_nl 10
+::x.y = 1
+
+@@ tricky0072 7
+x.y = 1
+@@ tricky0072_nl 8
+x.y = 1
+
+@@ tricky0073 7
+x.1 = 2
+@@ tricky0073_nl 8
+x.1 = 2
+
+@@ tricky0074 9
+x."a" = 1
+@@ tricky0074_nl 10
+x."a" = 1
+
+@@ tricky0075 8
+x.$y = 1
+@@ tricky0075_nl 9
+x.$y = 1
+
+@@ tricky0076 10
+x.$::y = 1
+@@ tricky0076_nl 11
+x.$::y = 1
+
+@@ tricky0077 10
+x.$(1) = 2
+@@ tricky0077_nl 11
+x.$(1) = 2
+
+@@ tricky0078 11
+x.y.z.w = 1
+@@ tricky0078_nl 12
+x.y.z.w = 1
+
+@@ tricky0079 14
+x.$(a.b) = c.d
+@@ tricky0079_nl 15
+x.$(a.b) = c.d
+
+@@ tricky0080 6
+return
+@@ tricky0080_nl 7
+return
+
+@@ tricky0081 7
+return
+
+@@ tricky0081_nl 8
+return
+
+
+@@ tricky0082 8
+return 1
+@@ tricky0082_nl 9
+return 1
+
+@@ tricky0083 12
+return
+x = 1
+@@ tricky0083_nl 13
+return
+x = 1
+
+@@ tricky0084 12
+return x = 1
+@@ tricky0084_nl 13
+return x = 1
+
+@@ tricky0085 14
+return x
+y = 2
+@@ tricky0085_nl 15
+return x
+y = 2
+
+@@ tricky0086 9
+return -1
+@@ tricky0086_nl 10
+return -1
+
+@@ tricky0087 9
+return
+-1
+@@ tricky0087_nl 10
+return
+-1
+
+@@ tricky0088 10
+return
+(1)
+@@ tricky0088_nl 11
+return
+(1)
+
+@@ tricky0089 12
+return f
+(1)
+@@ tricky0089_nl 13
+return f
+(1)
+
+@@ tricky0090 26
+function f() do return end
+@@ tricky0090_nl 27
+function f() do return end
+
+@@ tricky0091 28
+function f() do return 1 end
+@@ tricky0091_nl 29
+function f() do return 1 end
+
+@@ tricky0092 13
+return return
+@@ tricky0092_nl 14
+return return
+
+@@ tricky0093 9
+return if
+@@ tricky0093_nl 10
+return if
+
+@@ tricky0094 10
+return end
+@@ tricky0094_nl 11
+return end
+
+@@ tricky0095 10
+return x y
+@@ tricky0095_nl 11
+return x y
+
+@@ tricky0096 14
+return x.y = 1
+@@ tricky0096_nl 15
+return x.y = 1
+
+@@ tricky0097 14
+return ::x = 1
+@@ tricky0097_nl 15
+return ::x = 1
+
+@@ tricky0098 14
+return a b = c
+@@ tricky0098_nl 15
+return a b = c
+
+@@ tricky0099 12
+return not x
+@@ tricky0099_nl 13
+return not x
+
+@@ tricky0100 10
+return [1]
+@@ tricky0100_nl 11
+return [1]
+
+@@ tricky0101 9
+return {}
+@@ tricky0101_nl 10
+return {}
+
+@@ tricky0102 11
+return x
+.y
+@@ tricky0102_nl 12
+return x
+.y
+
+@@ tricky0103 15
+return x
+.y = 2
+@@ tricky0103_nl 16
+return x
+.y = 2
+
+@@ tricky0104 32
+if x then return else return end
+@@ tricky0104_nl 33
+if x then return else return end
+
+@@ tricky0105 20
+loop x do return end
+@@ tricky0105_nl 21
+loop x do return end
+
+@@ tricky0106 20
+return
+return
+return
+@@ tricky0106_nl 21
+return
+return
+return
+
+@@ tricky0107 10
+return 1 2
+@@ tricky0107_nl 11
+return 1 2
+
+@@ tricky0108 8
+return -
+@@ tricky0108_nl 9
+return -
+
+@@ tricky0109 8
+return (
+@@ tricky0109_nl 9
+return (
+
+@@ tricky0110 10
+return x =
+@@ tricky0110_nl 11
+return x =
+
+@@ tricky0111 17
+PRINT(a) PRINT(b)
+@@ tricky0111_nl 18
+PRINT(a) PRINT(b)
+
+@@ tricky0112 11
+x = 1 y = 2
+@@ tricky0112_nl 12
+x = 1 y = 2
+
+@@ tricky0113 11
+x = 1;y = 2
+@@ tricky0113_nl 12
+x = 1;y = 2
+
+@@ tricky0114 5
+a b c
+@@ tricky0114_nl 6
+a b c
+
+@@ tricky0115 5
+1 2 3
+@@ tricky0115_nl 6
+1 2 3
+
+@@ tricky0116 8
+x = 1
+-2
+@@ tricky0116_nl 9
+x = 1
+-2
+
+@@ tricky0117 9
+x = f
+(1)
+@@ tricky0117_nl 10
+x = f
+(1)
+
+@@ tricky0118 8
+x = a
+.b
+@@ tricky0118_nl 9
+x = a
+.b
+
+@@ tricky0119 5
+x
+=
+1
+@@ tricky0119_nl 6
+x
+=
+1
+
+@@ tricky0120 9
+x = 1
+(2)
+@@ tricky0120_nl 10
+x = 1
+(2)
+
+@@ tricky0121 5
+f
+(1)
+@@ tricky0121_nl 6
+f
+(1)
+
+@@ tricky0122 8
+a
+::b(1)
+@@ tricky0122_nl 9
+a
+::b(1)
+
+@@ tricky0123 5
+a ::b
+@@ tricky0123_nl 6
+a ::b
+
+@@ tricky0124 4
+a::b
+@@ tricky0124_nl 5
+a::b
+
+@@ tricky0125 10
+a :: b ( )
+@@ tricky0125_nl 11
+a :: b ( )
+
+@@ tricky0126 10
+a::b::c(1)
+@@ tricky0126_nl 11
+a::b::c(1)
+
+@@ tricky0127 12
+x = a ::b(1)
+@@ tricky0127_nl 13
+x = a ::b(1)
+
+@@ tricky0128 13
+x = 1 - 2
+- 3
+@@ tricky0128_nl 14
+x = 1 - 2
+- 3
+
+@@ tricky0129 11
+x = a
+b = 2
+@@ tricky0129_nl 12
+x = a
+b = 2
+
+@@ tricky0130 12
+x = a
+.b = 2
+@@ tricky0130_nl 13
+x = a
+.b = 2
+
+@@ tricky0131 19
+PRINT(1);;PRINT(2);
+@@ tricky0131_nl 20
+PRINT(1);;PRINT(2);
+
+@@ tricky0132 7
+"a" "b"
+@@ tricky0132_nl 8
+"a" "b"
+
+@@ tricky0133 11
+x.y z.w = 1
+@@ tricky0133_nl 12
+x.y z.w = 1
+
+@@ tricky0134 9
+x = "a
+b"
+@@ tricky0134_nl 10
+x = "a
+b"
+
+@@ tricky0135 22
+/* multi
+line */ x = 1
+@@ tricky0135_nl 23
+/* multi
+line */ x = 1
+
+@@ tricky0136 10
+x = 1 // c
+@@ tricky0136_nl 11
+x = 1 // c
+
+@@ tricky0137 10
+x = "a\
+b"
+@@ tricky0137_nl 11
+x = "a\
+b"
+
+@@ tricky0138 8
+x = "\\"
+@@ tricky0138_nl 9
+x = "\\"
+
+@@ tricky0139 8
+x = "\""
+@@ tricky0139_nl 9
+x = "\""
+
+@@ tricky0140 8
+x = "abc
+@@ tricky0140_nl 9
+x = "abc
+
+@@ tricky0141 9
+x = "abc\
+@@ tricky0141_nl 10
+x = "abc\
+
+@@ tricky0142 10
+x = /* abc
+@@ tricky0142_nl 11
+x = /* abc
+
+@@ tricky0143 9
+/*/ x = 1
+@@ tricky0143_nl 10
+/*/ x = 1
+
+@@ tricky0144 9
+/**/x = 1
+@@ tricky0144_nl 10
+/**/x = 1
+
+@@ tricky0145 8
+x = 1 //
+@@ tricky0145_nl 9
+x = 1 //
+
+@@ tricky0146 2
+//
+@@ tricky0146_nl 3
+//
+
+@@ tricky0147 2
+/*
+@@ tricky0147_nl 3
+/*
+
+@@ tricky0148 1
+/
+@@ tricky0148_nl 2
+/
+
+@@ tricky0149 25
+x = 1 /* a */ /* b */ + 2
+@@ tricky0149_nl 26
+x = 1 /* a */ /* b */ + 2
+
+@@ tricky0150 14
+x = "tab	here"
+@@ tricky0150_nl 15
+x = "tab	here"
+
+@@ tricky0151 5
+x	=	1
+@@ tricky0151_nl 6
+x	=	1
+
+@@ tricky0152 6
+	x = 1
+@@ tricky0152_nl 7
+	x = 1
+
+@@ tricky0153 14
+x = "\t\n\r\q"
+@@ tricky0153_nl 15
+x = "\t\n\r\q"
+
+@@ tricky0154 12
+x = "é😀"
+@@ tricky0154_nl 13
+x = "é😀"
+
+@@ tricky0155 19
+x = 1 /* * / */ + 1
+@@ tricky0155_nl 20
+x = 1 /* * / */ + 1
+
+@@ tricky0156 11
+/* /* */ */
+@@ tricky0156_nl 12
+/* /* */ */
+
+@@ tricky0157 8
+x = 1 */
+@@ tricky0157_nl 9
+x = 1 */
+
+@@ tricky0158 11
+x = "a" "b"
+@@ tricky0158_nl 12
+x = "a" "b"
+
+@@ tricky0159 8
+x = "
+"
+@@ tricky0159_nl 9
+x = "
+"
+
+@@ tricky0160 14
+x = 1
+y = 2
+
+@@ tricky0160_nl 15
+x = 1
+y = 2
+
+
+@@ tricky0161 11
+x = 1y = 2
+@@ tricky0161_nl 12
+x = 1y = 2
+
+@@ tricky0162 25
+if x then
+  y = 1
+end
+
+@@ tricky0162_nl 26
+if x then
+  y = 1
+end
+
+
+@@ tricky0163 6
+if = 1
+@@ tricky0163_nl 7
+if = 1
+
+@@ tricky0164 6
+x = if
+@@ tricky0164_nl 7
+x = if
+
+@@ tricky0165 3
+end
+@@ tricky0165_nl 4
+end
+
+@@ tricky0166 4
+then
+@@ tricky0166_nl 5
+then
+
+@@ tricky0167 4
+else
+@@ tricky0167_nl 5
+else
+
+@@ tricky0168 6
+elseif
+@@ tricky0168_nl 7
+elseif
+
+@@ tricky0169 2
+do
+@@ tricky0169_nl 3
+do
+
+@@ tricky0170 2
+in
+@@ tricky0170_nl 3
+in
+
+@@ tricky0171 2
+as
+@@ tricky0171_nl 3
+as
+
+@@ tricky0172 8
+infinite
+@@ tricky0172_nl 9
+infinite
+
+@@ tricky0173 5
+limit
+@@ tricky0173_nl 6
+limit
+
+@@ tricky0174 7
+monitor
+@@ tricky0174_nl 8
+monitor
+
+@@ tricky0175 3
+and
+@@ tricky0175_nl 4
+and
+
+@@ tricky0176 2
+or
+@@ tricky0176_nl 3
+or
+
+@@ tricky0177 8
+x.if = 1
+@@ tricky0177_nl 9
+x.if = 1
+
+@@ tricky0178 9
+x = a.end
+@@ tricky0178_nl 10
+x = a.end
+
+@@ tricky0179 10
+x = a.true
+@@ tricky0179_nl 11
+x = a.true
+
+@@ tricky0180 4
+loop
+@@ tricky0180_nl 5
+loop
+
+@@ tricky0181 6
+loop x
+@@ tricky0181_nl 7
+loop x
+
+@@ tricky0182 9
+loop x in
+@@ tricky0182_nl 10
+loop x in
+
+@@ tricky0183 11
+loop x in y
+@@ tricky0183_nl 12
+loop x in y
+
+@@ tricky0184 14
+loop x in y do
+@@ tricky0184_nl 15
+loop x in y do
+
+@@ tricky0185 21
+loop x, y in z do end
+@@ tricky0185_nl 22
+loop x, y in z do end
+
+@@ tricky0186 19
+loop x, in y do end
+@@ tricky0186_nl 20
+loop x, in y do end
+
+@@ tricky0187 20
+loop , y in z do end
+@@ tricky0187_nl 21
+loop , y in z do end
+
+@@ tricky0188 20
+loop x y in z do end
+@@ tricky0188_nl 21
+loop x y in z do end
+
+@@ tricky0189 11
+loop do end
+@@ tricky0189_nl 12
+loop do end
+
+@@ tricky0190 22
+loop x infinite do end
+@@ tricky0190_nl 23
+loop x infinite do end
+
+@@ tricky0191 27
+loop x in y infinite do end
+@@ tricky0191_nl 28
+loop x in y infinite do end
+
+@@ tricky0192 34
+loop true infinite infinite do end
+@@ tricky0192_nl 35
+loop true infinite infinite do end
+
+@@ tricky0193 13
+loop 1 do end
+@@ tricky0193_nl 14
+loop 1 do end
+
+@@ tricky0194 20
+loop x.y in z do end
+@@ tricky0194_nl 21
+loop x.y in z do end
+
+@@ tricky0195 20
+loop (x) in y do end
+@@ tricky0195_nl 21
+loop (x) in y do end
+
+@@ tricky0196 20
+loop x in y z do end
+@@ tricky0196_nl 21
+loop x in y z do end
+
+@@ tricky0197 28
+loop i < 10 do i = i + 1 end
+@@ tricky0197_nl 29
+loop i < 10 do i = i + 1 end
+
+@@ tricky0198 5
+multi
+@@ tricky0198_nl 6
+multi
+
+@@ tricky0199 7
+multi r
+@@ tricky0199_nl 8
+multi r
+
+@@ tricky0200 10
+multi r do
+@@ tricky0200_nl 11
+multi r do
+
+@@ tricky0201 14
+multi r do end
+@@ tricky0201_nl 15
+multi r do end
+
+@@ tricky0202 20
+multi limit 2 do end
+@@ tricky0202_nl 21
+multi limit 2 do end
+
+@@ tricky0203 22
+multi r limit 2 do end
+@@ tricky0203_nl 23
+multi r limit 2 do end
+
+@@ tricky0204 18
+multi limit do end
+@@ tricky0204_nl 19
+multi limit do end
+
+@@ tricky0205 16
+multi r r do end
+@@ tricky0205_nl 17
+multi r r do end
+
+@@ tricky0206 23
+multi do monitor 10 end
+@@ tricky0206_nl 24
+multi do monitor 10 end
+
+@@ tricky0207 20
+multi do monitor end
+@@ tricky0207_nl 21
+multi do monitor end
+
+@@ tricky0208 22
+multi do monitor x end
+@@ tricky0208_nl 23
+multi do monitor x end
+
+@@ tricky0209 44
+multi do thread: f() monitor 10 PRINT(1) end
+@@ tricky0209_nl 45
+multi do thread: f() monitor 10 PRINT(1) end
+
+@@ tricky0210 14
+multi 1 do end
+@@ tricky0210_nl 15
+multi 1 do end
+
+@@ tricky0211 6
+thread
+@@ tricky0211_nl 7
+thread
+
+@@ tricky0212 12
+thread : f()
+@@ tricky0212_nl 13
+thread : f()
+
+@@ tricky0213 13
+thread k: f()
+@@ tricky0213_nl 14
+thread k: f()
+
+@@ tricky0214 12
+thread k f()
+@@ tricky0214_nl 13
+thread k f()
+
+@@ tricky0215 11
+thread k: 1
+@@ tricky0215_nl 12
+thread k: 1
+
+@@ tricky0216 15
+thread "k": f()
+@@ tricky0216_nl 16
+thread "k": f()
+
+@@ tricky0217 13
+thread 1: f()
+@@ tricky0217_nl 14
+thread 1: f()
+
+@@ tricky0218 14
+thread $k: f()
+@@ tricky0218_nl 15
+thread $k: f()
+
+@@ tricky0219 16
+thread $::k: f()
+@@ tricky0219_nl 17
+thread $::k: f()
+
+@@ tricky0220 16
+thread $(k): f()
+@@ tricky0220_nl 17
+thread $(k): f()
+
+@@ tricky0221 16
+thread k: m::f()
+@@ tricky0221_nl 17
+thread k: m::f()
+
+@@ tricky0222 11
+thread k: f
+@@ tricky0222_nl 12
+thread k: f
+
+@@ tricky0223 9
+thread k:
+@@ tricky0223_nl 10
+thread k:
+
+@@ tricky0224 8
+thread :
+@@ tricky0224_nl 9
+thread :
+
+@@ tricky0225 5
+debug
+@@ tricky0225_nl 6
+debug
+
+@@ tricky0226 11
+debug debug
+@@ tricky0226_nl 12
+debug debug
+
+@@ tricky0227 7
+debug 1
+@@ tricky0227_nl 8
+debug 1
+
+@@ tricky0228 7
+break 1
+@@ tricky0228_nl 8
+break 1
+
+@@ tricky0229 10
+continue x
+@@ tricky0229_nl 11
+continue x
+
+@@ tricky0230 6
+import
+@@ tricky0230_nl 7
+import
+
+@@ tricky0231 8
+import a
+@@ tricky0231_nl 9
+import a
+
+@@ tricky0232 11
+import a as
+@@ tricky0232_nl 12
+import a as
+
+@@ tricky0233 13
+import a as b
+@@ tricky0233_nl 14
+import a as b
+
+@@ tricky0234 15
+import a.b as c
+@@ tricky0234_nl 16
+import a.b as c
+
+@@ tricky0235 15
+import a.1 as c
+@@ tricky0235_nl 16
+import a.1 as c
+
+@@ tricky0236 17
+import a.b.1 as c
+@@ tricky0236_nl 18
+import a.b.1 as c
+
+@@ tricky0237 14
+import a. as c
+@@ tricky0237_nl 15
+import a. as c
+
+@@ tricky0238 9
+import a.
+@@ tricky0238_nl 10
+import a.
+
+@@ tricky0239 11
+import a.b.
+@@ tricky0239_nl 12
+import a.b.
+
+@@ tricky0240 19
+import a as b x = 1
+@@ tricky0240_nl 20
+import a as b x = 1
+
+@@ tricky0241 19
+x = 1 import a as b
+@@ tricky0241_nl 20
+x = 1 import a as b
+
+@@ tricky0242 27
+import a as b import c as d
+@@ tricky0242_nl 28
+import a as b import c as d
+
+@@ tricky0243 19
+import a.b.c.2 as z
+@@ tricky0243_nl 20
+import a.b.c.2 as z
+
+@@ tricky0244 13
+import 1 as a
+@@ tricky0244_nl 14
+import 1 as a
+
+@@ tricky0245 13
+import a as 1
+@@ tricky0245_nl 14
+import a as 1
+
+@@ tricky0246 15
+import a.b.c as
+@@ tricky0246_nl 16
+import a.b.c as
+
+@@ tricky0247 10
+x = true.x
+@@ tricky0247_nl 11
+x = true.x
+
+@@ tricky0248 8
+null = 1
+@@ tricky0248_nl 9
+null = 1
+
+@@ tricky0249 8
+x = null
+@@ tricky0249_nl 9
+x = null
+
+@@ tricky0250 8
+true = 1
+@@ tricky0250_nl 9
+true = 1
+
+@@ tricky0251 8
+function
+@@ tricky0251_nl 9
+function
+
+@@ tricky0252 10
+function f
+@@ tricky0252_nl 11
+function f
+
+@@ tricky0253 11
+function f(
+@@ tricky0253_nl 12
+function f(
+
+@@ tricky0254 12
+function f()
+@@ tricky0254_nl 13
+function f()
+
+@@ tricky0255 15
+function f() do
+@@ tricky0255_nl 16
+function f() do
+
+@@ tricky0256 19
+function f() do end
+@@ tricky0256_nl 20
+function f() do end
+
+@@ tricky0257 21
+function f(a,) do end
+@@ tricky0257_nl 22
+function f(a,) do end
+
+@@ tricky0258 23
+function f(a, b) do end
+@@ tricky0258_nl 24
+function f(a, b) do end
+
+@@ tricky0259 20
+function f(,) do end
+@@ tricky0259_nl 21
+function f(,) do end
+
+@@ tricky0260 22
+function f(a b) do end
+@@ tricky0260_nl 23
+function f(a b) do end
+
+@@ tricky0261 19
+function (a) do end
+@@ tricky0261_nl 20
+function (a) do end
+
+@@ tricky0262 16
+function f() end
+@@ tricky0262_nl 17
+function f() end
+
+@@ tricky0263 32
+function f() do return a end end
+@@ tricky0263_nl 33
+function f() do return a end end
+
+@@ tricky0264 20
+function if() do end
+@@ tricky0264_nl 21
+function if() do end
+
+@@ tricky0265 21
+function f(if) do end
+@@ tricky0265_nl 22
+function f(if) do end
+
+@@ tricky0266 3
+not
+@@ tricky0266_nl 4
+not
+
+@@ tricky0267 7
+not not
+@@ tricky0267_nl 8
+not not
+
+@@ tricky0268 7
+x = not
+@@ tricky0268_nl 8
+x = not
+
+@@ tricky0269 5
+x = -
+@@ tricky0269_nl 6
+x = -
+
+@@ tricky0270 7
+x = - -
+@@ tricky0270_nl 8
+x = - -
+
+@@ tricky0271 9
+x = a and
+@@ tricky0271_nl 10
+x = a and
+
+@@ tricky0272 8
+x = a or
+@@ tricky0272_nl 9
+x = a or
+
+@@ tricky0273 8
+x = a ==
+@@ tricky0273_nl 9
+x = a ==
+
+@@ tricky0274 6
+x = a.
+@@ tricky0274_nl 7
+x = a.
+
+@@ tricky0275 7
+x = a.$
+@@ tricky0275_nl 8
+x = a.$
+
+@@ tricky0276 8
+x = a.$(
+@@ tricky0276_nl 9
+x = a.$(
+
+@@ tricky0277 9
+x = a.$(1
+@@ tricky0277_nl 10
+x = a.$(1
+
+@@ tricky0278 9
+x = a.$::
+@@ tricky0278_nl 10
+x = a.$::
+
+@@ tricky0279 6
+x = f(
+@@ tricky0279_nl 7
+x = f(
+
+@@ tricky0280 7
+x = f(1
+@@ tricky0280_nl 8
+x = f(1
+
+@@ tricky0281 8
+x = f(1,
+@@ tricky0281_nl 9
+x = f(1,
+
+@@ tricky0282 5
+x = [
+@@ tricky0282_nl 6
+x = [
+
+@@ tricky0283 6
+x = [1
+@@ tricky0283_nl 7
+x = [1
+
+@@ tricky0284 7
+x = [1,
+@@ tricky0284_nl 8
+x = [1,
+
+@@ tricky0285 8
+x = [1..
+@@ tricky0285_nl 9
+x = [1..
+
+@@ tricky0286 9
+x = [1..2
+@@ tricky0286_nl 10
+x = [1..2
+
+@@ tricky0287 10
+x = [1..2,
+@@ tricky0287_nl 11
+x = [1..2,
+
+@@ tricky0288 5
+x = {
+@@ tricky0288_nl 6
+x = {
+
+@@ tricky0289 8
+x = {"a"
+@@ tricky0289_nl 9
+x = {"a"
+
+@@ tricky0290 9
+x = {"a":
+@@ tricky0290_nl 10
+x = {"a":
+
+@@ tricky0291 10
+x = {"a":1
+@@ tricky0291_nl 11
+x = {"a":1
+
+@@ tricky0292 11
+x = {"a":1,
+@@ tricky0292_nl 12
+x = {"a":1,
+
+@@ tricky0293 5
+x = (
+@@ tricky0293_nl 6
+x = (
+
+@@ tricky0294 6
+x = (1
+@@ tricky0294_nl 7
+x = (1
+
+@@ tricky0295 8
+x = (1 +
+@@ tricky0295_nl 9
+x = (1 +
+
+@@ tricky0296 2
+if
+@@ tricky0296_nl 3
+if
+
+@@ tricky0297 4
+if x
+@@ tricky0297_nl 5
+if x
+
+@@ tricky0298 9
+if x then
+@@ tricky0298_nl 10
+if x then
+
+@@ tricky0299 10
+if x then
+
+@@ tricky0299_nl 11
+if x then
+
+
+@@ tricky0300 15
+if x then y = 1
+@@ tricky0300_nl 16
+if x then y = 1
+
+@@ tricky0301 14
+if x then else
+@@ tricky0301_nl 15
+if x then else
+
+@@ tricky0302 16
+if x then elseif
+@@ tricky0302_nl 17
+if x then elseif
+
+@@ tricky0303 18
+if x then elseif y
+@@ tricky0303_nl 19
+if x then elseif y
+
+@@ tricky0304 23
+if x then elseif y then
+@@ tricky0304_nl 24
+if x then elseif y then
+
+@@ tricky0305 20
+if x then else y = 1
+@@ tricky0305_nl 21
+if x then else y = 1
+
+@@ tricky0306 18
+if x then end else
+@@ tricky0306_nl 19
+if x then end else
+
+@@ tricky0307 17
+if x then end end
+@@ tricky0307_nl 18
+if x then end end
+
+@@ tricky0308 23
+if x then else else end
+@@ tricky0308_nl 24
+if x then else else end
+
+@@ tricky0309 11
+if then end
+@@ tricky0309_nl 12
+if then end
+
+@@ tricky0310 15
+if x y then end
+@@ tricky0310_nl 16
+if x y then end
+
+@@ tricky0311 25
+if x then elseif then end
+@@ tricky0311_nl 26
+if x then elseif then end
+
+@@ tricky0312 32
+if x then else elseif y then end
+@@ tricky0312_nl 33
+if x then else elseif y then end
+
+@@ tricky0313 7
+f() = 1
+@@ tricky0313_nl 8
+f() = 1
+
+@@ tricky0314 7
+(x) = 1
+@@ tricky0314_nl 8
+(x) = 1
+
+@@ tricky0315 9
+x + 1 = 2
+@@ tricky0315_nl 10
+x + 1 = 2
+
+@@ tricky0316 6
+-x = 1
+@@ tricky0316_nl 7
+-x = 1
+
+@@ tricky0317 5
+1 = 2
+@@ tricky0317_nl 6
+1 = 2
+
+@@ tricky0318 7
+"a" = 1
+@@ tricky0318_nl 8
+"a" = 1
+
+@@ tricky0319 7
+[1] = 2
+@@ tricky0319_nl 8
+[1] = 2
+
+@@ tricky0320 6
+{} = 1
+@@ tricky0320_nl 7
+{} = 1
+
+@@ tricky0321 9
+x.y() = 1
+@@ tricky0321_nl 10
+x.y() = 1
+
+@@ tricky0322 10
+m::f() = 1
+@@ tricky0322_nl 11
+m::f() = 1
+
+@@ tricky0323 6
+x == 1
+@@ tricky0323_nl 7
+x == 1
+
+@@ tricky0324 7
+x = = 1
+@@ tricky0324_nl 8
+x = = 1
+
+@@ tricky0325 8
+x == = 1
+@@ tricky0325_nl 9
+x == = 1
+
+@@ tricky0326 9
+x = 1 = 2
+@@ tricky0326_nl 10
+x = 1 = 2
+
+@@ tricky0327 11
+x.y = 1 = 2
+@@ tricky0327_nl 12
+x.y = 1 = 2
+
+@@ tricky0328 3
+x =
+@@ tricky0328_nl 4
+x =
+
+@@ tricky0329 1
+x
+@@ tricky0329_nl 2
+x
+
+@@ tricky0330 3
+= 1
+@@ tricky0330_nl 4
+= 1
+
+@@ tricky0331 2
+= 
+@@ tricky0331_nl 3
+= 
+
+@@ tricky0332 1
+.
+@@ tricky0332_nl 2
+.
+
+@@ tricky0333 2
+..
+@@ tricky0333_nl 3
+..
+
+@@ tricky0334 1
+:
+@@ tricky0334_nl 2
+:
+
+@@ tricky0335 1
+@
+@@ tricky0335_nl 2
+@
+
+@@ tricky0336 1
+#
+@@ tricky0336_nl 2
+#
+
+@@ tricky0337 7
+x = 1 @
+@@ tricky0337_nl 8
+x = 1 @
+
+@@ tricky0338 5
+x = !
+@@ tricky0338_nl 6
+x = !
+
+@@ tricky0339 6
+x = !a
+@@ tricky0339_nl 7
+x = !a
+
+@@ tricky0340 9
+x = a ! b
+@@ tricky0340_nl 10
+x = a ! b
+
+@@ tricky0341 10
+x = a != b
+@@ tricky0341_nl 11
+x = a != b
+
+@@ tricky0342 9
+x = 1 & 2
+@@ tricky0342_nl 10
+x = 1 & 2
+
+@@ tricky0343 9
+x = 1 | 2
+@@ tricky0343_nl 10
+x = 1 | 2
+
+@@ tricky0344 1
+~
+@@ tricky0344_nl 2
+~
+
+@@ tricky0345 1
+?
+@@ tricky0345_nl 2
+?
+
+@@ tricky0346 3
+'a'
+@@ tricky0346_nl 4
+'a'
+
+@@ tricky0347 1
+`
+@@ tricky0347_nl 2
+`
+
+@@ tricky0348 1
+\
+@@ tricky0348_nl 2
+\
+
+@@ tricky0349 2
+é
+@@ tricky0349_nl 3
+é
+
+@@ tricky0350 9
+x = café
+@@ tricky0350_nl 10
+x = café
+
+@@ tricky0351 8
+x = 😀
+@@ tricky0351_nl 9
+x = 😀
+
+@@ tricky0352 9
+x = 1 ^ 2
+@@ tricky0352_nl 10
+x = 1 ^ 2
+
+@@ tricky0353 9
+x = 1 2 @
+@@ tricky0353_nl 10
+x = 1 2 @
+
+@@ tricky0354 8
+x = (1 @
+@@ tricky0354_nl 9
+x = (1 @
+
+@@ tricky0355 7
+x = ) @
+@@ tricky0355_nl 8
+x = ) @
+
+@@ tricky0356 4
+f(@)
+@@ tricky0356_nl 5
+f(@)
+
+@@ tricky0357 13
+x = "a" @ "b"
+@@ tricky0357_nl 14
+x = "a" @ "b"
+
+@@ tricky0358 8
+﻿x = 1
+@@ tricky0358_nl 9
+﻿x = 1
+
+@@ tricky0359 10
+x = 1 + 2
+@@ tricky0359_nl 11
+x = 1 + 2
+
+@@ tricky0360 9
+x = 1+ 2
+@@ tricky0360_nl 10
+x = 1+ 2
+
+@@ tricky0361 6
+x = 1 
+@@ tricky0361_nl 7
+x = 1 
+
+@@ tricky0362 1
+ 
+@@ tricky0362_nl 2
+ 
+
+@@ tricky0363 6
+x = 1
+@@ tricky0363_nl 7
+x = 1
+
+@@ tricky0364 3
+@@@
+@@ tricky0364_nl 4
+@@@
+
+@@ tricky0365 6
+x = !=
+@@ tricky0365_nl 7
+x = !=
+
+@@ tricky0366 17
+x = 1 /* @ */ + 2
+@@ tricky0366_nl 18
+x = 1 /* @ */ + 2
+
+@@ tricky0367 10
+x = 1 // @
+@@ tricky0367_nl 11
+x = 1 // @
+
+@@ tricky0368 7
+x = "@"
+@@ tricky0368_nl 8
+x = "@"
+
+@@ tricky0369 2
+!x
+@@ tricky0369_nl 3
+!x
+
+@@ tricky0370 2
+x!
+@@ tricky0370_nl 3
+x!
+
+@@ tricky0371 8
+x = a
+@
+
+@@ tricky0371_nl 9
+x = a
+@
+
+
+@@ tricky0372 15
+if x then @ end
+@@ tricky0372_nl 16
+if x then @ end
+
+@@ tricky0373 10
+x = ) "abc
+@@ tricky0373_nl 11
+x = ) "abc
+
+@@ tricky0374 11
+x = ) "abc
+
+@@ tricky0374_nl 12
+x = ) "abc
+
+
+@@ tricky0375 7
+x = ) !
+@@ tricky0375_nl 8
+x = ) !
+
+@@ tricky0376 7
+f(1,,2)
+@@ tricky0376_nl 8
+f(1,,2)
+
+@@ tricky0377 4
+f(,)
+@@ tricky0377_nl 5
+f(,)
+
+@@ tricky0378 6
+f(1 2)
+@@ tricky0378_nl 7
+f(1 2)
+
+@@ tricky0379 5
+[1 2]
+@@ tricky0379_nl 6
+[1 2]
+
+@@ tricky0380 3
+[,]
+@@ tricky0380_nl 4
+[,]
+
+@@ tricky0381 7
+{"a" 1}
+@@ tricky0381_nl 8
+{"a" 1}
+
+@@ tricky0382 6
+{a: 1}
+@@ tricky0382_nl 7
+{a: 1}
+
+@@ tricky0383 3
+{1}
+@@ tricky0383_nl 4
+{1}
+
+@@ tricky0384 15
+{"a": 1 "b": 2}
+@@ tricky0384_nl 16
+{"a": 1 "b": 2}
+
+@@ tricky0385 0
+
+@@ tricky0385_nl 1
+
+
+@@ tricky0386 1
+
+
+@@ tricky0386_nl 2
+
+
+
+@@ tricky0387 3
+   
+@@ tricky0387_nl 4
+   
+
+@@ tricky0388 3
+;;;
+@@ tricky0388_nl 4
+;;;
+
+@@ tricky0389 15
+// only comment
+@@ tricky0389_nl 16
+// only comment
+
+@@ tricky0390 5
+/* */
+@@ tricky0390_nl 6
+/* */
+
+@@ tricky0391 3
+
+
+
+
+@@ tricky0391_nl 4
+
+
+
+
+
+@@ tricky0392 4
+ 	
+
+@@ tricky0392_nl 5
+ 	
+
+
+@@ tricky0393 15
+/* a */ /* b */
+@@ tricky0393_nl 16
+/* a */ /* b */
+
+@@ tricky0394 105
+x = ((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))
+@@ tricky0394_nl 106
+x = ((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))
+
+@@ tricky0395 125
+x = - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 1
+@@ tricky0395_nl 126
+x = - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 1
+
+@@ tricky0396 245
+x = not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not a
+@@ tricky0396_nl 246
+x = not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not not a
+
+@@ tricky0397 286
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+x = 1
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+
+@@ tricky0397_nl 287
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+x = 1
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+end
+
+
+@@ tricky0398 95
+x = f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(1))))))))))))))))))))))))))))))
+@@ tricky0398_nl 96
+x = f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(f(1))))))))))))))))))))))))))))))
+
+@@ tricky0399 64
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+@@ tricky0399_nl 65
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+@@ tricky0400 165
+x = a.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b
+@@ tricky0400_nl 166
+x = a.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b
+
+@@ tricky0401 165
+x.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y = 1
+@@ tricky0401_nl 166
+x.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y.y = 1
+
+@@ tricky0402 801
+x = a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a
+@@ tricky0402_nl 802
+x = a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a
+
+@@ tricky0403 55
+x = ((((((((((((((((((((((((((((((((((((((((((((((((((1
+@@ tricky0403_nl 56
+x = ((((((((((((((((((((((((((((((((((((((((((((((((((1
+
+@@ tricky0404 44
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+@@ tricky0404_nl 45
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
+
+@@ tricky0405 150
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+
+@@ tricky0405_nl 151
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+if a then
+
+
+@@ kw_if_812 2
+if
+@@ kw_if_813 6
+if = 1
+@@ kw_if_814 6
+x = if
+@@ kw_if_815 8
+x = a.if
+@@ kw_if_816 5
+if(1)
+@@ kw_if_817 5
+f(if)
+@@ kw_if_818 20
+function if() do end
+@@ kw_if_819 21
+function f(if) do end
+@@ kw_if_820 8
+x.if = 1
+@@ kw_if_821 14
+thread if: f()
+@@ kw_if_822 19
+loop if in y do end
+@@ kw_if_823 15
+multi if do end
+@@ kw_if_824 14
+import if as b
+@@ kw_if_825 14
+import a as if
+@@ kw_if_826 10
+x = if + 1
+@@ kw_if_827 10
+x = 1 + if
+@@ kw_if_828 5
+if if
+@@ kw_if_829 11
+x = {if: 1}
+@@ kw_then_830 4
+then
+@@ kw_then_831 8
+then = 1
+@@ kw_then_832 8
+x = then
+@@ kw_then_833 10
+x = a.then
+@@ kw_then_834 7
+then(1)
+@@ kw_then_835 7
+f(then)
+@@ kw_then_836 22
+function then() do end
+@@ kw_then_837 23
+function f(then) do end
+@@ kw_then_838 10
+x.then = 1
+@@ kw_then_839 16
+thread then: f()
+@@ kw_then_840 21
+loop then in y do end
+@@ kw_then_841 17
+multi then do end
+@@ kw_then_842 16
+import then as b
+@@ kw_then_843 16
+import a as then
+@@ kw_then_844 12
+x = then + 1
+@@ kw_then_845 12
+x = 1 + then
+@@ kw_then_846 9
+then then
+@@ kw_then_847 13
+x = {then: 1}
+@@ kw_elseif_848 6
+elseif
+@@ kw_elseif_849 10
+elseif = 1
+@@ kw_elseif_850 10
+x = elseif
+@@ kw_elseif_851 12
+x = a.elseif
+@@ kw_elseif_852 9
+elseif(1)
+@@ kw_elseif_853 9
+f(elseif)
+@@ kw_elseif_854 24
+function elseif() do end
+@@ kw_elseif_855 25
+function f(elseif) do end
+@@ kw_elseif_856 12
+x.elseif = 1
+@@ kw_elseif_857 18
+thread elseif: f()
+@@ kw_elseif_858 23
+loop elseif in y do end
+@@ kw_elseif_859 19
+multi elseif do end
+@@ kw_elseif_860 18
+import elseif as b
+@@ kw_elseif_861 18
+import a as elseif
+@@ kw_elseif_862 14
+x = elseif + 1
+@@ kw_elseif_863 14
+x = 1 + elseif
+@@ kw_elseif_864 13
+elseif elseif
+@@ kw_elseif_865 15
+x = {elseif: 1}
+@@ kw_else_866 4
+else
+@@ kw_else_867 8
+else = 1
+@@ kw_else_868 8
+x = else
+@@ kw_else_869 10
+x = a.else
+@@ kw_else_870 7
+else(1)
+@@ kw_else_871 7
+f(else)
+@@ kw_else_872 22
+function else() do end
+@@ kw_else_873 23
+function f(else) do end
+@@ kw_else_874 10
+x.else = 1
+@@ kw_else_875 16
+thread else: f()
+@@ kw_else_876 21
+loop else in y do end
+@@ kw_else_877 17
+multi else do end
+@@ kw_else_878 16
+import else as b
+@@ kw_else_879 16
+import a as else
+@@ kw_else_880 12
+x = else + 1
+@@ kw_else_881 12
+x = 1 + else
+@@ kw_else_882 9
+else else
+@@ kw_else_883 13
+x = {else: 1}
+@@ kw_end_884 3
+end
+@@ kw_end_885 7
+end = 1
+@@ kw_end_886 7
+x = end
+@@ kw_end_887 9
+x = a.end
+@@ kw_end_888 6
+end(1)
+@@ kw_end_889 6
+f(end)
+@@ kw_end_890 21
+function end() do end
+@@ kw_end_891 22
+function f(end) do end
+@@ kw_end_892 9
+x.end = 1
+@@ kw_end_893 15
+thread end: f()
+@@ kw_end_894 20
+loop end in y do end
+@@ kw_end_895 16
+multi end do end
+@@ kw_end_896 15
+import end as b
+@@ kw_end_897 15
+import a as end
+@@ kw_end_898 11
+x = end + 1
+@@ kw_end_899 11
+x = 1 + end
+@@ kw_end_900 7
+end end
+@@ kw_end_901 12
+x = {end: 1}
+@@ kw_loop_902 4
+loop
+@@ kw_loop_903 8
+loop = 1
+@@ kw_loop_904 8
+x = loop
+@@ kw_loop_905 10
+x = a.loop
+@@ kw_loop_906 7
+loop(1)
+@@ kw_loop_907 7
+f(loop)
+@@ kw_loop_908 22
+function loop() do end
+@@ kw_loop_909 23
+function f(loop) do end
+@@ kw_loop_910 10
+x.loop = 1
+@@ kw_loop_911 16
+thread loop: f()
+@@ kw_loop_912 21
+loop loop in y do end
+@@ kw_loop_913 17
+multi loop do end
+@@ kw_loop_914 16
+import loop as b
+@@ kw_loop_915 16
+import a as loop
+@@ kw_loop_916 12
+x = loop + 1
+@@ kw_loop_917 12
+x = 1 + loop
+@@ kw_loop_918 9
+loop loop
+@@ kw_loop_919 13
+x = {loop: 1}
+@@ kw_in_920 2
+in
+@@ kw_in_921 6
+in = 1
+@@ kw_in_922 6
+x = in
+@@ kw_in_923 8
+x = a.in
+@@ kw_in_924 5
+in(1)
+@@ kw_in_925 5
+f(in)
+@@ kw_in_926 20
+function in() do end
+@@ kw_in_927 21
+function f(in) do end
+@@ kw_in_928 8
+x.in = 1
+@@ kw_in_929 14
+thread in: f()
+@@ kw_in_930 19
+loop in in y do end
+@@ kw_in_931 15
+multi in do end
+@@ kw_in_932 14
+import in as b
+@@ kw_in_933 14
+import a as in
+@@ kw_in_934 10
+x = in + 1
+@@ kw_in_935 10
+x = 1 + in
+@@ kw_in_936 5
+in in
+@@ kw_in_937 11
+x = {in: 1}
+@@ kw_do_938 2
+do
+@@ kw_do_939 6
+do = 1
+@@ kw_do_940 6
+x = do
+@@ kw_do_941 8
+x = a.do
+@@ kw_do_942 5
+do(1)
+@@ kw_do_943 5
+f(do)
+@@ kw_do_944 20
+function do() do end
+@@ kw_do_945 21
+function f(do) do end
+@@ kw_do_946 8
+x.do = 1
+@@ kw_do_947 14
+thread do: f()
+@@ kw_do_948 19
+loop do in y do end
+@@ kw_do_949 15
+multi do do end
+@@ kw_do_950 14
+import do as b
+@@ kw_do_951 14
+import a as do
+@@ kw_do_952 10
+x = do + 1
+@@ kw_do_953 10
+x = 1 + do
+@@ kw_do_954 5
+do do
+@@ kw_do_955 11
+x = {do: 1}
+@@ kw_break_956 5
+break
+@@ kw_break_957 9
+break = 1
+@@ kw_break_958 9
+x = break
+@@ kw_break_959 11
+x = a.break
+@@ kw_break_960 8
+break(1)
+@@ kw_break_961 8
+f(break)
+@@ kw_break_962 23
+function break() do end
+@@ kw_break_963 24
+function f(break) do end
+@@ kw_break_964 11
+x.break = 1
+@@ kw_break_965 17
+thread break: f()
+@@ kw_break_966 22
+loop break in y do end
+@@ kw_break_967 18
+multi break do end
+@@ kw_break_968 17
+import break as b
+@@ kw_break_969 17
+import a as break
+@@ kw_break_970 13
+x = break + 1
+@@ kw_break_971 13
+x = 1 + break
+@@ kw_break_972 11
+break break
+@@ kw_break_973 14
+x = {break: 1}
+@@ kw_continue_974 8
+continue
+@@ kw_continue_975 12
+continue = 1
+@@ kw_continue_976 12
+x = continue
+@@ kw_continue_977 14
+x = a.continue
+@@ kw_continue_978 11
+continue(1)
+@@ kw_continue_979 11
+f(continue)
+@@ kw_continue_980 26
+function continue() do end
+@@ kw_continue_981 27
+function f(continue) do end
+@@ kw_continue_982 14
+x.continue = 1
+@@ kw_continue_983 20
+thread continue: f()
+@@ kw_continue_984 25
+loop continue in y do end
+@@ kw_continue_985 21
+multi continue do end
+@@ kw_continue_986 20
+import continue as b
+@@ kw_continue_987 20
+import a as continue
+@@ kw_continue_988 16
+x = continue + 1
+@@ kw_continue_989 16
+x = 1 + continue
+@@ kw_continue_990 17
+continue continue
+@@ kw_continue_991 17
+x = {continue: 1}
+@@ kw_function_992 8
+function
+@@ kw_function_993 12
+function = 1
+@@ kw_function_994 12
+x = function
+@@ kw_function_995 14
+x = a.function
+@@ kw_function_996 11
+function(1)
+@@ kw_function_997 11
+f(function)
+@@ kw_function_998 26
+function function() do end
+@@ kw_function_999 27
+function f(function) do end
+@@ kw_function_1000 14
+x.function = 1
+@@ kw_function_1001 20
+thread function: f()
+@@ kw_function_1002 25
+loop function in y do end
+@@ kw_function_1003 21
+multi function do end
+@@ kw_function_1004 20
+import function as b
+@@ kw_function_1005 20
+import a as function
+@@ kw_function_1006 16
+x = function + 1
+@@ kw_function_1007 16
+x = 1 + function
+@@ kw_function_1008 17
+function function
+@@ kw_function_1009 17
+x = {function: 1}
+@@ kw_thread_1010 6
+thread
+@@ kw_thread_1011 10
+thread = 1
+@@ kw_thread_1012 10
+x = thread
+@@ kw_thread_1013 12
+x = a.thread
+@@ kw_thread_1014 9
+thread(1)
+@@ kw_thread_1015 9
+f(thread)
+@@ kw_thread_1016 24
+function thread() do end
+@@ kw_thread_1017 25
+function f(thread) do end
+@@ kw_thread_1018 12
+x.thread = 1
+@@ kw_thread_1019 18
+thread thread: f()
+@@ kw_thread_1020 23
+loop thread in y do end
+@@ kw_thread_1021 19
+multi thread do end
+@@ kw_thread_1022 18
+import thread as b
+@@ kw_thread_1023 18
+import a as thread
+@@ kw_thread_1024 14
+x = thread + 1
+@@ kw_thread_1025 14
+x = 1 + thread
+@@ kw_thread_1026 13
+thread thread
+@@ kw_thread_1027 15
+x = {thread: 1}
+@@ kw_return_1028 6
+return
+@@ kw_return_1029 10
+return = 1
+@@ kw_return_1030 10
+x = return
+@@ kw_return_1031 12
+x = a.return
+@@ kw_return_1032 9
+return(1)
+@@ kw_return_1033 9
+f(return)
+@@ kw_return_1034 24
+function return() do end
+@@ kw_return_1035 25
+function f(return) do end
+@@ kw_return_1036 12
+x.return = 1
+@@ kw_return_1037 18
+thread return: f()
+@@ kw_return_1038 23
+loop return in y do end
+@@ kw_return_1039 19
+multi return do end
+@@ kw_return_1040 18
+import return as b
+@@ kw_return_1041 18
+import a as return
+@@ kw_return_1042 14
+x = return + 1
+@@ kw_return_1043 14
+x = 1 + return
+@@ kw_return_1044 13
+return return
+@@ kw_return_1045 15
+x = {return: 1}
+@@ kw_not_1046 3
+not
+@@ kw_not_1047 7
+not = 1
+@@ kw_not_1048 7
+x = not
+@@ kw_not_1049 9
+x = a.not
+@@ kw_not_1050 6
+not(1)
+@@ kw_not_1051 6
+f(not)
+@@ kw_not_1052 21
+function not() do end
+@@ kw_not_1053 22
+function f(not) do end
+@@ kw_not_1054 9
+x.not = 1
+@@ kw_not_1055 15
+thread not: f()
+@@ kw_not_1056 20
+loop not in y do end
+@@ kw_not_1057 16
+multi not do end
+@@ kw_not_1058 15
+import not as b
+@@ kw_not_1059 15
+import a as not
+@@ kw_not_1060 11
+x = not + 1
+@@ kw_not_1061 11
+x = 1 + not
+@@ kw_not_1062 7
+not not
+@@ kw_not_1063 12
+x = {not: 1}
+@@ kw_and_1064 3
+and
+@@ kw_and_1065 7
+and = 1
+@@ kw_and_1066 7
+x = and
+@@ kw_and_1067 9
+x = a.and
+@@ kw_and_1068 6
+and(1)
+@@ kw_and_1069 6
+f(and)
+@@ kw_and_1070 21
+function and() do end
+@@ kw_and_1071 22
+function f(and) do end
+@@ kw_and_1072 9
+x.and = 1
+@@ kw_and_1073 15
+thread and: f()
+@@ kw_and_1074 20
+loop and in y do end
+@@ kw_and_1075 16
+multi and do end
+@@ kw_and_1076 15
+import and as b
+@@ kw_and_1077 15
+import a as and
+@@ kw_and_1078 11
+x = and + 1
+@@ kw_and_1079 11
+x = 1 + and
+@@ kw_and_1080 7
+and and
+@@ kw_and_1081 12
+x = {and: 1}
+@@ kw_or_1082 2
+or
+@@ kw_or_1083 6
+or = 1
+@@ kw_or_1084 6
+x = or
+@@ kw_or_1085 8
+x = a.or
+@@ kw_or_1086 5
+or(1)
+@@ kw_or_1087 5
+f(or)
+@@ kw_or_1088 20
+function or() do end
+@@ kw_or_1089 21
+function f(or) do end
+@@ kw_or_1090 8
+x.or = 1
+@@ kw_or_1091 14
+thread or: f()
+@@ kw_or_1092 19
+loop or in y do end
+@@ kw_or_1093 15
+multi or do end
+@@ kw_or_1094 14
+import or as b
+@@ kw_or_1095 14
+import a as or
+@@ kw_or_1096 10
+x = or + 1
+@@ kw_or_1097 10
+x = 1 + or
+@@ kw_or_1098 5
+or or
+@@ kw_or_1099 11
+x = {or: 1}
+@@ kw_true_1100 4
+true
+@@ kw_true_1101 8
+true = 1
+@@ kw_true_1102 8
+x = true
+@@ kw_true_1103 10
+x = a.true
+@@ kw_true_1104 7
+true(1)
+@@ kw_true_1105 7
+f(true)
+@@ kw_true_1106 22
+function true() do end
+@@ kw_true_1107 23
+function f(true) do end
+@@ kw_true_1108 10
+x.true = 1
+@@ kw_true_1109 16
+thread true: f()
+@@ kw_true_1110 21
+loop true in y do end
+@@ kw_true_1111 17
+multi true do end
+@@ kw_true_1112 16
+import true as b
+@@ kw_true_1113 16
+import a as true
+@@ kw_true_1114 12
+x = true + 1
+@@ kw_true_1115 12
+x = 1 + true
+@@ kw_true_1116 9
+true true
+@@ kw_true_1117 13
+x = {true: 1}
+@@ kw_false_1118 5
+false
+@@ kw_false_1119 9
+false = 1
+@@ kw_false_1120 9
+x = false
+@@ kw_false_1121 11
+x = a.false
+@@ kw_false_1122 8
+false(1)
+@@ kw_false_1123 8
+f(false)
+@@ kw_false_1124 23
+function false() do end
+@@ kw_false_1125 24
+function f(false) do end
+@@ kw_false_1126 11
+x.false = 1
+@@ kw_false_1127 17
+thread false: f()
+@@ kw_false_1128 22
+loop false in y do end
+@@ kw_false_1129 18
+multi false do end
+@@ kw_false_1130 17
+import false as b
+@@ kw_false_1131 17
+import a as false
+@@ kw_false_1132 13
+x = false + 1
+@@ kw_false_1133 13
+x = 1 + false
+@@ kw_false_1134 11
+false false
+@@ kw_false_1135 14
+x = {false: 1}
+@@ kw_null_1136 4
+null
+@@ kw_null_1137 8
+null = 1
+@@ kw_null_1138 8
+x = null
+@@ kw_null_1139 10
+x = a.null
+@@ kw_null_1140 7
+null(1)
+@@ kw_null_1141 7
+f(null)
+@@ kw_null_1142 22
+function null() do end
+@@ kw_null_1143 23
+function f(null) do end
+@@ kw_null_1144 10
+x.null = 1
+@@ kw_null_1145 16
+thread null: f()
+@@ kw_null_1146 21
+loop null in y do end
+@@ kw_null_1147 17
+multi null do end
+@@ kw_null_1148 16
+import null as b
+@@ kw_null_1149 16
+import a as null
+@@ kw_null_1150 12
+x = null + 1
+@@ kw_null_1151 12
+x = 1 + null
+@@ kw_null_1152 9
+null null
+@@ kw_null_1153 13
+x = {null: 1}
+@@ kw_infinite_1154 8
+infinite
+@@ kw_infinite_1155 12
+infinite = 1
+@@ kw_infinite_1156 12
+x = infinite
+@@ kw_infinite_1157 14
+x = a.infinite
+@@ kw_infinite_1158 11
+infinite(1)
+@@ kw_infinite_1159 11
+f(infinite)
+@@ kw_infinite_1160 26
+function infinite() do end
+@@ kw_infinite_1161 27
+function f(infinite) do end
+@@ kw_infinite_1162 14
+x.infinite = 1
+@@ kw_infinite_1163 20
+thread infinite: f()
+@@ kw_infinite_1164 25
+loop infinite in y do end
+@@ kw_infinite_1165 21
+multi infinite do end
+@@ kw_infinite_1166 20
+import infinite as b
+@@ kw_infinite_1167 20
+import a as infinite
+@@ kw_infinite_1168 16
+x = infinite + 1
+@@ kw_infinite_1169 16
+x = 1 + infinite
+@@ kw_infinite_1170 17
+infinite infinite
+@@ kw_infinite_1171 17
+x = {infinite: 1}
+@@ kw_limit_1172 5
+limit
+@@ kw_limit_1173 9
+limit = 1
+@@ kw_limit_1174 9
+x = limit
+@@ kw_limit_1175 11
+x = a.limit
+@@ kw_limit_1176 8
+limit(1)
+@@ kw_limit_1177 8
+f(limit)
+@@ kw_limit_1178 23
+function limit() do end
+@@ kw_limit_1179 24
+function f(limit) do end
+@@ kw_limit_1180 11
+x.limit = 1
+@@ kw_limit_1181 17
+thread limit: f()
+@@ kw_limit_1182 22
+loop limit in y do end
+@@ kw_limit_1183 18
+multi limit do end
+@@ kw_limit_1184 17
+import limit as b
+@@ kw_limit_1185 17
+import a as limit
+@@ kw_limit_1186 13
+x = limit + 1
+@@ kw_limit_1187 13
+x = 1 + limit
+@@ kw_limit_1188 11
+limit limit
+@@ kw_limit_1189 14
+x = {limit: 1}
+@@ kw_multi_1190 5
+multi
+@@ kw_multi_1191 9
+multi = 1
+@@ kw_multi_1192 9
+x = multi
+@@ kw_multi_1193 11
+x = a.multi
+@@ kw_multi_1194 8
+multi(1)
+@@ kw_multi_1195 8
+f(multi)
+@@ kw_multi_1196 23
+function multi() do end
+@@ kw_multi_1197 24
+function f(multi) do end
+@@ kw_multi_1198 11
+x.multi = 1
+@@ kw_multi_1199 17
+thread multi: f()
+@@ kw_multi_1200 22
+loop multi in y do end
+@@ kw_multi_1201 18
+multi multi do end
+@@ kw_multi_1202 17
+import multi as b
+@@ kw_multi_1203 17
+import a as multi
+@@ kw_multi_1204 13
+x = multi + 1
+@@ kw_multi_1205 13
+x = 1 + multi
+@@ kw_multi_1206 11
+multi multi
+@@ kw_multi_1207 14
+x = {multi: 1}
+@@ kw_monitor_1208 7
+monitor
+@@ kw_monitor_1209 11
+monitor = 1
+@@ kw_monitor_1210 11
+x = monitor
+@@ kw_monitor_1211 13
+x = a.monitor
+@@ kw_monitor_1212 10
+monitor(1)
+@@ kw_monitor_1213 10
+f(monitor)
+@@ kw_monitor_1214 25
+function monitor() do end
+@@ kw_monitor_1215 26
+function f(monitor) do end
+@@ kw_monitor_1216 13
+x.monitor = 1
+@@ kw_monitor_1217 19
+thread monitor: f()
+@@ kw_monitor_1218 24
+loop monitor in y do end
+@@ kw_monitor_1219 20
+multi monitor do end
+@@ kw_monitor_1220 19
+import monitor as b
+@@ kw_monitor_1221 19
+import a as monitor
+@@ kw_monitor_1222 15
+x = monitor + 1
+@@ kw_monitor_1223 15
+x = 1 + monitor
+@@ kw_monitor_1224 15
+monitor monitor
+@@ kw_monitor_1225 16
+x = {monitor: 1}
+@@ kw_debug_1226 5
+debug
+@@ kw_debug_1227 9
+debug = 1
+@@ kw_debug_1228 9
+x = debug
+@@ kw_debug_1229 11
+x = a.debug
+@@ kw_debug_1230 8
+debug(1)
+@@ kw_debug_1231 8
+f(debug)
+@@ kw_debug_1232 23
+function debug() do end
+@@ kw_debug_1233 24
+function f(debug) do end
+@@ kw_debug_1234 11
+x.debug = 1
+@@ kw_debug_1235 17
+thread debug: f()
+@@ kw_debug_1236 22
+loop debug in y do end
+@@ kw_debug_1237 18
+multi debug do end
+@@ kw_debug_1238 17
+import debug as b
+@@ kw_debug_1239 17
+import a as debug
+@@ kw_debug_1240 13
+x = debug + 1
+@@ kw_debug_1241 13
+x = 1 + debug
+@@ kw_debug_1242 11
+debug debug
+@@ kw_debug_1243 14
+x = {debug: 1}
+@@ kw_import_1244 6
+import
+@@ kw_import_1245 10
+import = 1
+@@ kw_import_1246 10
+x = import
+@@ kw_import_1247 12
+x = a.import
+@@ kw_import_1248 9
+import(1)
+@@ kw_import_1249 9
+f(import)
+@@ kw_import_1250 24
+function import() do end
+@@ kw_import_1251 25
+function f(import) do end
+@@ kw_import_1252 12
+x.import = 1
+@@ kw_import_1253 18
+thread import: f()
+@@ kw_import_1254 23
+loop import in y do end
+@@ kw_import_1255 19
+multi import do end
+@@ kw_import_1256 18
+import import as b
+@@ kw_import_1257 18
+import a as import
+@@ kw_import_1258 14
+x = import + 1
+@@ kw_import_1259 14
+x = 1 + import
+@@ kw_import_1260 13
+import import
+@@ kw_import_1261 15
+x = {import: 1}
+@@ kw_as_1262 2
+as
+@@ kw_as_1263 6
+as = 1
+@@ kw_as_1264 6
+x = as
+@@ kw_as_1265 8
+x = a.as
+@@ kw_as_1266 5
+as(1)
+@@ kw_as_1267 5
+f(as)
+@@ kw_as_1268 20
+function as() do end
+@@ kw_as_1269 21
+function f(as) do end
+@@ kw_as_1270 8
+x.as = 1
+@@ kw_as_1271 14
+thread as: f()
+@@ kw_as_1272 19
+loop as in y do end
+@@ kw_as_1273 15
+multi as do end
+@@ kw_as_1274 14
+import as as b
+@@ kw_as_1275 14
+import a as as
+@@ kw_as_1276 10
+x = as + 1
+@@ kw_as_1277 10
+x = 1 + as
+@@ kw_as_1278 5
+as as
+@@ kw_as_1279 11
+x = {as: 1}
+@@ kw_on_1280 2
+on
+@@ kw_on_1281 6
+on = 1
+@@ kw_on_1282 6
+x = on
+@@ kw_on_1283 8
+x = a.on
+@@ kw_on_1284 5
+on(1)
+@@ kw_on_1285 5
+f(on)
+@@ kw_on_1286 20
+function on() do end
+@@ kw_on_1287 21
+function f(on) do end
+@@ kw_on_1288 8
+x.on = 1
+@@ kw_on_1289 14
+thread on: f()
+@@ kw_on_1290 19
+loop on in y do end
+@@ kw_on_1291 15
+multi on do end
+@@ kw_on_1292 14
+import on as b
+@@ kw_on_1293 14
+import a as on
+@@ kw_on_1294 10
+x = on + 1
+@@ kw_on_1295 10
+x = 1 + on
+@@ kw_on_1296 5
+on on
+@@ kw_on_1297 11
+x = {on: 1}
+@@ kw_otherwise_1298 9
+otherwise
+@@ kw_otherwise_1299 13
+otherwise = 1
+@@ kw_otherwise_1300 13
+x = otherwise
+@@ kw_otherwise_1301 15
+x = a.otherwise
+@@ kw_otherwise_1302 12
+otherwise(1)
+@@ kw_otherwise_1303 12
+f(otherwise)
+@@ kw_otherwise_1304 27
+function otherwise() do end
+@@ kw_otherwise_1305 28
+function f(otherwise) do end
+@@ kw_otherwise_1306 15
+x.otherwise = 1
+@@ kw_otherwise_1307 21
+thread otherwise: f()
+@@ kw_otherwise_1308 26
+loop otherwise in y do end
+@@ kw_otherwise_1309 22
+multi otherwise do end
+@@ kw_otherwise_1310 21
+import otherwise as b
+@@ kw_otherwise_1311 21
+import a as otherwise
+@@ kw_otherwise_1312 17
+x = otherwise + 1
+@@ kw_otherwise_1313 17
+x = 1 + otherwise
+@@ kw_otherwise_1314 19
+otherwise otherwise
+@@ kw_otherwise_1315 18
+x = {otherwise: 1}
+@@ kw37_if_1316 18
+x = a otherwise if
+@@ kw37_if_1317 20
+x = a otherwise b if
+@@ kw37_if_1318 25
+x = a otherwise if do end
+@@ kw37_if_1319 12
+on if do end
+@@ kw37_if_1320 18
+f() otherwise if 1
+@@ kw37_if_1321 21
+return a otherwise if
+@@ kw37_then_1322 20
+x = a otherwise then
+@@ kw37_then_1323 22
+x = a otherwise b then
+@@ kw37_then_1324 27
+x = a otherwise then do end
+@@ kw37_then_1325 14
+on then do end
+@@ kw37_then_1326 20
+f() otherwise then 1
+@@ kw37_then_1327 23
+return a otherwise then
+@@ kw37_elseif_1328 22
+x = a otherwise elseif
+@@ kw37_elseif_1329 24
+x = a otherwise b elseif
+@@ kw37_elseif_1330 29
+x = a otherwise elseif do end
+@@ kw37_elseif_1331 16
+on elseif do end
+@@ kw37_elseif_1332 22
+f() otherwise elseif 1
+@@ kw37_elseif_1333 25
+return a otherwise elseif
+@@ kw37_else_1334 20
+x = a otherwise else
+@@ kw37_else_1335 22
+x = a otherwise b else
+@@ kw37_else_1336 27
+x = a otherwise else do end
+@@ kw37_else_1337 14
+on else do end
+@@ kw37_else_1338 20
+f() otherwise else 1
+@@ kw37_else_1339 23
+return a otherwise else
+@@ kw37_end_1340 19
+x = a otherwise end
+@@ kw37_end_1341 21
+x = a otherwise b end
+@@ kw37_end_1342 26
+x = a otherwise end do end
+@@ kw37_end_1343 13
+on end do end
+@@ kw37_end_1344 19
+f() otherwise end 1
+@@ kw37_end_1345 22
+return a otherwise end
+@@ kw37_loop_1346 20
+x = a otherwise loop
+@@ kw37_loop_1347 22
+x = a otherwise b loop
+@@ kw37_loop_1348 27
+x = a otherwise loop do end
+@@ kw37_loop_1349 14
+on loop do end
+@@ kw37_loop_1350 20
+f() otherwise loop 1
+@@ kw37_loop_1351 23
+return a otherwise loop
+@@ kw37_in_1352 18
+x = a otherwise in
+@@ kw37_in_1353 20
+x = a otherwise b in
+@@ kw37_in_1354 25
+x = a otherwise in do end
+@@ kw37_in_1355 12
+on in do end
+@@ kw37_in_1356 18
+f() otherwise in 1
+@@ kw37_in_1357 21
+return a otherwise in
+@@ kw37_do_1358 18
+x = a otherwise do
+@@ kw37_do_1359 20
+x = a otherwise b do
+@@ kw37_do_1360 25
+x = a otherwise do do end
+@@ kw37_do_1361 12
+on do do end
+@@ kw37_do_1362 18
+f() otherwise do 1
+@@ kw37_do_1363 21
+return a otherwise do
+@@ kw37_break_1364 21
+x = a otherwise break
+@@ kw37_break_1365 23
+x = a otherwise b break
+@@ kw37_break_1366 28
+x = a otherwise break do end
+@@ kw37_break_1367 15
+on break do end
+@@ kw37_break_1368 21
+f() otherwise break 1
+@@ kw37_break_1369 24
+return a otherwise break
+@@ kw37_continue_1370 24
+x = a otherwise continue
+@@ kw37_continue_1371 26
+x = a otherwise b continue
+@@ kw37_continue_1372 31
+x = a otherwise continue do end
+@@ kw37_continue_1373 18
+on continue do end
+@@ kw37_continue_1374 24
+f() otherwise continue 1
+@@ kw37_continue_1375 27
+return a otherwise continue
+@@ kw37_function_1376 24
+x = a otherwise function
+@@ kw37_function_1377 26
+x = a otherwise b function
+@@ kw37_function_1378 31
+x = a otherwise function do end
+@@ kw37_function_1379 18
+on function do end
+@@ kw37_function_1380 24
+f() otherwise function 1
+@@ kw37_function_1381 27
+return a otherwise function
+@@ kw37_thread_1382 22
+x = a otherwise thread
+@@ kw37_thread_1383 24
+x = a otherwise b thread
+@@ kw37_thread_1384 29
+x = a otherwise thread do end
+@@ kw37_thread_1385 16
+on thread do end
+@@ kw37_thread_1386 22
+f() otherwise thread 1
+@@ kw37_thread_1387 25
+return a otherwise thread
+@@ kw37_return_1388 22
+x = a otherwise return
+@@ kw37_return_1389 24
+x = a otherwise b return
+@@ kw37_return_1390 29
+x = a otherwise return do end
+@@ kw37_return_1391 16
+on return do end
+@@ kw37_return_1392 22
+f() otherwise return 1
+@@ kw37_return_1393 25
+return a otherwise return
+@@ kw37_not_1394 19
+x = a otherwise not
+@@ kw37_not_1395 21
+x = a otherwise b not
+@@ kw37_not_1396 26
+x = a otherwise not do end
+@@ kw37_not_1397 13
+on not do end
+@@ kw37_not_1398 19
+f() otherwise not 1
+@@ kw37_not_1399 22
+return a otherwise not
+@@ kw37_and_1400 19
+x = a otherwise and
+@@ kw37_and_1401 21
+x = a otherwise b and
+@@ kw37_and_1402 26
+x = a otherwise and do end
+@@ kw37_and_1403 13
+on and do end
+@@ kw37_and_1404 19
+f() otherwise and 1
+@@ kw37_and_1405 22
+return a otherwise and
+@@ kw37_or_1406 18
+x = a otherwise or
+@@ kw37_or_1407 20
+x = a otherwise b or
+@@ kw37_or_1408 25
+x = a otherwise or do end
+@@ kw37_or_1409 12
+on or do end
+@@ kw37_or_1410 18
+f() otherwise or 1
+@@ kw37_or_1411 21
+return a otherwise or
+@@ kw37_true_1412 20
+x = a otherwise true
+@@ kw37_true_1413 22
+x = a otherwise b true
+@@ kw37_true_1414 27
+x = a otherwise true do end
+@@ kw37_true_1415 14
+on true do end
+@@ kw37_true_1416 20
+f() otherwise true 1
+@@ kw37_true_1417 23
+return a otherwise true
+@@ kw37_false_1418 21
+x = a otherwise false
+@@ kw37_false_1419 23
+x = a otherwise b false
+@@ kw37_false_1420 28
+x = a otherwise false do end
+@@ kw37_false_1421 15
+on false do end
+@@ kw37_false_1422 21
+f() otherwise false 1
+@@ kw37_false_1423 24
+return a otherwise false
+@@ kw37_null_1424 20
+x = a otherwise null
+@@ kw37_null_1425 22
+x = a otherwise b null
+@@ kw37_null_1426 27
+x = a otherwise null do end
+@@ kw37_null_1427 14
+on null do end
+@@ kw37_null_1428 20
+f() otherwise null 1
+@@ kw37_null_1429 23
+return a otherwise null
+@@ kw37_infinite_1430 24
+x = a otherwise infinite
+@@ kw37_infinite_1431 26
+x = a otherwise b infinite
+@@ kw37_infinite_1432 31
+x = a otherwise infinite do end
+@@ kw37_infinite_1433 18
+on infinite do end
+@@ kw37_infinite_1434 24
+f() otherwise infinite 1
+@@ kw37_infinite_1435 27
+return a otherwise infinite
+@@ kw37_limit_1436 21
+x = a otherwise limit
+@@ kw37_limit_1437 23
+x = a otherwise b limit
+@@ kw37_limit_1438 28
+x = a otherwise limit do end
+@@ kw37_limit_1439 15
+on limit do end
+@@ kw37_limit_1440 21
+f() otherwise limit 1
+@@ kw37_limit_1441 24
+return a otherwise limit
+@@ kw37_multi_1442 21
+x = a otherwise multi
+@@ kw37_multi_1443 23
+x = a otherwise b multi
+@@ kw37_multi_1444 28
+x = a otherwise multi do end
+@@ kw37_multi_1445 15
+on multi do end
+@@ kw37_multi_1446 21
+f() otherwise multi 1
+@@ kw37_multi_1447 24
+return a otherwise multi
+@@ kw37_monitor_1448 23
+x = a otherwise monitor
+@@ kw37_monitor_1449 25
+x = a otherwise b monitor
+@@ kw37_monitor_1450 30
+x = a otherwise monitor do end
+@@ kw37_monitor_1451 17
+on monitor do end
+@@ kw37_monitor_1452 23
+f() otherwise monitor 1
+@@ kw37_monitor_1453 26
+return a otherwise monitor
+@@ kw37_debug_1454 21
+x = a otherwise debug
+@@ kw37_debug_1455 23
+x = a otherwise b debug
+@@ kw37_debug_1456 28
+x = a otherwise debug do end
+@@ kw37_debug_1457 15
+on debug do end
+@@ kw37_debug_1458 21
+f() otherwise debug 1
+@@ kw37_debug_1459 24
+return a otherwise debug
+@@ kw37_import_1460 22
+x = a otherwise import
+@@ kw37_import_1461 24
+x = a otherwise b import
+@@ kw37_import_1462 29
+x = a otherwise import do end
+@@ kw37_import_1463 16
+on import do end
+@@ kw37_import_1464 22
+f() otherwise import 1
+@@ kw37_import_1465 25
+return a otherwise import
+@@ kw37_as_1466 18
+x = a otherwise as
+@@ kw37_as_1467 20
+x = a otherwise b as
+@@ kw37_as_1468 25
+x = a otherwise as do end
+@@ kw37_as_1469 12
+on as do end
+@@ kw37_as_1470 18
+f() otherwise as 1
+@@ kw37_as_1471 21
+return a otherwise as
+@@ kw37_on_1472 18
+x = a otherwise on
+@@ kw37_on_1473 20
+x = a otherwise b on
+@@ kw37_on_1474 25
+x = a otherwise on do end
+@@ kw37_on_1475 12
+on on do end
+@@ kw37_on_1476 18
+f() otherwise on 1
+@@ kw37_on_1477 21
+return a otherwise on
+@@ kw37_otherwise_1478 25
+x = a otherwise otherwise
+@@ kw37_otherwise_1479 27
+x = a otherwise b otherwise
+@@ kw37_otherwise_1480 32
+x = a otherwise otherwise do end
+@@ kw37_otherwise_1481 19
+on otherwise do end
+@@ kw37_otherwise_1482 25
+f() otherwise otherwise 1
+@@ kw37_otherwise_1483 28
+return a otherwise otherwise
+@@ v37_0000 17
+x = a otherwise 5
+@@ v37_0000_nl 18
+x = a otherwise 5
+
+@@ v37_0001 29
+x = a otherwise b otherwise c
+@@ v37_0001_nl 30
+x = a otherwise b otherwise c
+
+@@ v37_0002 41
+x = a otherwise b otherwise c otherwise d
+@@ v37_0002_nl 42
+x = a otherwise b otherwise c otherwise d
+
+@@ v37_0003 34
+x = f() otherwise g() otherwise []
+@@ v37_0003_nl 35
+x = f() otherwise g() otherwise []
+
+@@ v37_0004 21
+x = a otherwise not b
+@@ v37_0004_nl 22
+x = a otherwise not b
+
+@@ v37_0005 18
+x = a otherwise -b
+@@ v37_0005_nl 19
+x = a otherwise -b
+
+@@ v37_0006 33
+x = a otherwise - b otherwise - c
+@@ v37_0006_nl 34
+x = a otherwise - b otherwise - c
+
+@@ v37_0007 25
+x = a otherwise b + c * d
+@@ v37_0007_nl 26
+x = a otherwise b + c * d
+
+@@ v37_0008 27
+x = a + b otherwise c and d
+@@ v37_0008_nl 28
+x = a + b otherwise c and d
+
+@@ v37_0009 19
+x = a otherwise (b)
+@@ v37_0009_nl 20
+x = a otherwise (b)
+
+@@ v37_0010 22
+x = a otherwise [1..3]
+@@ v37_0010_nl 23
+x = a otherwise [1..3]
+
+@@ v37_0011 24
+x = a otherwise {"k": 1}
+@@ v37_0011_nl 25
+x = a otherwise {"k": 1}
+
+@@ v37_0012 25
+x = a otherwise m::f(1).x
+@@ v37_0012_nl 26
+x = a otherwise m::f(1).x
+
+@@ v37_0013 21
+x = a.b otherwise c.d
+@@ v37_0013_nl 22
+x = a.b otherwise c.d
+
+@@ v37_0014 19
+x = a otherwise ::g
+@@ v37_0014_nl 20
+x = a otherwise ::g
+
+@@ v37_0015 19
+x = a otherwise "s"
+@@ v37_0015_nl 20
+x = a otherwise "s"
+
+@@ v37_0016 19
+x = a otherwise 1.5
+@@ v37_0016_nl 20
+x = a otherwise 1.5
+
+@@ v37_0017 20
+x = a otherwise null
+@@ v37_0017_nl 21
+x = a otherwise null
+
+@@ v37_0018 20
+x = a otherwise true
+@@ v37_0018_nl 21
+x = a otherwise true
+
+@@ v37_0019 15
+f() otherwise 1
+@@ v37_0019_nl 16
+f() otherwise 1
+
+@@ v37_0020 13
+a otherwise b
+@@ v37_0020_nl 14
+a otherwise b
+
+@@ v37_0021 15
+a.b otherwise c
+@@ v37_0021_nl 16
+a.b otherwise c
+
+@@ v37_0022 19
+x.y = a otherwise b
+@@ v37_0022_nl 20
+x.y = a otherwise b
+
+@@ v37_0023 19
+x.1 = a otherwise b
+@@ v37_0023_nl 20
+x.1 = a otherwise b
+
+@@ v37_0024 20
+x.$k = a otherwise b
+@@ v37_0024_nl 21
+x.$k = a otherwise b
+
+@@ v37_0025 22
+x.$(k) = a otherwise b
+@@ v37_0025_nl 23
+x.$(k) = a otherwise b
+
+@@ v37_0026 19
+::g = a otherwise b
+@@ v37_0026_nl 20
+::g = a otherwise b
+
+@@ v37_0027 20
+return a otherwise b
+@@ v37_0027_nl 21
+return a otherwise b
+
+@@ v37_0028 32
+return a otherwise b otherwise c
+@@ v37_0028_nl 33
+return a otherwise b otherwise c
+
+@@ v37_0029 27
+return f() otherwise return
+@@ v37_0029_nl 28
+return f() otherwise return
+
+@@ v37_0030 29
+return f() otherwise return 1
+@@ v37_0030_nl 30
+return f() otherwise return 1
+
+@@ v37_0031 46
+function f(r) do return r otherwise "none" end
+@@ v37_0031_nl 47
+function f(r) do return r otherwise "none" end
+
+@@ v37_0032 59
+function f(r) do v = r otherwise return "none" return v end
+@@ v37_0032_nl 60
+function f(r) do v = r otherwise return "none" return v end
+
+@@ v37_0033 24
+x = a otherwise continue
+@@ v37_0033_nl 25
+x = a otherwise continue
+
+@@ v37_0034 21
+x = a otherwise break
+@@ v37_0034_nl 22
+x = a otherwise break
+
+@@ v37_0035 22
+x = a otherwise return
+@@ v37_0035_nl 23
+x = a otherwise return
+
+@@ v37_0036 24
+x = a otherwise return 1
+@@ v37_0036_nl 25
+x = a otherwise return 1
+
+@@ v37_0037 36
+x = a otherwise return b otherwise c
+@@ v37_0037_nl 37
+x = a otherwise return b otherwise c
+
+@@ v37_0038 60
+x = a otherwise return b otherwise return c otherwise return
+@@ v37_0038_nl 61
+x = a otherwise return b otherwise return c otherwise return
+
+@@ v37_0039 43
+loop i in l do x = i otherwise continue end
+@@ v37_0039_nl 44
+loop i in l do x = i otherwise continue end
+
+@@ v37_0040 40
+loop i in l do x = i otherwise break end
+@@ v37_0040_nl 41
+loop i in l do x = i otherwise break end
+
+@@ v37_0041 30
+x = a otherwise continue y = 1
+@@ v37_0041_nl 31
+x = a otherwise continue y = 1
+
+@@ v37_0042 27
+x = a otherwise break y = 1
+@@ v37_0042_nl 28
+x = a otherwise break y = 1
+
+@@ v37_0043 28
+x = a otherwise return y = 1
+@@ v37_0043_nl 29
+x = a otherwise return y = 1
+
+@@ v37_0044 30
+x = a otherwise return y.z = 1
+@@ v37_0044_nl 31
+x = a otherwise return y.z = 1
+
+@@ v37_0045 28
+x = a otherwise return
+y = 1
+@@ v37_0045_nl 29
+x = a otherwise return
+y = 1
+
+@@ v37_0046 24
+x = a otherwise return
+y
+@@ v37_0046_nl 25
+x = a otherwise return
+y
+
+@@ v37_0047 25
+x = a otherwise return
+-1
+@@ v37_0047_nl 26
+x = a otherwise return
+-1
+
+@@ v37_0048 26
+x = a otherwise return
+(1)
+@@ v37_0048_nl 27
+x = a otherwise return
+(1)
+
+@@ v37_0049 28
+x = a otherwise return f
+(1)
+@@ v37_0049_nl 29
+x = a otherwise return f
+(1)
+
+@@ v37_0050 24
+x = a otherwise return -
+@@ v37_0050_nl 25
+x = a otherwise return -
+
+@@ v37_0051 24
+x = a otherwise return (
+@@ v37_0051_nl 25
+x = a otherwise return (
+
+@@ v37_0052 29
+x = a otherwise return return
+@@ v37_0052_nl 30
+x = a otherwise return return
+
+@@ v37_0053 33
+x = a otherwise continue continue
+@@ v37_0053_nl 34
+x = a otherwise continue continue
+
+@@ v37_0054 27
+x = a otherwise break break
+@@ v37_0054_nl 28
+x = a otherwise break break
+
+@@ v37_0055 23
+x = a otherwise break 1
+@@ v37_0055_nl 24
+x = a otherwise break 1
+
+@@ v37_0056 26
+x = a otherwise continue x
+@@ v37_0056_nl 27
+x = a otherwise continue x
+
+@@ v37_0057 25
+x = a otherwise return if
+@@ v37_0057_nl 26
+x = a otherwise return if
+
+@@ v37_0058 26
+x = a otherwise return end
+@@ v37_0058_nl 27
+x = a otherwise return end
+
+@@ v37_0059 22
+x = a otherwise do end
+@@ v37_0059_nl 23
+x = a otherwise do end
+
+@@ v37_0060 26
+x = a otherwise err do end
+@@ v37_0060_nl 27
+x = a otherwise err do end
+
+@@ v37_0061 28
+x = a otherwise do x = 1 end
+@@ v37_0061_nl 29
+x = a otherwise do x = 1 end
+
+@@ v37_0062 54
+x = a otherwise err do PRINT(err.message) continue end
+@@ v37_0062_nl 55
+x = a otherwise err do PRINT(err.message) continue end
+
+@@ v37_0063 20
+f() otherwise do end
+@@ v37_0063_nl 21
+f() otherwise do end
+
+@@ v37_0064 22
+f() otherwise e do end
+@@ v37_0064_nl 23
+f() otherwise e do end
+
+@@ v37_0065 34
+return a otherwise do return 1 end
+@@ v37_0065_nl 35
+return a otherwise do return 1 end
+
+@@ v37_0066 44
+return a otherwise e do return e.message end
+@@ v37_0066_nl 45
+return a otherwise e do return e.message end
+
+@@ v37_0067 68
+x = a otherwise do y = b otherwise do z = c otherwise do end end end
+@@ v37_0067_nl 69
+x = a otherwise do y = b otherwise do z = c otherwise do end end end
+
+@@ v37_0068 74
+x = a otherwise e do y = b otherwise e do z = c otherwise e do end end end
+@@ v37_0068_nl 75
+x = a otherwise e do y = b otherwise e do z = c otherwise e do end end end
+
+@@ v37_0069 28
+x = a otherwise do end y = 1
+@@ v37_0069_nl 29
+x = a otherwise do end y = 1
+
+@@ v37_0070 34
+x = a otherwise do end otherwise 2
+@@ v37_0070_nl 35
+x = a otherwise do end otherwise 2
+
+@@ v37_0071 29
+x = a otherwise do end do end
+@@ v37_0071_nl 30
+x = a otherwise do end do end
+
+@@ v37_0072 33
+x = a otherwise e do end e do end
+@@ v37_0072_nl 34
+x = a otherwise e do end e do end
+
+@@ v37_0073 24
+x = a otherwise b do end
+@@ v37_0073_nl 25
+x = a otherwise b do end
+
+@@ v37_0074 24
+x = a otherwise 1 do end
+@@ v37_0074_nl 25
+x = a otherwise 1 do end
+
+@@ v37_0075 26
+x = a otherwise "s" do end
+@@ v37_0075_nl 27
+x = a otherwise "s" do end
+
+@@ v37_0076 26
+x = a otherwise b.c do end
+@@ v37_0076_nl 27
+x = a otherwise b.c do end
+
+@@ v37_0077 26
+x = a otherwise b c do end
+@@ v37_0077_nl 27
+x = a otherwise b c do end
+
+@@ v37_0078 26
+x = a otherwise ::g do end
+@@ v37_0078_nl 27
+x = a otherwise ::g do end
+
+@@ v37_0079 26
+x = a otherwise f() do end
+@@ v37_0079_nl 27
+x = a otherwise f() do end
+
+@@ v37_0080 25
+x = a otherwise y
+ do end
+@@ v37_0080_nl 26
+x = a otherwise y
+ do end
+
+@@ v37_0081 24
+x = a otherwise
+y
+do
+end
+@@ v37_0081_nl 25
+x = a otherwise
+y
+do
+end
+
+@@ v37_0082 19
+x = a otherwise do
+
+@@ v37_0082_nl 20
+x = a otherwise do
+
+
+@@ v37_0083 18
+x = a otherwise do
+@@ v37_0083_nl 19
+x = a otherwise do
+
+@@ v37_0084 20
+x = a otherwise e do
+@@ v37_0084_nl 21
+x = a otherwise e do
+
+@@ v37_0085 17
+x = a otherwise e
+@@ v37_0085_nl 18
+x = a otherwise e
+
+@@ v37_0086 26
+x = a otherwise e e do end
+@@ v37_0086_nl 27
+x = a otherwise e e do end
+
+@@ v37_0087 24
+x = a otherwise do ) end
+@@ v37_0087_nl 25
+x = a otherwise do ) end
+
+@@ v37_0088 26
+x = a otherwise do end end
+@@ v37_0088_nl 27
+x = a otherwise do end end
+
+@@ v37_0089 25
+x = a otherwise if do end
+@@ v37_0089_nl 26
+x = a otherwise if do end
+
+@@ v37_0090 29
+x = a otherwise do do end end
+@@ v37_0090_nl 30
+x = a otherwise do do end end
+
+@@ v37_0091 27
+x = a otherwise loop do end
+@@ v37_0091_nl 28
+x = a otherwise loop do end
+
+@@ v37_0092 66
+if c then x = a otherwise do end else y = b otherwise e do end end
+@@ v37_0092_nl 67
+if c then x = a otherwise do end else y = b otherwise e do end end
+
+@@ v37_0093 93
+loop i in l do v = i otherwise e do continue end if v == 5 then w = r otherwise break end end
+@@ v37_0093_nl 94
+loop i in l do v = i otherwise e do continue end if v == 5 then w = r otherwise break end end
+
+@@ v37_0094 87
+multi r do thread k: f() x = a otherwise do end monitor 10 y = b otherwise continue end
+@@ v37_0094_nl 88
+multi r do thread k: f() x = a otherwise do end monitor 10 y = b otherwise continue end
+
+@@ v37_0095 9
+otherwise
+@@ v37_0095_nl 10
+otherwise
+
+@@ v37_0096 11
+otherwise 1
+@@ v37_0096_nl 12
+otherwise 1
+
+@@ v37_0097 13
+x = otherwise
+@@ v37_0097_nl 14
+x = otherwise
+
+@@ v37_0098 15
+x = a otherwise
+@@ v37_0098_nl 16
+x = a otherwise
+
+@@ v37_0099 25
+x = a otherwise otherwise
+@@ v37_0099_nl 26
+x = a otherwise otherwise
+
+@@ v37_0100 27
+x = a otherwise otherwise b
+@@ v37_0100_nl 28
+x = a otherwise otherwise b
+
+@@ v37_0101 27
+x = a otherwise b otherwise
+@@ v37_0101_nl 28
+x = a otherwise b otherwise
+
+@@ v37_0102 22
+PRINT(f() otherwise 0)
+@@ v37_0102_nl 23
+PRINT(f() otherwise 0)
+
+@@ v37_0103 19
+x = (a otherwise b)
+@@ v37_0103_nl 20
+x = (a otherwise b)
+
+@@ v37_0104 19
+x = [a otherwise b]
+@@ v37_0104_nl 20
+x = [a otherwise b]
+
+@@ v37_0105 24
+x = {"k": a otherwise b}
+@@ v37_0105_nl 25
+x = {"k": a otherwise b}
+
+@@ v37_0106 22
+x = a.$(b otherwise c)
+@@ v37_0106_nl 23
+x = a.$(b otherwise c)
+
+@@ v37_0107 25
+loop a otherwise b do end
+@@ v37_0107_nl 26
+loop a otherwise b do end
+
+@@ v37_0108 30
+loop v in a otherwise b do end
+@@ v37_0108_nl 31
+loop v in a otherwise b do end
+
+@@ v37_0109 25
+if a otherwise b then end
+@@ v37_0109_nl 26
+if a otherwise b then end
+
+@@ v37_0110 34
+multi r limit a otherwise b do end
+@@ v37_0110_nl 35
+multi r limit a otherwise b do end
+
+@@ v37_0111 25
+thread k: f() otherwise 1
+@@ v37_0111_nl 26
+thread k: f() otherwise 1
+
+@@ v37_0112 29
+thread : f() otherwise do end
+@@ v37_0112_nl 30
+thread : f() otherwise do end
+
+@@ v37_0113 17
+break otherwise 1
+@@ v37_0113_nl 18
+break otherwise 1
+
+@@ v37_0114 20
+continue otherwise 1
+@@ v37_0114_nl 21
+continue otherwise 1
+
+@@ v37_0115 17
+debug otherwise 1
+@@ v37_0115_nl 18
+debug otherwise 1
+
+@@ v37_0116 18
+return otherwise 1
+@@ v37_0116_nl 19
+return otherwise 1
+
+@@ v37_0117 25
+import a as b otherwise c
+@@ v37_0117_nl 26
+import a as b otherwise c
+
+@@ v37_0118 31
+function f() do end otherwise 1
+@@ v37_0118_nl 32
+function f() do end otherwise 1
+
+@@ v37_0119 25
+if a then end otherwise 1
+@@ v37_0119_nl 26
+if a then end otherwise 1
+
+@@ v37_0120 25
+loop a do end otherwise 1
+@@ v37_0120_nl 26
+loop a do end otherwise 1
+
+@@ v37_0121 24
+multi do end otherwise 1
+@@ v37_0121_nl 25
+multi do end otherwise 1
+
+@@ v37_0122 21
+x = a otherwise b = c
+@@ v37_0122_nl 22
+x = a otherwise b = c
+
+@@ v37_0123 23
+x = a otherwise b.c = d
+@@ v37_0123_nl 24
+x = a otherwise b.c = d
+
+@@ v37_0124 24
+x = a otherwise b
+.c = d
+@@ v37_0124_nl 25
+x = a otherwise b
+.c = d
+
+@@ v37_0125 21
+x = a otherwise f
+(1)
+@@ v37_0125_nl 22
+x = a otherwise f
+(1)
+
+@@ v37_0126 19
+x = a otherwise 1 2
+@@ v37_0126_nl 20
+x = a otherwise 1 2
+
+@@ v37_0127 17
+x = a otherwise )
+@@ v37_0127_nl 18
+x = a otherwise )
+
+@@ v37_0128 24
+x = a otherwise return )
+@@ v37_0128_nl 25
+x = a otherwise return )
+
+@@ v37_0129 21
+x = a otherwise debug
+@@ v37_0129_nl 22
+x = a otherwise debug
+
+@@ v37_0130 22
+x = a otherwise thread
+@@ v37_0130_nl 23
+x = a otherwise thread
+
+@@ v37_0131 35
+x = a otherwise function f() do end
+@@ v37_0131_nl 36
+x = a otherwise function f() do end
+
+@@ v37_0132 29
+x = a otherwise if b then end
+@@ v37_0132_nl 30
+x = a otherwise if b then end
+
+@@ v37_0133 28
+x = a otherwise multi do end
+@@ v37_0133_nl 29
+x = a otherwise multi do end
+
+@@ v37_0134 22
+x = a otherwise import
+@@ v37_0134_nl 23
+x = a otherwise import
+
+@@ v37_0135 31
+x = a otherwise on error do end
+@@ v37_0135_nl 32
+x = a otherwise on error do end
+
+@@ v37_0136 17
+x = a otherwise =
+@@ v37_0136_nl 18
+x = a otherwise =
+
+@@ v37_0137 17
+x = a otherwise .
+@@ v37_0137_nl 18
+x = a otherwise .
+
+@@ v37_0138 17
+x = a otherwise ,
+@@ v37_0138_nl 18
+x = a otherwise ,
+
+@@ v37_0139 19
+x = a otherwise
+
+ b
+@@ v37_0139_nl 20
+x = a otherwise
+
+ b
+
+@@ v37_0140 17
+x = a
+otherwise b
+@@ v37_0140_nl 18
+x = a
+otherwise b
+
+@@ v37_0141 22
+x = a // c
+otherwise b
+@@ v37_0141_nl 23
+x = a // c
+otherwise b
+
+@@ v37_0142 33
+x = a /* c */ otherwise /* d */ b
+@@ v37_0142_nl 34
+x = a /* c */ otherwise /* d */ b
+
+@@ v37_0143 15
+on error do end
+@@ v37_0143_nl 16
+on error do end
+
+@@ v37_0144 15
+on error do
+end
+@@ v37_0144_nl 16
+on error do
+end
+
+@@ v37_0145 61
+on error do PRINT(_ERROR.message) return {"failed": true} end
+@@ v37_0145_nl 62
+on error do PRINT(_ERROR.message) return {"failed": true} end
+
+@@ v37_0146 21
+on error do end x = 1
+@@ v37_0146_nl 22
+on error do end x = 1
+
+@@ v37_0147 21
+x = 1 on error do end
+@@ v37_0147_nl 22
+x = 1 on error do end
+
+@@ v37_0148 29
+import a as b on error do end
+@@ v37_0148_nl 30
+import a as b on error do end
+
+@@ v37_0149 35
+import a as b x = 1 on error do end
+@@ v37_0149_nl 36
+import a as b x = 1 on error do end
+
+@@ v37_0150 31
+on error do end on error do end
+@@ v37_0150_nl 32
+on error do end on error do end
+
+@@ v37_0151 31
+on error do on error do end end
+@@ v37_0151_nl 32
+on error do on error do end end
+
+@@ v37_0152 13
+on foo do end
+@@ v37_0152_nl 14
+on foo do end
+
+@@ v37_0153 15
+on Error do end
+@@ v37_0153_nl 16
+on Error do end
+
+@@ v37_0154 15
+on ERROR do end
+@@ v37_0154_nl 16
+on ERROR do end
+
+@@ v37_0155 27
+on foo do end on bar do end
+@@ v37_0155_nl 28
+on foo do end on bar do end
+
+@@ v37_0156 35
+function f() do on error do end end
+@@ v37_0156_nl 36
+function f() do on error do end end
+
+@@ v37_0157 29
+if a then on error do end end
+@@ v37_0157_nl 30
+if a then on error do end end
+
+@@ v37_0158 29
+loop a do on error do end end
+@@ v37_0158_nl 30
+loop a do on error do end end
+
+@@ v37_0159 28
+multi do on error do end end
+@@ v37_0159_nl 29
+multi do on error do end end
+
+@@ v37_0160 38
+multi do monitor 1 on error do end end
+@@ v37_0160_nl 39
+multi do monitor 1 on error do end end
+
+@@ v37_0161 2
+on
+@@ v37_0161_nl 3
+on
+
+@@ v37_0162 8
+on error
+@@ v37_0162_nl 9
+on error
+
+@@ v37_0163 11
+on error do
+@@ v37_0163_nl 12
+on error do
+
+@@ v37_0164 17
+on error do x = 1
+@@ v37_0164_nl 18
+on error do x = 1
+
+@@ v37_0165 9
+on do end
+@@ v37_0165_nl 10
+on do end
+
+@@ v37_0166 12
+on error end
+@@ v37_0166_nl 13
+on error end
+
+@@ v37_0167 21
+on error error do end
+@@ v37_0167_nl 22
+on error error do end
+
+@@ v37_0168 11
+on 1 do end
+@@ v37_0168_nl 12
+on 1 do end
+
+@@ v37_0169 17
+on "error" do end
+@@ v37_0169_nl 18
+on "error" do end
+
+@@ v37_0170 19
+on error do end end
+@@ v37_0170_nl 20
+on error do end end
+
+@@ v37_0171 17
+on error.x do end
+@@ v37_0171_nl 18
+on error.x do end
+
+@@ v37_0172 17
+on ::error do end
+@@ v37_0172_nl 18
+on ::error do end
+
+@@ v37_0173 17
+on error() do end
+@@ v37_0173_nl 18
+on error() do end
+
+@@ v37_0174 12
+on error = 1
+@@ v37_0174_nl 13
+on error = 1
+
+@@ v37_0175 5
+on on
+@@ v37_0175_nl 6
+on on
+
+@@ v37_0176 21
+on error do break end
+@@ v37_0176_nl 22
+on error do break end
+
+@@ v37_0177 24
+on error do continue end
+@@ v37_0177_nl 25
+on error do continue end
+
+@@ v37_0178 35
+on error do loop a do break end end
+@@ v37_0178_nl 36
+on error do loop a do break end end
+
+@@ v37_0179 57
+on error do x = a otherwise e do PRINT(e.message) end end
+@@ v37_0179_nl 58
+on error do x = a otherwise e do PRINT(e.message) end end
+
+@@ v37_0180 24
+on error do return
+1 end
+@@ v37_0180_nl 25
+on error do return
+1 end
+
+@@ v37_0181 15
+on
+error
+do
+end
+@@ v37_0181_nl 16
+on
+error
+do
+end
+
+@@ v37_0182 29
+on error do end
+import a as b
+@@ v37_0182_nl 30
+on error do end
+import a as b
+
+@@ v37_0183 9
+error = 1
+@@ v37_0183_nl 10
+error = 1
+
+@@ v37_0184 9
+x = error
+@@ v37_0184_nl 10
+x = error
+
+@@ v37_0185 7
+error()
+@@ v37_0185_nl 8
+error()
+
+@@ v37_0186 18
+error.message = on
+@@ v37_0186_nl 19
+error.message = on
+
+@@ v37_0187 6
+on = 1
+@@ v37_0187_nl 7
+on = 1
+
+@@ v37_0188 13
+otherwise = 1
+@@ v37_0188_nl 14
+otherwise = 1
+
+@@ v37_0189 6
+x = on
+@@ v37_0189_nl 7
+x = on
+
+@@ v37_0190 10
+x = on + 1
+@@ v37_0190_nl 11
+x = on + 1
+
+@@ v37_0191 17
+x = 1 + otherwise
+@@ v37_0191_nl 18
+x = 1 + otherwise
+
+@@ v37_0192 8
+x = a.on
+@@ v37_0192_nl 9
+x = a.on
+
+@@ v37_0193 15
+x = a.otherwise
+@@ v37_0193_nl 16
+x = a.otherwise
+
+@@ v37_0194 8
+x.on = 1
+@@ v37_0194_nl 9
+x.on = 1
+
+@@ v37_0195 15
+x.otherwise = 1
+@@ v37_0195_nl 16
+x.otherwise = 1
+
+@@ v37_0196 4
+on()
+@@ v37_0196_nl 5
+on()
+
+@@ v37_0197 11
+otherwise()
+@@ v37_0197_nl 12
+otherwise()
+
+@@ v37_0198 5
+on(1)
+@@ v37_0198_nl 6
+on(1)
+
+@@ v37_0199 7
+m::on()
+@@ v37_0199_nl 8
+m::on()
+
+@@ v37_0200 7
+on::f()
+@@ v37_0200_nl 8
+on::f()
+
+@@ v37_0201 8
+x = ::on
+@@ v37_0201_nl 9
+x = ::on
+
+@@ v37_0202 15
+x = ::otherwise
+@@ v37_0202_nl 16
+x = ::otherwise
+
+@@ v37_0203 8
+::on = 1
+@@ v37_0203_nl 9
+::on = 1
+
+@@ v37_0204 20
+function on() do end
+@@ v37_0204_nl 21
+function on() do end
+
+@@ v37_0205 27
+function otherwise() do end
+@@ v37_0205_nl 28
+function otherwise() do end
+
+@@ v37_0206 21
+function f(on) do end
+@@ v37_0206_nl 22
+function f(on) do end
+
+@@ v37_0207 31
+function f(a, otherwise) do end
+@@ v37_0207_nl 32
+function f(a, otherwise) do end
+
+@@ v37_0208 19
+loop on in x do end
+@@ v37_0208_nl 20
+loop on in x do end
+
+@@ v37_0209 29
+loop k, otherwise in x do end
+@@ v37_0209_nl 30
+loop k, otherwise in x do end
+
+@@ v37_0210 15
+multi on do end
+@@ v37_0210_nl 16
+multi on do end
+
+@@ v37_0211 14
+thread on: f()
+@@ v37_0211_nl 15
+thread on: f()
+
+@@ v37_0212 21
+thread otherwise: f()
+@@ v37_0212_nl 22
+thread otherwise: f()
+
+@@ v37_0213 14
+thread k: on()
+@@ v37_0213_nl 15
+thread k: on()
+
+@@ v37_0214 14
+import on as a
+@@ v37_0214_nl 15
+import on as a
+
+@@ v37_0215 14
+import a as on
+@@ v37_0215_nl 15
+import a as on
+
+@@ v37_0216 16
+import a.on as b
+@@ v37_0216_nl 17
+import a.on as b
+
+@@ v37_0217 25
+import a.otherwise.1 as b
+@@ v37_0217_nl 26
+import a.otherwise.1 as b
+
+@@ v37_0218 9
+x = a.$on
+@@ v37_0218_nl 10
+x = a.$on
+
+@@ v37_0219 18
+x = a.$::otherwise
+@@ v37_0219_nl 19
+x = a.$::otherwise
+
+@@ v37_0220 11
+x = {on: 1}
+@@ v37_0220_nl 12
+x = {on: 1}
+
+@@ v37_0221 29
+x = {"on": 1, "otherwise": 2}
+@@ v37_0221_nl 30
+x = {"on": 1, "otherwise": 2}
+
+@@ v37_0222 10
+x = a."on"
+@@ v37_0222_nl 11
+x = a."on"
+
+@@ v37_0223 11
+x = onerror
+@@ v37_0223_nl 12
+x = onerror
+
+@@ v37_0224 14
+x = otherwise_
+@@ v37_0224_nl 15
+x = otherwise_
+
+@@ v37_0225 8
+once = 1
+@@ v37_0225_nl 9
+once = 1
+
+@@ v37_0226 16
+x = a otherwisee
+@@ v37_0226_nl 17
+x = a otherwisee
+
+@@ v37_0227 6
+x = On
+@@ v37_0227_nl 7
+x = On
+
+@@ v37_0228 13
+x = OTHERWISE
+@@ v37_0228_nl 14
+x = OTHERWISE
+
+@@ v37_0229 17
+x = a Otherwise b
+@@ v37_0229_nl 18
+x = a Otherwise b
+
+@@ v37_0230 13
+on_error = on
+@@ v37_0230_nl 14
+on_error = on
+
+@@ v37_0231 5
+break
+@@ v37_0231_nl 6
+break
+
+@@ v37_0232 8
+continue
+@@ v37_0232_nl 9
+continue
+
+@@ v37_0233 19
+loop a do break end
+@@ v37_0233_nl 20
+loop a do break end
+
+@@ v37_0234 22
+loop a do continue end
+@@ v37_0234_nl 23
+loop a do continue end
+
+@@ v37_0235 47
+loop a do if b then break else continue end end
+@@ v37_0235_nl 48
+loop a do if b then break else continue end end
+
+@@ v37_0236 39
+loop a do function f() do break end end
+@@ v37_0236_nl 40
+loop a do function f() do break end end
+
+@@ v37_0237 56
+loop a do function f() do loop b do continue end end end
+@@ v37_0237_nl 57
+loop a do function f() do loop b do continue end end end
+
+@@ v37_0238 28
+function f() do continue end
+@@ v37_0238_nl 29
+function f() do continue end
+
+@@ v37_0239 39
+function f() do loop a do end break end
+@@ v37_0239_nl 40
+function f() do loop a do end break end
+
+@@ v37_0240 32
+loop a do multi do break end end
+@@ v37_0240_nl 33
+loop a do multi do break end end
+
+@@ v37_0241 45
+loop a do multi do monitor 5 continue end end
+@@ v37_0241_nl 46
+loop a do multi do monitor 5 continue end end
+
+@@ v37_0242 45
+multi do monitor 5 loop a do continue end end
+@@ v37_0242_nl 46
+multi do monitor 5 loop a do continue end end
+
+@@ v37_0243 18
+multi do break end
+@@ v37_0243_nl 19
+multi do break end
+
+@@ v37_0244 19
+if a then break end
+@@ v37_0244_nl 20
+if a then break end
+
+@@ v37_0245 45
+loop a do loop b do break end break end break
+@@ v37_0245_nl 46
+loop a do loop b do break end break end break
+
+@@ v37_0246 22
+loop a do end continue
+@@ v37_0246_nl 23
+loop a do end continue
+
+@@ v37_0247 28
+x = a otherwise do break end
+@@ v37_0247_nl 29
+x = a otherwise do break end
+
+@@ v37_0248 42
+loop a do x = b otherwise do break end end
+@@ v37_0248_nl 43
+loop a do x = b otherwise do break end end
+
+@@ v37_0249 47
+loop a do x = b otherwise e do continue end end
+@@ v37_0249_nl 48
+loop a do x = b otherwise e do continue end end
+
+@@ v37_0250 47
+x = a otherwise e do loop b do continue end end
+@@ v37_0250_nl 48
+x = a otherwise e do loop b do continue end end
+
+@@ v37_0251 58
+loop a do function f() do x = b otherwise continue end end
+@@ v37_0251_nl 59
+loop a do function f() do x = b otherwise continue end end
+
+@@ v37_0252 47
+loop a do x = b otherwise c otherwise break end
+@@ v37_0252_nl 48
+loop a do x = b otherwise c otherwise break end
+
+@@ v37_0253 36
+x = b otherwise c otherwise continue
+@@ v37_0253_nl 37
+x = b otherwise c otherwise continue
+
+@@ v37_0254 35
+loop a do on error do break end end
+@@ v37_0254_nl 36
+loop a do on error do break end end
+
+@@ v37_0255 51
+on error do end loop a do x = b otherwise break end
+@@ v37_0255_nl 52
+on error do end loop a do x = b otherwise break end
+
+@@ v37_0256 58
+loop a do multi do monitor 1 x = b otherwise break end end
+@@ v37_0256_nl 59
+loop a do multi do monitor 1 x = b otherwise break end end
+
+@@ v37_0257 8
+return
+1
+@@ v37_0257_nl 9
+return
+1
+
+@@ v37_0258 13
+return
+
+  f()
+@@ v37_0258_nl 14
+return
+
+  f()
+
+@@ v37_0259 13
+return // c
+1
+@@ v37_0259_nl 14
+return // c
+1
+
+@@ v37_0260 16
+return /* c
+*/ 1
+@@ v37_0260_nl 17
+return /* c
+*/ 1
+
+@@ v37_0261 12
+return "a
+b"
+@@ v37_0261_nl 13
+return "a
+b"
+
+@@ v37_0262 11
+return (
+1)
+@@ v37_0262_nl 12
+return (
+1)
+
+@@ v37_0263 11
+return [
+1]
+@@ v37_0263_nl 12
+return [
+1]
+
+@@ v37_0264 10
+return
+(1)
+@@ v37_0264_nl 11
+return
+(1)
+
+@@ v37_0265 9
+return
+-1
+@@ v37_0265_nl 10
+return
+-1
+
+@@ v37_0266 12
+return
+not a
+@@ v37_0266_nl 13
+return
+not a
+
+@@ v37_0267 10
+return
+[1]
+@@ v37_0267_nl 11
+return
+[1]
+
+@@ v37_0268 9
+return
+{}
+@@ v37_0268_nl 10
+return
+{}
+
+@@ v37_0269 10
+return
+"s"
+@@ v37_0269_nl 11
+return
+"s"
+
+@@ v37_0270 8
+return
+x
+@@ v37_0270_nl 9
+return
+x
+
+@@ v37_0271 10
+return
+x.y
+@@ v37_0271_nl 11
+return
+x.y
+
+@@ v37_0272 12
+return
+x = 1
+@@ v37_0272_nl 13
+return
+x = 1
+
+@@ v37_0273 14
+return
+x.y = 1
+@@ v37_0273_nl 15
+return
+x.y = 1
+
+@@ v37_0274 14
+return
+::x = 1
+@@ v37_0274_nl 15
+return
+::x = 1
+
+@@ v37_0275 10
+return
+f()
+@@ v37_0275_nl 11
+return
+f()
+
+@@ v37_0276 15
+return
+return
+1
+@@ v37_0276_nl 16
+return
+return
+1
+
+@@ v37_0277 13
+return
+return
+@@ v37_0277_nl 14
+return
+return
+
+@@ v37_0278 30
+function f() do
+    return
+end
+@@ v37_0278_nl 31
+function f() do
+    return
+end
+
+@@ v37_0279 36
+function f() do
+    return
+    5
+end
+@@ v37_0279_nl 37
+function f() do
+    return
+    5
+end
+
+@@ v37_0280 28
+function f() do return
+5 end
+@@ v37_0280_nl 29
+function f() do return
+5 end
+
+@@ v37_0281 63
+function f(r) do
+    v = r otherwise return {}
+    PRINT(v)
+end
+@@ v37_0281_nl 64
+function f(r) do
+    v = r otherwise return {}
+    PRINT(v)
+end
+
+@@ v37_0282 60
+function f(r) do
+    v = r otherwise return
+    PRINT(v)
+end
+@@ v37_0282_nl 61
+function f(r) do
+    v = r otherwise return
+    PRINT(v)
+end
+
+@@ v37_0283 57
+function f(r) do
+    v = r otherwise return
+    v = 1
+end
+@@ v37_0283_nl 58
+function f(r) do
+    v = r otherwise return
+    v = 1
+end
+
+@@ v37_0284 24
+x = a otherwise return
+1
+@@ v37_0284_nl 25
+x = a otherwise return
+1
+
+@@ v37_0285 27
+return a otherwise return
+b
+@@ v37_0285_nl 28
+return a otherwise return
+b
+
+@@ v37_0286 46
+return a
+otherwise return
+b otherwise return
+c
+@@ v37_0286_nl 47
+return a
+otherwise return
+b otherwise return
+c
+
+@@ v37_0287 33
+x = a otherwise e do return
+1 end
+@@ v37_0287_nl 34
+x = a otherwise e do return
+1 end
+
+@@ v37_0288 22
+if a then return
+b end
+@@ v37_0288_nl 23
+if a then return
+b end
+
+@@ v37_0289 22
+loop a do return
+b end
+@@ v37_0289_nl 23
+loop a do return
+b end
+
+@@ v37_0290 9
+return
+1
+@@ v37_0290_nl 10
+return
+1
+
+@@ v37_0291 8
+return1
+@@ v37_0291_nl 9
+return1
+
+@@ v37_0292 10
+return \
+1
+@@ v37_0292_nl 11
+return \
+1
+
+@@ v37_0293 236
+return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a
+@@ v37_0293_nl 237
+return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a
+
+@@ v37_0294 235
+x = a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a )
+@@ v37_0294_nl 236
+x = a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a otherwise return a )
+
+@@ v37_0295 175
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return
+end
+end
+end
+end
+end
+end
+
+@@ v37_0295_nl 176
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return a otherwise e do
+return
+end
+end
+end
+end
+end
+end
+
+
+@@ check0000 5
+break
+@@ check0001 8
+continue
+@@ check0002 19
+loop x do break end
+@@ check0003 22
+loop x do continue end
+@@ check0004 33
+loop x do if a then break end end
+@@ check0005 39
+loop x do function f() do break end end
+@@ check0006 32
+loop x do multi do break end end
+@@ check0007 42
+loop x do multi do monitor 5 break end end
+@@ check0008 51
+function f() do loop a do continue end continue end
+@@ check0009 22
+if a then continue end
+@@ check0010 21
+multi do continue end
+@@ check0011 32
+multi do monitor 10 continue end
+@@ check0012 46
+multi do monitor 10 loop a do continue end end
+@@ check0013 45
+loop a do loop b do break end break end break
+@@ check0014 25
+function f() do break end
+@@ check0015 86
+loop i in x do function f() do loop j in y do function g() do continue end end end end
+@@ check0016 26
+x = ERR(1) otherwise break
+@@ check0017 29
+x = ERR(1) otherwise continue
+@@ check0018 35
+loop a do x = r otherwise break end
+@@ check0019 38
+loop a do x = r otherwise continue end
+@@ check0020 58
+loop a do function f() do x = r otherwise continue end end
+@@ check0021 28
+x = r otherwise do break end
+@@ check0022 42
+loop a do x = r otherwise do break end end
+@@ check0023 47
+loop a do x = r otherwise e do continue end end
+@@ check0024 47
+x = r otherwise e do loop b do continue end end
+@@ check0025 66
+x = r otherwise e do loop b do x = q otherwise break end break end
+@@ check0026 33
+x = r otherwise y otherwise break
+@@ check0027 47
+loop a do x = r otherwise y otherwise break end
+@@ check0028 24
+return r otherwise break
+@@ check0029 22
+f() otherwise continue
+@@ check0030 43
+x = r otherwise return q otherwise continue
+@@ check0031 58
+loop a do multi do monitor 1 x = r otherwise break end end
+@@ check0032 80
+multi r do
+    thread a: SLEEP(1)
+monitor 10
+    PRINT("tick")
+    continue
+end
+
+@@ check0033 95
+multi r do
+    thread a: SLEEP(1)
+monitor 10
+    loop i in [1] do
+        continue
+    end
+end
+
+@@ check0034 59
+loop i in [1, 2] do
+    multi do
+        break
+    end
+end
+
+@@ check0035 66
+loop i in [1, 2] do
+    function f() do
+        break
+    end
+end
+
+@@ check0036 6
+return
+@@ check0037 8
+return 1
+@@ check0038 8
+return
+1
+@@ check0039 13
+return
+
+  f()
+@@ check0040 30
+function f() do
+ return
+ 5
+end
+@@ check0041 30
+function f() do
+    return
+end
+@@ check0042 41
+function f() do
+    return
+        5
+end
+
+@@ check0043 63
+function f(r) do
+    v = r otherwise return {}
+    PRINT(v)
+end
+@@ check0044 60
+function f(r) do
+    v = r otherwise return
+    PRINT(v)
+end
+@@ check0045 54
+function f(r) do
+    v = r otherwise return
+    {}
+end
+@@ check0046 24
+x = r otherwise return
+1
+@@ check0047 25
+x = r otherwise return 1
+
+@@ check0048 27
+return r otherwise return
+q
+@@ check0049 17
+return /* c
+ */ 1
+@@ check0050 14
+return // c
+ 1
+@@ check0051 12
+return "a
+b"
+@@ check0052 11
+return (
+1)
+@@ check0053 10
+return
+(1)
+@@ check0054 9
+return
+-1
+@@ check0055 12
+return
+x = 1
+@@ check0056 8
+return
+x
+@@ check0057 14
+return
+x.y = 1
+@@ check0058 28
+x = r otherwise return
+y = 1
+@@ check0059 24
+x = r otherwise return
+y
+@@ check0060 33
+x = r otherwise e do return
+1 end
+@@ check0061 26
+function f() do return
+end
+@@ check0062 15
+return
+return
+1
+@@ check0063 49
+return a
+ otherwise return
+ b otherwise return
+ c
+@@ check0064 15
+on error do end
+@@ check0065 21
+on error do end
+x = 1
+@@ check0066 21
+x = 1
+on error do end
+@@ check0067 29
+import a as b
+on error do end
+@@ check0068 52
+import a as b
+on error do
+    PRINT(1)
+end
+PRINT(2)
+
+@@ check0069 35
+import a as b
+x = 1
+on error do end
+@@ check0070 31
+on error do end
+on error do end
+@@ check0071 13
+on foo do end
+@@ check0072 27
+on foo do end
+on bar do end
+@@ check0073 19
+x = 1
+on foo do end
+@@ check0074 35
+function f() do on error do end end
+@@ check0075 57
+function f() do
+    PRINT(1)
+    on error do
+    end
+end
+
+@@ check0076 31
+on error do on error do end end
+@@ check0077 21
+on error do break end
+@@ check0078 24
+on error do continue end
+@@ check0079 24
+on error do return
+1 end
+@@ check0080 35
+on error do loop a do break end end
+@@ check0081 35
+loop a do on error do break end end
+@@ check0082 54
+on error do end
+loop a do on error do continue end end
+@@ check0083 29
+if a then on error do end end
+@@ check0084 47
+on error do function f() do on x do end end end
+@@ check0085 15
+on Error do end
+@@ check0086 37
+on error do x = r otherwise break end
+@@ check0087 21
+on ERROR do end
+break
+@@ check0088 28
+multi do on error do end end
+@@ check0089 38
+multi do monitor 1 on error do end end
+@@ check0090 38
+x = r otherwise do on error do end end
+@@ check0091 54
+on error do end
+x = r otherwise do on error do end end
+@@ check0092 15
+on
+error do end
+@@ check0093 21
+x = 1 on error do end
+@@ check0094 19
+
+
+  on error do end
+@@ check0095 20
+// c
+on error do end
+@@ check0096 43
+on error do end on e do end on error do end
+@@ check0097 3
+g()
+@@ check0098 7
+x = g()
+@@ check0099 10
+x = m::g()
+@@ check0100 19
+x = r otherwise g()
+@@ check0101 28
+x = r otherwise e do g() end
+@@ check0102 26
+x = r otherwise return g()
+@@ check0103 33
+x = r otherwise g() otherwise h()
+@@ check0104 19
+on error do g() end
+@@ check0105 21
+on error do debug end
+@@ check0106 29
+on error do loop a do end end
+@@ check0107 28
+on error do multi do end end
+@@ check0108 28
+x = r otherwise do debug end
+@@ check0109 42
+x = r otherwise e do loop a do h() end end
+@@ check0110 24
+return g() otherwise h()
+@@ check0111 17
+g() otherwise h()
+@@ check0112 9
+break
+g()
+@@ check0113 9
+g()
+break
+@@ check0114 19
+loop a do end
+break
+@@ check0115 19
+break loop a do end
+@@ check0116 28
+if a then debug end
+continue
+@@ check0117 14
+continue
+debug
+@@ check0118 33
+x = LEN(g()) otherwise SHELL(h())
+@@ check0119 17
+on foo do g() end
+@@ check0120 27
+x = 1
+on error do debug end
+@@ check0121 10
+return
+g()
+@@ check0122 19
+loop a do break end
+@@ check0123 18
+multi do break end
+@@ check0124 11
+debug break
+@@ check0125 11
+break debug
+@@ check0126 25
+x = r otherwise break g()
+@@ check0127 25
+g() x = r otherwise break
+@@ check0128 13
+thread k: g()
+@@ check0129 39
+multi do thread : h() monitor 5 g() end
+@@ check0130 19
+function g() do end
+@@ check0131 23
+function f() do g() end
+@@ check0132 12
+x = a.$(g())
+@@ check0133 28
+a.$(h()).b = 1 otherwise g()
+@@ check0134 22
+x = [g()..h(), LEN(1)]
+@@ check0135 35
+x = {"k": g()} otherwise {"k": h()}
+@@ check0136 45
+x = not g() or -h() and (g()).x otherwise g()
+@@ check0137 39
+if true then
+    PRINT(1)
+end
+continue
+
+@@ check0138 17
+break
+SHELL("x")
+
+@@ check0139 27
+loop a do
+  debug
+end
+break
+@@ check0140 27
+break
+loop a do
+  debug
+end

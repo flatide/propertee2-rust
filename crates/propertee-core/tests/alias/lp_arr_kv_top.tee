@@ -1,0 +1,5 @@
+g = [{"x": 1}, {"x": 2}]
+loop i, e in g do
+    PRINT(i, e)
+    g.2.x = 20
+end

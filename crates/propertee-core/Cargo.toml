@@ -1,0 +1,20 @@
+[package]
+name = "propertee-core"
+description = "ProperTee language runtime — Rust port of propertee2-java (spec v0.37.0)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["regex", "shell"]
+# MATCHES / REGEX_FIND / REGEX_FIND_ALL via the pure-Rust `regex` crate. Off: they raise the
+# runtime error "<NAME>() is not available in this environment" (Java's style for unavailable
+# features).
+regex = ["dep:regex"]
+# SimpleTaskRunner (/bin/sh -c) for SHELL. Native only; compiled out on wasm32.
+shell = []
+
+[dependencies]
+regex = { workspace = true, optional = true }

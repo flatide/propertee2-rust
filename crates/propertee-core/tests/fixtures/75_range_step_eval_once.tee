@@ -1,0 +1,7 @@
+function step_fn() do
+    PRINT("STEP")
+    return 2
+end
+
+a = [1..5, step_fn()]
+PRINT(a)

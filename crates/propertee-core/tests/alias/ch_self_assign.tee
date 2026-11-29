@@ -1,0 +1,8 @@
+a = {"x": 1}
+a.self = a
+PRINT(a)
+a.self.x = 2
+PRINT(a)
+l = [1]
+l.1 = l
+PRINT(l)

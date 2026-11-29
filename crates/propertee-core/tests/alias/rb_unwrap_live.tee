@@ -1,0 +1,10 @@
+inner = {"n": 1}
+r = OK(inner)
+v = UNWRAP(r)
+v.n = 5
+PRINT(r, inner)
+function mut() do
+    ::r.value.n = 9
+    return 0
+end
+PRINT(UNWRAP(r), mut())

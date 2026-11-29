@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom "before")) ))))) (statement (expression (atom (functionCall PRINT ( (expression (atom (functionCall FLOOR ( (expression (atom 10000000000000000 . 7)) )))) ))))) <EOF>)
+pos root@2:0[83,133) statement@2:0[83,98) expression@2:0[83,98) atom@2:0[83,98) functionCall@2:0[83,98) expression@2:6[89,97) atom@2:6[89,97) statement@3:0[99,132) expression@3:0[99,132) atom@3:0[99,132) functionCall@3:0[99,132) expression@3:6[105,131) atom@3:6[105,131) functionCall@3:6[105,131) expression@3:12[111,130) atom@3:12[111,130)
+load -
+gate -
+scan
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=6 d32@3=2 d32@4=2 d6@4=9 d35@4=1 d36@4=2 d35@6=1 d36@6=2 d35@8=4 d32@11=2 d32@12=2 d32@13=2

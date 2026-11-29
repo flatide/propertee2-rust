@@ -1,0 +1,8 @@
+state = {"count": 0}
+function step() do
+    ::state.count = ::state.count + 1
+    return ::state.count
+end
+PRINT("before", state, "step", step())
+log = [state, step(), state]
+PRINT(log)

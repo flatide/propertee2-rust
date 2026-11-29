@@ -1,0 +1,12 @@
+# Cross-build for Linux hosts (a closed network gets the binary, not the source): a fully static
+# musl binary (no glibc version coupling), linked with rustc's bundled rust-lld so no external C
+# toolchain is needed — the dependency tree is pure Rust (regex family only). Same settings as
+# floe/rust.
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# The playground engine: wasm32-unknown-unknown, linked by rust-lld. The tree-walk interpreter
+# polls nested async state machines on the linear-memory shadow stack, so reserve 16 MiB.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "link-arg=-zstack-size=16777216"]

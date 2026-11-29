@@ -1,0 +1,13 @@
+out = {"items": []}
+function add(i) do
+    out.items = PUSH(out.items, i)
+    return 0
+end
+function build() do
+    out = {"items": [0]}
+    loop i in [1..3] do
+        add(i)
+    end
+    return out
+end
+PRINT(build(), out)

@@ -1,0 +1,398 @@
+//! ENV and file builtins (Java `Builtins.registerEnv` + `registerFileIO`), all `HostGated` and
+//! all over the [`PlatformProvider`] (synchronous calls; the interpreter runs them off the baton).
+//!
+//! Java's `ioResult`: an I/O failure is an error Result whose value is the error's message —
+//! [`file_error_message`], Java `FileErrors.message` (spec v0.27.0): the reason, then the path
+//! (`No such file or directory: ./x`) — and argument errors stay runtime errors. `FILE_EXISTS` is
+//! a boolean, `FILE_LINES` an array (spec v0.26.0: unreadable → runtime error, with the
+//! `io::Error`'s own text, Java `getMessage()`), everything else a Result.
+//!
+//! A string holding an unpaired surrogate (see [`Text`]) is no path and no file content, as in
+//! Java: a path is refused as Java's `Path.of` refuses it (Java lets that exception end the run:
+//! documented deviation, as for a NUL character), content as `Files.writeString` refuses it.
+//!
+//! The per-run rewrite counters (Java `Builtins.rewrites`) let a `FILE_LINES` array notice that
+//! this run rewrote its file even when size and modification time came out the same:
+//! `WRITE_FILE`, `WRITE_LINES`, `WRITE_JSON_FILE` and `DELETE_FILE` bump the count of their path
+//! (after a successful write), keyed by the absolute, lexically normalized path (Java
+//! `Path.toAbsolutePath().normalize()`; on wasm32, where there is no working directory, the path
+//! as given).
+
+use super::args::{arg, array, elements, string, text};
+use super::json::{json_text, parsed_json};
+use super::{Builtins, BuiltinsConfig, Kind};
+use crate::error::TeeError;
+use crate::host::{file_error_message, DirEntry, Glob, PlatformProvider};
+use crate::value::lines::{LazyLines, LinesIo, LinesStat, DEFAULT_LOAD_LIMIT, DEFAULT_MAX_LINE};
+use crate::value::text::fits;
+use crate::value::{result, Obj, Text, Value};
+use std::collections::HashMap;
+use std::io;
+use std::sync::{Arc, Mutex, PoisonError};
+
+/// How `FILE_LINES` arrays reach their files through the platform (Java's anonymous
+/// `LazyLines.Io` in `registerFileIO`), plus this run's rewrite counters.
+pub(crate) struct FileLinesIo {
+    platform: Arc<dyn PlatformProvider>,
+    rewrites: Mutex<HashMap<String, u64>>,
+    load_limit: u64,
+    max_line: usize,
+}
+
+impl FileLinesIo {
+    pub(crate) fn new(platform: Arc<dyn PlatformProvider>, load_limit: u64, max_line: usize) -> FileLinesIo {
+        FileLinesIo {
+            platform,
+            rewrites: Mutex::new(HashMap::new()),
+            load_limit: if load_limit > 0 { load_limit } else { DEFAULT_LOAD_LIMIT },
+            max_line: if max_line > 0 { max_line } else { DEFAULT_MAX_LINE },
+        }
+    }
+
+    /// Java `noteRewrite`.
+    pub(crate) fn note_rewrite(&self, path: &str) {
+        let mut map = self.rewrites.lock().unwrap_or_else(PoisonError::into_inner);
+        let count = map.entry(rewrite_key(path)).or_insert(0);
+        *count = count.saturating_add(1);
+    }
+}
+
+impl LinesIo for FileLinesIo {
+    /// Java `stat`: missing per `fileExists`, or gone between the two calls (`NoSuchFileException`).
+    fn stat(&self, path: &str) -> io::Result<LinesStat> {
+        if !self.platform.file_exists(path) {
+            return Ok(LinesStat::MISSING);
+        }
+        match self.platform.file_info(path) {
+            Ok(s) => Ok(LinesStat { exists: true, directory: s.kind == "dir", size: s.size, modified: s.modified }),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(LinesStat::MISSING),
+            Err(e) => Err(e),
+        }
+    }
+
+    fn read_at(&self, path: &str, offset: u64, buf: &mut [u8]) -> io::Result<Option<usize>> {
+        self.platform.read_at(path, offset, buf)
+    }
+
+    /// Java `rewriteCount`.
+    fn rewrites(&self, path: &str) -> u64 {
+        let map = self.rewrites.lock().unwrap_or_else(PoisonError::into_inner);
+        map.get(&rewrite_key(path)).copied().unwrap_or(0)
+    }
+
+    fn load_limit(&self) -> u64 {
+        self.load_limit
+    }
+
+    fn max_line(&self) -> usize {
+        self.max_line
+    }
+}
+
+/// Java `rewriteKey`: `Path.of(path).toAbsolutePath().normalize()` — `.` dropped, `name/..`
+/// collapsed, `..` at the root dropped, symlinks NOT resolved; a path Java cannot represent (NUL)
+/// or that cannot be made absolute is its own key.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn rewrite_key(path: &str) -> String {
+    use std::path::{Component, PathBuf};
+    if path.contains('\0') {
+        return path.to_string();
+    }
+    let abs = if path.is_empty() { std::env::current_dir() } else { std::path::absolute(path) };
+    let Ok(abs) = abs else {
+        return path.to_string();
+    };
+    let mut out = PathBuf::new();
+    for c in abs.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if matches!(out.components().next_back(), Some(Component::Normal(_))) {
+                    out.pop();
+                } else if !out.has_root() {
+                    out.push("..");
+                }
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out.to_string_lossy().into_owned()
+}
+
+/// On wasm32 there is no working directory to resolve against: the path as given.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn rewrite_key(path: &str) -> String {
+    path.to_string()
+}
+
+/// Java `Path.of(path)` for a path holding an unpaired surrogate, which no file name can:
+/// `InvalidPathException: Malformed input or input contains unmappable characters: <path>`. Java
+/// lets that unchecked exception escape the builtin and end the run; here it is the operation's
+/// error, as for a NUL character ([`crate::host::default`]).
+fn unmappable(path: &Text) -> io::Result<()> {
+    if path.has_unpaired_surrogate() {
+        let why = format!("Malformed input or input contains unmappable characters: {path}");
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, why));
+    }
+    Ok(())
+}
+
+/// Java `Files.writeString(…, UTF_8, …)` for content holding an unpaired surrogate, which UTF-8
+/// cannot encode: `UnmappableCharacterException` (`Input length = 1`), before the file is opened.
+fn encodable(content: &Text) -> io::Result<()> {
+    if content.has_unpaired_surrogate() {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "Input length = 1"));
+    }
+    Ok(())
+}
+
+/// Java `ioResult`.
+fn io_result(r: io::Result<Value>) -> Value {
+    match r {
+        Ok(v) => v,
+        Err(e) => result::error(&file_error_message(&e)),
+    }
+}
+
+/// Java `patternProblem`: why a `LIST_DIR` / `LIST_DIR_NAMES` name pattern cannot be used, or
+/// `None` when it can. A pattern is a glob over entry names, so an empty one or one with `/`
+/// could never match: an error Result says so rather than an empty listing.
+fn pattern_problem(name: &str, pattern: &str) -> Option<String> {
+    if pattern.is_empty() {
+        return Some(format!("{name}() pattern must not be empty"));
+    }
+    if pattern.contains('/') {
+        return Some(format!("{name}() pattern is matched against entry names and cannot contain a slash: {pattern}"));
+    }
+    Glob::new(pattern).err().map(|e| format!("{name}() invalid pattern {pattern}: {}", e.description()))
+}
+
+/// The optional pattern argument of `LIST_DIR` / `LIST_DIR_NAMES`: a string (a runtime error
+/// otherwise) that is a usable pattern (`Err` holds the error Result otherwise).
+fn pattern_arg<'a>(name: &str, a: &'a [Value]) -> Result<Result<Option<&'a str>, Value>, TeeError> {
+    let Some(v) = a.get(1) else {
+        return Ok(Ok(None));
+    };
+    let pattern = string(name, v)?;
+    Ok(match pattern_problem(name, pattern) {
+        Some(problem) => Err(result::error(&problem)),
+        None => Ok(Some(pattern)),
+    })
+}
+
+/// The array of a listing: one object an entry, with its size for `LIST_DIR`.
+fn listing(entries: Vec<DirEntry>, with_size: bool) -> Value {
+    let out = entries
+        .into_iter()
+        .map(|e| {
+            let mut m = Obj::with_capacity(3);
+            m.insert("name", Value::from(e.name));
+            m.insert("type", Value::from(e.kind));
+            if with_size {
+                m.insert("size", Value::from_u64(e.size));
+            }
+            Value::object(m)
+        })
+        .collect();
+    result::ok(Value::array(out))
+}
+
+fn done() -> Value {
+    result::ok(Value::empty_object())
+}
+
+/// Java `isWhole`: a finite number without a fraction.
+fn is_whole(v: &Value) -> bool {
+    v.as_f64().is_some_and(|d| d == d.floor() && !d.is_infinite())
+}
+
+pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
+    let platform = Arc::clone(&config.platform);
+    let io = Arc::new(FileLinesIo::new(Arc::clone(&platform), config.file_lines_load_limit, config.file_lines_max_line));
+
+    // ENV(name) → value or {}; ENV(name, default) → value or default (83_type_env).
+    let p = Arc::clone(&platform);
+    b.add_with("ENV", Kind::HostGated, move |a| {
+        let name = string("ENV", arg("ENV", a, 0)?)?;
+        Ok(match p.env(name) {
+            Some(v) => Value::from(v),
+            None => a.get(1).cloned().unwrap_or_else(Value::empty_object),
+        })
+    });
+
+    let p = Arc::clone(&platform);
+    b.add_with("FILE_EXISTS", Kind::HostGated, move |a| {
+        let path = text("FILE_EXISTS", arg("FILE_EXISTS", a, 0)?)?;
+        Ok(Value::Bool(unmappable(path).is_ok() && p.file_exists(path))) // a boolean, not a Result
+    });
+
+    let p = Arc::clone(&platform);
+    b.add_with("MKDIR", Kind::HostGated, move |a| {
+        let path = text("MKDIR", arg("MKDIR", a, 0)?)?;
+        Ok(io_result(unmappable(path).and_then(|()| p.mkdir(path)).map(|()| done())))
+    });
+
+    let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
+    b.add_with("WRITE_FILE", Kind::HostGated, move |a| {
+        let path = text("WRITE_FILE", arg("WRITE_FILE", a, 0)?)?;
+        let content = text("WRITE_FILE", arg("WRITE_FILE", a, 1)?)?;
+        let written = unmappable(path).and_then(|()| encodable(content)).and_then(|()| p.write_file(path, content));
+        Ok(io_result(written.map(|()| {
+            rw.note_rewrite(path);
+            done()
+        })))
+    });
+
+    let p = Arc::clone(&platform);
+    b.add_with("APPEND_FILE", Kind::HostGated, move |a| {
+        let path = text("APPEND_FILE", arg("APPEND_FILE", a, 0)?)?;
+        let content = text("APPEND_FILE", arg("APPEND_FILE", a, 1)?)?;
+        let written = unmappable(path).and_then(|()| encodable(content)).and_then(|()| p.append_file(path, content));
+        Ok(io_result(written.map(|()| done())))
+    });
+
+    let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
+    b.add_with("WRITE_LINES", Kind::HostGated, move |a| {
+        let path = text("WRITE_LINES", arg("WRITE_LINES", a, 0)?)?;
+        let lines = elements(array("WRITE_LINES", arg("WRITE_LINES", a, 1)?)?)?;
+        // Java builds the text in a `StringBuilder`, which dies of `OutOfMemoryError` at the line
+        // that takes it past a string's length: measured first, line by line, nothing made yet
+        let mut units = 0;
+        for line in &lines {
+            units += text("WRITE_LINES", line)?.len_utf16() + 1;
+            fits(units)?;
+        }
+        let mut content = String::new();
+        let mut encoded = Ok(());
+        for line in &lines {
+            let line = text("WRITE_LINES", line)?;
+            encoded = encoded.and_then(|()| encodable(line)); // a newline keeps halves of lines apart
+            content.push_str(line);
+            content.push('\n'); // each line followed by a newline
+        }
+        let written = unmappable(path).and(encoded).and_then(|()| p.write_file(path, &content));
+        Ok(io_result(written.map(|()| {
+            rw.note_rewrite(path);
+            done()
+        })))
+    });
+
+    // READ_FILE (spec v0.18.0): the whole file, content-exact (no BOM stripping).
+    let p = Arc::clone(&platform);
+    b.add_with("READ_FILE", Kind::HostGated, move |a| {
+        let path = text("READ_FILE", arg("READ_FILE", a, 0)?)?;
+        Ok(io_result(unmappable(path).and_then(|()| p.read_file(path)).map(|s| result::ok(Value::from(s)))))
+    });
+
+    // WRITE_JSON_FILE (spec v0.18.0): JSON_FORMAT's text plus a trailing newline, overwriting. A
+    // value JSON cannot hold (spec v0.32.0) is a runtime error before anything is written.
+    let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
+    b.add_with("WRITE_JSON_FILE", Kind::HostGated, move |a| {
+        let path = text("WRITE_JSON_FILE", arg("WRITE_JSON_FILE", a, 0)?)?;
+        let json = json_text("WRITE_JSON_FILE", "value", arg("WRITE_JSON_FILE", a, 1)?)?;
+        fits(json.len_utf16() + 1)?; // Java's `json + "\n"`: `OutOfMemoryError` past a string's length
+        let written = unmappable(path).and_then(|()| encodable(&json)).and_then(|()| p.write_file(path, &format!("{json}\n")));
+        Ok(io_result(written.map(|()| {
+            rw.note_rewrite(path);
+            done()
+        })))
+    });
+
+    // READ_JSON_FILE (spec v0.18.0): read + parse; a leading BOM is ignored; a read failure, a
+    // parse error or a numeral too large to represent (spec v0.35.0) is the error Result's message.
+    let p = Arc::clone(&platform);
+    b.add_with("READ_JSON_FILE", Kind::HostGated, move |a| {
+        let path = text("READ_JSON_FILE", arg("READ_JSON_FILE", a, 0)?)?;
+        Ok(io_result(unmappable(path).and_then(|()| p.read_file(path)).map(|content| {
+            let content = content.strip_prefix('\u{feff}').unwrap_or(&content);
+            parsed_json("READ_JSON_FILE", content)
+        })))
+    });
+
+    // READ_LINES(path, [start], [count]): a window, 1-based start; invalid bounds are error Results.
+    let p = Arc::clone(&platform);
+    b.add_with("READ_LINES", Kind::HostGated, move |a| {
+        let path = text("READ_LINES", arg("READ_LINES", a, 0)?)?;
+        let mut start = 1u64;
+        if let Some(s) = a.get(1) {
+            match s.as_f64() {
+                Some(d) if is_whole(s) && d >= 1.0 => start = d as i64 as u64, // Java `(long)`
+                _ => return Ok(result::error("READ_LINES start must be a positive integer")),
+            }
+        }
+        let mut count = u64::MAX; // to the end of the file
+        if let Some(c) = a.get(2) {
+            match c.as_f64() {
+                Some(d) if is_whole(c) && d >= 1.0 => count = d as i64 as u64,
+                _ => return Ok(result::error("READ_LINES count must be a positive integer")),
+            }
+        }
+        Ok(io_result(
+            unmappable(path)
+                .and_then(|()| p.read_lines(path, start, count))
+                .map(|lines| result::ok(Value::array(lines.into_iter().map(Value::from).collect()))),
+        ))
+    });
+
+    let p = Arc::clone(&platform);
+    b.add_with("FILE_INFO", Kind::HostGated, move |a| {
+        let path = text("FILE_INFO", arg("FILE_INFO", a, 0)?)?;
+        Ok(io_result(unmappable(path).and_then(|()| p.file_info(path)).map(|s| {
+            let mut info = Obj::with_capacity(3);
+            info.insert("type", Value::from(s.kind));
+            info.insert("size", Value::from_u64(s.size));
+            info.insert("modified", Value::from_long(s.modified)); // epoch millis: an integer (spec v0.33.0)
+            result::ok(Value::object(info))
+        })))
+    });
+
+    // LIST_DIR(path, [pattern]) (spec v0.27.0): {name, type, size}; a pattern keeps the entries
+    // whose names match it.
+    let p = Arc::clone(&platform);
+    b.add_with("LIST_DIR", Kind::HostGated, move |a| {
+        let path = text("LIST_DIR", arg("LIST_DIR", a, 0)?)?;
+        let entries = match pattern_arg("LIST_DIR", a)? {
+            Err(problem) => return Ok(problem),
+            // without a pattern, the one-argument call a provider has always implemented
+            Ok(None) => unmappable(path).and_then(|()| p.list_dir(path)),
+            Ok(pattern) => unmappable(path).and_then(|()| p.list_dir_matching(path, pattern)),
+        };
+        Ok(io_result(entries.map(|entries| listing(entries, true))))
+    });
+
+    // LIST_DIR_NAMES(path, [pattern]) (spec v0.28.0): each entry's name and its own type. Links
+    // are not followed — a link is a "link" — so a large directory of links lists without
+    // touching what they point to.
+    let p = Arc::clone(&platform);
+    b.add_with("LIST_DIR_NAMES", Kind::HostGated, move |a| {
+        let path = text("LIST_DIR_NAMES", arg("LIST_DIR_NAMES", a, 0)?)?;
+        let pattern = match pattern_arg("LIST_DIR_NAMES", a)? {
+            Err(problem) => return Ok(problem),
+            Ok(pattern) => pattern,
+        };
+        Ok(io_result(unmappable(path).and_then(|()| p.list_dir_names(path, pattern)).map(|entries| listing(entries, false))))
+    });
+
+    let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
+    b.add_with("DELETE_FILE", Kind::HostGated, move |a| {
+        let path = text("DELETE_FILE", arg("DELETE_FILE", a, 0)?)?;
+        Ok(io_result(unmappable(path).and_then(|()| p.delete_file(path)).map(|()| {
+            rw.note_rewrite(path);
+            done()
+        })))
+    });
+
+    // FILE_LINES (spec v0.26.0): not a Result — a file that cannot be read is a (positionless)
+    // runtime error at the call; the call only checks the file, a loop later streams it.
+    let lines_io: Arc<dyn LinesIo> = io;
+    b.add_with("FILE_LINES", Kind::HostGated, move |a| {
+        let path = text("FILE_LINES", arg("FILE_LINES", a, 0)?)?;
+        if let Err(e) = unmappable(path) {
+            return Err(TeeError::new(format!("FILE_LINES() cannot read '{path}': {e}")));
+        }
+        match LazyLines::open(path, Arc::clone(&lines_io)) {
+            Ok(l) => Ok(Value::file_lines(l)),
+            Err(reason) => Err(TeeError::new(format!("FILE_LINES() cannot read '{path}': {reason}"))),
+        }
+    });
+}

@@ -1,0 +1,7 @@
+g = {"a": 1}
+function mut() do
+    ::g.a = 2
+    return 0
+end
+PRINT(PUSH([g], mut()))
+PRINT(PUSH([], g), mut())

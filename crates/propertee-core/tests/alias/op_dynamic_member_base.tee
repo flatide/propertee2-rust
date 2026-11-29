@@ -1,0 +1,12 @@
+g = {"a": 1}
+function addkey() do
+    ::g.b = 5
+    return "b"
+end
+PRINT(g.$(addkey()))
+arr = [1]
+function grow() do
+    ::arr = [1, 2]
+    return 2
+end
+PRINT(arr.$(grow()))

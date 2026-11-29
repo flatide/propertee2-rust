@@ -1,0 +1,6 @@
+import modx as mx
+mx::init()
+v = mx::get()
+v.n = 100
+PRINT(mx::get())
+PRINT("cross", mx::get(), mx::bump())

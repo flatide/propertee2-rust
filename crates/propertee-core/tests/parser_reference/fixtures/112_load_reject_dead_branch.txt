@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom "reachable")) ))))) (statement (ifStatement if (expression (atom false)) then (block (statement (assignment (lvalue x) = (expression (atom (functionCall SHELL ( (expression (atom "never runs")) ))))))) end)) <EOF>)
+pos root@3:0[181,246) statement@3:0[181,199) expression@3:0[181,199) atom@3:0[181,199) functionCall@3:0[181,199) expression@3:6[187,198) atom@3:6[187,198) statement@4:0[200,245) ifStatement@4:0[200,245) expression@4:3[203,208) atom@4:3[203,208) block@5:4[218,241) statement@5:4[218,241) assignment@5:4[218,241) lvalue@5:4[218,219) expression@5:8[222,241) atom@5:8[222,241) functionCall@5:8[222,241) expression@5:14[228,240) atom@5:14[228,240)
+load -
+gate 5:8 'SHELL' is not available in this environment
+scan line 5:9: 'SHELL' is not available in this environment
+trace d6@0=9 d35@0=1 d36@0=2 d35@2=6 d32@3=2 d32@4=2 d6@4=2 d35@5=7 d32@6=2 d6@7=1 d13@8=2 d35@9=1 d36@9=2 d35@11=6 d32@12=2 d32@13=2

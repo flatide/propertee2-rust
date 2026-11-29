@@ -1,0 +1,11 @@
+shared = {"x": 1}
+function f() do
+    return ::shared
+end
+multi r do
+    thread a: f()
+    thread b: f()
+end
+v = r.a.value
+v.x = 9
+PRINT(r.b.value.x)

@@ -1,0 +1,82 @@
+// ALIGN_LEFT / ALIGN_RIGHT / ALIGN_CENTER(value, width): the value as PRINT shows it, padded with
+// spaces to `width` screen columns (spec v0.31.0): a Hangul syllable, a Han character, kana, a
+// fullwidth letter and most emoji take two, a combining mark or a format character none.
+texts = ["", "a", "ab", "long text", "사과", "배", "漢字", "カナ", "ＡＢ", "ｱ", "　", "é", "한", "が", "葛󠄀", "❤️", "a​b", "😀", "👨‍👩‍👧", "가a나b", "­", "̀́", "x﻿y"]
+loop t in texts do
+    row = []
+    loop w in [0, 1, 2, 3, 4, 5, 6, 7, 10] do
+        row = PUSH(row, "[" + ALIGN_LEFT(t, w) + "][" + ALIGN_RIGHT(t, w) + "][" + ALIGN_CENTER(t, w) + "]")
+    end
+    PRINT(JOIN(row, " "))
+end
+
+// any value, as PRINT shows it; a whole decimal width
+loop v in [42, -7.5, 10 / 4, true, false, null, [1, "a"], [], {}, {"k": "v", "n": [1, 2]}, TO_NUMBER("1e21"), 0.1 + 0.2, 9007199254740991, [["사과", 3], "배"], TEXT(1234.5, "#,##0.00")] do
+    PRINT("[" + ALIGN_LEFT(v, 12) + "][" + ALIGN_RIGHT(v, 12.0) + "][" + ALIGN_CENTER(v, 13) + "][" + ALIGN_CENTER(v, 2) + "]")
+end
+
+// the spaces a width adds, up to the largest one
+loop t in ["", "a", "가", "é"] do
+    loop w in [997, 998, 999, 999.0] do
+        PRINT(LEN(ALIGN_LEFT(t, w)) - LEN(t), LEN(ALIGN_RIGHT(t, w)) - LEN(t), FIND_FIRST(ALIGN_CENTER(t, w) + "|", "|") - LEN(t), FIND_FIRST(ALIGN_CENTER(t, w), SUBSTRING(t + "|", 1, 1)))
+    end
+end
+
+// a table whose columns line up on screen
+loop row in [["사과", 3, 1500], ["배", 12, 25000], ["apple", 100, 1234567], ["漢字カナ", 7, 0.5]] do
+    PRINT(ALIGN_LEFT(row.1, 10) + "|" + ALIGN_RIGHT(row.2, 4) + "|" + ALIGN_RIGHT(TEXT(row.3, "#,##0.0"), 12) + "|" + ALIGN_CENTER(row.1, 9) + "|")
+end
+
+// the width is an integer from 0 to 999; the checks come in order: the count, the value, the width
+function align(f, v, w) do
+    if f == "ALIGN_LEFT" then
+        return "[" + ALIGN_LEFT(v, w) + "]"
+    elseif f == "ALIGN_RIGHT" then
+        return "[" + ALIGN_RIGHT(v, w) + "]"
+    end
+    return "[" + ALIGN_CENTER(v, w) + "]"
+end
+
+function none(f) do
+    if f == "ALIGN_LEFT" then
+        return ALIGN_LEFT()
+    elseif f == "ALIGN_RIGHT" then
+        return ALIGN_RIGHT()
+    end
+    return ALIGN_CENTER()
+end
+
+function one(f, v) do
+    if f == "ALIGN_LEFT" then
+        return ALIGN_LEFT(v)
+    elseif f == "ALIGN_RIGHT" then
+        return ALIGN_RIGHT(v)
+    end
+    return ALIGN_CENTER(v)
+end
+
+function three(f, v, w, fill) do
+    if f == "ALIGN_LEFT" then
+        return ALIGN_LEFT(v, w, fill)
+    elseif f == "ALIGN_RIGHT" then
+        return ALIGN_RIGHT(v, w, fill)
+    end
+    return ALIGN_CENTER(v, w, fill)
+end
+
+multi r do
+    n = 0
+    loop f in ["ALIGN_LEFT", "ALIGN_RIGHT", "ALIGN_CENTER"] do
+        thread $(f + "()"): none(f)
+        thread $(f + "(a)"): one(f, "a")
+        thread $(f + "(a, 3, 0)"): three(f, "a", 3, "0")
+        thread $(f + "(a, x, 0)"): three(f, "a", "x", "0")
+        loop w in [0, 1, 3, 999, 1000, -1, 2.0, 2.5, 999.0, 999.5, 1000.0, "5", "", true, null, [], [3], {}, 7 / 2, 6 / 2, TO_NUMBER("-0.0"), TO_NUMBER("1e300"), TO_NUMBER("0.5"), 9007199254740991, -9007199254740991] do
+            n = n + 1
+            thread $(TO_STRING(n) + " " + f + "(가, " + TO_STRING(w) + " " + TYPE_OF(w) + ")"): align(f, "가", w)
+        end
+    end
+end
+loop k, v in r do
+    PRINT(k, v.status, v.value)
+end

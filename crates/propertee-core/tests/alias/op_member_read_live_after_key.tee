@@ -1,0 +1,6 @@
+g = {"k": {"v": 1}}
+function f() do
+    ::g.k.v = 2
+    return "v"
+end
+PRINT(g.k.$(f()))

@@ -1,0 +1,10 @@
+function slow(n) do
+    SLEEP(40)
+    return {"n": n}
+end
+multi r do
+    thread a: slow(1)
+monitor 15
+    r.a.value = "poked"
+end
+PRINT(r.a.value)
