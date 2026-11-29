@@ -2,12 +2,17 @@
 
 0.1.0 릴리스(후보 2026-10-19, W4b 반영 2026-10-20), 0.2.0(propertee2-java 0.47.0을 따라간 갱신, 2026-11-18),
 0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
-[`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 제안이고 결정은 아직 하지 않았다. (b)는
-2026-11-29에 B2로 정해 배포했다. (c)는
+[`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 2026-11-29에 반영했고, (b)는 같은 날
+B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
 (g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
+
+**반영(2026-11-29):** 사용자 요청으로 아래 제안대로 넣었다(ProperTee 2e12e1d). (b)가 B2로 정해져 스펙 README의
+대표 온라인 플레이그라운드가 Rust 엔진이 되었으므로, Rust 행의 상태 끝에 온라인 플레이그라운드 링크를 붙였다
+(JavaScript 행은 그 전 커밋 066cece에서 "JavaScript playground"를 가리키게 했다). 표 아래 문단에 있는 다른
+구현체의 수치(propertee2-java 0.10.0, 108개 픽스처 등)는 그대로다. 아래는 반영 전의 제안이다.
 
 `ProperTee/README.md`의 `## Implementations` 표(열: `Implementation | Repository | Runtime | Status`)와
 `ProperTee/README.ko.md`의 `## 구현체` 표(열: `구현체 | 저장소 | 런타임 | 상태`)에 한 줄씩 넣는다. 자리는
