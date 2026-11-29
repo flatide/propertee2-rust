@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- The playground is online at https://flatide.github.io/propertee2-rust/ (GitHub Pages).
+  `.github/workflows/pages.yml` publishes the deployed layout — `web/playground/index.html` with
+  `dist/wasm/propertee.js`, `propertee.wasm` and `THIRD-PARTY-NOTICES` — from `main` whenever the
+  page, `dist/wasm/` or the workflow changes, after checking the `.sha256` files. It builds
+  nothing: a new engine is a new `dist/wasm/` committed.
+
 ### Fixed
 
 - The playground page no longer makes a request that fails when it loads. Since 0.1.0 it looked

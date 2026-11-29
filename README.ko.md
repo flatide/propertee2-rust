@@ -16,7 +16,8 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 - **`propertee-core`** — 라이브러리로서의 런타임. path dependency로 임베드한다(`floe/rust` —
   [`docs/embedding.md`](docs/embedding.md)).
 - **`propertee.wasm`** + **`propertee.js`** — 같은 코어를 `wasm32-unknown-unknown`으로 빌드한 엔진과
-  의존성 없는 JavaScript 글루(브라우저·Node 공용), 그리고 이를 쓰는 플레이그라운드 페이지.
+  의존성 없는 JavaScript 글루(브라우저·Node 공용), 그리고 이를 쓰는 플레이그라운드 페이지(온라인:
+  https://flatide.github.io/propertee2-rust/).
 
 실행 모델은 Java 런타임의 단일 바톤과 결정론적 round-robin 그대로지만, 논리 스레드는 가상 스레드가 아니라
 컴파일러가 만든 async 상태 기계이고 단일 스레드 실행기가 돌린다 — 네이티브와 wasm이 같은 코드를 쓰기
@@ -289,7 +290,9 @@ python3 -m http.server 8000            # 저장소 루트에서
 
 플레이그라운드에는 별도 빌드 단계가 없고 HTTP 서버만 있으면 된다(`fetch`는 `file://`를 읽지 못한다).
 엔진은 `index.html` 옆(배포 배치: `dist/wasm/propertee.js`와 `propertee.wasm`을 옆에 복사)이나 위의 저장소
-배치에서 찾는다.
+배치에서 찾는다. 온라인 플레이그라운드 https://flatide.github.io/propertee2-rust/ 는 배포 배치다:
+`.github/workflows/pages.yml`이 페이지나 `dist/wasm/`이 바뀔 때마다 `main`에서 올린다. `.sha256`을 검사할 뿐
+빌드하지 않으므로, 엔진을 바꾸려면 새 `dist/wasm/`을 커밋한다.
 
 글루는 브라우저와 Node에서 같은 ES 모듈이다:
 

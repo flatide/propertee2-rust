@@ -2,7 +2,8 @@
 
 0.1.0 릴리스(후보 2026-10-19, W4b 반영 2026-10-20), 0.2.0(propertee2-java 0.47.0을 따라간 갱신, 2026-11-18),
 0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
-[`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)·(b)는 제안이고 결정은 아직 하지 않았다. (c)는
+[`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 제안이고 결정은 아직 하지 않았다. (b)는
+2026-11-29에 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
 (g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이다.
 
@@ -42,6 +43,11 @@
 
 ## (b) 플레이그라운드 호스팅 위치 (§8.2-4)
 
+**결정(2026-11-29):** 사용자 요청으로 B2를 택했다. 플레이그라운드는 https://flatide.github.io/propertee2-rust/
+에 있고, `.github/workflows/pages.yml`이 `main`에서 배포한다(저장소 설정 Pages의 Source는 "GitHub Actions").
+아래 "권장: B2"의 링크 두 가지 — 스펙 README의 `## Online Playground`와 propertee-js 페이지의 안내 — 는 아직
+그대로다. 아래는 결정 전의 비교다.
+
 지금 온라인 플레이그라운드는 propertee-js 저장소의 GitHub Pages(https://flatide.github.io/propertee-js/,
 propertee-js README의 파일 표에 따르면 `main` 브랜치의 `docs/index.html`)에 있고 JavaScript 엔진
 (`docs/dist/propertee-bundle.js`)을 쓴다. 이
@@ -78,45 +84,11 @@ git add docs/index.html docs/propertee.js docs/propertee.wasm docs/THIRD-PARTY-N
   `https://flatide.github.io/propertee2-rust/web/playground/`가 되고 저장소 배치를 그대로 쓴다(추가 파일
   없음). 루트 주소에는 페이지가 없으므로 루트에 `index.html`(리다이렉트)을 두거나 링크를
   `/web/playground/`로 건다. 저장소 전체가 Pages로 공개된다.
-- **B2, Actions 배포(권장 형태).** Settings → Pages → Source: "GitHub Actions"로 두고 아래 워크플로를
-  `.github/workflows/pages.yml`로 추가한다. 사이트 루트에 배포 배치(`index.html`, `propertee.js`,
-  `propertee.wasm`)와 라이선스 고지 `THIRD-PARTY-NOTICES`만 올린다. (이 환경에서는 GitHub에 올려 실행해
-  보지 못했다 — 첫 배포에서 확인하고, 액션 버전은 그때의 최신으로 맞춘다.)
-
-  ```yaml
-  name: playground
-  on:
-    push:
-      branches: [main]
-      paths: ["web/playground/**", "dist/wasm/**"]
-    workflow_dispatch:
-  permissions:
-    contents: read
-    pages: write
-    id-token: write
-  concurrency:
-    group: pages
-    cancel-in-progress: true
-  jobs:
-    deploy:
-      runs-on: ubuntu-latest
-      environment:
-        name: github-pages
-        url: ${{ steps.deployment.outputs.page_url }}
-      steps:
-        - uses: actions/checkout@v4
-        - name: Assemble the site
-          run: |
-            (cd dist/wasm && sha256sum -c propertee.wasm.sha256 propertee.js.sha256)
-            mkdir _site
-            cp web/playground/index.html _site/index.html
-            cp dist/wasm/propertee.js dist/wasm/propertee.wasm dist/wasm/THIRD-PARTY-NOTICES _site/
-        - uses: actions/upload-pages-artifact@v3
-          with:
-            path: _site
-        - id: deployment
-          uses: actions/deploy-pages@v4
-  ```
+- **B2, Actions 배포(권장 형태).** Settings → Pages → Source: "GitHub Actions"로 두고 워크플로
+  `.github/workflows/pages.yml`을 추가한다. 사이트 루트에 배포 배치(`index.html`, `propertee.js`,
+  `propertee.wasm`)와 라이선스 고지 `THIRD-PARTY-NOTICES`만 올린다. 워크플로는 `dist/wasm`의 `.sha256`을
+  검사할 뿐 빌드하지 않는다. 액션은 2026-11-29의 최신 메이저 버전(checkout v7, upload-pages-artifact v5,
+  deploy-pages v5)이고, GitHub의 Pages 예제처럼 진행 중인 배포는 취소하지 않는다(`cancel-in-progress: false`).
 
 - 장점: 페이지·글루·wasm이 같은 커밋에서 함께 배포되어 어긋날 수 없다. propertee-js는 자기 엔진의
   플레이그라운드를 그대로 갖는다. 다른 저장소에 바이너리를 쌓지 않는다.

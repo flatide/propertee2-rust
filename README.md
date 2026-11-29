@@ -17,7 +17,8 @@ It ships three things built from one core crate:
 - **`propertee-core`** — the runtime as a library, embedded by path dependency (`floe/rust`;
   [`docs/embedding.md`](docs/embedding.md)).
 - **`propertee.wasm`** + **`propertee.js`** — the same core for `wasm32-unknown-unknown` with a
-  dependency-free JavaScript glue (browsers and Node), and the playground page that uses them.
+  dependency-free JavaScript glue (browsers and Node), and the playground page that uses them
+  (online at https://flatide.github.io/propertee2-rust/).
 
 The execution model is the Java runtime's single baton with deterministic round-robin, but the
 logical threads are compiler-generated async state machines driven by a single-threaded executor
@@ -321,6 +322,9 @@ python3 -m http.server 8000            # from the repository root
 The playground needs no build step of its own, only an HTTP server (`fetch` cannot read
 `file://`). It finds the engine either next to `index.html` (deployed layout: copy
 `dist/wasm/propertee.js` and `propertee.wasm` beside it) or in the repository layout above.
+The online playground, https://flatide.github.io/propertee2-rust/, is the deployed layout:
+`.github/workflows/pages.yml` publishes it from `main` whenever the page or `dist/wasm/` changes.
+It checks the `.sha256` files and builds nothing, so a new engine is a new `dist/wasm/` committed.
 
 The glue is one ES module for browsers and Node:
 

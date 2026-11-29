@@ -1,0 +1,40 @@
+# The playground on GitHub Pages (https://flatide.github.io/propertee2-rust/), in the deployed
+# layout of BUILD.md's playground section: web/playground/index.html as the site's index.html,
+# with dist/wasm/propertee.js, propertee.wasm and THIRD-PARTY-NOTICES beside it. Nothing is built
+# here — dist/wasm is committed (sh build-wasm.sh) and its .sha256 files are checked first. Runs
+# when the page, dist/wasm or this file changes on main, or by hand (Actions → playground).
+name: playground
+on:
+  push:
+    branches: [main]
+    paths: ["web/playground/**", "dist/wasm/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assemble the site
+        run: |
+          (cd dist/wasm && sha256sum -c propertee.wasm.sha256 propertee.js.sha256)
+          mkdir _site
+          cp web/playground/index.html _site/index.html
+          cp dist/wasm/propertee.js dist/wasm/propertee.wasm dist/wasm/THIRD-PARTY-NOTICES _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

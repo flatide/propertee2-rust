@@ -397,6 +397,12 @@ release fib(24) 71/78 → 71/76 ms, 30만 회 루프 185/191 → 186/196 ms; was
 두 배치에서는 실패하는 요청이 생기지 않는다. 배포 배치를 `web/playground/`라는 디렉터리에 두면 저장소 배치를 먼저
 찾느라 404가 하나 찍히지만 페이지는 그대로 동작한다.
 
+온라인 플레이그라운드(GitHub Pages, https://flatide.github.io/propertee2-rust/)는 배포 배치다.
+`.github/workflows/pages.yml`이 `main`에서 페이지(`web/playground/`)나 `dist/wasm/`이나 워크플로 자신이 바뀔
+때(또는 Actions 탭에서 직접 실행하면) `dist/wasm`의 `.sha256`을 검사하고 `index.html`, `propertee.js`,
+`propertee.wasm`, `THIRD-PARTY-NOTICES`를 사이트 루트에 올린다. 여기서는 빌드하지 않으므로 엔진을 바꾸려면
+`sh build-wasm.sh`로 만든 `dist/wasm/`을 커밋한다.
+
 출력 창은 엔진의 열을 지킨다: 출력 글꼴은 한글·CJK 같은 넓은 문자를 두 칸과 다른 너비로 그리므로(SF Mono
 13 px에서 한글·CJK는 약 1.44칸), 엔진의 폭 규칙(`width.rs`: 폭 0 구간 먼저, 그다음 넓은 구간)으로 두 칸인 문자가
 이어진 구간을 그 뒤의 폭 0 문자와 함께 문자당 정확히 2ch 너비의 inline-block 상자(`span.wide`)에 넣는다 — 그래서
