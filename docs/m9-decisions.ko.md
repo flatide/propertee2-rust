@@ -44,9 +44,11 @@
 ## (b) 플레이그라운드 호스팅 위치 (§8.2-4)
 
 **결정(2026-11-29):** 사용자 요청으로 B2를 택했다. 플레이그라운드는 https://flatide.github.io/propertee2-rust/
-에 있고, `.github/workflows/pages.yml`이 `main`에서 배포한다(저장소 설정 Pages의 Source는 "GitHub Actions").
-아래 "권장: B2"의 링크 두 가지 — 스펙 README의 `## Online Playground`와 propertee-js 페이지의 안내 — 는 아직
-그대로다. 아래는 결정 전의 비교다.
+에 있고, `.github/workflows/pages.yml`이 `main`에서 배포한다(저장소 설정 Pages의 Source는 "GitHub Actions",
+About의 Website도 이 주소). 아래 "권장: B2"의 링크 두 가지도 같은 날 넣었다. 스펙 README(`README.md`,
+`README.ko.md`)는 맨 위 링크와 `## Online Playground`가 이 주소를 가리키고 JavaScript 플레이그라운드 주소를 따로
+남긴다(ProperTee 066cece). propertee-js 플레이그라운드 페이지의 상단 바에는 이 플레이그라운드로 가는 링크가
+있다(propertee-js f1f2e3d). 아래는 결정 전의 비교다.
 
 지금 온라인 플레이그라운드는 propertee-js 저장소의 GitHub Pages(https://flatide.github.io/propertee-js/,
 propertee-js README의 파일 표에 따르면 `main` 브랜치의 `docs/index.html`)에 있고 JavaScript 엔진
