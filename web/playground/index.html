@@ -961,13 +961,26 @@ PRINT("Hello, World!")</textarea>
 
     <script>
         // --- Engine: the Rust runtime compiled to wasm, driven by propertee.js -------------------
-        // Serve over HTTP (fetch cannot read file:// URLs). Two layouts are looked up, in order:
-        //   deployed:   index.html, propertee.js and propertee.wasm side by side
-        //               (copy dist/wasm/propertee.{js,wasm} next to this file);
+        // Serve over HTTP (fetch cannot read file:// URLs). The glue and the engine are in one of
+        // two layouts:
         //   repository: serve the repo root and open /web/playground/ — the glue is
         //               ../propertee.js (web/) and the engine ../../dist/wasm/propertee.wasm
-        //               (sh build-wasm.sh).
-        const ENGINE_LAYOUTS = [['./propertee.js', './propertee.wasm'], ['../propertee.js', '../../dist/wasm/propertee.wasm']];
+        //               (sh build-wasm.sh);
+        //   deployed:   index.html, propertee.js and propertee.wasm side by side
+        //               (copy dist/wasm/propertee.{js,wasm} next to this file).
+        const ENGINE_LAYOUTS = {
+            repository: ['../propertee.js', '../../dist/wasm/propertee.wasm'],
+            deployed: ['./propertee.js', './propertee.wasm'],
+        };
+        /** The layouts to look for the engine in, for a page at `base`: the repository layout
+         *  first when the page's directory is /web/playground/ (as in the repository), the
+         *  deployed one first anywhere else. The other is tried only when the first has no
+         *  engine — the browser logs every request that fails (a 404 too) as an error, so the
+         *  usual page makes none. */
+        function engineLayouts(base) {
+            const { repository, deployed } = ENGINE_LAYOUTS;
+            return new URL('.', base).pathname.endsWith('/web/playground/') ? [repository, deployed] : [deployed, repository];
+        }
         // Objects of script values arrive as Maps, in the script's key order (a plain JS object
         // would put integer-like keys such as "2" and "10" first): every value display below,
         // and the SHELL mocks, take Maps.
@@ -977,7 +990,7 @@ PRINT("Hello, World!")</textarea>
         function getEngine() {
             if (!enginePromise) {
                 enginePromise = (async () => {
-                    for (const [glue, wasm] of ENGINE_LAYOUTS) {
+                    for (const [glue, wasm] of engineLayouts(document.baseURI)) {
                         const res = await fetch(new URL(wasm, document.baseURI)).catch(() => null);
                         if (!res || !res.ok) continue;
                         ptGlue = await import(new URL(glue, document.baseURI).href);

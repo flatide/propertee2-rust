@@ -312,7 +312,7 @@ Part C는 10,000단계 값으로 돌았다).
 node web/test/wasm-conformance.mjs --smoke           # ABI·글루·validate·핸들 수명·플레이그라운드 연동, 인터프리터가 있으면 엔진 검사(engine-checks.mjs)까지
 node web/test/wasm-conformance.mjs --repeat 5 --clock both   # 175 fixture × 5회, 실시간·가상 시계
 node web/test/playground-samples.mjs                 # 플레이그라운드 샘플 25개 vs 참조(jar) 출력 (--clock virtual도)
-node web/test/playground-page.mjs                    # 페이지 스크립트의 Run/Debug/Step/Stop 연동, 결과·변수 패널의 키 순서(jar 비교), multi에서 Stop 한 번, 세션 뒤 변수 패널 비움, 읽지 않은 FILE_LINES 배열의 표시, SHELL 모의의 키 순서, 키워드 강조(on·otherwise 포함)와 키워드 바, 1부터 세는 위치, 핸들러가 이어 돈 실패를 한 번만 보이기
+node web/test/playground-page.mjs                    # 엔진을 찾는 순서(저장소·배포 배치에서 실패하는 요청 없음), 페이지 스크립트의 Run/Debug/Step/Stop 연동, 결과·변수 패널의 키 순서(jar 비교), multi에서 Stop 한 번, 세션 뒤 변수 패널 비움, 읽지 않은 FILE_LINES 배열의 표시, SHELL 모의의 키 순서, 키워드 강조(on·otherwise 포함)와 키워드 바, 1부터 세는 위치, 핸들러가 이어 돈 실패를 한 번만 보이기
 node web/test/engine-checks.mjs                      # 호출 깊이 한계·스택 예산(모든 재귀 모양, 500 KB 스택의 SMALL_STACK_BUDGET)·깊은 값·poll 예산과 Stop·디버거 스텝·fetch 어댑터·호스트를 거친 키 순서(jar 비교)·재진입한 pt_run_new
 node web/test/abi-fuzz.mjs --seeds 50                # ABI 무작위 호출 순서(시드 재현): 트랩 없음·반환 코드·결정성·라운드 동일성·누수 없음(살아 있는 힙 바이트, 계속 자라지 않는 메모리; --leak BYTES: 음성 대조)
 node web/test/glue-run.mjs                           # 글루 poll 루프(모의 엔진): sleep·yield·요청·abort·트랩·MessageChannel 경로, 값 텍스트·ordered(Map) 디코딩·parsePtJson/hostJson·stackBudget 옵션·setBreakpoints 검사·줄 앞의 U+FEFF·기본 fetchHttp의 본문 디코딩(맨 앞의 U+FEFF, 잘못된 UTF-8은 JDK 규칙)·`Accept-Encoding: identity`·응답 머리와 본문 조각마다 다시 시작하는 타임아웃
@@ -335,8 +335,8 @@ fixture 하네스와 샘플 하네스는 fixture 175개(`140_list_dir_pattern`�
 기준)를 첫 `multi`까지만 검사한다 — 지금 빌드에서는 `auto`가 전체 비교를 고른다.
 
 측정 결과(2026-11-29, `dist/wasm`의 0.3.0 엔진): fixture 175개 × 5회 × 실시간·가상 시계 = 1,750 run에서 검사 350개가
-모두 일치했고 21 s가 걸렸다. 샘플 25개가 두 시계에서 일치한다. smoke는 80개(글루 검사 27개, 페이지 검사 24개, 엔진
-검사 18개, 그 밖 11개)가 약 6 s에 통과하고, 따로 돌린 `glue-run.mjs` 27개, `playground-page.mjs` 24개,
+모두 일치했고 21 s가 걸렸다. 샘플 25개가 두 시계에서 일치한다. smoke는 81개(글루 검사 27개, 페이지 검사 25개, 엔진
+검사 18개, 그 밖 11개)가 약 6 s에 통과하고, 따로 돌린 `glue-run.mjs` 27개, `playground-page.mjs` 25개,
 `engine-checks.mjs` 18개, `abi-fuzz.mjs --seeds 20`의 시드 20개, `build-scripts.mjs` 21개도 모두 통과한다. 0.2.0
 빌드(2026-11-18, c5940a3, load average 약 6–16)는 fixture 172개 × 5회 × 두 시계 1,720 run에서 검사 344개가 모두
 일치(24 s)했고 smoke 80개가 약 7 s에 통과했다. 0.1.0 빌드(2026-10-20)는 fixture 136개 × 5회 × 두
@@ -381,8 +381,8 @@ release fib(24) 71/78 → 71/76 ms, 30만 회 루프 185/191 → 186/196 ms; was
 
 ### 플레이그라운드 (`web/playground/index.html`)
 
-빌드 단계 없음. 정적 HTTP 서버로 연다(`fetch`는 `file://`를 읽지 못한다). 글루와 엔진을 두
-배치에서 순서대로 찾는다:
+빌드 단계 없음. 정적 HTTP 서버로 연다(`fetch`는 `file://`를 읽지 못한다). 글루와 엔진은 두 배치 중
+하나에 있다:
 
 - 저장소 배치: 저장소 루트를 서빙하고 `/web/playground/`를 연다 — 글루 `../propertee.js`(=`web/`),
   엔진 `../../dist/wasm/propertee.wasm`.
@@ -391,6 +391,11 @@ release fib(24) 71/78 → 71/76 ms, 30만 회 루프 185/191 → 186/196 ms; was
   ```
 - 배포 배치: `index.html` 옆에 `dist/wasm/propertee.js`와 `propertee.wasm`을 둔다(라이선스 고지
   `dist/wasm/THIRD-PARTY-NOTICES`도 함께 올린다).
+
+페이지는 주소의 디렉터리가 `/web/playground/`이면 저장소 배치를, 아니면 배포 배치를 먼저 보고, 거기에 엔진이
+없을 때만 다른 배치를 본다. 브라우저는 404를 포함해 실패한 요청을 모두 콘솔에 에러로 찍는데, 이렇게 고르므로 위의
+두 배치에서는 실패하는 요청이 생기지 않는다. 배포 배치를 `web/playground/`라는 디렉터리에 두면 저장소 배치를 먼저
+찾느라 404가 하나 찍히지만 페이지는 그대로 동작한다.
 
 출력 창은 엔진의 열을 지킨다: 출력 글꼴은 한글·CJK 같은 넓은 문자를 두 칸과 다른 너비로 그리므로(SF Mono
 13 px에서 한글·CJK는 약 1.44칸), 엔진의 폭 규칙(`width.rs`: 폭 0 구간 먼저, 그다음 넓은 구간)으로 두 칸인 문자가

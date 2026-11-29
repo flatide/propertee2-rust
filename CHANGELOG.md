@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- The playground page no longer makes a request that fails when it loads. Since 0.1.0 it looked
+  for the engine next to `index.html` first, so opened from the repository (`/web/playground/`)
+  it asked for `web/playground/propertee.wasm`, which is not there, before it loaded the engine
+  from `dist/wasm/`, and the browser logged that 404 in the console as an error. It now looks in
+  the repository layout first when its address is in `/web/playground/`, in the deployed layout
+  first anywhere else, and in the other layout only when the first has no engine.
+
 ## [0.3.0] - 2026-11-29
 
 Follows `propertee2-java` from Release 0.47.0 to Release 0.50.0 (HEAD `d5ac487`), implementing the

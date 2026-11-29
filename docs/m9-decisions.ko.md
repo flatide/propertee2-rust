@@ -181,6 +181,10 @@ Step, Continue, `multi` 워커 안의 브레이크포인트, Stop)가 동작했�
 
 - 페이지가 콘솔 에러 없이 뜬다. 키워드 바에 `on error`와 `otherwise`가 있고 편집기가 `otherwise`를 강조하며,
   빌트인 패널에 `PRINTF`, `TRUNC`, `FORMAT`, `TEXT`, `ALIGN_LEFT`/`RIGHT`/`CENTER`, `REGEX_FIND_ALL`이 있다.
+  (바로잡음: "콘솔 에러 없이"는 자동화 도구로 읽은 `console.*` 메시지만 본 것이다. 브라우저가 직접 찍는 실패한
+  요청의 에러는 그 도구에 보이지 않아서, 저장소 배치에서 엔진을 `index.html` 옆에서 먼저 찾다가 나던
+  `propertee.wasm` 404를 놓쳤다. 0.1.0부터 있던 것을 0.3.0을 올린 뒤 사용자가 Chrome 개발자 도구에서 찾았고,
+  그 뒤 고쳤다 — CHANGELOG [Unreleased], BUILD.md의 플레이그라운드 절.)
 - 샘플 24: `Runtime error: Runtime Error at line 37:9: save report: disk full`이 한 번(빨간색) 보이고 그 뒤에
   핸들러의 출력(`handler: save report: disk full`, `at line 37 column 9`, `records before the error: 2`)이 오며 37번
   줄이 표시된다.
@@ -209,7 +213,8 @@ sh build-wasm.sh && python3 -m http.server 8000   # 저장소 루트에서
 # Safari(데스크톱, 가능하면 iOS)와 Firefox에서 http://<host>:8000/web/playground/
 ```
 
-- 콘솔에 에러가 없다(엔진 트랩 때의 `console.error`는 예외).
+- 콘솔에 에러가 없다(엔진 트랩 때의 `console.error`는 예외). 네트워크 탭에서 `propertee.wasm`과 `propertee.js`
+  요청이 하나씩이고 둘 다 200이다.
 - 샘플을 모두 실행한다. 출력은 `node web/test/playground-samples.mjs`가 비교하는 참조와 같아야 한다.
 - 폭주 재귀: `return f(n - 1)`, `return 1 + f(n - 1)`, 루프·if·`{"a": [f(n - 1)]}` 모양이 모두 재귀 호출
   위치가 붙은 `Function calls exceeded maximum depth (N). Check for a function that calls itself without

@@ -1,4 +1,5 @@
-// The playground page's engine integration (run / Debug / Step / Continue / Stop — also before
+// The playground page's engine integration (where it looks for the engine, with no request that
+// fails in the repository or a deployed copy; run / Debug / Step / Continue / Stop — also before
 // the run started and while paused in a multi — syntax errors and the unknown-function lint
 // through engine.validate, positions counted from 1, a failure the `on error` handler followed
 // shown once, `_ERROR` in the variables panel, values 1,000 levels deep in the inspector and the
@@ -65,6 +66,9 @@ export function openPage(engine, options = {}) {
     const page = { ctx, log: [], toolbar: [], highlights: [], pauses: [], layoutReads: 0, nodes: [] };
     vm.runInContext('ptGlue = __glue;', Object.assign(ctx, { __glue: glue }));
     page.engineOptions = vm.runInContext("typeof PLAYGROUND_ENGINE === 'undefined' ? {} : PLAYGROUND_ENGINE", ctx);
+    /** The page's own getEngine, which fetches the engine (`ctx.fetch`, from `ctx.document.baseURI`);
+     *  the page itself gets `engine`. */
+    page.ownGetEngine = ctx.getEngine;
     ctx.getEngine = () => (engine ? pageEngine(engine, page.engineOptions) : Promise.resolve(engine));
     /** Evaluate `code` in the page's script scope (its `let` bindings: breakpointSet, …). */
     page.eval = code => vm.runInContext(code, ctx);
@@ -123,6 +127,41 @@ async function interpreterPresent(engine) {
 
 export function pageTests(loadEngine) {
     return {
+        'page: the engine is looked for where the page is, with no request that fails': async () => {
+            // the page's own getEngine; fetch records the addresses asked for and finds the engine
+            // only at `found` (null: nowhere). The sandbox cannot import the glue, so a found
+            // engine ends the lookup there, with that error.
+            const lookups = async (address, found) => {
+                const page = openPage(null);
+                const asked = [];
+                page.ctx.document.baseURI = address;
+                page.ctx.fetch = async url => {
+                    asked.push(String(url));
+                    return String(url) === found ? { ok: true, status: 200 } : { ok: false, status: 404 };
+                };
+                const error = await page.ownGetEngine().then(() => null, e => e);
+                eq(/propertee\.wasm not found/.test(error?.message), found === null, `${address}: ${error?.message}`);
+                return asked;
+            };
+            // the repository (python3 -m http.server at its root, GitHub Pages from the branch):
+            // only the engine in dist/wasm is asked for
+            const repo = 'http://localhost:8000/dist/wasm/propertee.wasm';
+            eq(await lookups('http://localhost:8000/web/playground/', repo), [repo], 'repository');
+            eq(await lookups('http://localhost:8000/web/playground/index.html?x=1#top', repo), [repo], 'repository, the file named');
+            const branch = 'https://flatide.github.io/propertee2-rust/dist/wasm/propertee.wasm';
+            eq(await lookups('https://flatide.github.io/propertee2-rust/web/playground/', branch), [branch], 'repository on Pages');
+            // a deployed copy (index.html, propertee.js and propertee.wasm side by side)
+            const site = 'https://flatide.github.io/propertee2-rust/propertee.wasm';
+            eq(await lookups('https://flatide.github.io/propertee2-rust/', site), [site], 'deployed');
+            const local = 'http://localhost:8000/playground/propertee.wasm';
+            eq(await lookups('http://localhost:8000/playground/index.html', local), [local], 'deployed, the file named');
+            // a deployed copy in a directory web/playground/: the repository layout first, in vain
+            const copy = 'http://example.com/web/playground/propertee.wasm';
+            eq(await lookups('http://example.com/web/playground/', copy), ['http://example.com/dist/wasm/propertee.wasm', copy], 'deployed in web/playground/');
+            // no engine: both layouts, then the error
+            eq(await lookups('http://localhost:8000/web/playground/', null), [repo, 'http://localhost:8000/web/playground/propertee.wasm'], 'no engine');
+        },
+
         'page: syntax errors come from validate': async () => {
             const page = openPage(await loadEngine());
             page.setScript('x = (1 +\n');

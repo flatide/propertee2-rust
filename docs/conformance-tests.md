@@ -46,7 +46,7 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(6.2 s)과
   `--test-threads=1`(25.1 s) 모두 178/178 통과.
 - wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.3.0)으로 검사
-  350/350(1,750 run, 21 s), `--smoke` 80/80.
+  350/350(1,750 run, 21 s), `--smoke` 80/80(그 뒤 플레이그라운드가 엔진을 찾는 순서의 검사가 더해져 81/81).
 - CLI: `tools/diff-run.sh`가 jar 0.50.0과 release `propertee2` 0.3.0으로 `.tee` 177개(fixture 175개와 모듈 2개)
   모두 `SAME`(jar 3회와 바이너리 1회씩; `JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). 배포용 `dist/propertee2-macos-arm64`로도
   177개 모두 `SAME`이다.
