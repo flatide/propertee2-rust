@@ -26,7 +26,7 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
                        PRINT output is discarded, stderr output is kept, and
                        a runtime error, or a result JSON cannot hold (Infinity,
                        NaN), goes to stderr with exit code 1; after a failure
-                       the result is what an `on error` handler returned
+                       the result is what an `onerror` handler returned
   --show-shell         show what SHELL commands print, on stderr, while they
                        run, line by line. SHELL returns the same output as
                        without it, and stdout is unchanged

@@ -1,7 +1,7 @@
 //! Script mode (Java `cli/Main.run`): read the file, run it with live sinks, report.
 //!
 //! Exit codes (spec v0.37.0): 0 = the run completed; 1 = it failed or was refused — a runtime
-//! error, whether an `on error` handler ran or not, a syntax error, a refusal at load, a module
+//! error, whether an `onerror` handler ran or not, a syntax error, a refusal at load, a module
 //! error, or an input file that could not be read. A runtime error is still printed on stdout,
 //! where it always was (on stderr under `--result-only`); until Java 0.46.0 it exited 0.
 
@@ -108,7 +108,7 @@ fn execute(r: &ScriptRun<'_>, source: &str, runner: Arc<SimpleTaskRunner>, out: 
     };
     let mut engine = wiring::engine(runner, r.args.clone(), &entry.to_string_lossy(), Arc::new(resolver));
     // A failure is reported where it always was — stdout, or stderr under --result-only — before
-    // an `on error` handler runs.
+    // an `onerror` handler runs.
     let errors = if r.result_only { err.clone() } else { out.clone() };
     let reported = errors.clone();
     engine.set_failure_reporter(Some(Arc::new(move |e: &TeeError| {

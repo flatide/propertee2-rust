@@ -177,7 +177,7 @@ fn extra_all_loop_forms_and_threads() {
 /// `return`'s value and a block, after the expression the clause ends.
 #[test]
 fn extra_handlers_and_fallbacks_are_scanned() {
-    let script = "on error do\n  if a then SHELL(1) end\n  debug\n  x = ENV(2) otherwise SHELL(3)\nend\n\
+    let script = "onerror e do\n  if a then SHELL(1) end\n  debug\n  x = ENV(2) otherwise SHELL(3)\nend\n\
                   y = SHELL(4) otherwise e do\n  loop b do ENV(5) end\n  continue\nend\n\
                   z.$(ENV(6)) = SHELL(7) otherwise ENV(8) otherwise return SHELL(9) otherwise do\n\
                   \x20 thread k: ENV(10)\nend\n\
@@ -213,7 +213,8 @@ fn extra_handlers_and_fallbacks_are_scanned() {
     .map(|v| format!("line {v} is not available in this environment"))
     .collect();
     assert_eq!(validate(script, &["if", "loop", "thread", "multi", "debug", "function"], &["SHELL", "ENV"]), expected);
-    // `on` and `otherwise` themselves are never violations
-    let plain = "on error do end\nx = a otherwise b";
-    assert!(validate(plain, &["on", "otherwise", "error"], &["on", "otherwise"]).is_empty());
+    // `onerror`, `onstop` and `otherwise` themselves are never violations (spec v0.40.0)
+    let plain = "onerror e do end\nfunction f() do onstop s do end end\nx = a otherwise b";
+    let hidden = ["onerror", "onstop", "otherwise", "on", "error"];
+    assert!(validate(plain, &hidden, &["onerror", "onstop", "otherwise"]).is_empty());
 }

@@ -2,8 +2,9 @@
 //! not run: it is refused before its first statement, at the first violation in document order,
 //! the way a blocked construct is (spec v0.14.0, [`super::validate`]). OWNER: parser agent.
 //!
-//! - `on error` comes right after the imports, at most once; `on stop` is the last statement of a
-//!   function body, at most once (spec v0.39.0); `on` is followed by `error` or `stop`.
+//! - `onerror` comes right after the imports, at most once; `onstop` is the last statement of a
+//!   function body, at most once (spec v0.39.0). Both are one word since spec v0.40.0, so the
+//!   parser itself refuses any other word.
 //! - The value of a `return` starts on the `return` line — line breaks do not end statements, so
 //!   a bare `return` would otherwise take the next line as its value.
 //! - `break` and `continue` act on a loop around them in the same function body. A function body
@@ -20,9 +21,9 @@ use std::collections::HashSet;
 /// The first violation of the load-time checks (spec v0.37.0, v0.39.0) in document order, or `None`
 /// (Java `LoadChecks.firstViolation(root)`).
 pub fn first_violation(program: &Program) -> Option<TeeError> {
-    // the handler in its place is the root's FIRST statement, an `on error`, and nothing else
+    // the handler in its place is the root's FIRST statement, if that is an `onerror`
     let placed = match program.stmts.first().map(|s| &s.kind) {
-        Some(StmtKind::OnError(h)) if h.name.name == "error" => Some(h),
+        Some(StmtKind::OnError(h)) => Some(h),
         _ => None,
     };
     let mut w = Walker { placed, out: Vec::new() };
@@ -66,12 +67,12 @@ fn pos(v: u32) -> i32 {
     i32::try_from(v).unwrap_or(i32::MAX)
 }
 
-/// An `on stop` anywhere but at the end of a function body (spec v0.39.0).
-const ON_STOP_PLACE: &str = "'on stop' must come at the end of a function";
+/// An `onstop` anywhere but at the end of a function body (spec v0.39.0).
+const ON_STOP_PLACE: &str = "'onstop' must come at the end of a function";
 
-/// Java `LoadChecks.isOnStop`: an `on stop` statement.
+/// An `onstop` statement.
 fn is_on_stop(s: &Stmt) -> bool {
-    matches!(&s.kind, StmtKind::OnError(h) if h.name.name == "stop")
+    matches!(&s.kind, StmtKind::OnStop(_))
 }
 
 /// One violation: its message and the position of the token it is reported at.
@@ -85,7 +86,7 @@ struct Violation {
 /// no statement). `loops` counts the loops around a statement within its function body.
 struct Walker<'a> {
     /// The handler in its place, if the script has one there.
-    placed: Option<&'a ErrorHandler>,
+    placed: Option<&'a Handler>,
     out: Vec<Violation>,
 }
 
@@ -103,20 +104,18 @@ impl Walker<'_> {
     fn stmt(&mut self, s: &Stmt, loops: u32) {
         match &s.kind {
             StmtKind::OnError(h) => {
-                match h.name.name.as_str() {
-                    "error" => {
-                        if !self.placed.is_some_and(|p| std::ptr::eq(p, h)) {
-                            let message = match self.placed {
-                                Some(_) => "A script can have only one 'on error'",
-                                None => "'on error' must come right after the imports",
-                            };
-                            self.report(message, &h.span);
-                        }
-                    }
-                    // in its place, at the end of a function body, it is checked by `function_body`
-                    "stop" => self.report(ON_STOP_PLACE, &h.span),
-                    _ => self.report("Expected 'error' or 'stop' after 'on'", &h.name.span),
+                if !self.placed.is_some_and(|p| std::ptr::eq(p, h)) {
+                    let message = match self.placed {
+                        Some(_) => "A script can have only one 'onerror'",
+                        None => "'onerror' must come right after the imports",
+                    };
+                    self.report(message, &h.span);
                 }
+                self.block(&h.body, loops);
+            }
+            // in its place, at the end of a function body, it is checked by `function_body`
+            StmtKind::OnStop(h) => {
+                self.report(ON_STOP_PLACE, &h.span);
                 self.block(&h.body, loops);
             }
             StmtKind::Break if loops == 0 => self.report("'break' must be inside a loop", &s.span),
@@ -151,16 +150,16 @@ impl Walker<'_> {
         }
     }
 
-    /// A function body, which starts without a loop around it. An `on stop` among its statements
-    /// is in its place as the last one (spec v0.39.0, Java `onStopPlacement`); before an `on stop`
+    /// A function body, which starts without a loop around it. An `onstop` among its statements
+    /// is in its place as the last one (spec v0.39.0, Java `onStopPlacement`); before an `onstop`
     /// that is, it is a second one.
     fn function_body(&mut self, body: &Block) {
         let ends_with_on_stop = body.last().is_some_and(is_on_stop);
         for (i, s) in body.iter().enumerate() {
             match &s.kind {
-                StmtKind::OnError(h) if h.name.name == "stop" => {
+                StmtKind::OnStop(h) => {
                     if i + 1 != body.len() {
-                        let message = if ends_with_on_stop { "A function can have only one 'on stop'" } else { ON_STOP_PLACE };
+                        let message = if ends_with_on_stop { "A function can have only one 'onstop'" } else { ON_STOP_PLACE };
                         self.report(message, &h.span);
                     }
                     self.block(&h.body, 0);

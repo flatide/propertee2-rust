@@ -123,12 +123,31 @@ fn spans_are_byte_ranges_with_character_columns() {
     assert_eq!((second.span.line, second.span.col, second.span.text()), (2, 2, "z = s.\"ü\""));
 }
 
+/// Spec v0.40.0: an `onstop` block with and without a name; it starts at its keyword.
+#[test]
+fn stop_handler_spans() {
+    let src = "function f() do\n  x = 1\n  onstop how do\n    return x\n  end\nend\nfunction g() do onstop do end end\n";
+    let program = parse(src, "<memory>").expect("parses");
+    let at = |s: &propertee_core::ast::Span| (s.line, s.col, s.text().to_string());
+    let StmtKind::FunctionDef(f) = &program.stmts[0].kind else { panic!("function") };
+    let StmtKind::OnStop(h) = &f.body[1].kind else { panic!("onstop") };
+    assert_eq!(at(&h.span), (3, 2, "onstop how do\n    return x\n  end".to_string()));
+    assert_eq!(at(&f.body[1].span), at(&h.span));
+    let name = h.name.as_ref().expect("the block's name");
+    assert_eq!((name.name.as_str(), at(&name.span)), ("how", (3, 9, "how".to_string())));
+    assert_eq!(h.body.len(), 1);
+    let StmtKind::FunctionDef(g) = &program.stmts[1].kind else { panic!("function") };
+    let StmtKind::OnStop(h) = &g.body[0].kind else { panic!("onstop") };
+    assert!(h.name.is_none() && h.body.is_empty());
+}
+
 /// Spec v0.37.0: the handler and the `otherwise` clause with the tokens errors are reported at —
 /// the clause starts at `otherwise`, a fallback `continue`/`break` is its token, a fallback
 /// `return` and a block start at their first token, and a block keeps its name and its `end`.
+/// Spec v0.40.0: the handler is `onerror`, one word, and keeps the name that follows it.
 #[test]
 fn handler_and_otherwise_spans() {
-    let src = "on error do\n  PRINT(1)\nend\n\
+    let src = "onerror failure do\n  PRINT(1)\nend\n\
                loop r in rs do\n  v = r otherwise err do\n    continue\n  end\n\
                \x20 w = r otherwise break\n  r otherwise continue\nend\n\
                function f(r) do\n  return r otherwise return 0 otherwise do return end\nend\n";
@@ -136,9 +155,10 @@ fn handler_and_otherwise_spans() {
     let at = |s: &propertee_core::ast::Span| (s.line, s.col, s.text().to_string());
 
     let StmtKind::OnError(h) = &program.stmts[0].kind else { panic!("handler") };
-    assert_eq!(at(&h.span), (1, 0, "on error do\n  PRINT(1)\nend".to_string()));
-    assert_eq!(at(&program.stmts[0].span), at(&h.span)); // the statement starts at `on`
-    assert_eq!((h.name.name.as_str(), at(&h.name.span)), ("error", (1, 3, "error".to_string())));
+    assert_eq!(at(&h.span), (1, 0, "onerror failure do\n  PRINT(1)\nend".to_string()));
+    assert_eq!(at(&program.stmts[0].span), at(&h.span)); // the statement starts at `onerror`
+    let name = h.name.as_ref().expect("the handler's name");
+    assert_eq!((name.name.as_str(), at(&name.span)), ("failure", (1, 8, "failure".to_string())));
     assert_eq!(h.body.len(), 1);
 
     let StmtKind::LoopValue { body, .. } = &program.stmts[1].kind else { panic!("loop") };

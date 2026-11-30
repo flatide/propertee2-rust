@@ -1,4 +1,4 @@
-//! ProperTee runtime — a Rust port of `propertee2-java` (Release 0.51.0, spec v0.39.0).
+//! ProperTee runtime — a Rust port of `propertee2-java` (Release 0.52.0, spec v0.40.0).
 //!
 //! The crate mirrors the Java packages one to one:
 //!
@@ -40,7 +40,7 @@ pub use value::{Obj, Value};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The ProperTee language specification version this runtime implements.
-pub const SPEC_VERSION: &str = "0.39.0";
+pub const SPEC_VERSION: &str = "0.40.0";
 
 /// The `propertee2-java` release this port tracks (behavioral baseline).
-pub const JAVA_BASELINE: &str = "0.51.0";
+pub const JAVA_BASELINE: &str = "0.52.0";

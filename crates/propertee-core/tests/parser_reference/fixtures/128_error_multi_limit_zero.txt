@@ -3,4 +3,4 @@ pos root@5:0[182,288) statement@5:0[182,214) functionDef@5:0[182,214) block@6:4[
 load -
 gate 10:0 'multi' is not available in this environment
 scan line 10:1: 'multi' is not available in this environment
-trace d6@0=4 d6@5=8 d28@6=1 d35@6=5 d32@7=2 d6@8=9 d35@8=1 d36@8=2 d35@10=6 d32@11=2 d32@12=2 d6@12=5 d35@15=5 d32@16=2 d6@17=6 d34@18=1 d36@20=2 d6@24=9 d35@24=1 d36@24=2 d35@26=6 d32@27=2 d32@28=2
+trace d6@0=4 d6@5=9 d30@6=1 d37@6=5 d34@7=2 d6@8=10 d37@8=1 d38@8=2 d37@10=6 d34@11=2 d34@12=2 d6@12=5 d37@15=5 d34@16=2 d6@17=6 d36@18=1 d38@20=2 d6@24=10 d37@24=1 d38@24=2 d37@26=6 d34@27=2 d34@28=2

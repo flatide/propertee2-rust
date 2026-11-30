@@ -3,4 +3,4 @@ pos root@3:0[143,225) statement@3:0[143,185) expression@3:0[143,185) atom@3:0[14
 load -
 gate 3:6 'LEN' is not available in this environment
 scan line 3:7: 'LEN' is not available in this environment
-trace d6@0=9 d35@0=1 d36@0=2 d35@2=1 d36@2=2 d35@4=1 d36@4=2 d35@6=6 d32@7=2 d35@8=6 d32@9=2 d32@10=2 d32@11=2 d32@12=2 d6@12=9 d35@12=1 d36@12=2 d35@14=1 d36@14=2 d35@16=6 d32@17=2 d35@18=6 d32@19=2 d32@20=2 d32@21=2
+trace d6@0=10 d37@0=1 d38@0=2 d37@2=1 d38@2=2 d37@4=1 d38@4=2 d37@6=6 d34@7=2 d37@8=6 d34@9=2 d34@10=2 d34@11=2 d34@12=2 d6@12=10 d37@12=1 d38@12=2 d37@14=1 d38@14=2 d37@16=6 d34@17=2 d37@18=6 d34@19=2 d34@20=2 d34@21=2

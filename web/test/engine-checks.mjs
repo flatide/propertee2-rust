@@ -3,7 +3,7 @@
 // depth-probe.mjs; SMALL_STACK_BUDGET on a 500 KB JS stack), values json::MAX_DEPTH deep, the
 // poll budget and Stop, debug-run stepping like the jar's debugger, Stop while paused, between
 // polls and before the start, HTTP through the default fetch adapter against a local server (the
-// jar's output), a host's ±Infinity and NaN refused, a failure the `on error` handler followed, the
+// jar's output), a host's ±Infinity and NaN refused, a failure the `onerror` handler followed, the
 // script's key order through the host (the jar's), RANDOM's host seed, breakpoints changed during
 // a poll, file errors worded as the jar words them (over node-fs.mjs). They need the interpreter;
 // wasm-conformance.mjs runs them with its smoke checks when the build has one.
@@ -552,7 +552,7 @@ export function engineTests(wasm) {
             }
         },
 
-        'engine: a failed run whose on error handler ran reports the error on err first and has handler beside it (returned, failed, stopped), like the jar': async () => {
+        'engine: a failed run whose onerror handler ran reports the error on err first and has handler beside it (returned, failed, stopped), like the jar': async () => {
             const { pt } = await engine();
             const ordered = await load(pt.module, { ordered: true });
             const fixtures = path.join(ROOT, 'crates/propertee-core/tests/fixtures');
@@ -578,7 +578,7 @@ export function engineTests(wasm) {
                 const lines = [];
                 let run = null;
                 const host = { out: l => { lines.push(l); if (l === 'handler') setTimeout(() => run.abort(), 5); }, err: l => lines.push(l) };
-                run = pt.createRun('on error do\n    PRINT("handler")\n    SLEEP(600000)\n    PRINT("never")\nend\nPRINT("start")\nx = 1 / 0\n', { debug }, host);
+                run = pt.createRun('onerror e do\n    PRINT("handler")\n    SLEEP(600000)\n    PRINT("never")\nend\nPRINT("start")\nx = 1 / 0\n', { debug }, host);
                 const outcome = await settled(run.done, 5000);
                 eq(lines, ['start', 'Runtime error: Runtime Error at line 7:5: Division by zero', 'handler'], `stopped (debug ${debug}): output`);
                 eq([outcome.error?.positioned, outcome.handler], ['Runtime Error at line 7:5: Division by zero', { kind: 'stopped', value: {} }], `stopped (debug ${debug}): outcome`);

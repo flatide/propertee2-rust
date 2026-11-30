@@ -1,17 +1,17 @@
-//! `otherwise` and `on error` (Java `Interpreter.valueOrFallback`, `otherwise`, `unwrapFallback`,
+//! `otherwise` and `onerror` (Java `Interpreter.valueOrFallback`, `otherwise`, `unwrapFallback`,
 //! `fallbackBlock`, `noteSet`, `needsResult`, `Target`, `SetTracker`; `failure`, `runHandler`,
 //! `errorObject`; spec v0.37.0 §Handling Failures).
 //!
 //! `otherwise` ends a statement and looks only at the value on its left: a genuine Result with
 //! `ok` gives its value, a failed or running one gives the fallback, anything else is a runtime
 //! error. It is not `try`: an error raised while the left side is computed stops the run as
-//! usual. `on error` is the one place a script acts on a failure nobody planned for: the error is
+//! usual. `onerror` is the one place a script acts on a failure nobody planned for: the error is
 //! reported first, then the handler runs as top-level code, and the run fails either way.
 
 use super::context::{put, ExecContext, ScopeId, SetTracker};
 use super::eval::ev;
 use super::{BoxFut, Flow, Interp, R};
-use crate::ast::{Block, ErrorHandler, Expr, ExprKind, Fallback, Ident, LValue, Otherwise, Span, Stmt, StmtKind};
+use crate::ast::{Block, Expr, ExprKind, Fallback, Handler, Ident, LValue, Otherwise, Span, Stmt, StmtKind};
 use crate::error::{HandlerOutcome, TeeError};
 use crate::value::format::display;
 use crate::value::{Obj, ObjRef, Value};
@@ -143,7 +143,7 @@ impl Interp {
         }
     }
 
-    // ---- on error ----------------------------------------------------------------------------
+    // ---- onerror -----------------------------------------------------------------------------
 
     /// Java `failure`: the main thread failed at `stmts[at]`. A stop asked for before the error
     /// makes the run stopped instead, the handler not run, since a stop can itself make a call
@@ -168,7 +168,7 @@ impl Interp {
     /// Java `runHandler`: run the handler as top-level code. An error in it ends it
     /// (`[HANDLER ERROR]`); a stop asked for while it runs ends it too, as stopped even when the
     /// stop then made a call fail. Either way the run fails with the original error.
-    async fn run_handler(&self, cx: &mut ExecContext, handler: &ErrorHandler, e: &TeeError, stmts: &[Stmt], at: usize) -> HandlerOutcome {
+    async fn run_handler(&self, cx: &mut ExecContext, handler: &Handler, e: &TeeError, stmts: &[Stmt], at: usize) -> HandlerOutcome {
         match self.handler_body(cx, handler, e, stmts, at).await {
             Ok(value) => HandlerOutcome::Returned(value),
             Err(Flow::Error(_)) if cx.coop.is_aborted() => HandlerOutcome::Stopped,
@@ -185,15 +185,18 @@ impl Interp {
 
     /// The handler's value: first the root definitions the run has not reached, in order, as
     /// import mode registers them, so the handler can call a function defined below the line
-    /// that failed; then `_ERROR`; then the body.
-    async fn handler_body(&self, cx: &mut ExecContext, handler: &ErrorHandler, e: &TeeError, stmts: &[Stmt], at: usize) -> R<Value> {
+    /// that failed; then the name after `onerror`, if any, receives the error (spec v0.40.0; a
+    /// global, as the handler is top-level code — Java `bindLocal`); then the body.
+    async fn handler_body(&self, cx: &mut ExecContext, handler: &Handler, e: &TeeError, stmts: &[Stmt], at: usize) -> R<Value> {
         for s in stmts.iter().skip(at + 1) {
             if let StmtKind::FunctionDef(f) = &s.kind {
                 self.define_function_stmt(cx, f)?;
             }
         }
-        let error = error_object(e, &cx.entry_source_id);
-        put(cx.globals_view_mut(), "_ERROR", error);
+        if let Some(name) = &handler.name {
+            let error = error_object(e, &cx.entry_source_id);
+            put(cx.current_scope_mut(), &name.name, error);
+        }
         for s in &handler.body {
             match self.root_stmt(cx, s).await {
                 Ok(()) => {}
@@ -240,8 +243,8 @@ fn needs_result(left: &Expr, value: &Value) -> String {
     format!("'otherwise' needs a Result, but {source}")
 }
 
-/// Java `errorObject` — `_ERROR`: the error's message and position, as the report gives them
-/// (both counted from 1), and its source.
+/// Java `errorObject` — what `onerror e` names (spec v0.40.0; `_ERROR` until then): the error's
+/// message and position, as the report gives them (both counted from 1), and its source.
 fn error_object(e: &TeeError, entry_source_id: &str) -> Value {
     let mut o = Obj::with_capacity(4);
     o.insert("message", Value::from(e.message.as_str()));

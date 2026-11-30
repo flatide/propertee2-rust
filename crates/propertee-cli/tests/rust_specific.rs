@@ -2,7 +2,7 @@
 //! reference: the interpreter stack size knob, the call-depth error where Java's stack overflows
 //! before its depth limit, the clean failure on DAP frames Java crashes on, the ordinary errors
 //! for absurd REPL paths Java crashes on, a `multi` evaluated at a paused frame that would
-//! start threads, and an `on error` handler's value JSON cannot hold under `--result-only`. Skipped when the tests run against the reference (`PROPERTEE2_CMD`).
+//! start threads, and an `onerror` handler's value JSON cannot hold under `--result-only`. Skipped when the tests run against the reference (`PROPERTEE2_CMD`).
 
 mod common;
 use common::*;
@@ -223,7 +223,7 @@ fn debugger_eval_rejects_a_multi_that_would_start_threads() {
     assert_eq!((r.code, r.stderr.as_str()), (0, ""));
 }
 
-/// R-CLI-9: under `--result-only` an `on error` handler's value that JSON cannot hold is refused
+/// R-CLI-9: under `--result-only` an `onerror` handler's value that JSON cannot hold is refused
 /// as a completed run's result is. The 0.47.0 jar prints the `Runtime error:` line, then dies of
 /// the uncaught `TeeFormat$NotJsonException: JSON cannot represent Infinity` at
 /// `Main.run(Main.java:171)` (exit 1). Only a decimal literal past the double range makes one.
@@ -234,7 +234,7 @@ fn result_only_refuses_a_handler_value_json_cannot_hold() {
     }
     let dir = TempDir::new("handler-infinity");
     let big = format!("1{}.0", "0".repeat(400));
-    dir.write("s.tee", format!("on error do\n    return [1, {big}]\nend\nq = 1 / 0\n"));
+    dir.write("s.tee", format!("onerror failure do\n    return [1, {big}]\nend\nq = 1 / 0\n"));
     let r = run(&dir.path, &["--result-only".to_string(), "s.tee".to_string()], b"");
     assert_eq!(
         (r.code, r.stdout.as_str(), r.stderr.as_str()),

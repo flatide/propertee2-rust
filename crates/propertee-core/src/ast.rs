@@ -188,8 +188,11 @@ pub enum StmtKind {
         /// The call the worker runs.
         call: Call,
     },
-    /// `ErrorHandlerStmt` — `'on' ID 'do' block 'end'` (the statement's span starts at `on`)
-    OnError(ErrorHandler),
+    /// `ErrorHandlerStmt` — `'onerror' ID? 'do' block 'end'` (the statement's span starts at
+    /// `onerror`)
+    OnError(Handler),
+    /// `StopHandlerStmt` — `'onstop' ID? 'do' block 'end'` (the statement's span starts at `onstop`)
+    OnStop(Handler),
     /// `BreakStmt`
     Break,
     /// `ContinueStmt`
@@ -212,14 +215,15 @@ pub enum StmtKind {
     },
 }
 
-/// `errorHandler : 'on' ID 'do' block 'end'` (spec v0.37.0). The `ID` must be `error`; that and
-/// the handler's place are checked at load, not by the grammar.
+/// `errorHandler : 'onerror' ID? 'do' block 'end'` (spec v0.37.0) and `stopHandler : 'onstop' ID?
+/// 'do' block 'end'` (spec v0.39.0) — one word each since spec v0.40.0. Where each may stand is
+/// checked at load, not by the grammar.
 #[derive(Debug)]
-pub struct ErrorHandler {
-    /// Starts at the `on` keyword.
+pub struct Handler {
+    /// Starts at the keyword.
     pub span: Span,
-    /// The `ID` after `on`.
-    pub name: Ident,
+    /// The name that receives what happened — the error, or the stop (spec v0.40.0).
+    pub name: Option<Ident>,
     /// The handler body.
     pub body: Block,
 }

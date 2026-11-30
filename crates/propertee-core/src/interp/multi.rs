@@ -21,16 +21,20 @@
 //! iteration's capture projects every worker's value to its thread information (spec v0.21.0,
 //! [`WorkerShellObservation`]).
 //!
-//! Stopping a thread (spec v0.39.0, Java `MultiRun` and `doStopThread`): `STOP_THREAD` and
-//! `KILL_THREAD` in a worker or a monitor name workers of the block by key. A worker waiting for
-//! its turn under `limit` ends at once — its entry reads `"stopped"`, it never starts and takes no
-//! slot, so no other is admitted in its place; a running one is asked to stop through the
-//! scheduler ([`CoopHandle::request_stop`]) and so are the workers of the `multi` blocks it runs,
-//! with the same kind of stop, so a worker waiting at a block of its own ends once they have. A
-//! worker that raises the stop ends with the entry `{status: "stopped", ok: false, value}`: what
-//! its function's `on stop` block returned (see `call.rs`), or `{}`; nothing is reported.
+//! Stopping a thread (spec v0.39.0, v0.40.0; Java `MultiRun` and `doStopThread`): `STOP_THREAD`
+//! and `KILL_THREAD` in a worker or a monitor name workers of the block by key — one key or an
+//! array of keys, stopped in one call — with an optional reason. A worker waiting for its turn
+//! under `limit` ends at once — its entry reads `"stopped"`, it never starts and takes no slot, so
+//! no other is admitted in its place; a running one is asked to stop through the scheduler
+//! ([`CoopHandle::request_stop`]) and so are the workers of the `multi` blocks it runs, with the
+//! same kind of stop, so a worker waiting at a block of its own ends once they have. Every stop
+//! has a message: the reason, else who asked for it (`Stopped by thread 'k'`, `Stopped by the
+//! monitor`, `Stopped by the host`, `Stopped because thread 'k' was stopped`); the first one a
+//! worker gets stays. A worker that raises the stop ends with the entry `{status: "stopped", ok:
+//! false, value}`: what its function's `onstop` block returned (see `call.rs`), else the stop's
+//! message; nothing is reported.
 
-use super::context::{put, ExecContext};
+use super::context::{put, ExecContext, Mode};
 use super::eval::int_literal;
 use super::modules::{lock, ModuleInstance};
 use super::observation::WorkerShellObservation;
@@ -334,25 +338,37 @@ impl Interp {
         }
         baton.run_on_baton(&format!("host-stop-{thread_id}"), move |coop| {
             Box::pin(async move {
-                run.stop_thread(i, kind, &coop);
+                run.stop_thread(i, kind, "Stopped by the host", None, &coop);
             })
         })
     }
 
-    /// `STOP_THREAD(key, ...)` / `KILL_THREAD(key, ...)` (spec v0.39.0, Java `doStopThread`): end
-    /// threads of the block the caller belongs to — a worker's own block, a monitor's. A key is a
-    /// string, or an integer naming the thread whose key is its digits (as `thread 42:` makes
-    /// them). Every key is checked before any thread is touched; the call returns `{}` at once,
-    /// and each thread ends as the module docs say.
+    /// `STOP_THREAD(keys, [reason])` / `KILL_THREAD(keys, [reason])` (spec v0.39.0, v0.40.0; Java
+    /// `doStopThread`): end threads of the block the caller belongs to — a worker's own block, a
+    /// monitor's. `keys` is one key or an array of keys, stopped in one call, all at the same
+    /// moment; a key is a string, or an integer naming the thread whose key is its digits (as
+    /// `thread 42:` makes them). Every key is checked before any thread is touched; the call
+    /// returns `{}` at once, and each thread ends as the module docs say. The stop's message is
+    /// the reason, written as `PRINT` writes it, else who asked for the stop.
     pub(crate) fn do_stop_thread(&self, cx: &ExecContext, name: &str, args: &[Value], span: &Span) -> R<Value> {
         let Some(block) = &cx.block else {
             return Err(cx.err(format!("{name}() can only be used in a multi worker or monitor"), span));
         };
-        if args.is_empty() {
+        let Some(first) = args.first() else {
+            return Err(cx.err(format!("{name}() requires a thread key or an array of keys"), span));
+        };
+        if args.len() > 2 {
+            return Err(cx.err(format!("{name}() takes at most 2 arguments"), span));
+        }
+        let keys = match first {
+            Value::Array(a) => a.to_vec()?,
+            other => vec![other.clone()],
+        };
+        if keys.is_empty() {
             return Err(cx.err(format!("{name}() requires at least one thread key"), span));
         }
-        let mut targets = Vec::with_capacity(args.len());
-        for a in args {
+        let mut targets = Vec::with_capacity(keys.len());
+        for a in &keys {
             let key = match a {
                 Value::Str(_) | Value::Int(_) => display(a)?,
                 _ => return Err(cx.err(format!("{name}() keys must be strings or integers"), span)),
@@ -363,8 +379,17 @@ impl Interp {
             targets.push(i);
         }
         let kind = if name == "KILL_THREAD" { StopKind::Kill } else { StopKind::Stop };
+        // the reason also reaches the threads of the blocks the named threads wait at; without
+        // one, those say whose stop it was
+        let reason = args.get(1).map(display).transpose()?;
+        let message = match (&reason, cx.mode, &cx.slot) {
+            (Some(r), _, _) => r.clone(),
+            (None, Mode::Monitor, _) => "Stopped by the monitor".to_string(),
+            (None, _, Some(slot)) => format!("Stopped by thread '{}'", slot.key()),
+            (None, _, None) => "Stopped".to_string(),
+        };
         for i in targets {
-            block.stop_thread(i, kind, &cx.coop);
+            block.stop_thread(i, kind, &message, reason.as_deref(), &cx.coop);
         }
         Ok(Value::empty_object())
     }
@@ -419,10 +444,12 @@ struct Slot {
     fiber: Option<FiberId>,
     /// Its entry is final: done, error or stopped.
     ended: bool,
-    /// Its function's call has begun — the call its `on stop` block belongs to.
+    /// Its function's call has begun — the call its `onstop` block belongs to.
     entry_called: bool,
-    /// What its `on stop` block returned.
+    /// What its `onstop` block returned.
     stop_value: Option<Value>,
+    /// The stop's message (spec v0.40.0): the reason the first stop gave, or who asked for it.
+    stop_message: Option<String>,
     /// The `multi` blocks it is running.
     nested: Vec<Arc<MultiRun>>,
 }
@@ -439,16 +466,26 @@ impl WorkerSlot {
         &self.run
     }
 
-    /// A worker's first script call is its thread's function, whose `on stop` block belongs to
+    /// A worker's first script call is its thread's function, whose `onstop` block belongs to
     /// it: true for that call, once.
     pub(crate) fn claim_entry(&self) -> bool {
         let mut slot = lock(&self.run.slots[self.index]);
         !std::mem::replace(&mut slot.entry_called, true)
     }
 
-    /// What the thread function's `on stop` block returned (`None`: `{}`).
+    /// What the thread function's `onstop` block returned (`None`: nothing).
     pub(crate) fn set_stop_value(&self, value: Option<Value>) {
         lock(&self.run.slots[self.index]).stop_value = value;
+    }
+
+    /// The worker's key in its block's result collection (Java `ec().slot.key`).
+    pub(crate) fn key(&self) -> &str {
+        self.run.keys.get(self.index).map_or("", String::as_str)
+    }
+
+    /// The stop's message, once a stop has been asked for (spec v0.40.0).
+    pub(crate) fn stop_message(&self) -> Option<String> {
+        lock(&self.run.slots[self.index]).stop_message.clone()
     }
 
     /// Register `inner`, a block this worker runs, until the returned guard is dropped: a stop
@@ -496,10 +533,12 @@ impl MultiRun {
         }
     }
 
-    /// Java `stopThread` (spec v0.39.0): end worker `i` of this block — at once when it waits for
-    /// its turn; else the scheduler raises the stop on it at its next stop point, and the workers
-    /// of the blocks it runs are stopped the same way.
-    fn stop_thread(self: &Arc<Self>, i: usize, kind: StopKind, coop: &CoopHandle) {
+    /// Java `stopThread` (spec v0.39.0, v0.40.0): end worker `i` of this block — at once when it
+    /// waits for its turn; else the scheduler raises the stop on it at its next stop point, and
+    /// the workers of the blocks it runs are stopped the same way. `message` is the stop's: the
+    /// first one asked for stays. The workers of the blocks it runs get `reason` when one was
+    /// given, else a message that says whose stop it was.
+    fn stop_thread(self: &Arc<Self>, i: usize, kind: StopKind, message: &str, reason: Option<&str>, coop: &CoopHandle) {
         let Some(cell) = self.slots.get(i) else { return };
         let (fiber, nested) = {
             let slot = lock(cell);
@@ -509,17 +548,38 @@ impl MultiRun {
             (slot.fiber, slot.nested.clone())
         };
         let Some(fiber) = fiber else {
+            lock(cell).stop_message = Some(message.to_string());
             self.end_unstarted(i, coop);
             return;
         };
         if !coop.request_stop(fiber, kind) {
             return; // ended, or a stop as strong was asked for already
         }
+        lock(cell).stop_message.get_or_insert_with(|| message.to_string());
+        let key = self.keys.get(i).map_or("", String::as_str);
+        let inner_message = match reason {
+            Some(r) => r.to_string(),
+            None => format!("Stopped because thread '{key}' was stopped"),
+        };
         for inner in nested {
             for j in 0..inner.slots.len() {
-                inner.stop_thread(j, kind, coop);
+                inner.stop_thread(j, kind, &inner_message, reason, coop);
             }
         }
+    }
+
+    /// Java `stoppedValue` (spec v0.40.0): a stopped worker's entry value — what its `onstop`
+    /// block returned, unless that is nothing (`{}`), else the stop's message, as an error entry
+    /// holds its error's message.
+    fn stopped_value(&self, i: usize) -> Value {
+        let Some(cell) = self.slots.get(i) else { return Value::from("Stopped") };
+        let mut slot = lock(cell);
+        if let Some(v) = slot.stop_value.take() {
+            if !matches!(&v, Value::Object(o) if o.is_empty()) {
+                return v;
+            }
+        }
+        Value::from(slot.stop_message.as_deref().unwrap_or("Stopped"))
     }
 
     /// A worker stopped while it waited for its turn (Java `endUnstarted`): its entry reads
@@ -527,7 +587,8 @@ impl MultiRun {
     fn end_unstarted(&self, i: usize, coop: &CoopHandle) {
         self.end_slot(i);
         if let Some(key) = self.keys.get(i) {
-            self.set_entry(key, result::stopped(Value::empty_object()));
+            let value = self.stopped_value(i);
+            self.set_entry(key, result::stopped(value));
         }
         self.remaining.fetch_sub(1, Ordering::SeqCst);
         self.signal_parent(coop);
@@ -559,7 +620,7 @@ impl MultiRun {
         );
         // A worker that gets the baton after the run was aborted must not start: without this
         // checkpoint its first statement — a SLEEP, a SHELL — would run in full first. So must one
-        // stopped since it was admitted: it ends before its function begins, without `on stop`.
+        // stopped since it was admitted: it ends before its function begins, without `onstop`.
         let r = match cx.coop.checkpoint() {
             Ok(()) => self.interp.invoke_named(&mut cx, &p.func_name, p.args, &p.call_span).await,
             Err(e) => Err(e.into()),
@@ -582,10 +643,11 @@ impl MultiRun {
             Err(Flow::Continue) => self.fail_entry(&p.key, &failure_text("Continue")),
             Err(Flow::Return(_)) => self.fail_entry(&p.key, &failure_text("Return")),
             // another thread ended this one (spec v0.39.0): not an error, nothing reported; the
-            // value is what its `on stop` block returned (`call_user` ran it)
+            // value is what its `onstop` block returned (`call_user` ran it), else the stop's
+            // message (spec v0.40.0)
             Err(Flow::ThreadStop(_)) => {
-                let value = self.slots.get(i).and_then(|s| lock(s).stop_value.take());
-                self.set_entry(&p.key, result::stopped(value.unwrap_or_else(Value::empty_object)));
+                let value = self.stopped_value(i);
+                self.set_entry(&p.key, result::stopped(value));
             }
         }
         self.end_slot(i);

@@ -759,3 +759,53 @@ id를 디버거의 `thread_id`나 monitor의 thread information `id`로 안다. 
 `DebugFrame::unwinding`이 true가 되므로 CLI 콘솔은 그 자리에서 정지를 끝내고, 그래서 jar와 같은 기록이 나온다
 (독립 리뷰가 처음 구현의 차이를 찾았다: 남은 eval이 거부되고 `:q`가 멈춤에 가려졌다).
 
+
+## (j) 스펙 v0.40.0에서 정한 것 (2026-12-01)
+
+사용자 요청("스펙 업데이트 되었으니 확인해줘")으로 스펙 v0.40.0 — 한 단어 `onerror`·`onstop`, 이름이 일어난 일을
+받음, `STOP_THREAD(keys, [reason])` — 을 옮겼다.
+
+### 1. 기준
+
+처음에는 ProperTee·propertee2-java·propertee-js의 커밋 전 작업 사본을 보고 했다(스냅숏을 떠 두었다). 작업하는
+동안 셋 다 커밋되었고(ProperTee `d15ce18`, Java Release 0.52.0 `088ac7d`, JS `b3820bf`), 스냅숏과 다시 비교해 스펙
+diff·Java의 core·CLI 소스·문법·fixture가 같음을 확인했다(Java 커밋에만 있는 것은 버전과 `dist/` jar). 그래서 최종
+기준은 Release 0.52.0 jar(`dist/propertee2-0.52.0.jar`의 사본)다. `SPEC_VERSION`은 0.40.0, `JAVA_BASELINE`은
+0.52.0으로 올렸고 crate 버전(0.4.0)은 릴리스 때 정한다.
+
+### 2. 파서: 생성 파서끼리 맞대어 번호를 옮긴다
+
+문법이 바뀌면 ANTLR 생성 파서의 상태·결정·규칙 번호가 밀린다. `parse.rs`는 생성 파서를 상태 번호까지 따라
+쓴 것이라 손으로 고치면 실수하기 쉽다. 그래서 옛·새 `ProperTeeParser.java`를 번호를 지우고 줄 단위로 맞대어
+상태 대응표(253개, 단조 증가)를 만들고 `set_state`와 상태를 받는 보조 함수의 인자(`otherwise_opt`, `loop_tail`,
+`binary_step`의 상태 자리)에 기계적으로 적용했다. 결정 번호는 7 이상이 +2(두 핸들러의 `ID?`), 규칙 번호는 5
+이상이 +1(`stopHandler`)이다. 대응표는 정규화한 줄이 같은 곳에서 짝을 잘못 지을 수 있어(옛 `errorHandler`의
+꼬리가 새 `stopHandler`의 꼬리와 짝지어졌다) 그 함수는 손으로 다시 썼고, 새 `parse.rs`가 부르는 상태가 새 생성
+파서의 `setState` 261개와 빠짐없이·남김없이 같음을 확인했다. atn 테스트의 기준값은 새 jar의 ATN에서 jshell로
+뽑았다. 파서 말뭉치가 0.52.0 jar와 모두 같다(159,853개; fixture 190이 넓어진 뒤 160,639개).
+
+### 3. 스펙 문장과 Java가 다른 곳: Java를 따른다
+
+스펙 "Stopping a Thread"의 "Ending it" 문단은 `KILL_THREAD`가 끝낸 `onstop` 블록과 에러로 끝난 블록 뒤의 값을 아직
+`{}`라고 적는다. 그러나 Java 0.52.0은 그 두 경우 `stopValue`를 비우고 `stoppedValue`가 멈춤의 메시지를 주며, fixture
+182(`c stopped Stopped by thread 'boss'`)·183(`stopped Stopped by thread 's'`)의 기대 출력도 그렇다. 바이트 일치가
+기준이므로 Java를 따랐다. 알린 뒤 사용자가 스펙의 "What it can do"·"Ending it" 문단(영문·한국어, `grammar/` 사본)을
+메시지로 고쳤다(2026-12-01): `return`이 없거나 `return {}`이면, `KILL_THREAD`가 블록을 끝내면(블록이 실행되던
+`STOP_THREAD`의 메시지), 블록 안의 에러 뒤에도 값은 멈춤의 메시지다(ProperTee `e2eb419`). Java `a23a476`이
+fixture 190에 그 두 경우를 더했고(런타임 변경 없음), Rust는 처음 받은 메시지를 지키므로(KILL이 뒤따라도) 바꾸지
+않고 통과한다(네이티브·wasm, CLI는 jar와 같음).
+
+### 4. 테스트의 기대값은 jar에서 다시 받는다
+
+옛 문법을 쓰던 테스트는 Java가 한 대로 표기만 바꿨다(`on error do` → `onerror e do`, `_ERROR` → `e`; CLI·REPL
+시나리오는 다른 변수와 겹치지 않게 `failure`). 위치가 들어간 기대값은 손으로 고치지 않고 0.52.0 jar에서 다시
+받았다: 로드 검사 97건은 AstDump `--checks`로, 대표 구문 에러는 AstDump로, CLI·REPL 시나리오는 `PROPERTEE2_CMD`로
+jar에 대고 돌려서. 이제 문법 에러가 된 경우(`on foo do`, `on` 한 단어로 여는 이어쓰기)는 의도를 살려 새 문법의
+경우로 바꿨다.
+
+### 5. 플레이그라운드
+
+직전에 만든 "`on` 바로 뒤 `error`·`stop` 강조"는 새 키워드로 필요 없어져 지웠다. 키워드 바와 함수 설명(영문)은
+propertee-js 플레이그라운드와 같게 했다(`onerror failure do`, `onstop how do`; `STOP_THREAD(keys, [reason])`).
+샘플 24는 `onerror failure do`로, 샘플 26은 배열 키와 이유, `how.message`, 이유 없이 끝낸 스레드의 기본 메시지를
+보이도록 다시 썼다(둘 다 0.52.0 jar와 출력이 같다).

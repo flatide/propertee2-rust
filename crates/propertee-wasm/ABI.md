@@ -8,12 +8,12 @@ change; an added export or config key is compatible, so a driver that uses one c
 has it).
 
 Revision 2 (Java 0.47.0, spec v0.37.0; 2026-11-17): every `column` the engine hands the host counts
-from 1, as `line` does and as the messages and `_ERROR.column` do — a run's error, a syntax error,
+from 1, as `line` does and as the messages and the error an `onerror` block names do — a run's error, a syntax error,
 a validation finding, a paused frame and its call sites (revision 1 counted from 0) — and a file
 operation's error reply names the path that failed, from which the engine words the error as Java
 does (`No such file or directory: <path>`, spec v0.27.0; §Calls), where revision 1 showed the
 message as it was. With it came compatible changes: an error reply may carry a `reason` (§Calls),
-a failed run whose `on error` handler ran has `handler` beside `error` (§Outcome), and the default
+a failed run whose `onerror` handler ran has `handler` beside `error` (§Outcome), and the default
 call depth is 64, Java's (§Config).
 
 Changes against the plan (§3.8), forced by the synchronous host traits (`PlatformProvider`,
@@ -105,7 +105,7 @@ from a shallow JS stack (an event-loop task, as the glue does). Hence:
 | `pt_heap_live` | `() → bytes` | diagnostic, not needed to drive runs: the bytes the module's allocator has handed out and not taken back — the sizes of the live allocations, `pt_alloc` buffers included; free blocks and the allocator's own bookkeeping are not counted (unsigned: read it with `>>> 0`). An instance that repeats the same work ends it with the same count however its free blocks lie, which the size of linear memory cannot promise: leak checks compare it (`web/test/abi-fuzz.mjs`). Added in revision 1 on 2026-10-20: an older build lacks it |
 
 A syntax error, a load-time rejection (hidden keyword / ignored function, spec v0.14.0; a broken
-load-time rule of spec v0.37.0, such as a misplaced `on error`), props the language cannot hold
+load-time rule of spec v0.37.0, such as a misplaced `onerror`), props the language cannot hold
 (§Values) or an import failure is not a `pt_run_new` failure: the run finishes at its first poll
 with that outcome.
 
@@ -138,7 +138,7 @@ SORT of a huge array) still runs to its end. Polling a finished run returns its 
 | `tz_offset_min` | `(epoch_ms: f64) → i32` | `-new Date(ms).getTimezoneOffset()` (DATE/TIME, DST-correct at that instant) |
 | `random` | `() → f64` | a double in [0, 1) from `crypto.getRandomValues` (53 bits), else `Math.random()`; seeds RANDOM |
 | `out` | `(handle, ptr, len)` | one PRINT line (no newline) |
-| `err` | `(handle, ptr, len)` | one diagnostic line (`[THREAD ERROR] …`, `[MONITOR ERROR] …`, `[HANDLER ERROR] …`, loop-limit warnings), and the report `Runtime error: <positioned>` of a failure the `on error` handler follows, before the handler runs (§Outcome) |
+| `err` | `(handle, ptr, len)` | one diagnostic line (`[THREAD ERROR] …`, `[MONITOR ERROR] …`, `[HANDLER ERROR] …`, loop-limit warnings), and the report `Runtime error: <positioned>` of a failure the `onerror` handler follows, before the handler runs (§Outcome) |
 | `call` | `(handle, ptr, len) → i32` | a synchronous host operation (§Calls): returns the reply's length and keeps the reply pending; `< 0` = no reply |
 | `reply` | `(dst)` | copies the pending reply (exactly the length `call` returned) to `dst` |
 | `request` | `(handle, req, ptr, len) → i32` | an asynchronous request (§Requests) with Rust-allocated id `req`; `1` accepted, `0` refused (the run sees an error at once) |
@@ -192,12 +192,12 @@ playground's mock does).
 - `result` is `Outcome::result()` — the top-level `return` value, else the final `result`
   global, else `{}` (value-model §8; what `propertee2 --result-only` prints).
 - `line` and `column` count from 1, as the message and `positioned` give them (`L:C`) and as
-  `_ERROR.line` / `_ERROR.column` do (spec v0.37.0); a runtime error has both `null` when it has no
+  the `line` / `column` of the error an `onerror` block names do (spec v0.37.0); a runtime error has both `null` when it has no
   position (one raised outside a script: props the language cannot hold, §Values).
 - `positioned` is exactly what the CLI prints after `Runtime error: ` (the conformance harness
   appends `Runtime error: <positioned>\n` to the merged output, like Java `Engine.run`).
 - **`handler`** (spec v0.37.0; Java `TeeError.handler()`, `HandlerOutcome`): present only when
-  the script's `on error` handler ran after the run's runtime error — in a run and a debug run
+  the script's `onerror` handler ran after the run's runtime error — in a run and a debug run
   alike; no key when no handler ran. `error` is the original error, unchanged in shape; `kind` says
   how the handler ended: `returned` (it reached its end or a `return`; `value` is what it returned,
   `{}` without a `return`), `failed` (an error ended it, reported as `[HANDLER ERROR] …` on `err`;
@@ -228,7 +228,7 @@ cfg: `{"sourceId","hidden","ignored","externals","lint"}` (`sourceId` as for run
 (propertee-js `checkScript` shape) hold `{"kind":"syntax","line","column","message"(detail),
 "fullMessage","atEof","sourceId"}` (the first syntax error; the other passes then do not run),
 `{"kind":"load","line","column","message"}` for the first violation of the load-time checks of
-spec v0.37.0 (Java `LoadChecks`: `'on error' must come right after the imports`, a `return` value
+spec v0.37.0 (Java `LoadChecks`: `'onerror' must come right after the imports`, a `return` value
 on a later line, a `break` or `continue` outside a loop — the error a run is refused with;
 `checkScript` lists every one, the core's walk gives the first; revision 2),
 `{"kind":"restricted","line","column","message","name"}`, and
@@ -314,7 +314,7 @@ and no host work starts after Stop.
 "sourceId","line","column","statement"(first line, ` …` when longer),"callStack":[{"function",
 "sourceId","line","column"}],"returns":[{"function","value"}],"vars"(the innermost local frame;
 `{}` at top level),"globals"}`. Lines and columns count from 1, as the jar's debugger shows them
-(`at line 5:1: a = f(1)`; revision 2). A pause in the `on error` handler shows `_ERROR` among the
+(`at line 5:1: a = f(1)`; revision 2). A pause in the `onerror` handler shows the name it gives the error among the
 globals. Values are PT-JSON, but a pause reads no file: a `FILE_LINES` array not read yet, at any
 depth, shows as the string `"<lines of 'PATH', not read yet>"` and stays unread, so the run goes
 on exactly as it would without the pause (the jar's REPL debugger
@@ -418,7 +418,7 @@ run.setBreakpoints(lines, sourceBreakpoints);
   glue sends as ±1e999; a NaN, which JSON cannot carry, the glue refuses itself with the engine's
   words where the engine would — props holding one make `done` the run's positionless runtime
   error (`pt_run_new` is not called), an external that returns one gets `Result.error(…)`.
-- **A failure the `on error` handler followed** (§Outcome): its report reached `err` before the
+- **A failure the `onerror` handler followed** (§Outcome): its report reached `err` before the
   handler's output; the glue does not show outcomes, but a host that prints a failed outcome's
   error skips one with `handler`.
 - **Stack budget**: the `stackBudget` load option fills `cfg.stackBudget` of every run whose cfg

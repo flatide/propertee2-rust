@@ -1,6 +1,0 @@
-tree (root (statement (errorHandler on failure do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "handler")) )))))) end)) (statement (expression (atom (functionCall PRINT ( (expression (atom "not printed")) ))))) <EOF>)
-pos root@1:0[0,60) statement@1:0[0,38) errorHandler@1:0[0,38) block@2:4[18,34) statement@2:4[18,34) expression@2:4[18,34) atom@2:4[18,34) functionCall@2:4[18,34) expression@2:10[24,33) atom@2:10[24,33) statement@4:0[39,59) expression@4:0[39,59) atom@4:0[39,59) functionCall@4:0[39,59) expression@4:6[45,58) atom@4:6[45,58)
-load 1:3 Expected 'error' or 'stop' after 'on'
-gate 1:3 Expected 'error' or 'stop' after 'on'
-scan
-trace d6@0=7 d6@3=9 d35@3=1 d36@3=2 d35@5=6 d32@6=2 d32@7=2 d6@8=9 d35@8=1 d36@8=2 d35@10=6 d32@11=2 d32@12=2

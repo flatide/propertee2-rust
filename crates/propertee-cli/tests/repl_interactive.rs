@@ -187,7 +187,7 @@ fn preloaded_script_stepping_breakpoints_and_reruns() {
     );
 }
 
-/// `on error` and `otherwise` at the prompts (spec v0.37.0): a preloaded script fails and its
+/// `onerror` and `otherwise` at the prompts (spec v0.37.0): a preloaded script fails and its
 /// handler opens the debugger; back at `pt>`, an input with its own handler, one whose handler
 /// fails (`[HANDLER ERROR]` on stderr, after the error on stdout), a fallback echo, a fallback
 /// block over a continuation, then a rerun whose handler is quit from the debugger — which
@@ -198,7 +198,7 @@ fn handler_and_fallback_at_the_prompts() {
     dir.write(
         "h.tee",
         concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    debug\n",
             "    PRINT(\"h2\")\n",
@@ -209,10 +209,10 @@ fn handler_and_fallback_at_the_prompts() {
     );
     let keys = [
         Some(":w\n"),
-        Some("_ERROR.message\n"),
+        Some("failure.message\n"),
         Some(":c\n"),
-        Some("on error do PRINT(\"handler:\", _ERROR.message) return 5 end x = 1 / 0\n"),
-        Some("on error do y = nope end z = 1 / 0\n"),
+        Some("onerror failure do PRINT(\"handler:\", failure.message) return 5 end x = 1 / 0\n"),
+        Some("onerror failure do y = nope end z = 1 / 0\n"),
         Some("JSON_PARSE(\"{bad\") otherwise \"fallback\"\n"),
         Some("x = JSON_PARSE(\"{bad\") otherwise err do\n"),
         Some("    PRINT(err.message)\n"),
@@ -236,10 +236,10 @@ fn handler_and_fallback_at_the_prompts() {
             "at line 3:5: debug\n",
             "debug> Variable 'nope' is not defined\n",
             "debug> h2\n",
-            "pt> Runtime error: Runtime Error at line 1:64: Division by zero\n",
+            "pt> Runtime error: Runtime Error at line 1:72: Division by zero\n",
             "handler: Division by zero\n",
-            "pt> Runtime error: Runtime Error at line 1:30: Division by zero\n",
-            "[HANDLER ERROR] Runtime Error at line 1:17: Variable 'nope' is not defined\n",
+            "pt> Runtime error: Runtime Error at line 1:37: Division by zero\n",
+            "[HANDLER ERROR] Runtime Error at line 1:24: Variable 'nope' is not defined\n",
             "pt> fallback\n",
             "pt> ...> ...> ...> Invalid JSON: expected object key at position 1\n",
             "pt> before\n",

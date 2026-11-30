@@ -3,4 +3,4 @@ pos root@2:0[55,114) statement@2:0[55,93) functionDef@2:0[55,93) block@3:4[80,89
 load -
 gate -
 scan
-trace d6@0=4 d6@5=8 d28@6=1 d35@6=5 d32@7=2 d6@8=6 d34@9=1 d36@11=2
+trace d6@0=4 d6@5=9 d30@6=1 d37@6=5 d34@7=2 d6@8=6 d36@9=1 d38@11=2

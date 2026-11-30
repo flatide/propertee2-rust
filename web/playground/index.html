@@ -230,21 +230,33 @@
             display: inline-block;
         }
 
-        /* Editor row: editor + function panel, split vertically (side by side) */
+        /* Editor row: the editor column and the function panel side by side, the panel running
+           from the keyword bar to the bottom */
         .editor-row {
-            flex: 2;
+            flex: 1;
             display: flex;
             overflow: hidden;
-            min-height: 120px;
+            min-height: 0;
+        }
+
+        /* Editor column: the editor over the output (2:1), and the variables under them while
+           debugging */
+        .editor-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
         }
 
         /* Editor wrapper */
         .editor-wrapper {
-            flex: 1;
+            flex: 2;
             display: flex;
             overflow: hidden;
             position: relative;
             min-width: 0;
+            min-height: 120px;
         }
 
         /* Drag handle to resize the function panel */
@@ -280,7 +292,8 @@
         }
 
         /* Narrow screens: a side-by-side split leaves no usable editor, so the panel
-           becomes a full-width overlay over the editor and the drag handle goes away.
+           becomes a full-width overlay over the editor and the output, and the drag handle
+           goes away.
            (Defaults to collapsed on load — see setFnPanelOpen.) */
         @media (max-width: 768px) {
             .fn-resizer {
@@ -300,7 +313,7 @@
             }
         }
 
-        /* Built-in function panel (right of editor) */
+        /* Built-in function panel (right of the editor and the output, down to the bottom) */
         .fn-panel {
             width: 600px;
             flex-shrink: 0;
@@ -870,8 +883,9 @@
             <option value="mod:util.strings">&nbsp;&nbsp;module: util.strings</option>
             <option value="mod:util.tax.2">&nbsp;&nbsp;module: util.tax (v2)</option>
             <option value="mod:util.tax.1">&nbsp;&nbsp;module: util.tax.1</option>
-            <option value="24_on_error">24 On Error and Otherwise</option>
+            <option value="24_on_error">24 Handling Failures: onerror, otherwise</option>
             <option value="25_formatting">25 Rounding and Number Patterns</option>
+            <option value="26_on_stop">26 Stopping a Thread: onstop</option>
         </select>
         <button class="btn btn-restore" onclick="restoreExample()">Restore</button>
         <div style="flex:1"></div>
@@ -897,8 +911,8 @@
                 <button class="ref-chip kw" onclick="insertText('thread')">thread</button>
                 <button class="ref-chip kw" onclick="insertText('return')">return</button>
                 <button class="ref-chip kw" onclick="insertText('otherwise')">otherwise</button>
-                <button class="ref-chip kw" onclick="insertText('on error do')">on error</button>
-                <button class="ref-chip kw" onclick="insertText('on stop do')">on stop</button>
+                <button class="ref-chip kw" onclick="insertText('onerror failure do')">onerror</button>
+                <button class="ref-chip kw" onclick="insertText('onstop how do')">onstop</button>
                 <button class="ref-chip kw" onclick="insertText('debug')">debug</button>
                 <button class="ref-chip kw" onclick="insertText('multi')">multi</button>
                 <button class="ref-chip kw" onclick="insertText('monitor')">monitor</button>
@@ -912,14 +926,36 @@
                 <button class="ref-chip kw" onclick="insertText('null')">null</button>
             </div>
             <div class="editor-row">
-                <div class="editor-wrapper">
-                    <div class="line-numbers" id="lineNumbers">1</div>
-                    <div class="editor-highlight" id="editorHighlight"><div class="editor-highlight-inner" id="editorHighlightInner"></div></div>
-                    <pre class="editor-syntax" id="editorSyntax" aria-hidden="true"></pre>
-                    <textarea id="script" placeholder="// Enter ProperTee code..." spellcheck="false">// 01 - Hello World
+                <div class="editor-col">
+                    <div class="editor-wrapper">
+                        <div class="line-numbers" id="lineNumbers">1</div>
+                        <div class="editor-highlight" id="editorHighlight"><div class="editor-highlight-inner" id="editorHighlightInner"></div></div>
+                        <pre class="editor-syntax" id="editorSyntax" aria-hidden="true"></pre>
+                        <textarea id="script" placeholder="// Enter ProperTee code..." spellcheck="false">// 01 - Hello World
 // The simplest ProperTee program. PRINT is a built-in function.
 
 PRINT("Hello, World!")</textarea>
+                    </div>
+                    <div class="output-section">
+                        <div class="output-header">
+                            <div class="section-label">Output</div>
+                            <button class="btn btn-run" id="runButton" onclick="run()">Run</button>
+                            <button class="btn btn-debug" id="debugButton" onclick="startDebug()">Debug</button>
+                            <button class="btn btn-step" id="stepButton" onclick="debugStep()" style="display:none">Step</button>
+                            <button class="btn btn-continue" id="continueButton" onclick="debugContinue()" style="display:none">Continue</button>
+                            <button class="btn btn-stop" id="stopButton" onclick="debugStop()" style="display:none">Stop</button>
+                            <span class="debug-info" id="debugInfo"></span>
+                            <div style="flex:1"></div>
+                            <button class="btn-clear-output" onclick="clearOutput()">Clear</button>
+                        </div>
+                        <pre id="output"></pre>
+                    </div>
+                    <div class="variables-section" id="variablesSection">
+                        <div class="variables-header">
+                            <div class="section-label">Variables</div>
+                        </div>
+                        <div class="variables-content" id="variablesContent"></div>
+                    </div>
                 </div>
                 <div class="fn-resizer" id="fnResizer" title="Drag to resize"></div>
                 <div class="fn-panel" id="fnPanel">
@@ -936,26 +972,6 @@ PRINT("Hello, World!")</textarea>
                         <div class="fn-detail-empty">Select a function to see its definition and a sample.</div>
                     </div>
                 </div>
-            </div>
-            <div class="output-section">
-                <div class="output-header">
-                    <div class="section-label">Output</div>
-                    <button class="btn btn-run" id="runButton" onclick="run()">Run</button>
-                    <button class="btn btn-debug" id="debugButton" onclick="startDebug()">Debug</button>
-                    <button class="btn btn-step" id="stepButton" onclick="debugStep()" style="display:none">Step</button>
-                    <button class="btn btn-continue" id="continueButton" onclick="debugContinue()" style="display:none">Continue</button>
-                    <button class="btn btn-stop" id="stopButton" onclick="debugStop()" style="display:none">Stop</button>
-                    <span class="debug-info" id="debugInfo"></span>
-                    <div style="flex:1"></div>
-                    <button class="btn-clear-output" onclick="clearOutput()">Clear</button>
-                </div>
-                <pre id="output"></pre>
-            </div>
-            <div class="variables-section" id="variablesSection">
-                <div class="variables-header">
-                    <div class="section-label">Variables</div>
-                </div>
-                <div class="variables-content" id="variablesContent"></div>
             </div>
         </div>
     </div>
@@ -1328,8 +1344,8 @@ PRINT("Hello, World!")</textarea>
                 { name: 'TIME', sig: 'TIME()', desc: 'Current time of day.', returns: 'A string "HH:MM:SS".', fails: 'Does not fail.', sample: 'PRINT(TIME())' },
             ]},
             { cat: 'Threads', fns: [
-                { name: 'STOP_THREAD', sig: 'STOP_THREAD(key, ...)', desc: 'End threads of the multi block, in a worker or a monitor (spec v0.39.0). One waiting for its turn under limit never starts; a running one ends at its next stop point — a SLEEP at once — after its function\'s on stop block, which runs in the function\'s scope as the stop left it.', returns: 'The empty object {}. The thread\'s entry becomes {status: "stopped", ok: false, value}: what its on stop block returned, or {}.', fails: 'Runtime error outside a multi worker or monitor, for a key that names no thread of the block, or for a key that is not a string or an integer.', sample: 'function count() do\n    i = 0\n    loop true infinite do\n        i = i + 1\n        SLEEP(100)\n    end\n    on stop do\n        return i\n    end\nend\nfunction boss() do\n    SLEEP(250)\n    STOP_THREAD("c")\nend\nmulti r do\n    thread c: count()\n    thread b: boss()\nend\nPRINT(r.c.status, r.c.value)' },
-                { name: 'KILL_THREAD', sig: 'KILL_THREAD(key, ...)', desc: 'End threads of the multi block as STOP_THREAD does, without their on stop blocks; a block that is running is ended too (spec v0.39.0).', returns: 'The empty object {}. The entry reads "stopped", with the value {}.', fails: 'As STOP_THREAD.', sample: 'function w() do\n    SLEEP(5000)\n    on stop do\n        PRINT("not printed: KILL_THREAD runs no block")\n    end\nend\nfunction boss() do\n    SLEEP(100)\n    KILL_THREAD("w")\nend\nmulti r do\n    thread w: w()\n    thread b: boss()\nend\nPRINT(r.w.status, r.w.value)' },
+                { name: 'STOP_THREAD', sig: 'STOP_THREAD(keys, [reason])', desc: 'End threads of the multi block, in a worker or a monitor (spec v0.39.0). keys is one key or an array of keys (spec v0.40.0), all stopped in the one call. One waiting for its turn under limit never starts; a running one ends at its next stop point — a SLEEP at once — after its function\'s onstop block, which runs in the function\'s scope as the stop left it. reason is the stop\'s message: onstop how do reads it as how.message.', returns: 'The empty object {}. The thread\'s entry becomes {status: "stopped", ok: false, value}: what its onstop block returned, else the stop\'s message — the reason, or who stopped it.', fails: 'Runtime error outside a multi worker or monitor, for a key that names no thread of the block, a key that is not a string or an integer, an empty array, or more than 2 arguments.', sample: 'function count() do\n    i = 0\n    loop true infinite do\n        i = i + 1\n        SLEEP(100)\n    end\n    onstop how do\n        PRINT("count:", how.message)\n        return i\n    end\nend\nfunction boss() do\n    SLEEP(250)\n    STOP_THREAD("c", "enough")\nend\nmulti r do\n    thread c: count()\n    thread b: boss()\nend\nPRINT(r.c.status, r.c.value)', output: 'count: enough\nstopped 3' },
+                { name: 'KILL_THREAD', sig: 'KILL_THREAD(keys, [reason])', desc: 'End threads of the multi block as STOP_THREAD does, without their onstop blocks; a block that is running is ended too (spec v0.39.0). The entry\'s value is the stop\'s message — the reason, or who stopped it.', returns: 'The empty object {}. The entry reads "stopped", its value the stop\'s message.', fails: 'As STOP_THREAD.', sample: 'function w() do\n    SLEEP(5000)\n    onstop do\n        PRINT("not printed: KILL_THREAD runs no block")\n    end\nend\nfunction boss() do\n    SLEEP(100)\n    KILL_THREAD("w", "not needed")\nend\nmulti r do\n    thread w: w()\n    thread b: boss()\nend\nPRINT(r.w.status, r.w.value)', output: 'stopped not needed' },
             ]},
             { cat: 'Environment', fns: [
                 { name: 'ENV', sig: 'ENV(name, [default])', desc: 'Read an environment variable. (Playground seeds USER/HOME/LANG/PT_ENV.)', returns: 'The variable value (string); else default; else {} when unset and no default.', fails: 'A missing variable is NOT a failure (returns default or {}). Runtime error only if name is not a string.', sample: 'PRINT(ENV("USER"))\nPRINT(ENV("REGION", "us-east-1"))' },
@@ -1433,8 +1449,8 @@ PRINT("Hello, World!")</textarea>
             MILTIME: { desc: '현재 epoch 시간.', returns: '정수(epoch 밀리초).', fails: '실패하지 않음.' },
             DATE: { desc: '현재 날짜.', returns: '문자열 "YYYY-MM-DD".', fails: '실패하지 않음.' },
             TIME: { desc: '현재 시각.', returns: '문자열 "HH:MM:SS".', fails: '실패하지 않음.' },
-            STOP_THREAD: { desc: 'multi 블록의 스레드를 끝낸다 — 워커나 monitor 안에서만 (스펙 v0.39.0). limit 아래 차례를 기다리던 스레드는 시작하지 않고, 실행 중인 스레드는 다음 멈춤 지점(SLEEP은 즉시)에서 그 함수의 on stop 블록을 실행한 뒤 끝난다. 블록은 멈춘 순간의 함수 scope에서 실행된다.', returns: '빈 객체 {}. 그 스레드의 항목은 {status: "stopped", ok: false, value} — value는 on stop 블록이 돌려준 값, 없으면 {}.', fails: 'multi 워커나 monitor 밖에서 부르거나, 블록에 없는 스레드의 키나 문자열도 정수도 아닌 키를 주면 런타임 에러.' },
-            KILL_THREAD: { desc: 'STOP_THREAD처럼 multi 블록의 스레드를 끝내되 on stop 블록을 실행하지 않는다. 실행 중인 on stop 블록도 끝낸다 (스펙 v0.39.0).', returns: '빈 객체 {}. 항목은 "stopped", value는 {}.', fails: 'STOP_THREAD와 같다.' },
+            STOP_THREAD: { desc: 'multi 블록의 스레드를 끝낸다 — 워커나 monitor 안에서만 (스펙 v0.39.0). keys는 키 하나나 키 배열이며(스펙 v0.40.0), 한 번의 호출로 모두 같은 순간에 멈춘다. limit 아래 차례를 기다리던 스레드는 시작하지 않고, 실행 중인 스레드는 다음 멈춤 지점(SLEEP은 즉시)에서 그 함수의 onstop 블록을 실행한 뒤 끝난다. 블록은 멈춘 순간의 함수 scope에서 실행된다. reason은 멈춤의 메시지로, onstop how do 블록에서는 how.message로 읽는다.', returns: '빈 객체 {}. 그 스레드의 항목은 {status: "stopped", ok: false, value} — value는 onstop 블록이 돌려준 값, 없으면 멈춤의 메시지(reason, 또는 누가 멈췄는지).', fails: 'multi 워커나 monitor 밖에서 부르거나, 블록에 없는 스레드의 키, 문자열도 정수도 아닌 키, 빈 배열, 3개 이상의 인자를 주면 런타임 에러.' },
+            KILL_THREAD: { desc: 'STOP_THREAD처럼 multi 블록의 스레드를 끝내되 onstop 블록을 실행하지 않는다. 실행 중인 onstop 블록도 끝낸다 (스펙 v0.39.0). 항목의 value는 멈춤의 메시지(reason, 또는 누가 멈췄는지)다.', returns: '빈 객체 {}. 항목은 "stopped", value는 멈춤의 메시지.', fails: 'STOP_THREAD와 같다.' },
             ENV: { desc: '환경 변수 읽기. (Playground는 USER/HOME/LANG/PT_ENV 기본 제공.)', returns: '변수 값(문자열); 없으면 default; default도 없으면 {}.', fails: '없는 변수는 실패가 아님(default 또는 {} 반환). name이 문자열이 아닐 때만 런타임 에러.' },
             FILE_EXISTS: { desc: '존재 여부 확인. (Playground는 메모리 내 FS 사용.)', returns: '불리언(path에 파일/디렉토리가 있으면 true).', fails: 'path가 문자열이 아니면 .ok=false 인 Result 반환. 없는 경로는 실패가 아니라 false 반환.' },
             FILE_INFO: { desc: '경로의 메타데이터.', returns: RESULT_NOTE_KO + ' .value = {type: "file"|"dir", size, modified} — size는 바이트, modified는 epoch 밀리초이며 둘 다 정수.', fails: 'path가 문자열이 아니거나 존재하지 않으면 .ok=false 와 에러 메시지.' },
@@ -2647,16 +2663,16 @@ multi totals do
 end
 PRINT("parallel:", totals.a.value, totals.b.value)`,
 
-            '24_on_error': `// 24 - On Error and Otherwise (spec v0.37.0)
+            '24_on_error': `// 24 - Handling Failures: onerror and otherwise (spec v0.37.0, v0.40.0)
 // A failure the script expects is handled on its own line with "otherwise".
-// A failure nobody planned for stops the run; "on error" runs once just
+// A failure nobody planned for stops the run; "onerror" runs once just
 // before the run ends, to log or report. Neither resumes the script.
 
-// The handler: at most one, right after the imports. _ERROR describes the
+// The handler: at most one, right after the imports. Its name receives the
 // error (message, line, column, source); its return value goes to the host.
-on error do
-    PRINT("handler:", _ERROR.message)
-    PRINT("at line", _ERROR.line, "column", _ERROR.column)
+onerror failure do
+    PRINT("handler:", failure.message)
+    PRINT("at line", failure.line, "column", failure.column)
     PRINT("records before the error:", saved)
     return {"failed": true, "saved": saved}
 end
@@ -2709,7 +2725,57 @@ PRINT(ALIGN_LEFT("item", 8), ALIGN_RIGHT("qty", 5), ALIGN_RIGHT("price", 11))
 loop item in items do
     PRINT(ALIGN_LEFT(item.name, 8), ALIGN_RIGHT(item.qty, 5), ALIGN_RIGHT(TEXT(item.price, "#,##0"), 11))
 end
-PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
+PRINT("[" + ALIGN_CENTER("end", 9) + "]")`,
+
+            '26_on_stop': `// 26 - Stopping a Thread: onstop (spec v0.39.0, v0.40.0)
+// A thread can end other threads of its multi block: when one job fails,
+// the jobs that depend on it need not go on. STOP_THREAD lets a thread
+// clean up first, in its function's "onstop" block; KILL_THREAD ends it
+// without the block. Both take one key or an array of keys, and a reason.
+// A thread ends at its next stop point: the end of a statement or a loop
+// iteration, or at once while it waits in SLEEP.
+
+function download(name, parts) do
+    got = 0                 // assign what "onstop" reads before the work
+    loop part in [1..parts] do
+        SLEEP(300)
+        got = part
+    end
+    return name + ": all " + TO_STRING(parts) + " parts"
+
+    // "onstop" is the last statement of a function. It runs only when
+    // STOP_THREAD ends a thread that runs this function, in the function's
+    // scope as the stop left it. Its name receives the stop: how.message is
+    // the reason, or who stopped the thread. "return" gives the entry its value.
+    onstop how do
+        PRINT(name, "stopped after", got, "of", parts, "parts:", how.message)
+        return name + ": " + TO_STRING(got) + " parts kept"
+    end
+end
+
+// The watcher finds the source gone and ends the jobs that depend on it:
+// the threads of one call stop at the same moment. STOP_THREAD and
+// KILL_THREAD return at once: they do not wait.
+function watch() do
+    SLEEP(750)
+    PRINT("watch: the source went away")
+    STOP_THREAD(["copy", "report"], "source gone")  // report still waits for a slot: it never starts
+    KILL_THREAD("index")                             // no "onstop" block, and no reason given
+    return "source lost"
+end
+
+multi result limit 3 do
+    thread watch: watch()
+    thread copy: download("copy", 5)
+    thread index: download("index", 5)
+    thread report: download("report", 2)    // waits: at most 3 run at once
+end
+
+// A stopped entry is {status: "stopped", ok: false, value: ...}: the value
+// is what "onstop" returned, else the stop's message
+loop key, r in result do
+    PRINT(key, "->", r.status, r.value)
+end`
         };
 
         let currentExample = '01_hello';
@@ -2813,7 +2879,7 @@ PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
         }
 
         // A line of the engine's err sink as the output shows it: the report of a failure that the
-        // script's `on error` handler followed — the engine writes it as `Runtime error: <report>`
+        // script's `onerror` handler followed — the engine writes it as `Runtime error: <report>`
         // before the handler runs, and no other err line starts so — as an unhandled runtime error
         // is shown (the jar prints it there too); any other line ([THREAD ERROR], [HANDLER ERROR],
         // a loop-limit warning) marked [ERROR].
@@ -2822,7 +2888,7 @@ PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
         }
 
         // Report how a run ended. `finished` prefixes the result of a completed run (null: say
-        // nothing). Returns true for a completed run. A failure the `on error` handler followed
+        // nothing). Returns true for a completed run. A failure the `onerror` handler followed
         // (`outcome.handler`, spec v0.37.0) was reported on the err sink before the handler ran:
         // it is not shown again, only its line marked; a Stop while the handler ran says so.
         function reportOutcome(outcome, finished) {
@@ -3229,7 +3295,7 @@ PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
         // Syntax highlighting
         function highlightSyntax(code) {
             var builtins = 'PRINT|PRINTF|FORMAT|TEXT|ALIGN_LEFT|ALIGN_RIGHT|ALIGN_CENTER|SUM|MAX|MIN|ABS|FLOOR|CEIL|ROUND|TRUNC|LEN|TO_NUMBER|TO_STRING|TYPE_OF|SLEEP|PUSH|POP|CONCAT|SLICE|CHARS|SPLIT|WORDS|JOIN|SUBSTRING|UPPERCASE|LOWERCASE|TRIM|CONTAINS|STARTS_WITH|ENDS_WITH|FIND|FIND_FIRST|FIND_LAST|MATCHES|REGEX_FIND|REGEX_FIND_ALL|REPLACE|HAS_KEY|GET|KEYS|VALUES|ENTRIES|MERGE|REMOVE_KEY|SORT|SORT_DESC|SORT_BY|SORT_BY_DESC|REVERSE|RANDOM|MILTIME|DATE|TIME|STOP_THREAD|KILL_THREAD|JSON_PARSE|JSON_FORMAT|ENV|FILE_EXISTS|FILE_INFO|READ_FILE|READ_LINES|FILE_LINES|READ_JSON_FILE|WRITE_JSON_FILE|WRITE_FILE|WRITE_LINES|APPEND_FILE|MKDIR|LIST_DIR|LIST_DIR_NAMES|DELETE_FILE|HTTP_GET|HTTP_POST|HTTP|SHELL|SHELL_CTX|FAIL|UNWRAP|OK|ERR|IS_RESULT';
-            var keywords = 'if|then|elseif|else|end|loop|in|do|infinite|limit|break|continue|return|debug|function|thread|multi|monitor|import|as|on|otherwise|and|or|not';
+            var keywords = 'if|then|elseif|else|end|loop|in|do|infinite|limit|break|continue|return|debug|function|thread|multi|monitor|import|as|onerror|onstop|otherwise|and|or|not';
             var pattern = new RegExp(
                 '(\\/\\*[\\s\\S]*?\\*\\/)'                         // block comments
                 + '|(\\/\\/[^\\n]*)'                               // line comments

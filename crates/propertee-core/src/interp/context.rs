@@ -110,7 +110,7 @@ pub(crate) struct ExecContext {
     /// rendered without a source id.
     pub(crate) entry_source_id: Arc<str>,
     /// A worker's place in its `multi` block (spec v0.39.0, Java `slot`): its thread function's
-    /// `on stop` block and the value it returns, and the blocks the worker runs.
+    /// `onstop` block and the value it returns, and the blocks the worker runs.
     pub(crate) slot: Option<WorkerSlot>,
     /// The block whose threads `STOP_THREAD`/`KILL_THREAD` name (Java `block`): a worker's own, a
     /// monitor's; `None` on the main thread.

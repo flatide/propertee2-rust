@@ -3,16 +3,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '"é1 then)%..1if'
 == char0010
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0020
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '"on;,end#'
 == char0030
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0040
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0050
 tree (root <EOF>)
 load -
@@ -20,13 +20,13 @@ gate -
 scan
 == char0060
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0070
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0080
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0090
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
@@ -41,16 +41,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
 == char0130
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0140
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0150
 error 1:12 eof=false src=<memory>
 message syntax error at 1:13 - token recognition error at: '\'
 == char0160
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0170
 tree (root <EOF>)
 load -
@@ -58,7 +58,7 @@ gate -
 scan
 == char0180
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0190
 error 1:10 eof=false src=<memory>
 message syntax error at 1:11 - extraneous input ')' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -69,19 +69,19 @@ gate -
 scan
 == char0210
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0220
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '#'
 == char0230
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0240
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char0250
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0260
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - mismatched input '::' expecting {'}', INTEGER, STRING}
@@ -90,52 +90,52 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '😀'
 == char0280
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0290
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: 'é'
 == char0300
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0310
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0320
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0330
 error 1:3 eof=true src=<memory>
 message syntax error at 1:4 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char0340
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0350
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0360
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0370
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0380
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0390
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0400
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char0410
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0420
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0430
 error 1:8 eof=false src=<memory>
-message syntax error at 1:9 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:9 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0440
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - no viable alternative at input '::..'
@@ -155,10 +155,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char0490
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0500
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0510
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
@@ -167,7 +167,7 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '　'
 == char0530
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0540
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - extraneous input '-' expecting {'}', INTEGER, STRING}
@@ -182,10 +182,10 @@ error 1:13 eof=false src=<memory>
 message syntax error at 1:14 - token recognition error at: '!*'
 == char0580
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0590
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0600
 tree (root <EOF>)
 load -
@@ -193,13 +193,13 @@ gate -
 scan
 == char0610
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0620
 error 1:18 eof=false src=<memory>
 message syntax error at 1:19 - token recognition error at: '😀'
 == char0630
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0640
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '#'
@@ -214,16 +214,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char0680
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0690
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0700
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0710
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '[' expecting ID
+error 2:2 eof=false src=<memory>
+message syntax error at 2:3 - token recognition error at: '!,'
 == char0720
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
@@ -235,7 +235,7 @@ error 2:3 eof=false src=<memory>
 message syntax error at 2:4 - token recognition error at: '@'
 == char0750
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0760
 tree (root <EOF>)
 load -
@@ -243,19 +243,19 @@ gate -
 scan
 == char0770
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0780
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '"　/returndodo..%\t>] +//( ,😀\n__end'
 == char0790
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0800
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0810
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0820
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '@'
@@ -272,19 +272,19 @@ gate -
 scan
 == char0860
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0870
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0880
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '#'
 == char0890
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0900
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0910
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '@'
@@ -292,17 +292,19 @@ message syntax error at 1:4 - token recognition error at: '@'
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '"!\néthen*/:_a=\r/*)end]'
 == char0930
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '*' expecting ID
+error 1:3 eof=false src=<memory>
+message syntax error at 1:4 - mismatched input '/' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char0940
-error 1:2 eof=true src=<memory>
-message syntax error at 1:3 - mismatched input '<EOF>' expecting ID
+tree (root (statement (expression (atom on))) <EOF>)
+load -
+gate -
+scan
 == char0950
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '😀'
 == char0960
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char0970
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '😀'
@@ -314,40 +316,40 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char1000
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1010
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1020
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - extraneous input 'end' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1030
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1040
 error 1:7 eof=false src=<memory>
 message syntax error at 1:8 - token recognition error at: 'é'
 == char1050
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1060
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1070
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1080
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - extraneous input ',' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1090
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1100
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1110
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1120
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
@@ -359,7 +361,7 @@ error 1:6 eof=false src=<memory>
 message syntax error at 1:7 - token recognition error at: '#'
 == char1150
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1160
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '😀'
@@ -373,16 +375,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char1190
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1200
 error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - token recognition error at: '@'
 == char1210
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1220
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1230
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '　'
@@ -391,7 +393,7 @@ error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - token recognition error at: '😀'
 == char1250
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1260
 error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - token recognition error at: '\'
@@ -400,19 +402,19 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
 == char1280
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1290
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1300
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1310
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '　'
 == char1320
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1330
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -421,25 +423,25 @@ error 1:2 eof=true src=<memory>
 message syntax error at 1:3 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1350
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1360
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char1370
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1380
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char1390
 error 2:1 eof=false src=<memory>
-message syntax error at 2:2 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:2 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1400
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - mismatched input '%' expecting {'}', INTEGER, STRING}
 == char1410
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1420
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
@@ -448,16 +450,16 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
 == char1440
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1450
 error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:4 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1460
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
 == char1470
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1480
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '@'
@@ -472,7 +474,7 @@ error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '@'
 == char1520
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1530
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!.'
@@ -496,7 +498,7 @@ error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - mismatched input '>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1600
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1610
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
@@ -508,7 +510,7 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
 == char1640
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1650
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - mismatched input 'then' expecting {'}', INTEGER, STRING}
@@ -517,22 +519,22 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
 == char1670
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1680
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1690
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!o'
 == char1700
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1710
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
 == char1720
 error 1:7 eof=false src=<memory>
-message syntax error at 1:8 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:8 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1730
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
@@ -541,7 +543,7 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input '+' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1750
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1760
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '😀'
@@ -553,25 +555,25 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char1790
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1800
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1810
 error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - extraneous input '<' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char1820
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1830
 error 1:5 eof=false src=<memory>
-message syntax error at 1:6 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:6 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1840
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1850
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1860
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
@@ -589,10 +591,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
 == char1910
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1920
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1930
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -601,7 +603,7 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input '{' expecting {'}', INTEGER, STRING}
 == char1950
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char1960
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
@@ -613,13 +615,13 @@ error 1:10 eof=false src=<memory>
 message syntax error at 1:11 - token recognition error at: '#'
 == char1990
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2000
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char2010
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2020
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: ' '
@@ -648,16 +650,16 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!\t'
 == char2100
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2110
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
 == char2120
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2130
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2140
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
@@ -675,7 +677,7 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char2190
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2200
 tree (root (statement (expression (atom otherwisea))) <EOF>)
 load -
@@ -683,22 +685,22 @@ gate -
 scan
 == char2210
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2220
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2230
 error 2:0 eof=false src=<memory>
 message syntax error at 2:1 - token recognition error at: '#'
 == char2240
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2250
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char2260
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2270
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '#'
@@ -707,16 +709,16 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input '*' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char2290
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2300
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char2310
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2320
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2330
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '\'
@@ -725,13 +727,13 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!　'
 == char2350
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2360
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char2370
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2380
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
@@ -740,13 +742,13 @@ error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '😀'
 == char2400
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2410
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char2420
 error 2:1 eof=false src=<memory>
-message syntax error at 2:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2430
 tree (root <EOF>)
 load -
@@ -774,13 +776,13 @@ error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '!b'
 == char2500
 error 1:4 eof=false src=<memory>
-message syntax error at 1:5 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:5 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2510
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '#'
 == char2520
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2530
 tree (root <EOF>)
 load -
@@ -788,10 +790,10 @@ gate -
 scan
 == char2540
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2550
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2560
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: 'é'
@@ -800,13 +802,13 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input 'return' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char2580
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2590
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
 == char2600
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2610
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
@@ -818,10 +820,10 @@ error 1:12 eof=false src=<memory>
 message syntax error at 1:13 - token recognition error at: ' '
 == char2640
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2650
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2660
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - extraneous input '.' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -830,22 +832,22 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char2680
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2690
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - extraneous input 'on' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
+error 1:5 eof=false src=<memory>
+message syntax error at 1:6 - token recognition error at: ' '
 == char2700
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2710
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char2720
 error 1:7 eof=false src=<memory>
-message syntax error at 1:8 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:8 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2730
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '/' expecting ID
+error 1:3 eof=true src=<memory>
+message syntax error at 1:4 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char2740
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '\'
@@ -860,25 +862,25 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char2780
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2790
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - extraneous input '/' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char2800
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2810
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2820
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '%' expecting ID
+error 1:4 eof=false src=<memory>
+message syntax error at 1:5 - token recognition error at: 'é'
 == char2830
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2840
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2850
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
@@ -899,7 +901,7 @@ error 1:6 eof=false src=<memory>
 message syntax error at 1:7 - token recognition error at: '😀'
 == char2910
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2920
 error 1:37 eof=true src=<memory>
 message syntax error at 1:38 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -908,13 +910,13 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char2940
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input ')' expecting ID
+message syntax error at 1:3 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2950
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2960
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char2970
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '@'
@@ -926,10 +928,10 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - extraneous input ':' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char3000
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:3 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3010
 error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:4 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3020
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
@@ -944,10 +946,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!!'
 == char3060
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3070
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3080
 error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - extraneous input '*' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -956,28 +958,28 @@ error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - mismatched input '<' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char3100
 error 1:11 eof=false src=<memory>
-message syntax error at 1:12 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:12 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3110
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3120
-error 2:1 eof=false src=<memory>
-message syntax error at 2:2 - no viable alternative at input '[on'
+error 2:5 eof=false src=<memory>
+message syntax error at 2:6 - no viable alternative at input '[on(<'
 == char3130
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3140
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3150
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '"athen -1then\r.end\r:a😀<é@'
 == char3160
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3170
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3180
 tree (root (statement (expression (atom "x"))) <EOF>)
 load -
@@ -994,16 +996,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
 == char3220
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3230
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3240
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3250
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3260
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!é'
@@ -1012,28 +1014,28 @@ error 1:6 eof=false src=<memory>
 message syntax error at 1:7 - token recognition error at: '　'
 == char3280
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3290
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3300
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3310
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
 == char3320
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3330
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '",　::,otherwiseé(/*'
 == char3340
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3350
 error 1:8 eof=false src=<memory>
-message syntax error at 1:9 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:9 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3360
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -1048,13 +1050,13 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char3400
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3410
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3420
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3430
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '\'
@@ -1069,10 +1071,10 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char3470
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3480
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3490
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '\'
@@ -1084,7 +1086,7 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '!"'
 == char3520
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3530
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -1099,7 +1101,7 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!o'
 == char3570
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3580
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '"otherwise\t/*@'
@@ -1113,13 +1115,13 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - extraneous input '.' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char3610
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3620
 error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:4 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3630
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3640
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
@@ -1131,10 +1133,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char3670
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3680
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3690
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '\'
@@ -1146,16 +1148,16 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char3720
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3730
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3740
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3750
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3760
 tree (root (statement (expression (atom 1))) <EOF>)
 load -
@@ -1163,16 +1165,16 @@ gate -
 scan
 == char3770
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:3 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3780
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3790
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3800
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3810
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
@@ -1187,7 +1189,7 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '😀'
 == char3850
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3860
 error 1:7 eof=false src=<memory>
 message syntax error at 1:8 - token recognition error at: 'é'
@@ -1210,36 +1212,36 @@ gate -
 scan
 == char3920
 error 1:12 eof=false src=<memory>
-message syntax error at 1:13 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:13 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3930
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3940
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3950
 tree (root <EOF>)
 load -
 gate -
 scan
 == char3960
-error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - mismatched input '{' expecting ID
+error 1:4 eof=false src=<memory>
+message syntax error at 1:5 - mismatched input '-' expecting {'}', INTEGER, STRING}
 == char3970
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char3980
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char3990
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '"return\]{a😀é/otherwise-a$:::b,..<\tifb::then'
 == char4000
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4010
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4020
 error 1:14 eof=false src=<memory>
 message syntax error at 1:15 - token recognition error at: '#'
@@ -1254,7 +1256,7 @@ error 2:0 eof=false src=<memory>
 message syntax error at 2:1 - mismatched input '.' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char4060
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '}' expecting ID
+message syntax error at 1:3 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4070
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
@@ -1265,7 +1267,7 @@ gate -
 scan
 == char4090
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4100
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!b'
@@ -1286,28 +1288,28 @@ error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '#'
 == char4160
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4170
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4180
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4190
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '";:'
 == char4200
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4210
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '　'
 == char4220
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4230
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4240
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
@@ -1319,19 +1321,19 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '"bonon-　)b [*/#'
 == char4270
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4280
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4290
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4300
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4310
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4320
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '!\n'
@@ -1340,22 +1342,22 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char4340
 error 1:6 eof=false src=<memory>
-message syntax error at 1:7 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:7 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4350
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4360
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4370
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - mismatched input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - mismatched input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4380
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4390
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4400
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
@@ -1364,7 +1366,7 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - no viable alternative at input '[then'
 == char4420
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4430
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
@@ -1373,7 +1375,7 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
 == char4450
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4460
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - extraneous input '.' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -1382,40 +1384,40 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input ')' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char4480
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4490
 error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:4 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4500
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4510
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: ' '
 == char4520
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4530
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4540
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4550
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
 == char4560
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4570
 error 1:7 eof=false src=<memory>
-message syntax error at 1:8 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:8 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4580
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '\'
 == char4590
 error 1:15 eof=false src=<memory>
-message syntax error at 1:16 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:16 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4600
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - mismatched input ':' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -1427,25 +1429,25 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '@'
 == char4630
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4640
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4650
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4660
 error 2:6 eof=false src=<memory>
 message syntax error at 2:7 - token recognition error at: '"'
 == char4670
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '=' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4680
 error 2:0 eof=false src=<memory>
 message syntax error at 2:1 - token recognition error at: '"//+then*_..b>*/\::! '
 == char4690
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4700
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '"do$*%'
@@ -1454,10 +1456,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '#'
 == char4720
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4730
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4740
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!\r'
@@ -1466,13 +1468,13 @@ error 1:6 eof=false src=<memory>
 message syntax error at 1:7 - token recognition error at: '@'
 == char4760
 error 1:3 eof=false src=<memory>
-message syntax error at 1:4 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:4 - extraneous input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4770
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4780
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4790
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - mismatched input '<' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -1481,10 +1483,10 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: ' '
 == char4810
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4820
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4830
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -1493,16 +1495,16 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: 'é'
 == char4850
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4860
 error 2:4 eof=false src=<memory>
 message syntax error at 2:5 - token recognition error at: '\'
 == char4870
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4880
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4890
 error 1:10 eof=false src=<memory>
 message syntax error at 1:11 - token recognition error at: '#'
@@ -1514,16 +1516,16 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '#'
 == char4920
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4930
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4940
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
 == char4950
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '}' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char4960
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -1535,10 +1537,10 @@ error 1:8 eof=false src=<memory>
 message syntax error at 1:9 - token recognition error at: '　'
 == char4990
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5000
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5010
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!\'
@@ -1547,28 +1549,28 @@ error 1:6 eof=false src=<memory>
 message syntax error at 1:7 - token recognition error at: '　'
 == char5030
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5040
 error 1:5 eof=false src=<memory>
 message syntax error at 1:6 - token recognition error at: '　'
 == char5050
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5060
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '"<-<then//\nathen::\n'
 == char5070
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5080
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5090
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '@'
 == char5100
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5110
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
@@ -1583,10 +1585,10 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '　'
 == char5150
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5160
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5170
 tree (root (statement (expression (atom a))) <EOF>)
 load -
@@ -1594,10 +1596,10 @@ gate -
 scan
 == char5180
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:3 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5190
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5200
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: ' '
@@ -1606,10 +1608,10 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '@'
 == char5220
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ']' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5230
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '>' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5240
 error 1:8 eof=true src=<memory>
 message syntax error at 1:9 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -1626,13 +1628,13 @@ gate -
 scan
 == char5280
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5290
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '!\t'
 == char5300
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5310
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '"otherwise otherwise+　@=!/*+(*/,\r　'
@@ -1653,64 +1655,64 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '@'
 == char5370
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5380
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char5390
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5400
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '%' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5410
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5420
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5430
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - mismatched input ':' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char5440
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5450
 error 2:1 eof=false src=<memory>
 message syntax error at 2:2 - token recognition error at: '😀'
 == char5460
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input ',' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5470
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '*' expecting ID
+error 1:3 eof=false src=<memory>
+message syntax error at 1:4 - mismatched input ':' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char5480
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5490
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5500
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '!\r'
 == char5510
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5520
 error 2:0 eof=false src=<memory>
-message syntax error at 2:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5530
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '@'
 == char5540
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - mismatched input '(' expecting ID
+error 1:5 eof=false src=<memory>
+message syntax error at 1:6 - token recognition error at: '　'
 == char5550
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: ' '
 == char5560
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '+' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5570
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '#'
@@ -1722,10 +1724,10 @@ error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '　'
 == char5600
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5610
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5620
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
@@ -1746,49 +1748,49 @@ error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '",[!{)'
 == char5680
 error 2:6 eof=false src=<memory>
-message syntax error at 2:7 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:7 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5690
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char5700
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5710
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
 == char5720
 error 2:3 eof=false src=<memory>
-message syntax error at 2:4 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 2:4 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5730
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char5740
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5750
 error 1:2 eof=false src=<memory>
 message syntax error at 1:3 - token recognition error at: '😀'
 == char5760
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5770
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5780
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - mismatched input '*' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == char5790
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5800
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5810
-error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - extraneous input '.' expecting ID
+error 1:5 eof=false src=<memory>
+message syntax error at 1:6 - token recognition error at: ' '
 == char5820
 error 1:2 eof=false src=<memory>
-message syntax error at 1:3 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:3 - extraneous input '<' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5830
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '😀'
@@ -1797,19 +1799,19 @@ error 1:10 eof=false src=<memory>
 message syntax error at 1:11 - token recognition error at: '\'
 == char5850
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5860
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '*' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5870
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: ' '
 == char5880
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '..' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5890
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5900
 error 1:3 eof=false src=<memory>
 message syntax error at 1:4 - token recognition error at: '　'
@@ -1821,13 +1823,13 @@ error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
 == char5930
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input '/' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5940
 error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '\'
 == char5950
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - mismatched input 'then' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5960
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: '😀'
@@ -1836,10 +1838,10 @@ error 1:1 eof=false src=<memory>
 message syntax error at 1:2 - token recognition error at: '@'
 == char5980
 error 1:0 eof=false src=<memory>
-message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:1 - extraneous input '.' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == char5990
 error 1:1 eof=false src=<memory>
-message syntax error at 1:2 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:2 - extraneous input '$' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == uni000
 error 1:13 eof=false src=<memory>
 message syntax error at 1:14 - mismatched input ')' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
@@ -1863,10 +1865,10 @@ error 1:8 eof=false src=<memory>
 message syntax error at 1:9 - token recognition error at: 'é'
 == uni007
 error 1:10 eof=false src=<memory>
-message syntax error at 1:11 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:11 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == uni008
 error 1:8 eof=false src=<memory>
-message syntax error at 1:9 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:9 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == uni009
 error 1:0 eof=false src=<memory>
 message syntax error at 1:1 - token recognition error at: 'é'
@@ -1881,7 +1883,7 @@ error 2:4 eof=false src=<memory>
 message syntax error at 2:5 - mismatched input ')' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}
 == uni013
 error 1:25 eof=false src=<memory>
-message syntax error at 1:26 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:26 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == uni014
 tree (root (statement (assignment (lvalue x) = (expression (atom "\😀")))) <EOF>)
 load -
@@ -1889,7 +1891,7 @@ gate -
 scan
 == uni015
 error 1:9 eof=false src=<memory>
-message syntax error at 1:10 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+message syntax error at 1:10 - extraneous input ')' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}
 == uni016
 error 1:4 eof=false src=<memory>
 message syntax error at 1:5 - token recognition error at: '😀'

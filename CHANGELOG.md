@@ -5,6 +5,60 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows propertee2-java Release 0.52.0 (`088ac7d`) and its fixture 190 of `a23a476`, specification
+v0.40.0 (ProperTee `e2eb419`).
+
+### Added
+
+- Playground sample 26, "Stopping a Thread: onstop" (spec v0.39.0, v0.40.0): a watcher thread ends
+  the jobs that depend on it — `STOP_THREAD(["copy", "report"], "source gone")` lets one clean up
+  in its function's `onstop how` block, which reads the reason as `how.message` and whose `return`
+  gives the entry its value; `KILL_THREAD` ends another without the block, its value the message
+  `Stopped by thread 'watch'`; a third, still waiting for a slot under `limit`, never starts and
+  holds the reason. Its output and result are the 0.52.0 jar's and the native build's;
+  `web/test/playground-samples.mjs` compares it with both clocks, as it does the other 25.
+
+### Changed
+
+- **Spec v0.40.0** (Java 0.52.0): `onerror` and `onstop` are one word each, reserved, with an
+  optional name that receives what happened — `onerror failure do` binds the error (`message`,
+  `line`, `column`, `source`) as a global just before the handler runs, `onstop how do` binds
+  `{message}` as a local of the function as the block starts. `on`, `error` and `stop` are
+  ordinary names, so `on error do`, `on stop do` and `on` before any other word are syntax errors
+  now, and the runtime no longer sets `_ERROR`. `STOP_THREAD(keys, [reason])` and
+  `KILL_THREAD(keys, [reason])` take one key or an array of keys, stopped in one call, and a
+  reason, written as `PRINT` writes it; new errors `… requires a thread key or an array of keys`
+  (no key), `… requires at least one thread key` (an empty array) and `… takes at most 2
+  arguments`. Every stop has a message — the reason, else `Stopped by thread 'k'`,
+  `Stopped by the monitor`, `Stopped by the host`, or `Stopped because thread 'k' was stopped` for
+  the workers of a block a stopped thread waits at — and a stopped entry's value is what the
+  `onstop` block returned, else that message (it was `{}`). The load-time refusals read
+  `'onerror' must come right after the imports`, `A script can have only one 'onerror'`,
+  `'onstop' must come at the end of a function` and `A function can have only one 'onstop'`;
+  `Expected 'error' or 'stop' after 'on'` is gone. Fixture 170 was removed and 189–190 added (184
+  in all); the others changed only in how they write the handlers and in the stopped values.
+  Fixture 190 also pins that a `KILL_THREAD` ending a running `onstop` block, with a reason of its
+  own, and an error in the block both leave the entry the message of the `STOP_THREAD` the block
+  ran for (Java `a23a476`; the spec's `onstop` section, which had kept `{}` from v0.39.0, says so
+  since ProperTee `e2eb419`).
+- The parser follows the new grammar: the serialized ATN is regenerated, the token types after
+  `K_AS` and the rule numbers after `errorHandler` move, and `parse.rs` takes the new state
+  numbers of the generated parser (a map between the old and the new one, checked state by
+  state), with the new `stopHandler` rule and the optional names written after it. The parser
+  corpus (`tools/ast`) gained the v0.40.0 inputs, and its stored references come from the 0.52.0
+  jar.
+- `SPEC_VERSION` is `0.40.0` and `JAVA_BASELINE` `0.52.0`; the CLI's `--help` speaks of an
+  `onerror` handler.
+- The playground: its keyword bar offers `onerror` and `onstop` (inserting `onerror failure do` and
+  `onstop how do`, as the propertee-js playground does), the editor colors both as keywords and
+  `on` as a name, sample 24 writes its handler `onerror failure do`, and the function panel
+  documents `STOP_THREAD(keys, [reason])` and `KILL_THREAD(keys, [reason])` (in English as the
+  propertee-js playground does, and in Korean).
+- The playground's layout: the output, and the variables while debugging, sit under the editor in
+  the left column, and the built-in function panel runs on the right from the keyword bar to the
+  bottom of the page. On a narrow screen the panel, opened on demand, now covers the editor and the
+  output.
+
 ### Removed
 
 - `docs/LANGUAGE.md`, the byte copy of the specification. Each implementation now points to the

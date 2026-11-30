@@ -270,6 +270,18 @@ impl<'a> Dumper<'a> {
         }
     }
 
+    /// `errorHandler` / `stopHandler`: the keyword, the name if any, `do`, the block and `end`.
+    fn handler(&self, rule: &'static str, keyword: &'static str, h: &Handler) -> Pt {
+        let mut kids = vec![term(keyword)];
+        let mut do_tok = self.first(&h.span) + 1;
+        if let Some(n) = &h.name {
+            kids.push(term(&n.name));
+            do_tok += 1;
+        }
+        kids.extend([term("do"), self.block(&h.body, do_tok), term("end")]);
+        self.by_span(rule, &h.span, kids)
+    }
+
     /// Index of a block's last token (its preceding token when empty).
     fn block_end(&self, b: &Block, prev: usize) -> usize {
         b.last().map_or(prev, |s| self.last(&s.span))
@@ -350,12 +362,8 @@ impl<'a> Dumper<'a> {
                 kids.push(self.call(call));
                 self.by_span("spawnStmt", &s.span, kids)
             }
-            StmtKind::OnError(h) => {
-                let do_tok = self.first(&h.span) + 2;
-                let kids =
-                    vec![term("on"), term(&h.name.name), term("do"), self.block(&h.body, do_tok), term("end")];
-                self.by_span("errorHandler", &h.span, kids)
-            }
+            StmtKind::OnError(h) => self.handler("errorHandler", "onerror", h),
+            StmtKind::OnStop(h) => self.handler("stopHandler", "onstop", h),
             StmtKind::Break => self.by_span("flowControl", &s.span, vec![term("break")]),
             StmtKind::Continue => self.by_span("flowControl", &s.span, vec![term("continue")]),
             StmtKind::Debug => self.by_span("flowControl", &s.span, vec![term("debug")]),

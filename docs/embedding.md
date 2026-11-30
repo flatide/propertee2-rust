@@ -166,7 +166,7 @@ Prefer these entry points.
 
 - `run(source, props) -> Result<String, EngineError>`: both sinks merged into one string in
   order; a runtime error is appended as `Runtime error: <positioned>\n` (the conformance mode,
-  Java `Engine.run`) — one the script's `on error` handler followed was written there before the
+  Java `Engine.run`) — one the script's `onerror` handler followed was written there before the
   handler's output. Syntax errors, aborts and debugger quits are `Err`.
 - `execute(source, props, out, err) -> Result<Outcome, EngineError>`: live sinks (one call per
   line, no newline); a runtime error is `Err(EngineError::Runtime(e))`, or
@@ -240,7 +240,7 @@ the final `result` global (materialized), else `{}` — what `propertee2 --resul
 (deep-copy what you want to keep apart).
 
 `EngineError` is `Syntax(SyntaxError)`, `Runtime(TeeError)` (also load-time rejections and import
-failures), `Handled { error, handler }` (a runtime error after which the script's `on error`
+failures), `Handled { error, handler }` (a runtime error after which the script's `onerror`
 handler ran, below), `Aborted` or `DebugQuit`. `TeeError::positioned()` renders Java's text:
 `Runtime Error at line L:C: msg`, or `Runtime Error at <sourceId> line L:C: msg` for an imported
 source, with the line and the column counted from 1 (`TeeError::column()`; the `col` field keeps
@@ -250,12 +250,14 @@ such as a refused property. `SyntaxError` counts its column from 1 in its messag
 field from 0); `SyntaxError::at_eof` tells an unfinished input (an unclosed block) from a wrong
 one, which is how a REPL decides to keep reading.
 
-### Failures and the `on error` handler
+### Failures and the `onerror` handler
 
-A script may have one `on error do … end` handler, right after its imports (spec v0.37.0). When
-the run stops on a runtime error, the error is reported first — to the reporter set with
-`Engine::set_failure_reporter`, else as the line `Runtime error: <report>` on the err sink — and
-then the handler runs as top-level code, with `_ERROR` describing the failure. The run fails
+A script may have one `onerror name do … end` handler, right after its imports (spec v0.37.0; one
+word, with the name, since v0.40.0). When the run stops on a runtime error, the error is reported
+first — to the reporter set with `Engine::set_failure_reporter`, else as the line
+`Runtime error: <report>` on the err sink — and then the handler runs as top-level code, the name
+(if the script gives one) holding the failure as a global: its `message`, `line`, `column` and
+`source`. The run fails
 either way, with `EngineError::Handled { error, handler }`: `error` is the error that stopped it,
 and `handler` tells how the handler ended — `HandlerOutcome::Returned(value)` (what its `return`
 gave, `{}` without one), `Failed(e)` (an error stopped it, reported as `[HANDLER ERROR] …` on the
@@ -271,7 +273,7 @@ use std::sync::Arc;
 
 let mut engine = Engine::new();
 engine.set_failure_reporter(Some(Arc::new(|e| eprintln!("failed: {}", e.positioned()))));
-let src = "on error do\n    return {\"reason\": _ERROR.message}\nend\nx = 1 / 0\n";
+let src = "onerror failure do\n    return {\"reason\": failure.message}\nend\nx = 1 / 0\n";
 match engine.execute(src, &Obj::new(), Box::new(|_| {}), Box::new(|_| {})) {
     Err(EngineError::Handled { error, handler: HandlerOutcome::Returned(value) }) => {
         assert_eq!(error.positioned(), "Runtime Error at line 4:5: Division by zero");
@@ -284,8 +286,9 @@ match engine.execute(src, &Obj::new(), Box::new(|_| {}), Box::new(|_| {})) {
 
 The failure reporter receives the error before the handler's output, so a host's log reads in
 order (the CLI's script mode prints the line on stdout; under `--result-only` it prints it on
-stderr and the handler's value as the result). Load-time refusals — an `on error` that is not right
-after the imports or appears twice, a `break` or `continue` with no loop in its function body, a
+stderr and the handler's value as the result). Load-time refusals — an `onerror` that is not right
+after the imports or appears twice, an `onstop` that does not end a function body or appears twice
+in one, a `break` or `continue` with no loop in its function body, a
 `return` whose value starts on the next line — and the host's restrictions are checked before the
 first statement and fail `start`/`run`/`execute` with `EngineError::Runtime`; no handler runs.
 
@@ -411,7 +414,7 @@ engine.register_external_future(
   copies: a write into one changes the script's container. Its value is copied like an
   external's (an integer outside the range becomes the nearest decimal; Infinity or NaN is a
   runtime error), and its error — or, natively, its panic — is a runtime error at the call, which
-  the script's `on error` handler sees (spec v0.37.0; Java `addRawBuiltin`).
+  the script's `onerror` handler sees (spec v0.37.0; Java `addRawBuiltin`).
 - The interpreter-dispatched names `PRINT`, `PRINTF`, `SLEEP`, `FAIL`, `UNWRAP`, and since spec
   v0.39.0 `STOP_THREAD` and `KILL_THREAD` (`interp::INTERPRETER_DISPATCHED_NAMES`) cannot be
   registered: every registration method returns `Err` for them.
@@ -497,8 +500,9 @@ the potentially blocking ones through its blocking path (off the baton natively)
   `SessionEval::thread_stop_handle()`) gives a `ThreadStopHandle`: clone it, keep it on any thread,
   and `stop_thread(thread_id, StopKind::Stop)` (or `StopKind::Kill`) ends one `multi` worker as the
   script's `STOP_THREAD` (`KILL_THREAD`) would — a worker waiting for its turn never starts, a
-  running one ends at its next stop point after its `on stop` block (none when killed), and its
-  entry reads `"stopped"`. The stop is carried out on the run's baton by a short-lived fiber, so a
+  running one ends at its next stop point after its `onstop` block (none when killed), and its
+  entry reads `"stopped"`, its value what the block returned or else the message
+  `Stopped by the host` (spec v0.40.0), which is also what the block's name holds. The stop is carried out on the run's baton by a short-lived fiber, so a
   run driven by `poll` carries it out at its next poll. It answers false for an ended worker, the
   main thread (0), an unknown id or a run that is over. Workers are numbered 1, 2, … in a run (a
   session's numbers go on across its snippets) as their blocks announce them, in spawn order: the
@@ -547,7 +551,7 @@ worker that starts after it runs none of its statements. Logical threads blocked
 released at once: the helper thread's work is detached and its result dropped, a host future is
 dropped, and running `SHELL` tasks are killed (the Java runtime waits for the host call to return
 and lets the processes finish; documented differences R-CONC-1 and R-CONC-2). An abort before a
-runtime error ends the run as `EngineError::Aborted` without running the `on error` handler; one
+runtime error ends the run as `EngineError::Aborted` without running the `onerror` handler; one
 while the handler runs ends the handler, and the run fails with `HandlerOutcome::Stopped`. There
 is no built-in timeout; a host implements one with a timer that calls `abort()`.
 `AbortHandle::on_abort(f)` registers a callback (keep the returned `AbortHook`; dropping it
@@ -566,7 +570,7 @@ let globals = s.globals();
 A session is one persistent interpreter (the REPL's): globals, functions and imports accumulate,
 and each snippet runs as its own root thread. `eval` returns the echo value (a trailing bare
 expression's or a top-level `return`'s). A runtime error leaves the session usable; a snippet with
-an `on error` handler runs it and fails with `EngineError::Handled`. Props holding Infinity or NaN
+an `onerror` handler runs it and fails with `EngineError::Handled`. Props holding Infinity or NaN
 make every evaluation fail (see "Host values"). Only one snippet runs at a time. `Session::abort_handle()` is a latch: once triggered, it aborts the
 running snippet and every later one; `SessionEval::abort_handle()` aborts one snippet only.
 

@@ -1,11 +1,11 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.51.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.52.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **183쌍** `.tee/.expected`다(31·79·104·155·156은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **184쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,17 +19,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 183개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 183개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 184개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 184개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 본다 — 목록 검사
-  `all_fixtures_listed`까지 모두 186개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  `all_fixtures_listed`까지 모두 187개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
-  `on error` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
+  `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 183개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 184개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -41,7 +41,16 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-11-30, 0.4.0; jar 0.51.0):
+현재 결과(2026-12-01, 스펙 v0.40.0을 옮긴 작업 트리; jar 0.52.0):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(약 10 s)과
+  `--test-threads=1`(약 46 s) 모두 187/187 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 그 트리의 `dist/wasm/propertee.wasm`으로
+  검사 368/368(1,840 run, 42 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.52.0과 그 트리의 release `propertee2`로 `.tee` 186개(fixture 184개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0).
+
+0.4.0 때의 결과(2026-11-30, 0.4.0; jar 0.51.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
   `--test-threads=1`(45.1 s) 모두 186/186 통과.
@@ -369,8 +378,8 @@ Java `JsonParserTest`를 옮긴 `tests/value_json.rs`가 문구와 위치를 jar
 
 | fixture | 검증 내용 |
 |---|---|
-| `163_on_error` | 에러가 먼저 보고된 뒤 핸들러가 top-level 코드로 실행됨 — `_ERROR`의 `message`·`line`·`column`(1부터)·`source`, 에러 순간의 전역, 실패한 줄 아래에 정의된 함수 호출(같은 이름은 뒤쪽 정의), 내장 함수 에러의 호출 위치 |
-| `164_on_error_handler_error` | 핸들러 안의 에러는 `[HANDLER ERROR]`로 보고되고 핸들러를 끝냄, 실행은 첫 에러로 실패, `UNWRAP`의 `message` 인자가 `_ERROR.message`에 남음 |
+| `163_on_error` | 에러가 먼저 보고된 뒤 핸들러가 top-level 코드로 실행됨 — 핸들러 이름(spec v0.39.0까지는 `_ERROR`)의 `message`·`line`·`column`(1부터)·`source`, 에러 순간의 전역, 실패한 줄 아래에 정의된 함수 호출(같은 이름은 뒤쪽 정의), 내장 함수 에러의 호출 위치 |
+| `164_on_error_handler_error` | 핸들러 안의 에러는 `[HANDLER ERROR]`로 보고되고 핸들러를 끝냄, 실행은 첫 에러로 실패, `UNWRAP`의 `message` 인자가 핸들러가 받는 `message`에 남음 |
 | `165_on_error_normal_end` | 정상 종료와 top level의 `otherwise return`은 핸들러를 실행하지 않음 |
 | `166_on_error_threads` | 워커의 에러는 항목으로 남고 핸들러를 실행하지 않음, `multi` 설정 단계의 에러는 실행함 |
 | `167_on_error_otherwise_block` | `otherwise` 블록 안의 에러가 핸들러를 실행함, 핸들러 안의 `otherwise`(best-effort 한 단계) |
@@ -385,7 +394,7 @@ Java `JsonParserTest`를 옮긴 `tests/value_json.rs`가 문구와 위치를 jar
 
 기존 fixture 59개는 두 가지만 바뀌었다: 에러 열을 1부터 세고(39개), 내장 함수 에러가 호출 위치를 갖는다
 (20개). 호스트 쪽 — 핸들러가 끝난 방식과 값(`EngineError::Handled`, `HandlerOutcome`), 보고 순서, 실패
-보고자(`Engine::set_failure_reporter`), 세션 스니펫의 핸들러, 모듈의 `_ERROR.source`, 읽을 수 없는 반환값,
+보고자(`Engine::set_failure_reporter`), 세션 스니펫의 핸들러, 모듈의 에러가 가리키는 `source`, 읽을 수 없는 반환값,
 `otherwise` 블록이 설정하는 변수 — 는 Java `interp/OnErrorTest`를 옮긴 `tests/interp_on_error.rs`가, 중지
 시점(에러 전의 중지는 `EngineError::Aborted`이고 핸들러가 돌지 않음, 핸들러 중의 중지는
 `HandlerOutcome::Stopped`로 실패에 남음)과 호스트 빌트인의 에러는 같은 파일에 옮긴 Java
@@ -424,16 +433,17 @@ Java 0.51.0(`085809a`)의 묶음이다. 구현은 릴리스 전의 작업 사본
 | fixture | 검증 내용 |
 |---|---|
 | `181_stop_thread` | 실행 중인 스레드는 다음 멈춤 지점(`SLEEP`은 즉시)에서 `on stop` 블록을 거쳐 끝나고, 블록이 돌려준 값이 항목의 값(`status` `"stopped"`, `ok` false); `otherwise`는 멈춘 항목에 fallback; `limit` 아래 차례를 기다리던 스레드는 시작하지 않고 자리를 차지하지 않음(다음 대기 스레드가 들어옴); 정수 키는 그 숫자 이름의 스레드 |
-| `182_kill_thread` | `KILL_THREAD`는 블록 없이 끝내고, 실행 중인 블록도 끝냄(값 `{}`); 두 번째 `STOP_THREAD`는 아무것도 바꾸지 않음; 이미 끝난 스레드는 그대로 |
-| `183_on_stop_scope` | 블록은 멈춘 순간의 함수 scope에서 실행(그 함수가 부른 호출의 지역 변수는 없음); 평소처럼 부른 함수는 블록을 실행하지 않고, 흐름이 블록에 닿아도 아무 일도 없음; 블록 안의 에러는 `[THREAD ERROR]`로 보고되고 항목은 `"stopped"`, 값 `{}` |
+| `182_kill_thread` | `KILL_THREAD`는 블록 없이 끝내고, 실행 중인 블록도 끝냄(값은 멈춤의 메시지; spec v0.39.0에서는 `{}`); 두 번째 `STOP_THREAD`는 아무것도 바꾸지 않음; 이미 끝난 스레드는 그대로 |
+| `183_on_stop_scope` | 블록은 멈춘 순간의 함수 scope에서 실행(그 함수가 부른 호출의 지역 변수는 없음); 평소처럼 부른 함수는 블록을 실행하지 않고, 흐름이 블록에 닿아도 아무 일도 없음; 블록 안의 에러는 `[THREAD ERROR]`로 보고되고 항목은 `"stopped"`, 값은 멈춤의 메시지(spec v0.39.0에서는 `{}`) |
 | `184_stop_nested_multi` | 자기 `multi` 블록에서 기다리는 스레드는 멈춤을 그 블록의 워커에 넘기고 그들이 끝난 뒤 끝남; 안쪽 watchdog은 마지막 iteration을 실행하고, 결과 변수는 설정되지 않음; 자기 자신을 멈춘 워커는 호출 직후에 끝남 |
 | `185_stop_from_monitor` | monitor가 자기 블록의 워커를 멈춤; capture는 멈춘 항목을 `"stopped"`로, thread information의 `state`도 `"stopped"`로 보여 줌 |
 | `186_error_stop_thread_arguments` | 블록에 없는 키, 정수가 아닌 숫자·객체 키, 키 없음은 워커의 런타임 에러; 모든 키를 먼저 확인하므로 잘못된 키가 하나라도 있으면 아무 스레드도 멈추지 않음; 메인 스레드의 `multi` 설정 단계에서는 런타임 에러 |
 | `187_error_on_stop_place` · `188_error_on_stop_twice` | 로드 시점 거부: 함수 본문 끝이 아닌 `on stop`, 함수에 두 번째 `on stop` |
 
-바뀐 기존 fixture는 `170_error_on_error_name` 하나다: `on` 뒤에 `error`도 `stop`도 아닌 단어가 오면 `Expected
-'error' or 'stop' after 'on'`(이전 `Expected 'error' after 'on'`). 그런 `on`은 자리를 따지지 않고 그 단어에서
-거부된다(이전에는 자리를 벗어난 `on foo`가 `on`에서 자리 에러로 보고됐다).
+(spec v0.40.0에서 `on stop`은 `onstop`이 되었고 181·184는 그 이름으로 누가 멈췄는지를 본다.) 바뀐 기존 fixture는
+`170_error_on_error_name` 하나였다: `on` 뒤에 `error`도 `stop`도 아닌 단어가 오면 `Expected 'error' or 'stop' after
+'on'`(이전 `Expected 'error' after 'on'`). 그런 `on`은 자리를 따지지 않고 그 단어에서 거부됐다(이전에는 자리를
+벗어난 `on foo`가 `on`에서 자리 에러로 보고됐다).
 
 Rust 쪽은 Java의 구조를 그대로 옮겼다. 스케줄러(`coop/stop.rs`, Java `Fiber.stopRequest`·`Scheduler.requestStop`)는
 파이버마다 요청된 가장 강한 멈춤과 이미 올린 멈춤을 두고, abort를 올리는 지점과 yield 뒤 바톤을 되찾는 순간에
@@ -459,6 +469,56 @@ fixture 밖은 Java `interp/StopThreadTest`(4개)와 `interpreter/FacadeTest`의
 48건; 파서 말뭉치 `tricky`의 v39 입력과 함께 jar와 같음), CLI·REPL의 바뀐
 메시지와 `on stop` 거부(`crates/propertee-cli/tests/`)가 검사한다. `tests/task_kill_scope.rs`는 새 jar의 `killTask`
 (`destroyTree`)처럼 셸이 띄운 프로세스까지 죽는 것을 고정한다(R-CONC-2).
+
+## spec v0.40.0 한 단어 `onerror`·`onstop`, 이름이 일어난 일을 받음, `STOP_THREAD(keys, [reason])` (189-190, 그리고 170 삭제)
+
+Java 0.52.0(`088ac7d`)의 묶음이다. 구현은 릴리스 전의 작업 사본을 보고 했고, 그 사본의 코드·문법·fixture는
+0.52.0과 같다(커밋을 다시 비교했다). fixture 190은 그 뒤 Java `a23a476`(런타임 변경 없음)에서 넓어졌다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `189_handler_names` | `onerror 이름`이 에러(`message`·`line`)를 받고 핸들러가 부른 함수에 넘길 수 있음; 런타임은 `_ERROR`를 설정하지 않음(스크립트의 변수 그대로); `on`·`error`·`stop`·`config.on`은 평범한 이름; `onstop 이름`의 `message`는 `Stopped by the monitor`; 이름 없는 `onstop`도 실행됨 |
+| `190_stop_thread_reason` | 키 배열 하나로 여러 스레드를 멈춤(실행 중·중첩 블록에서 기다리는 중·`limit` 아래 기다리는 중); 이유가 `onstop` 이름의 `message`이고, 블록이 값을 돌려주지 않은 항목(블록 없는 함수, 시작 전에 멈춘 스레드, kill된 스레드)의 값이며, 중첩 블록의 워커에도 그대로 전해짐; 문자열이 아닌 이유(`404`)는 `PRINT`가 쓰는 대로; `otherwise`의 `err.message`가 그 이유; 실행 중인 `onstop` 블록을 다른 이유의 `KILL_THREAD`가 끝내도, 블록 안의 에러로 끝나도 항목 값은 블록이 실행되던 `STOP_THREAD`의 메시지 |
+
+`170_error_on_error_name`(`on` 뒤의 다른 단어)은 삭제했다: 이제 파서의 문법 에러이고,
+`tests/interp_on_error.rs`의 `the_two_word_forms_are_syntax_errors`(Java `OnErrorTest.theTwoWordFormsAreSyntaxErrors`)가
+`on error do`·`on stop do`·`on test do`를 본다. 다른 fixture는 표기만 바뀌었다 — `on error do` → `onerror e do`
+(`_ERROR` → `e`), `on stop do` → `onstop do` — 그리고 기대 출력이 바뀐 것은 메시지(168·169·187·188:
+`'onerror'`·`'onstop'`)와 이름으로 받은 멈춘 이유(181·184)다. 여러 키를 따로 넘기던 호출(181·182·183·186)은 키
+배열이 되었고, 멈춘 항목의 값이 `{}` 대신 멈춤의 메시지가 되어 181·182·183·185의 기대 출력이 바뀌었으며, 186은 빈
+배열·배열 안의 잘못된 키·세 번째 인자 에러를 더 본다. `KILL_THREAD`가 끝낸 `onstop` 블록과 에러로 끝난 블록,
+`return {}`으로 끝난 블록 뒤의 값도 멈춤의 메시지다(KILL이면 블록이 실행되던 `STOP_THREAD`의 메시지): Java
+0.52.0의 `runOnStop`이 `stopValue`를 비우고 `stoppedValue`가 메시지를 주며, 182(`c stopped Stopped by thread
+'boss'`)와 183(`stopped Stopped by thread 's'`)의 기대 출력이 그렇다. 스펙의 "What it can do"·"Ending it" 문단은
+처음에 `{}`라고 적었다가 이렇게 고쳐졌고(ProperTee `e2eb419`), Java `a23a476`이 190에 그 경우 — 이유 `"first"`의
+`STOP_THREAD` 뒤에 이유 `"second"`의 `KILL_THREAD`가 끝낸 블록, 0으로 나눈 블록 — 를 더해 모든 런타임에 고정했다
+(둘 다 `stopped first`). 이 런타임은 처음 받은 메시지를 지키므로 그대로 같다.
+
+Rust 쪽:
+
+- **파서.** 문법이 바뀌어(`K_ON` → `K_ONERROR`·`K_ONSTOP`, 새 규칙 `stopHandler`, 두 핸들러의 `name=ID?`) ANTLR이
+  만든 파서의 상태·결정·규칙 번호가 밀렸다. `parser/parse.rs`는 옛·새 생성 파서(`ProperTeeParser.java`)를 번호를
+  지우고 줄 단위로 맞대어 만든 대응표로 상태 253개를 옮겼고(어긋난 짝이 생기는 `errorHandler`만 손으로 다시 씀),
+  결정 번호는 7 이상이 +2, 규칙 번호는 5 이상이 +1이다. 새 상태 8개(`statement`의 대안 하나, 두 핸들러의 이름)는
+  생성 파서를 따라 손으로 옮겼고, 새 `parse.rs`가 부르는 상태가 새 생성 파서의 `setState` 261개와 정확히 같음을
+  확인했다. `atn_data.rs`는 `tools/ast/gen_atn.py`로 다시 만들었고, lexer의 토큰 번호(`K_ONERROR` 50, `K_ONSTOP`
+  51, `K_OTHERWISE` 52, …)와 오류 메시지의 어휘 표(`atn.rs`)를 맞췄다. AST는 두 핸들러가 함께 쓰는 `Handler`
+  (`name: Option<Ident>`)와 `StmtKind::OnError`/`OnStop`이다.
+- **로드 검사.** 메시지만 바뀌었다(`'onerror' must come right after the imports`, `A script can have only one 'onerror'`,
+  `'onstop' must come at the end of a function`, `A function can have only one 'onstop'`); `on` 뒤 단어 검사는 없다.
+- **인터프리터.** `onerror` 뒤의 이름은 핸들러 직전에 전역으로 묶인다(Java `bindLocal`, 최상위 코드의 현재 scope);
+  `_ERROR`는 더 묶지 않는다. `onstop` 뒤의 이름은 블록이 시작할 때 함수의 지역으로 묶이는 `{message}`다.
+  `STOP_THREAD`/`KILL_THREAD`는 Java `doStopThread`의 검사 순서를 따른다(블록 밖 → 인자 없음 → 3개 이상 → 빈 배열 →
+  키 종류 → 없는 키); 이유는 `PRINT`처럼 표시한 글이고, 없으면 `Stopped by thread 'k'`·`Stopped by the monitor`,
+  호스트의 멈춤은 `Stopped by the host`다. 메시지는 슬롯에 처음 것만 남고(Java `stopMessage`), 중첩 블록의
+  워커에는 이유가, 없으면 `Stopped because thread 'k' was stopped`가 간다. 항목의 값은 Java `stoppedValue`대로
+  블록이 돌려준 값이 비어 있지 않으면 그 값, 아니면 메시지다.
+- **검사.** fixture 밖은 Java `OnErrorTest`의 새 테스트 두 개와 바뀐 기대값(`tests/interp_on_error.rs`,
+  `tests/interp_stop_thread.rs` — 호스트의 멈춤은 `Stopped by the host`), 0.52.0 jar의 판정으로 다시 채운
+  `tests/parser_load_checks.rs`(97건)·`tests/parser_errors.rs`, 0.52.0 jar에 대고 돌린 CLI·REPL 시나리오
+  (`PROPERTEE2_CMD`; 위치가 밀린 한 줄 입력과, 이름이 된 `on`·이어쓰기를 여는 `onerror`를 새로 고정)가 본다.
+  파서 말뭉치(`tools/ast`)에는 v40 입력 — v37·v39 입력 가운데 핸들러가 있는 것의 새 표기(이름 없음·있음) 200개와
+  새 입력 92개, 모든 키워드를 핸들러 이름 자리에 둔 입력 — 을 더했고, 무작위 생성기는 같은 난수로 새 표기를 낸다.
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -661,7 +721,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
 - **R-VAL-2 호출 깊이 상한.** 사용자 함수 호출은 Java 0.47.0처럼 64단계까지 중첩될 수 있고
   (`interp::MAX_CALL_DEPTH`), 65번째가 될 호출은 그 호출 위치의 런타임 에러
   `Function calls exceeded maximum depth (64). Check for a function that calls itself without end.`다. 깊이가
-  import한 모듈 함수와 `multi` 워커로 이어지고(워커는 그 `multi` 블록의 깊이에서 시작한다) `on error` 핸들러는
+  import한 모듈 함수와 `multi` 워커로 이어지고(워커는 그 `multi` 블록의 깊이에서 시작한다) `onerror` 핸들러는
   0에서 시작하는 것까지 같다. 그래서 0.1.0의 차이 — Rust의 상한(네이티브 5,000, wasm 128)과 상한이 없던 Java의
   `StackOverflowError` — 는 없어졌고, 남는 것은 Java의 스택이 64단계 전에 넘치는 곳과 Rust의 스택 가드다. 재귀
   호출이 단계마다 아주 깊게 중첩된 곳에 있으면 jar는 64단계 전에 스택이 넘친다. `return 1 + f(n - 1)`을 감싼
@@ -684,7 +744,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   (`(a + b) + c`, `(a.b).c`, 대입 대상 `a.b.c`)은 연산자 하나가 한 단계라 문장 수준에서 `+` 398항(멤버
   397개)까지이고 중첩 구문 안에서는 더 적다. 스펙 v0.37.0의 구문도 같은 식으로 센다: 문장 수준에서 `otherwise`
   체인 198개, 중첩된 `otherwise` 블록 99겹, 핸들러 안의 블록 131겹, 중첩된 핸들러 132겹이다(132겹의 핸들러는
-  파서가 받지만 로드 시점 검사가 `A script can have only one 'on error'`로 거부한다;
+  파서가 받지만 로드 시점 검사가 `A script can have only one 'onerror'`로 거부한다;
   [`tools/ast/`](../tools/ast/README.md)).
   에러는 너무 깊어지는 연산자에서 난다. Java는 스택이 넘칠 때까지 파싱한다: CLI의 기본 JVM 스택에서 괄호 약
   4,300겹, 단항 마이너스 약 5,900개(`not` 약 8,800개), `if` 약 3,200겹, 호출 약 2,400겹, 배열 약 2,350겹을
@@ -716,7 +776,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   키로 합쳐진다: 서로 다른 반쪽 `h`, `l`로 `o.$h = 1`, `o.$l = 2` 뒤의 `PRINT(o, LEN(o), KEYS(o).1 == h,
   HAS_KEY(o, "?"), HAS_KEY(o, h), JSON_FORMAT(o))`는 jar에서 `{ "?": 1, "?": 2 } 2 true false true
   {"?":1,"?":2}`, Rust에서 `{ "?": 2 } 1 false true true {"?":2}`다(JSON의 `{"\ud800": 1, "\udc00": 2}`도 같다).
-  에러 메시지도 그렇다: `FAIL(h)` 뒤 핸들러의 `_ERROR.message == h`는 jar에서 true, Rust에서 false다(찍히는 출력
+  에러 메시지도 그렇다: `FAIL(h)` 뒤 `onerror e` 핸들러의 `e.message == h`는 jar에서 true, Rust에서 false다(찍히는 출력
   `?`는 같다). 백슬래시 뒤에 BMP 밖 문자가 오는 JSON의 에러도 그렇다: `r = JSON_PARSE("[\"\\😀\"]")`의 `Invalid
   JSON: bad escape \? at position 4`에서 jar의 메시지는 `😀`의 앞쪽 반쪽을 담고(`CONTAINS(r.value, h)`가 true)
   Rust의 메시지는 `?`를 담는다(찍히는 출력과 `LEN`은 같다). 0.3.0의 `HAS_KEY`·`GET`도 키를 객체 키로 찾으므로
@@ -1206,7 +1266,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   같은 기록으로 고정).
 - **R-API-2 panic하는 호스트 코드.** 네이티브에서 panic한 외부 함수는 `Result.error(<panic 메시지>)`가 되고,
   `register_builtin`으로 등록한 호스트 빌트인의 panic은 그 호출 위치의 런타임 에러 `<panic 메시지>`라 스크립트의
-  `on error`가 받는다(Java가 외부 함수와, 0.46.0부터 호스트 빌트인의 `RuntimeException`을 다루는 방식). 그 밖의
+  `onerror`가 받는다(Java가 외부 함수와, 0.46.0부터 호스트 빌트인의 `RuntimeException`을 다루는 방식). 그 밖의
   `blocking` 작업(예: 플랫폼 메서드) 안의 panic은 보조 스레드에서
   잡았다가 fiber가 바톤을 다시 잡을 때 다시 던진다(`resume_unwind`; 중단된 run이면 중단이 이긴다 — Java의
   `finally { reacquire }`). Java는 같은 지점에서 `RuntimeException`을 다시 던진다. Rust에서 에러는 값으로
@@ -1287,14 +1347,14 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   번호를 쓰는 64비트 Linux에서만 하고, 다른 Unix 대상은 물려받은 한도를 그대로 둔다. HotSpot의 macOS 대안
   (`setrlimit`가 거부하면 `OPEN_MAX`)은 소스대로 구현했지만 관찰할 수 없었다. CLI의 유일한 `unsafe` 예외가 이
   호출이다(`rlimit.rs`).
-- **R-CLI-9 `--result-only`에서 핸들러가 돌려준 Infinity.** `--result-only`로 돈 run이 실패하면 결과는 `on error`
+- **R-CLI-9 `--result-only`에서 핸들러가 돌려준 Infinity.** `--result-only`로 돈 run이 실패하면 결과는 `onerror`
   핸들러가 돌려준 값인데, 그 값에 Infinity가 들어 있으면(스크립트가 그런 수를 만드는 길은 double 범위를 넘는 소수
   리터럴뿐이다 — R-VAL-7) jar는 stderr에 `Runtime error: …` 줄을 찍은 뒤 그 값을 검사 없이 JSON으로 쓰다 잡히지
   않은 `TeeFormat$NotJsonException: JSON cannot represent Infinity`(`Main.run`, `Main.java:171`)로 죽는다(종료 코드
   1). Rust는 같은 첫 줄 뒤에, 끝까지 간 run의 결과를 거절할 때와 같은 줄
   `propertee2: the result is Infinity, which JSON cannot represent`를 찍는다(종료 코드 1; 중첩된 값이면
   `propertee2: the result contains Infinity at result.2, which JSON cannot represent`). 핸들러 없이 끝까지 간
-  run의 결과(최상위 `return x`)는 둘 다 그 거절 줄이다. 예: `on error do` / `return 1<0 400개>.0` / `end` /
+  run의 결과(최상위 `return x`)는 둘 다 그 거절 줄이다. 예: `onerror do` / `return 1<0 400개>.0` / `end` /
   `q = 1 / 0`(2026-11-17 jar로 확인; `crates/propertee-cli/src/script.rs`).
 - **R-DAP-1 응답 순서.** `continue`·`next`·`stepIn`·`stepOut`의 응답은 언제나 스크립트를 재개하기 전에 보낸다.
   Java는 재개한 뒤 다른 스레드에서 응답하므로 다음 이벤트가 응답보다 먼저 올 수 있다. Rust는 Java가 낼 수

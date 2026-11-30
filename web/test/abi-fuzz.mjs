@@ -113,11 +113,11 @@ const SCRIPTS = [
     // a runaway recursion nested in 30 blocks per level: the stack budget, not the count, ends it
     { src: `function f(n) do\n${'    if true then\n'.repeat(30)}    x = f(n + 1)\n${'    end\n'.repeat(30)}    return x\nend\nf(0)`, cfg: { maxCallDepth: 100000 }, stack: true },
     { src: 'r = GET_X(1)\nPRINT(r.ok)\nx = 1\ndebug\nPRINT("end")', cfg: { externals: ['GET_X'], debug: true } },
-    // spec v0.37.0: a failure the `on error` handler follows (it returns, fails, or is stopped by
+    // spec v0.37.0: a failure the `onerror` handler follows (it returns, fails, or is stopped by
     // an abort while it sleeps), in a Run and a debug run, and `otherwise`
-    { src: 'on error do\n    PRINT("handler", _ERROR.line, _ERROR.column)\n    return {"line": _ERROR.line, "10": [1]}\nend\nPRINT("start")\nx = 1 / 0' },
-    { src: 'on error do\n    PRINT(_ERROR.missing)\nend\nUNWRAP(ERR("no"), "step")', cfg: { debug: true } },
-    { src: 'on error do\n    SLEEP(5000)\n    debug\n    PRINT("slept")\nend\nx = [1].5', cfg: { debug: { breakpoints: [4] } } },
+    { src: 'onerror e do\n    PRINT("handler", e.line, e.column)\n    return {"line": e.line, "10": [1]}\nend\nPRINT("start")\nx = 1 / 0' },
+    { src: 'onerror e do\n    PRINT(e.missing)\nend\nUNWRAP(ERR("no"), "step")', cfg: { debug: true } },
+    { src: 'onerror e do\n    SLEEP(5000)\n    debug\n    PRINT("slept")\nend\nx = [1].5', cfg: { debug: { breakpoints: [4] } } },
     { src: 'r = GET_X(1) otherwise "fallback"\nPRINT(r)\nloop i in [1, 2, 3] do\n    v = ERR(i) otherwise e do\n        PRINT(e.message)\n        continue\n    end\nend\nreturn OK(7) otherwise 0', cfg: { externals: ['GET_X'] } },
 ].map((s, i) => ({ ...s, cfg: { clock: { type: 'virtual', wallBaseMs: 1760000000000, offsetMinutes: 540 }, ...(s.cfg || {}) }, key: `s${i}` }));
 
@@ -411,7 +411,7 @@ async function fuzzRounds(module, { seed, steps, rounds, leak }) {
             // lines and columns count from 1 (ABI revision 2); a positionless runtime error has null
             const position = e => (e.line === null && e.column === null) || (Number.isInteger(e.line) && e.line >= 1 && Number.isInteger(e.column) && e.column >= 1);
             if (o.ok === false && ['syntax', 'runtime'].includes(o.error.kind)) check(position(o.error), `error position from 1: ${outcomeText.slice(0, 200)}`);
-            // a failure the `on error` handler followed: how it ended, its value, its error (failed only)
+            // a failure the `onerror` handler followed: how it ended, its value, its error (failed only)
             if (o.ok === false && 'handler' in o) {
                 const h = o.handler;
                 check(o.error.kind === 'runtime' && ['returned', 'failed', 'stopped'].includes(h?.kind) && 'value' in h, `handler shape ${outcomeText.slice(0, 200)}`);

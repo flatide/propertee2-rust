@@ -91,15 +91,20 @@ const FIXTURES: &[&str] = &[
     "161_error_number_overflow", "162_min_max_sum_lists",
     "163_on_error", "164_on_error_handler_error", "165_on_error_normal_end",
     "166_on_error_threads", "167_on_error_otherwise_block", "168_error_on_error_place",
-    "169_error_on_error_twice", "170_error_on_error_name", "171_error_monitor_interval",
+    "169_error_on_error_twice", "171_error_monitor_interval",
     "172_otherwise", "173_otherwise_threads", "174_error_otherwise",
     "175_error_return_same_line", "176_error_continue_in_function", "177_error_otherwise_set_in_call",
     // spec v0.38.0: HAS_KEY follows keys into nested data, and GET reads what may not be there
     "178_has_key_path", "179_get", "180_error_get_arguments",
-    // spec v0.39.0: STOP_THREAD, KILL_THREAD and on stop
+    // spec v0.39.0: STOP_THREAD, KILL_THREAD and onstop
     "181_stop_thread", "182_kill_thread", "183_on_stop_scope", "184_stop_nested_multi",
     "185_stop_from_monitor", "186_error_stop_thread_arguments", "187_error_on_stop_place",
     "188_error_on_stop_twice",
+    // spec v0.40.0: onerror and onstop are one word each and name what happened (170, a word
+    // other than `error` after `on`, was removed: that is a syntax error now)
+    "189_handler_names",
+    // spec v0.40.0: STOP_THREAD/KILL_THREAD take a key or an array of keys, and a reason
+    "190_stop_thread_reason",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -447,7 +452,7 @@ fixture_tests! {
     f163_on_error => "163_on_error", f164_on_error_handler_error => "164_on_error_handler_error",
     f165_on_error_normal_end => "165_on_error_normal_end", f166_on_error_threads => "166_on_error_threads",
     f167_on_error_otherwise_block => "167_on_error_otherwise_block", f168_error_on_error_place => "168_error_on_error_place",
-    f169_error_on_error_twice => "169_error_on_error_twice", f170_error_on_error_name => "170_error_on_error_name",
+    f169_error_on_error_twice => "169_error_on_error_twice",
     f171_error_monitor_interval => "171_error_monitor_interval", f172_otherwise => "172_otherwise",
     f173_otherwise_threads => "173_otherwise_threads", f174_error_otherwise => "174_error_otherwise",
     f175_error_return_same_line => "175_error_return_same_line", f176_error_continue_in_function => "176_error_continue_in_function",
@@ -457,11 +462,12 @@ fixture_tests! {
     f183_on_stop_scope => "183_on_stop_scope", f184_stop_nested_multi => "184_stop_nested_multi",
     f185_stop_from_monitor => "185_stop_from_monitor", f186_error_stop_thread_arguments => "186_error_stop_thread_arguments",
     f187_error_on_stop_place => "187_error_on_stop_place", f188_error_on_stop_twice => "188_error_on_stop_twice",
+    f189_handler_names => "189_handler_names", f190_stop_thread_reason => "190_stop_thread_reason",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 183);
+    assert_eq!(FIXTURES.len(), 184);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

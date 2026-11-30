@@ -1,6 +1,6 @@
 //! The call depth limit (Java `interp/CallDepthTest`, 0.47.0: script function calls nest 64 deep)
 //! and the native stack behind it. The count is Java's: it goes on into an imported function and
-//! into a `multi` worker, and the handler of `on error` starts at 0. The stack guards have no
+//! into a `multi` worker, and the `onerror` handler starts at 0. The stack guards have no
 //! Java counterpart (Java overflows its stack): with a limit a host raised, or a stack too small
 //! for the limit, the same error — naming the depth reached — replaces the overflow.
 
@@ -63,7 +63,7 @@ fn calls_one_after_another_do_not_add_up() {
 
 #[test]
 fn the_handler_runs_after_the_limit_and_can_call_functions() {
-    let src = "on error do\n    PRINT(\"handler:\", down(1, 64))\nend\nfunction down(n, max) do\n    if n >= max then return n end\n    return down(n + 1, max)\nend\ndown(1, 1000)\n";
+    let src = "onerror do\n    PRINT(\"handler:\", down(1, 64))\nend\nfunction down(n, max) do\n    if n >= max then return n end\n    return down(n + 1, max)\nend\ndown(1, 1000)\n";
     assert_eq!(run(&Engine::new(), src), format!("Runtime error: Runtime Error at line 6:12: {LIMIT}\nhandler: 64\n"));
 }
 

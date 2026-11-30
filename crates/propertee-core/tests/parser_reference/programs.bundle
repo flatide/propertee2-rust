@@ -13,16 +13,16 @@ otherwise break
 end
 2.5 % f([1, 2] > [1..3].1, f(), 2.5 < true.$::v)
 end
-@@ prog0003 56
-on error do
+@@ prog0003 63
+onerror failure do
 return
 x = [1, 2] and 2.5 % null.$v."k"
 end
 
 @@ prog0004 5
 debug
-@@ prog0005 402
-on error do
+@@ prog0005 409
+onerror failure do
 function fn(p, q) do
 y.z = null
 y.z = f() % "s" otherwise err do
@@ -63,8 +63,8 @@ y.z = (f(true, {"k": 1}, b / ::g).$v)
 return (null)
 @@ prog0007 74
 f((a >= "s") == f(f()) <= a.$(1), "s" <= f(f() % ::g, 2.5 >= b), {"k": 1})
-@@ prog0008 82
-on error do
+@@ prog0008 89
+onerror failure do
 
 end
 return
@@ -73,8 +73,8 @@ x = "s" == b != 2.5 * [1, 2] >= a.$::v / m::h(1) / f(null)
 
 @@ prog0010 0
 
-@@ prog0011 182
-on error do
+@@ prog0011 189
+onerror failure do
 continue
 continue
 multi r limit 2 do
@@ -96,9 +96,9 @@ loop 1 % -m::h(1) or f(1) do
 
 end
 x = ((null - f(b, {"k": 1}, b)))
-@@ prog0013 390
+@@ prog0013 397
 import lib.util as m
-on error do
+onerror failure do
 
 end
 y.z = (f()).x
@@ -120,8 +120,8 @@ end
 otherwise [1, 2]."k" <= f([1, 2], 2.5) == ::g * null
 return ::g != f(f(), ([1, 2]))
 end
-@@ prog0014 277
-on error do
+@@ prog0014 284
+onerror failure do
 a.$k = [1, 2] otherwise do
 ::g = m::h(1) otherwise break
 ::g = not {"k": 1} + 1 or f(("s"), f(null, "s")) < f()
@@ -136,9 +136,9 @@ x = (::g) <= [1..3] - a.1 != 1 otherwise "s" otherwise continue
 return a + 1 % a and ::g / 1 == a.$v
 @@ prog0016 9
 y.z = 2.5
-@@ prog0017 60
+@@ prog0017 59
 import lib.util as m
-on error do
+onerror do
 
 end
 return (-true > b + b)
@@ -150,17 +150,17 @@ y.z = null
 2.5 / a == null.$::v.$v or not "s" and [1..3]
 @@ prog0020 19
 x = f(a, (-a >= b))
-@@ prog0021 96
-on error do
+@@ prog0021 103
+onerror failure do
 loop k, v in [1..3] == f(::g, f(), a) == {"k": 1} - a infinite do
 
 end
 continue
 end
 
-@@ prog0022 126
+@@ prog0022 133
 import lib.util as m
-on error do
+onerror failure do
 a.$k = ([1..3].$v) and m::h(1)
 end
 a.$k = f(f(f(::g, true) and b, [1, 2] % true == f()), 2.5)
@@ -239,14 +239,14 @@ else
 end
 return
 end
-@@ prog0029 83
-on error do
+@@ prog0029 90
+onerror failure do
 a.$k = {"k": 1}
 y.z = f((2.5) == b < f() < b / 1 / [1, 2], [1..3])
 end
 
-@@ prog0030 358
-on error do
+@@ prog0030 365
+onerror failure do
 a.$k = (b) and ([1, 2] > {"k": 1})
 multi r limit 2 do
 thread k: f(1)
@@ -313,9 +313,9 @@ end
 loop v in ::g do
 1.1
 end
-@@ prog0037 91
+@@ prog0037 98
 import lib.util as m
-on error do
+onerror failure do
 ::g = m::h(1) otherwise true <= f(true, b.$::v)
 end
 return
@@ -345,9 +345,9 @@ return [1, 2] >= b == [1..3].$(1) >= {"k": 1} > "s"
 return [1..3] - f({"k": 1}, [1..3]) / "s"
 @@ prog0043 0
 
-@@ prog0044 928
+@@ prog0044 927
 import lib.util as m
-on error do
+onerror do
 if null then
 x = {"k": 1}
 elseif m::h(1) / {"k": 1} + f() != ::g >= not 2.5 then
@@ -399,9 +399,9 @@ monitor 10
 
 end
 end
-@@ prog0045 166
+@@ prog0045 165
 import lib.util as m
-on error do
+onerror do
 loop v in f(f("s" <= [1..3]), f()) do
 x = f()
 a.$k = 1.$v
@@ -419,15 +419,15 @@ f(not "s")
 x = "s" and 2.5 / f() * 1.1 != f([1, 2], true, f())
 @@ prog0047 0
 
-@@ prog0048 139
-on error do
+@@ prog0048 146
+onerror failure do
 on error do
 x = (-f({"k": 1} == "s", true * [1, 2], [1, 2] - f()))
 end
 end
 y.z = [1..3] - f(b, b and f(), f(null, f())) != null
-@@ prog0049 17
-on error do
+@@ prog0049 24
+onerror failure do
 
 end
 
@@ -472,15 +472,15 @@ end
 -true and (not [1, 2])
 @@ prog0052 0
 
-@@ prog0053 59
+@@ prog0053 58
 import lib.util as m
-on error do
+onerror do
 1 % 2.5
 continue
 end
 (2.5)
-@@ prog0054 126
-on error do
+@@ prog0054 133
+onerror failure do
 (null) otherwise return
 return -m::h(1) % {"k": 1} - ::g and 2.5
 end
@@ -488,9 +488,9 @@ x = (-a).$::v otherwise [1, 2] != (f() * "s")
 @@ prog0055 64
 a.$k = f(not f(f(::g, f()), 2.5, not "s"), (f(b or null)))
 debug
-@@ prog0056 564
+@@ prog0056 571
 import lib.util as m
-on error do
+onerror failure do
 if (b) or 2.5.1 then
 a.$k = 2.5 otherwise return {"k": 1} otherwise "s".$(1) otherwise [1..3]
 ::g = true
@@ -525,8 +525,8 @@ return null
 end
 return
 y.z = (true.$(1))
-@@ prog0057 52
-on error do
+@@ prog0057 59
+onerror failure do
 a.$k = -(f().$v)
 x = ((-::g))
 end
@@ -594,9 +594,9 @@ loop "s" do
 end
 end
 a.$k = ([1..3])
-@@ prog0063 147
+@@ prog0063 146
 import lib.util as m
-on error do
+onerror do
 ::g = "s"
 return {"k": 1}
 end
@@ -604,9 +604,9 @@ end
 ::g = not true
 @@ prog0064 0
 
-@@ prog0065 410
+@@ prog0065 417
 import lib.util as m
-on error do
+onerror failure do
 if [1..3] + ::g then
 a.$k = f().$(1) != f(true, 2.5 / a) != 2.5
 otherwise not (b == b)
@@ -641,8 +641,8 @@ return [1..3].$v
 @@ prog0070 93
 ::g = ((null != m::h(1)) == f(::g != 2.5, f(), {"k": 1}.x))
 [1..3] + 2.5."k" != {"k": 1}.$::v
-@@ prog0071 182
-on error do
+@@ prog0071 189
+onerror failure do
 function fn(p, q) do
 y.z = f(f(a > b <= (true)), m::h(1))
 return "s" / a != f(m::h(1), f(), {"k": 1}) + b and null >= [1, 2]
@@ -669,9 +669,9 @@ end
 @@ prog0074 18
 continue
 y.z = "s"
-@@ prog0075 167
+@@ prog0075 174
 import lib.util as m
-on error do
+onerror failure do
 ::g = f(1 - b) < [1..3].$(1)
 end
 a.$k = f()
@@ -741,9 +741,9 @@ loop (f()) do
 end
 end
 debug
-@@ prog0083 321
+@@ prog0083 328
 import lib.util as m
-on error do
+onerror failure do
 (true)
 ((f()))
 a.$k = f(true.x)
@@ -765,8 +765,8 @@ loop k, v in (1) infinite do
 a.$k = "s"
 end
 end
-@@ prog0084 194
-on error do
+@@ prog0084 201
+onerror failure do
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -785,8 +785,8 @@ end
 
 @@ prog0086 10
 return ::g
-@@ prog0087 988
-on error do
+@@ prog0087 995
+onerror failure do
 function fn(p, q) do
 ::g = -f(("s".$v), [1, 2] or 2.5 == true, f(f()))
 return f(2.5, not 1, m::h(1) < -1)
@@ -868,8 +868,8 @@ loop k, v in f(null) infinite do
 otherwise m::h(1)."k"
 end
 end
-@@ prog0090 115
-on error do
+@@ prog0090 122
+onerror failure do
 
 end
 1 <= [1..3].$(1)
@@ -922,8 +922,8 @@ end
 x = f() == m::h(1)
 otherwise (f({"k": 1}).$(1)) otherwise f(null, -m::h(1), not 1 or b)
 x = b."k".$v <= -(f())
-@@ prog0096 580
-on error do
+@@ prog0096 587
+onerror failure do
 
 end
 if f() then
@@ -969,15 +969,15 @@ break
 continue
 [1..3] or {"k": 1} or [1, 2] <= f(([1, 2]), not b)
 ::g = f()."k"
-@@ prog0099 75
+@@ prog0099 82
 import lib.util as m
-on error do
+onerror failure do
 y.z = ([1, 2]) otherwise return
 break
 end
 
-@@ prog0100 356
-on error do
+@@ prog0100 363
+onerror failure do
 f()
 if [1, 2] then
 a.$k = f(f())
@@ -996,9 +996,9 @@ return -f((null), m::h(1), 2.5 > m::h(1))
 loop v in f((b)) < -1 + "s" != ::g do
 
 end
-@@ prog0101 38
+@@ prog0101 37
 import lib.util as m
-on error do
+onerror do
 
 end
 
@@ -1016,8 +1016,8 @@ on Error do
 [1, 2]
 debug
 end
-@@ prog0103 17
-on error do
+@@ prog0103 24
+onerror failure do
 
 end
 
@@ -1034,9 +1034,9 @@ loop [1..3].$v - f(true, f(2.5, f())) do
 end
 y.z = true
 end
-@@ prog0105 130
+@@ prog0105 129
 import lib.util as m
-on error do
+onerror do
 y.z = "s"
 a.$k = ::g == true / [1, 2].1.$::v otherwise "s"
 end
@@ -1060,8 +1060,8 @@ return (a).$(1)
 end
 @@ prog0108 0
 
-@@ prog0109 17
-on error do
+@@ prog0109 24
+onerror failure do
 
 end
 
@@ -1108,9 +1108,9 @@ end
 break
 y.z = ::g.$::v
 debug
-@@ prog0114 930
+@@ prog0114 929
 import lib.util as m
-on error do
+onerror do
 function fn(p, q) do
 a.$k = f("s".1, ({"k": 1}))
 y.z = f(((f() and b)))
@@ -1218,17 +1218,17 @@ end
 return b != -1
 end
 a.$k = null == f() * not f(b) and f() < f(::g)
-@@ prog0120 131
+@@ prog0120 138
 import lib.util as m
-on error do
+onerror failure do
 x = a otherwise {"k": 1}
 ::g = f(f(m::h(1), [1..3]).$::v, f())."k"
 end
 y.z = {"k": 1}
 return (f())
-@@ prog0121 38
+@@ prog0121 37
 import lib.util as m
-on error do
+onerror do
 
 end
 
@@ -1238,8 +1238,8 @@ otherwise not f().$v == m::h(1) + m::h(1) and [1, 2] otherwise (1 <= m::h(1) % 2
 otherwise break
 ::g = 2.5
 true
-@@ prog0123 88
-on error do
+@@ prog0123 95
+onerror failure do
 
 end
 a.$k = f() > 2.5 + [1..3]
@@ -1256,8 +1256,8 @@ loop k, v in -2.5 infinite do
 break
 end
 a.$k = b
-@@ prog0126 22
-on error do
+@@ prog0126 29
+onerror failure do
 debug
 end
 
@@ -1275,14 +1275,14 @@ loop k, v in m::h(1) infinite do
 end
 @@ prog0130 35
 y.z = (f({"k": 1}) % not true.$::v)
-@@ prog0131 44
-on error do
+@@ prog0131 51
+onerror failure do
 a.$k = ((-[1, 2] < [1..3]))
 end
 
-@@ prog0132 440
+@@ prog0132 439
 import lib.util as m
-on error do
+onerror do
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -1335,8 +1335,8 @@ otherwise return f()
 otherwise continue
 end
 end
-@@ prog0137 358
-on error do
+@@ prog0137 365
+onerror failure do
 
 end
 y.z = -f(1, not [1, 2], true / [1..3]) / f().x != ::g
@@ -1358,9 +1358,9 @@ end
 a.$k = "s".$(1).$v <= (("s") and b)
 return f(true, 1 <= -::g, b)
 end
-@@ prog0138 120
+@@ prog0138 127
 import lib.util as m
-on error do
+onerror failure do
 
 end
 a.$k = ::g
@@ -1377,9 +1377,9 @@ loop k, v in a == -null != b infinite do
 end
 end
 x = [1, 2] otherwise break
-@@ prog0140 249
+@@ prog0140 248
 import lib.util as m
-on error do
+onerror do
 ::g = b
 end
 x = f({"k": 1} == ::g, 1, 2.5.$(1)) <= f([1..3], b) <= [1, 2] * a.$(1)
@@ -1400,8 +1400,8 @@ otherwise m::h(1) * [1..3] >= f(true, ::g)
 (a * a) - [1..3] < a >= b and [1, 2] - -true
 @@ prog0143 10
 return 2.5
-@@ prog0144 237
-on error do
+@@ prog0144 244
+onerror failure do
 debug
 function fn(p, q) do
 x = [1..3] otherwise err do
@@ -1459,9 +1459,9 @@ x = [1..3]
 otherwise return
 f(f())
 end
-@@ prog0154 350
+@@ prog0154 349
 import lib.util as m
-on error do
+onerror do
 y.z = (null + a != f(true, 1, ::g)) * f([1, 2] * {"k": 1}, [1, 2] > "s") > b
 y.z = a * 1.x - a < {"k": 1} * "s" == [1..3] - b.$::v or not 2.5 otherwise continue
 x = "s" % m::h(1)
@@ -1471,8 +1471,8 @@ loop v in f((m::h(1)), true.x) - ::g do
 
 end
 a.$k = (b) != a >= a
-@@ prog0155 283
-on error do
+@@ prog0155 290
+onerror failure do
 
 end
 loop k, v in f() - ([1, 2]) <= 1 != 2.5 != 2.5 infinite do
@@ -1490,9 +1490,9 @@ a.$k = (f(::g, 2.5, {"k": 1}) or f()) + f(f(2.5, [1, 2]), a.1)."k"
 end
 end
 f(-(2.5), [1..3])
-@@ prog0156 498
+@@ prog0156 497
 import lib.util as m
-on error do
+onerror do
 loop k, v in f(m::h(1) < [1, 2]) * -[1..3] > m::h(1).x infinite do
 y.z = not f(::g, "s") != a or not 2.5 != null otherwise f()
 y.z = m::h(1)
@@ -1511,8 +1511,8 @@ loop 2.5 do
 y.z = true.$v otherwise [1..3]
 ::g = [1..3] + "s".$(1) != f(::g * ::g != "s", f("s"), (f(b, [1..3], ::g)))
 end
-@@ prog0157 37
-on error do
+@@ prog0157 44
+onerror failure do
 a
 a.$k = b
 (m::h(1))
@@ -1524,8 +1524,8 @@ return
 
 @@ prog0160 0
 
-@@ prog0161 348
-on error do
+@@ prog0161 355
+onerror failure do
 loop v in (-[1..3].x) do
 ::g = {"k": 1}
 y.z = f() otherwise return [1, 2] > 1 / -m::h(1) otherwise do
@@ -1591,9 +1591,9 @@ loop v in ([1, 2]) do
 end
 a.$k = ([1, 2]) > {"k": 1} + [1, 2] == {"k": 1} != f(-f(), not "s" > null, [1, 2] != (null))
 end
-@@ prog0166 228
+@@ prog0166 227
 import lib.util as m
-on error do
+onerror do
 loop v in f(f() and {"k": 1}, b <= a, -1) / 1 * null <= [1, 2] do
 
 end
@@ -1604,8 +1604,8 @@ function fn(p, q) do
 return "s" or f(f([1, 2]), true, (true))
 end
 f() otherwise break
-@@ prog0167 392
-on error do
+@@ prog0167 399
+onerror failure do
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -1640,9 +1640,9 @@ break
 y.z = null < (b)
 end
 a.$k = [1..3]."k"
-@@ prog0170 145
+@@ prog0170 152
 import lib.util as m
-on error do
+onerror failure do
 return 2.5
 loop k, v in 2.5 infinite do
 
@@ -1657,9 +1657,9 @@ debug
 return (2.5)
 end
 a.$k = true
-@@ prog0172 240
+@@ prog0172 239
 import lib.util as m
-on error do
+onerror do
 f("s" != f() <= true and f())
 multi r limit 2 do
 thread k: f(1)
@@ -1671,8 +1671,8 @@ end
 x = ({"k": 1})
 end
 
-@@ prog0173 89
-on error do
+@@ prog0173 96
+onerror failure do
 return 1
 return
 end
@@ -1691,9 +1691,9 @@ return [1..3] >= (b or {"k": 1})
 end
 @@ prog0176 0
 
-@@ prog0177 178
+@@ prog0177 177
 import lib.util as m
-on error do
+onerror do
 continue
 break
 a.$k = (1 > a and {"k": 1}) / (1)
@@ -1703,8 +1703,8 @@ x = ::g != -[1, 2] or ::g != m::h(1).x < f(f(), not f(b), f([1, 2], f(2.5, ::g, 
 
 @@ prog0179 0
 
-@@ prog0180 709
-on error do
+@@ prog0180 716
+onerror failure do
 y.z = -::g != [1..3] >= f([1, 2], [1..3]).x
 end
 if 1 then
@@ -1767,8 +1767,8 @@ end
 y.z = f(f(null, true, f({"k": 1}, a) > a <= ::g), 1) otherwise continue
 end
 end
-@@ prog0182 24
-on error do
+@@ prog0182 31
+onerror failure do
 
 end
 x = f()
@@ -1803,8 +1803,8 @@ a.$k = f({"k": 1} / true.$v > 1, f(b, m::h(1) <= a and f(true, [1, 2], ::g)))
 x = f(a, {"k": 1}.$::v) != [1, 2] * 1.$v * {"k": 1}
 end
 end
-@@ prog0185 410
-on error do
+@@ prog0185 417
+onerror failure do
 if (not m::h(1).$(1)) then
 ::g = b otherwise return
 x = true otherwise e do
@@ -1827,9 +1827,9 @@ end
 ({"k": 1} >= 1) or a
 otherwise break
 y.z = null
-@@ prog0186 405
+@@ prog0186 404
 import lib.util as m
-on error do
+onerror do
 x = 1
 if null then
 a.$k = f(not {"k": 1} and 1.$(1), f(f(::g, [1, 2])))
@@ -1864,8 +1864,8 @@ else
 
 end
 ::g = a
-@@ prog0189 135
-on error do
+@@ prog0189 142
+onerror failure do
 
 end
 function fn(p, q) do
@@ -1907,9 +1907,9 @@ true
 end
 @@ prog0195 0
 
-@@ prog0196 38
+@@ prog0196 37
 import lib.util as m
-on error do
+onerror do
 
 end
 
@@ -1951,8 +1951,8 @@ a.$k = (true).$(1)
 ::g = not f().$v
 @@ prog0202 13
 a.$k = [1, 2]
-@@ prog0203 148
-on error do
+@@ prog0203 155
+onerror failure do
 on Error do
 y.z = "s"
 x = f(({"k": 1})) > (2.5 % {"k": 1} - {"k": 1})
@@ -1961,9 +1961,9 @@ x = (([1, 2] + a)).x
 end
 end
 a.$k = 1 % (-not ::g)
-@@ prog0204 1217
+@@ prog0204 1216
 import lib.util as m
-on error do
+onerror do
 if true then
 x = -f(f(null), 1) or ::g
 elseif m::h(1)."k" then
@@ -2026,9 +2026,9 @@ end
 end
 @@ prog0205 0
 
-@@ prog0206 196
+@@ prog0206 195
 import lib.util as m
-on error do
+onerror do
 return
 continue
 end
@@ -2046,9 +2046,9 @@ end
 x = not ((b.$::v))
 @@ prog0207 0
 
-@@ prog0208 76
+@@ prog0208 75
 import lib.util as m
-on error do
+onerror do
 
 end
 loop (b) do
@@ -2208,9 +2208,9 @@ y.z = [1, 2]
 return ::g
 return
 y.z = [1, 2]
-@@ prog0218 495
+@@ prog0218 494
 import lib.util as m
-on error do
+onerror do
 on error do
 x = f(f(2.5, m::h(1)) < m::h(1)) >= not f() % f().1
 ::g = (::g) % f(b, [1, 2], ((2.5)))
@@ -2248,8 +2248,8 @@ end
 f({"k": 1}, (1).1, (m::h(1).x))
 otherwise return
 2.5.1 <= null != ::g
-@@ prog0220 17
-on error do
+@@ prog0220 24
+onerror failure do
 
 end
 
@@ -2262,9 +2262,9 @@ y.z = ([1, 2])
 end
 a.$k = true
 return f(f({"k": 1} > [1, 2], true == 2.5, [1, 2] - a), m::h(1) * b.x)
-@@ prog0222 382
+@@ prog0222 381
 import lib.util as m
-on error do
+onerror do
 return a
 loop f((::g > "s"), f(f([1, 2], {"k": 1}, [1..3]), not {"k": 1})) do
 ::g = ((m::h(1)) / ("s") + f(2.5, f(), f())."k")
@@ -2290,8 +2290,8 @@ return f(-b, (::g), f()) + not 1
 
 @@ prog0226 5
 debug
-@@ prog0227 241
-on error do
+@@ prog0227 248
+onerror failure do
 y.z = -m::h(1).$(1).$::v otherwise return
 end
 return f(f()) - not [1..3] <= f(-true, {"k": 1}, (::g))
@@ -2330,9 +2330,9 @@ end
 on error do
 return (({"k": 1}) or f())
 end
-@@ prog0233 251
+@@ prog0233 258
 import lib.util as m
-on error do
+onerror failure do
 ::g = f() / 1 <= 1 < null == (true) and null < null != b + ::g
 end
 ::g = f() - f([1..3].$::v - "s", (::g) >= a, ([1, 2]))
@@ -2341,14 +2341,14 @@ function fn(p, q) do
 return "s"
 end
 x = ::g * ({"k": 1}.1) + true otherwise null otherwise null
-@@ prog0234 38
+@@ prog0234 45
 import lib.util as m
-on error do
+onerror failure do
 
 end
 
-@@ prog0235 519
-on error do
+@@ prog0235 526
+onerror failure do
 a.$k = m::h(1) * -::g + null
 end
 loop v in f() do
@@ -2375,9 +2375,9 @@ x = f((1) <= true, f()) > 2.5 + [1, 2] <= f().$::v
 ::g = b != ::g
 end
 end
-@@ prog0236 262
+@@ prog0236 261
 import lib.util as m
-on error do
+onerror do
 loop v in true do
 ::g = (true == [1, 2] >= true.$(1))
 end
@@ -2458,9 +2458,9 @@ debug
 
 @@ prog0244 5
 debug
-@@ prog0245 447
+@@ prog0245 446
 import lib.util as m
-on error do
+onerror do
 f((::g) < 2.5, (null.$(1)) + f(not [1, 2], f()), "s" > "s" <= [1, 2] >= a != m::h(1) >= "s")
 end
 on e do
@@ -2497,9 +2497,9 @@ end
 loop k, v in [1..3] infinite do
 ::g = (b)."k" % 2.5.$(1).$(1) <= f() otherwise "s"
 end
-@@ prog0249 351
+@@ prog0249 358
 import lib.util as m
-on error do
+onerror failure do
 
 end
 if (::g).x then
@@ -2529,8 +2529,8 @@ else
 end
 a.$k = m::h(1) otherwise continue
 continue
-@@ prog0250 219
-on error do
+@@ prog0250 226
+onerror failure do
 function fn(p, q) do
 y.z = {"k": 1}
 ::g = f().1
@@ -2545,8 +2545,8 @@ end
 a.$k = (b)
 @@ prog0251 0
 
-@@ prog0252 85
-on error do
+@@ prog0252 92
+onerror failure do
 function fn(p, q) do
 x = [1..3] or f()
 return m::h(1) % f().$::v
@@ -2590,8 +2590,8 @@ return b
 end
 end
 y.z = f(f()) - f()
-@@ prog0260 68
-on error do
+@@ prog0260 75
+onerror failure do
 x = m::h(1).1 + "s" <= "s" or {"k": 1} == ::g % ::g
 end
 
@@ -2625,9 +2625,9 @@ y.z = [1, 2]
 end
 @@ prog0262 23
 f(f(), (not 2.5 and a))
-@@ prog0263 193
+@@ prog0263 192
 import lib.util as m
-on error do
+onerror do
 f()
 loop f() / 1.$::v >= a do
 x = [1, 2].$(1) otherwise (f([1..3]) - b)
@@ -2644,8 +2644,8 @@ otherwise {"k": 1} != null.x
 @@ prog0265 65
 [1..3] < (not "s") % null % [1..3]
 x = not 2.5 == b >= true - f()
-@@ prog0266 73
-on error do
+@@ prog0266 80
+onerror failure do
 
 end
 ::g = not f().x >= f()
@@ -2657,9 +2657,9 @@ end
 not "s"."k" > [1, 2] * -a.1
 a.$k = f() otherwise b.$(1)
 (1 > f([1..3])) + -f(m::h(1).$(1))
-@@ prog0268 158
+@@ prog0268 157
 import lib.util as m
-on error do
+onerror do
 loop f([1, 2], 1 == f(2.5, b, null)) do
 a.$k = m::h(1).1 == f(::g, not ::g) > [1, 2]
 otherwise continue
@@ -2667,8 +2667,8 @@ end
 f()
 end
 y.z = f()
-@@ prog0269 288
-on error do
+@@ prog0269 295
+onerror failure do
 on error do
 a.$k = 2.5 == m::h(1)
 x = (f({"k": 1} and [1, 2], ::g) != ({"k": 1} and f()))
@@ -2688,9 +2688,9 @@ end
 break
 return ::g
 return
-@@ prog0270 363
+@@ prog0270 362
 import lib.util as m
-on error do
+onerror do
 if f() then
 x = b * [1..3] % (null) % b
 elseif f(f(), m::h(1) or "s".x) then
@@ -2771,9 +2771,9 @@ on error do
 x = (f([1, 2], true, f(true % b, "s")))
 end
 break
-@@ prog0281 475
+@@ prog0281 474
 import lib.util as m
-on error do
+onerror do
 
 end
 if ({"k": 1}) == null."k" >= 2.5 then
@@ -2827,33 +2827,33 @@ monitor 10
 end
 @@ prog0283 10
 return f()
-@@ prog0284 100
-on error do
+@@ prog0284 107
+onerror failure do
 ::g = [1..3].$v
 y.z = (-f([1..3]))
 return b otherwise ((a))
 end
 y.z = (not (1)) / f("s")
-@@ prog0285 111
+@@ prog0285 118
 import lib.util as m
-on error do
+onerror failure do
 [1, 2] * f({"k": 1}, "s") >= f(b, null == b) == "s"
 a < {"k": 1}
 continue
 end
 
-@@ prog0286 112
+@@ prog0286 111
 import lib.util as m
-on error do
+onerror do
 x = ::g
 x = f()
 (not f()) <= [1, 2] > "s" - (not 2.5)
 otherwise break
 end
 break
-@@ prog0287 594
+@@ prog0287 593
 import lib.util as m
-on error do
+onerror do
 ::g = f().$::v != ({"k": 1}) * (f()) != f() <= m::h(1)
 debug
 multi r limit 2 do
@@ -2884,8 +2884,8 @@ end
 
 @@ prog0290 0
 
-@@ prog0291 376
-on error do
+@@ prog0291 383
+onerror failure do
 
 end
 on error do
@@ -2911,9 +2911,9 @@ end
 @@ prog0293 17
 (b).x
 x = m::h(1)
-@@ prog0294 308
+@@ prog0294 307
 import lib.util as m
-on error do
+onerror do
 on e do
 a.$k = f([1..3] * [1..3] or not true, 1) == f(1, m::h(1) + true * b, f((f()), a - "s")) otherwise f(null.$::v, true)
 otherwise continue
@@ -2926,8 +2926,8 @@ y.z = {"k": 1}
 end
 end
 return
-@@ prog0295 762
-on error do
+@@ prog0295 769
+onerror failure do
 y.z = m::h(1)
 otherwise continue
 y.z = ([1, 2].$::v) != ::g.1 % [1..3].$::v.$(1) otherwise -(f()) otherwise continue

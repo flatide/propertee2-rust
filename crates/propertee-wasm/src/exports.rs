@@ -51,7 +51,7 @@ fn position(n: i32) -> String {
 }
 
 /// `{"kind":"runtime",…}` of a runtime error (`positioned` = what the CLI prints after
-/// `Runtime error: `). The column counts from 1, as the report and `_ERROR.column` give it (spec
+/// `Runtime error: `). The column counts from 1, as the report and the error an `onerror` block names give it (spec
 /// v0.37.0).
 fn runtime_error(e: &TeeError) -> String {
     let source = e.source_id.as_deref().map_or_else(|| "null".to_string(), quoted);
@@ -82,7 +82,7 @@ pub fn error_json(e: &EngineError) -> String {
     }
 }
 
-/// The `handler` object of a failed run whose `on error` handler ran (spec v0.37.0; Java
+/// The `handler` object of a failed run whose `onerror` handler ran (spec v0.37.0; Java
 /// `HandlerOutcome`): `kind` `returned`, `failed` or `stopped`, `value` what the handler returned
 /// (`{}` when it failed or was stopped) and, for `failed`, `error`, the error that ended it (the
 /// `error` shape of a runtime error). A returned value is materialized, so writing it reads no
@@ -109,7 +109,7 @@ fn handler_json(h: &HandlerOutcome) -> String {
 }
 
 /// A failed run's outcome and final poll code: `{"ok":false,"error":…}`, with `"handler":…`
-/// beside the error when the script's `on error` handler ran. That error was reported before the
+/// beside the error when the script's `onerror` handler ran. That error was reported before the
 /// handler started, as the line `Runtime error: <positioned>` on the run's `err` sink (the engine
 /// has no failure reporter here), so a host that shows a run's error itself skips one with
 /// `handler`.
@@ -421,7 +421,7 @@ mod tests {
         );
     }
 
-    /// A failure after which the `on error` handler ran: the original error, unchanged in shape,
+    /// A failure after which the `onerror` handler ran: the original error, unchanged in shape,
     /// and beside it how the handler ended (Java `HandlerOutcome`).
     #[test]
     fn handled_outcomes() {

@@ -1,7 +1,7 @@
 //! Statements (Java `Interpreter.exec`, `execBlock`, `execProgram`, `execSnippet`, `execAssign`,
 //! `evalExprStmt`, `execIf`, `execFlow`, `defineFunction`, the loops, `runBody`, `streamLoop`,
 //! `bindLocal`, `assign`, `resolveContainer`, `varActual`, `globalActual`, `promoteProp`,
-//! `setMember`). `otherwise` and `on error` are in `otherwise.rs`.
+//! `setMember`). `otherwise` and `onerror` are in `otherwise.rs`.
 //!
 //! Interleaving points are exactly Java's: a `yield_now` after every statement of every block
 //! (and of the program), a checkpoint (`tick`: abort check + one poll-budget step) before every
@@ -42,7 +42,7 @@ impl Interp {
 
     /// Java `execProgram`: the entry's statements; a top-level `return` ends the program with
     /// its value (materialized for the host). A runtime error is the run's failure
-    /// ([`Interp::failure`]: the script's `on error` handler, spec v0.37.0).
+    /// ([`Interp::failure`]: the script's `onerror` handler, spec v0.37.0).
     pub(crate) async fn exec_program(&self, cx: &mut ExecContext, stmts: &[Stmt]) -> R<()> {
         let mut at = 0;
         match self.run_program(cx, stmts, &mut at).await {
@@ -80,7 +80,7 @@ impl Interp {
 
     /// Java `execSnippet` (REPL, 0.18.0): like [`Interp::exec_program`], returning the value to
     /// echo — a trailing bare expression statement's, or a top-level `return`'s (materialized).
-    /// A snippet's own `on error` runs as a script's does.
+    /// A snippet's own `onerror` runs as a script's does.
     pub(crate) async fn exec_snippet(&self, cx: &mut ExecContext, stmts: &[Stmt]) -> R<Option<Value>> {
         let mut at = 0;
         match self.run_snippet(cx, stmts, &mut at).await {

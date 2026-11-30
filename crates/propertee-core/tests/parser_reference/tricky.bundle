@@ -3154,413 +3154,461 @@ x = 1 + as
 as as
 @@ kw_as_1279 11
 x = {as: 1}
-@@ kw_on_1280 2
-on
-@@ kw_on_1281 6
-on = 1
-@@ kw_on_1282 6
-x = on
-@@ kw_on_1283 8
-x = a.on
-@@ kw_on_1284 5
-on(1)
-@@ kw_on_1285 5
-f(on)
-@@ kw_on_1286 20
-function on() do end
-@@ kw_on_1287 21
-function f(on) do end
-@@ kw_on_1288 8
-x.on = 1
-@@ kw_on_1289 14
-thread on: f()
-@@ kw_on_1290 19
-loop on in y do end
-@@ kw_on_1291 15
-multi on do end
-@@ kw_on_1292 14
-import on as b
-@@ kw_on_1293 14
-import a as on
-@@ kw_on_1294 10
-x = on + 1
-@@ kw_on_1295 10
-x = 1 + on
-@@ kw_on_1296 5
-on on
-@@ kw_on_1297 11
-x = {on: 1}
-@@ kw_otherwise_1298 9
+@@ kw_onerror_1280 7
+onerror
+@@ kw_onerror_1281 11
+onerror = 1
+@@ kw_onerror_1282 11
+x = onerror
+@@ kw_onerror_1283 13
+x = a.onerror
+@@ kw_onerror_1284 10
+onerror(1)
+@@ kw_onerror_1285 10
+f(onerror)
+@@ kw_onerror_1286 25
+function onerror() do end
+@@ kw_onerror_1287 26
+function f(onerror) do end
+@@ kw_onerror_1288 13
+x.onerror = 1
+@@ kw_onerror_1289 19
+thread onerror: f()
+@@ kw_onerror_1290 24
+loop onerror in y do end
+@@ kw_onerror_1291 20
+multi onerror do end
+@@ kw_onerror_1292 19
+import onerror as b
+@@ kw_onerror_1293 19
+import a as onerror
+@@ kw_onerror_1294 15
+x = onerror + 1
+@@ kw_onerror_1295 15
+x = 1 + onerror
+@@ kw_onerror_1296 15
+onerror onerror
+@@ kw_onerror_1297 16
+x = {onerror: 1}
+@@ kw_onstop_1298 6
+onstop
+@@ kw_onstop_1299 10
+onstop = 1
+@@ kw_onstop_1300 10
+x = onstop
+@@ kw_onstop_1301 12
+x = a.onstop
+@@ kw_onstop_1302 9
+onstop(1)
+@@ kw_onstop_1303 9
+f(onstop)
+@@ kw_onstop_1304 24
+function onstop() do end
+@@ kw_onstop_1305 25
+function f(onstop) do end
+@@ kw_onstop_1306 12
+x.onstop = 1
+@@ kw_onstop_1307 18
+thread onstop: f()
+@@ kw_onstop_1308 23
+loop onstop in y do end
+@@ kw_onstop_1309 19
+multi onstop do end
+@@ kw_onstop_1310 18
+import onstop as b
+@@ kw_onstop_1311 18
+import a as onstop
+@@ kw_onstop_1312 14
+x = onstop + 1
+@@ kw_onstop_1313 14
+x = 1 + onstop
+@@ kw_onstop_1314 13
+onstop onstop
+@@ kw_onstop_1315 15
+x = {onstop: 1}
+@@ kw_otherwise_1316 9
 otherwise
-@@ kw_otherwise_1299 13
+@@ kw_otherwise_1317 13
 otherwise = 1
-@@ kw_otherwise_1300 13
+@@ kw_otherwise_1318 13
 x = otherwise
-@@ kw_otherwise_1301 15
+@@ kw_otherwise_1319 15
 x = a.otherwise
-@@ kw_otherwise_1302 12
+@@ kw_otherwise_1320 12
 otherwise(1)
-@@ kw_otherwise_1303 12
+@@ kw_otherwise_1321 12
 f(otherwise)
-@@ kw_otherwise_1304 27
+@@ kw_otherwise_1322 27
 function otherwise() do end
-@@ kw_otherwise_1305 28
+@@ kw_otherwise_1323 28
 function f(otherwise) do end
-@@ kw_otherwise_1306 15
+@@ kw_otherwise_1324 15
 x.otherwise = 1
-@@ kw_otherwise_1307 21
+@@ kw_otherwise_1325 21
 thread otherwise: f()
-@@ kw_otherwise_1308 26
+@@ kw_otherwise_1326 26
 loop otherwise in y do end
-@@ kw_otherwise_1309 22
+@@ kw_otherwise_1327 22
 multi otherwise do end
-@@ kw_otherwise_1310 21
+@@ kw_otherwise_1328 21
 import otherwise as b
-@@ kw_otherwise_1311 21
+@@ kw_otherwise_1329 21
 import a as otherwise
-@@ kw_otherwise_1312 17
+@@ kw_otherwise_1330 17
 x = otherwise + 1
-@@ kw_otherwise_1313 17
+@@ kw_otherwise_1331 17
 x = 1 + otherwise
-@@ kw_otherwise_1314 19
+@@ kw_otherwise_1332 19
 otherwise otherwise
-@@ kw_otherwise_1315 18
+@@ kw_otherwise_1333 18
 x = {otherwise: 1}
-@@ kw37_if_1316 18
+@@ kw37_if_1334 18
 x = a otherwise if
-@@ kw37_if_1317 20
+@@ kw37_if_1335 20
 x = a otherwise b if
-@@ kw37_if_1318 25
+@@ kw37_if_1336 25
 x = a otherwise if do end
-@@ kw37_if_1319 12
+@@ kw37_if_1337 12
 on if do end
-@@ kw37_if_1320 18
+@@ kw37_if_1338 18
 f() otherwise if 1
-@@ kw37_if_1321 21
+@@ kw37_if_1339 21
 return a otherwise if
-@@ kw37_then_1322 20
+@@ kw37_then_1340 20
 x = a otherwise then
-@@ kw37_then_1323 22
+@@ kw37_then_1341 22
 x = a otherwise b then
-@@ kw37_then_1324 27
+@@ kw37_then_1342 27
 x = a otherwise then do end
-@@ kw37_then_1325 14
+@@ kw37_then_1343 14
 on then do end
-@@ kw37_then_1326 20
+@@ kw37_then_1344 20
 f() otherwise then 1
-@@ kw37_then_1327 23
+@@ kw37_then_1345 23
 return a otherwise then
-@@ kw37_elseif_1328 22
+@@ kw37_elseif_1346 22
 x = a otherwise elseif
-@@ kw37_elseif_1329 24
+@@ kw37_elseif_1347 24
 x = a otherwise b elseif
-@@ kw37_elseif_1330 29
+@@ kw37_elseif_1348 29
 x = a otherwise elseif do end
-@@ kw37_elseif_1331 16
+@@ kw37_elseif_1349 16
 on elseif do end
-@@ kw37_elseif_1332 22
+@@ kw37_elseif_1350 22
 f() otherwise elseif 1
-@@ kw37_elseif_1333 25
+@@ kw37_elseif_1351 25
 return a otherwise elseif
-@@ kw37_else_1334 20
+@@ kw37_else_1352 20
 x = a otherwise else
-@@ kw37_else_1335 22
+@@ kw37_else_1353 22
 x = a otherwise b else
-@@ kw37_else_1336 27
+@@ kw37_else_1354 27
 x = a otherwise else do end
-@@ kw37_else_1337 14
+@@ kw37_else_1355 14
 on else do end
-@@ kw37_else_1338 20
+@@ kw37_else_1356 20
 f() otherwise else 1
-@@ kw37_else_1339 23
+@@ kw37_else_1357 23
 return a otherwise else
-@@ kw37_end_1340 19
+@@ kw37_end_1358 19
 x = a otherwise end
-@@ kw37_end_1341 21
+@@ kw37_end_1359 21
 x = a otherwise b end
-@@ kw37_end_1342 26
+@@ kw37_end_1360 26
 x = a otherwise end do end
-@@ kw37_end_1343 13
+@@ kw37_end_1361 13
 on end do end
-@@ kw37_end_1344 19
+@@ kw37_end_1362 19
 f() otherwise end 1
-@@ kw37_end_1345 22
+@@ kw37_end_1363 22
 return a otherwise end
-@@ kw37_loop_1346 20
+@@ kw37_loop_1364 20
 x = a otherwise loop
-@@ kw37_loop_1347 22
+@@ kw37_loop_1365 22
 x = a otherwise b loop
-@@ kw37_loop_1348 27
+@@ kw37_loop_1366 27
 x = a otherwise loop do end
-@@ kw37_loop_1349 14
+@@ kw37_loop_1367 14
 on loop do end
-@@ kw37_loop_1350 20
+@@ kw37_loop_1368 20
 f() otherwise loop 1
-@@ kw37_loop_1351 23
+@@ kw37_loop_1369 23
 return a otherwise loop
-@@ kw37_in_1352 18
+@@ kw37_in_1370 18
 x = a otherwise in
-@@ kw37_in_1353 20
+@@ kw37_in_1371 20
 x = a otherwise b in
-@@ kw37_in_1354 25
+@@ kw37_in_1372 25
 x = a otherwise in do end
-@@ kw37_in_1355 12
+@@ kw37_in_1373 12
 on in do end
-@@ kw37_in_1356 18
+@@ kw37_in_1374 18
 f() otherwise in 1
-@@ kw37_in_1357 21
+@@ kw37_in_1375 21
 return a otherwise in
-@@ kw37_do_1358 18
+@@ kw37_do_1376 18
 x = a otherwise do
-@@ kw37_do_1359 20
+@@ kw37_do_1377 20
 x = a otherwise b do
-@@ kw37_do_1360 25
+@@ kw37_do_1378 25
 x = a otherwise do do end
-@@ kw37_do_1361 12
+@@ kw37_do_1379 12
 on do do end
-@@ kw37_do_1362 18
+@@ kw37_do_1380 18
 f() otherwise do 1
-@@ kw37_do_1363 21
+@@ kw37_do_1381 21
 return a otherwise do
-@@ kw37_break_1364 21
+@@ kw37_break_1382 21
 x = a otherwise break
-@@ kw37_break_1365 23
+@@ kw37_break_1383 23
 x = a otherwise b break
-@@ kw37_break_1366 28
+@@ kw37_break_1384 28
 x = a otherwise break do end
-@@ kw37_break_1367 15
+@@ kw37_break_1385 15
 on break do end
-@@ kw37_break_1368 21
+@@ kw37_break_1386 21
 f() otherwise break 1
-@@ kw37_break_1369 24
+@@ kw37_break_1387 24
 return a otherwise break
-@@ kw37_continue_1370 24
+@@ kw37_continue_1388 24
 x = a otherwise continue
-@@ kw37_continue_1371 26
+@@ kw37_continue_1389 26
 x = a otherwise b continue
-@@ kw37_continue_1372 31
+@@ kw37_continue_1390 31
 x = a otherwise continue do end
-@@ kw37_continue_1373 18
+@@ kw37_continue_1391 18
 on continue do end
-@@ kw37_continue_1374 24
+@@ kw37_continue_1392 24
 f() otherwise continue 1
-@@ kw37_continue_1375 27
+@@ kw37_continue_1393 27
 return a otherwise continue
-@@ kw37_function_1376 24
+@@ kw37_function_1394 24
 x = a otherwise function
-@@ kw37_function_1377 26
+@@ kw37_function_1395 26
 x = a otherwise b function
-@@ kw37_function_1378 31
+@@ kw37_function_1396 31
 x = a otherwise function do end
-@@ kw37_function_1379 18
+@@ kw37_function_1397 18
 on function do end
-@@ kw37_function_1380 24
+@@ kw37_function_1398 24
 f() otherwise function 1
-@@ kw37_function_1381 27
+@@ kw37_function_1399 27
 return a otherwise function
-@@ kw37_thread_1382 22
+@@ kw37_thread_1400 22
 x = a otherwise thread
-@@ kw37_thread_1383 24
+@@ kw37_thread_1401 24
 x = a otherwise b thread
-@@ kw37_thread_1384 29
+@@ kw37_thread_1402 29
 x = a otherwise thread do end
-@@ kw37_thread_1385 16
+@@ kw37_thread_1403 16
 on thread do end
-@@ kw37_thread_1386 22
+@@ kw37_thread_1404 22
 f() otherwise thread 1
-@@ kw37_thread_1387 25
+@@ kw37_thread_1405 25
 return a otherwise thread
-@@ kw37_return_1388 22
+@@ kw37_return_1406 22
 x = a otherwise return
-@@ kw37_return_1389 24
+@@ kw37_return_1407 24
 x = a otherwise b return
-@@ kw37_return_1390 29
+@@ kw37_return_1408 29
 x = a otherwise return do end
-@@ kw37_return_1391 16
+@@ kw37_return_1409 16
 on return do end
-@@ kw37_return_1392 22
+@@ kw37_return_1410 22
 f() otherwise return 1
-@@ kw37_return_1393 25
+@@ kw37_return_1411 25
 return a otherwise return
-@@ kw37_not_1394 19
+@@ kw37_not_1412 19
 x = a otherwise not
-@@ kw37_not_1395 21
+@@ kw37_not_1413 21
 x = a otherwise b not
-@@ kw37_not_1396 26
+@@ kw37_not_1414 26
 x = a otherwise not do end
-@@ kw37_not_1397 13
+@@ kw37_not_1415 13
 on not do end
-@@ kw37_not_1398 19
+@@ kw37_not_1416 19
 f() otherwise not 1
-@@ kw37_not_1399 22
+@@ kw37_not_1417 22
 return a otherwise not
-@@ kw37_and_1400 19
+@@ kw37_and_1418 19
 x = a otherwise and
-@@ kw37_and_1401 21
+@@ kw37_and_1419 21
 x = a otherwise b and
-@@ kw37_and_1402 26
+@@ kw37_and_1420 26
 x = a otherwise and do end
-@@ kw37_and_1403 13
+@@ kw37_and_1421 13
 on and do end
-@@ kw37_and_1404 19
+@@ kw37_and_1422 19
 f() otherwise and 1
-@@ kw37_and_1405 22
+@@ kw37_and_1423 22
 return a otherwise and
-@@ kw37_or_1406 18
+@@ kw37_or_1424 18
 x = a otherwise or
-@@ kw37_or_1407 20
+@@ kw37_or_1425 20
 x = a otherwise b or
-@@ kw37_or_1408 25
+@@ kw37_or_1426 25
 x = a otherwise or do end
-@@ kw37_or_1409 12
+@@ kw37_or_1427 12
 on or do end
-@@ kw37_or_1410 18
+@@ kw37_or_1428 18
 f() otherwise or 1
-@@ kw37_or_1411 21
+@@ kw37_or_1429 21
 return a otherwise or
-@@ kw37_true_1412 20
+@@ kw37_true_1430 20
 x = a otherwise true
-@@ kw37_true_1413 22
+@@ kw37_true_1431 22
 x = a otherwise b true
-@@ kw37_true_1414 27
+@@ kw37_true_1432 27
 x = a otherwise true do end
-@@ kw37_true_1415 14
+@@ kw37_true_1433 14
 on true do end
-@@ kw37_true_1416 20
+@@ kw37_true_1434 20
 f() otherwise true 1
-@@ kw37_true_1417 23
+@@ kw37_true_1435 23
 return a otherwise true
-@@ kw37_false_1418 21
+@@ kw37_false_1436 21
 x = a otherwise false
-@@ kw37_false_1419 23
+@@ kw37_false_1437 23
 x = a otherwise b false
-@@ kw37_false_1420 28
+@@ kw37_false_1438 28
 x = a otherwise false do end
-@@ kw37_false_1421 15
+@@ kw37_false_1439 15
 on false do end
-@@ kw37_false_1422 21
+@@ kw37_false_1440 21
 f() otherwise false 1
-@@ kw37_false_1423 24
+@@ kw37_false_1441 24
 return a otherwise false
-@@ kw37_null_1424 20
+@@ kw37_null_1442 20
 x = a otherwise null
-@@ kw37_null_1425 22
+@@ kw37_null_1443 22
 x = a otherwise b null
-@@ kw37_null_1426 27
+@@ kw37_null_1444 27
 x = a otherwise null do end
-@@ kw37_null_1427 14
+@@ kw37_null_1445 14
 on null do end
-@@ kw37_null_1428 20
+@@ kw37_null_1446 20
 f() otherwise null 1
-@@ kw37_null_1429 23
+@@ kw37_null_1447 23
 return a otherwise null
-@@ kw37_infinite_1430 24
+@@ kw37_infinite_1448 24
 x = a otherwise infinite
-@@ kw37_infinite_1431 26
+@@ kw37_infinite_1449 26
 x = a otherwise b infinite
-@@ kw37_infinite_1432 31
+@@ kw37_infinite_1450 31
 x = a otherwise infinite do end
-@@ kw37_infinite_1433 18
+@@ kw37_infinite_1451 18
 on infinite do end
-@@ kw37_infinite_1434 24
+@@ kw37_infinite_1452 24
 f() otherwise infinite 1
-@@ kw37_infinite_1435 27
+@@ kw37_infinite_1453 27
 return a otherwise infinite
-@@ kw37_limit_1436 21
+@@ kw37_limit_1454 21
 x = a otherwise limit
-@@ kw37_limit_1437 23
+@@ kw37_limit_1455 23
 x = a otherwise b limit
-@@ kw37_limit_1438 28
+@@ kw37_limit_1456 28
 x = a otherwise limit do end
-@@ kw37_limit_1439 15
+@@ kw37_limit_1457 15
 on limit do end
-@@ kw37_limit_1440 21
+@@ kw37_limit_1458 21
 f() otherwise limit 1
-@@ kw37_limit_1441 24
+@@ kw37_limit_1459 24
 return a otherwise limit
-@@ kw37_multi_1442 21
+@@ kw37_multi_1460 21
 x = a otherwise multi
-@@ kw37_multi_1443 23
+@@ kw37_multi_1461 23
 x = a otherwise b multi
-@@ kw37_multi_1444 28
+@@ kw37_multi_1462 28
 x = a otherwise multi do end
-@@ kw37_multi_1445 15
+@@ kw37_multi_1463 15
 on multi do end
-@@ kw37_multi_1446 21
+@@ kw37_multi_1464 21
 f() otherwise multi 1
-@@ kw37_multi_1447 24
+@@ kw37_multi_1465 24
 return a otherwise multi
-@@ kw37_monitor_1448 23
+@@ kw37_monitor_1466 23
 x = a otherwise monitor
-@@ kw37_monitor_1449 25
+@@ kw37_monitor_1467 25
 x = a otherwise b monitor
-@@ kw37_monitor_1450 30
+@@ kw37_monitor_1468 30
 x = a otherwise monitor do end
-@@ kw37_monitor_1451 17
+@@ kw37_monitor_1469 17
 on monitor do end
-@@ kw37_monitor_1452 23
+@@ kw37_monitor_1470 23
 f() otherwise monitor 1
-@@ kw37_monitor_1453 26
+@@ kw37_monitor_1471 26
 return a otherwise monitor
-@@ kw37_debug_1454 21
+@@ kw37_debug_1472 21
 x = a otherwise debug
-@@ kw37_debug_1455 23
+@@ kw37_debug_1473 23
 x = a otherwise b debug
-@@ kw37_debug_1456 28
+@@ kw37_debug_1474 28
 x = a otherwise debug do end
-@@ kw37_debug_1457 15
+@@ kw37_debug_1475 15
 on debug do end
-@@ kw37_debug_1458 21
+@@ kw37_debug_1476 21
 f() otherwise debug 1
-@@ kw37_debug_1459 24
+@@ kw37_debug_1477 24
 return a otherwise debug
-@@ kw37_import_1460 22
+@@ kw37_import_1478 22
 x = a otherwise import
-@@ kw37_import_1461 24
+@@ kw37_import_1479 24
 x = a otherwise b import
-@@ kw37_import_1462 29
+@@ kw37_import_1480 29
 x = a otherwise import do end
-@@ kw37_import_1463 16
+@@ kw37_import_1481 16
 on import do end
-@@ kw37_import_1464 22
+@@ kw37_import_1482 22
 f() otherwise import 1
-@@ kw37_import_1465 25
+@@ kw37_import_1483 25
 return a otherwise import
-@@ kw37_as_1466 18
+@@ kw37_as_1484 18
 x = a otherwise as
-@@ kw37_as_1467 20
+@@ kw37_as_1485 20
 x = a otherwise b as
-@@ kw37_as_1468 25
+@@ kw37_as_1486 25
 x = a otherwise as do end
-@@ kw37_as_1469 12
+@@ kw37_as_1487 12
 on as do end
-@@ kw37_as_1470 18
+@@ kw37_as_1488 18
 f() otherwise as 1
-@@ kw37_as_1471 21
+@@ kw37_as_1489 21
 return a otherwise as
-@@ kw37_on_1472 18
-x = a otherwise on
-@@ kw37_on_1473 20
-x = a otherwise b on
-@@ kw37_on_1474 25
-x = a otherwise on do end
-@@ kw37_on_1475 12
-on on do end
-@@ kw37_on_1476 18
-f() otherwise on 1
-@@ kw37_on_1477 21
-return a otherwise on
-@@ kw37_otherwise_1478 25
+@@ kw37_onerror_1490 23
+x = a otherwise onerror
+@@ kw37_onerror_1491 25
+x = a otherwise b onerror
+@@ kw37_onerror_1492 30
+x = a otherwise onerror do end
+@@ kw37_onerror_1493 17
+on onerror do end
+@@ kw37_onerror_1494 23
+f() otherwise onerror 1
+@@ kw37_onerror_1495 26
+return a otherwise onerror
+@@ kw37_onstop_1496 22
+x = a otherwise onstop
+@@ kw37_onstop_1497 24
+x = a otherwise b onstop
+@@ kw37_onstop_1498 29
+x = a otherwise onstop do end
+@@ kw37_onstop_1499 16
+on onstop do end
+@@ kw37_onstop_1500 22
+f() otherwise onstop 1
+@@ kw37_onstop_1501 25
+return a otherwise onstop
+@@ kw37_otherwise_1502 25
 x = a otherwise otherwise
-@@ kw37_otherwise_1479 27
+@@ kw37_otherwise_1503 27
 x = a otherwise b otherwise
-@@ kw37_otherwise_1480 32
+@@ kw37_otherwise_1504 32
 x = a otherwise otherwise do end
-@@ kw37_otherwise_1481 19
+@@ kw37_otherwise_1505 19
 on otherwise do end
-@@ kw37_otherwise_1482 25
+@@ kw37_otherwise_1506 25
 f() otherwise otherwise 1
-@@ kw37_otherwise_1483 28
+@@ kw37_otherwise_1507 28
 return a otherwise otherwise
 @@ v37_0000 17
 x = a otherwise 5
@@ -6109,4 +6157,1906 @@ function f() do on stop do x = r otherwise return 1 end end
 function f() do on stop do multi r do thread a: g() end end end
 @@ v39_0077_nl 64
 function f() do on stop do multi r do thread a: g() end end end
+
+@@ kw40_if_2397 17
+onerror if do end
+@@ kw40_if_2398 16
+onstop if do end
+@@ kw40_then_2399 19
+onerror then do end
+@@ kw40_then_2400 18
+onstop then do end
+@@ kw40_elseif_2401 21
+onerror elseif do end
+@@ kw40_elseif_2402 20
+onstop elseif do end
+@@ kw40_else_2403 19
+onerror else do end
+@@ kw40_else_2404 18
+onstop else do end
+@@ kw40_end_2405 18
+onerror end do end
+@@ kw40_end_2406 17
+onstop end do end
+@@ kw40_loop_2407 19
+onerror loop do end
+@@ kw40_loop_2408 18
+onstop loop do end
+@@ kw40_in_2409 17
+onerror in do end
+@@ kw40_in_2410 16
+onstop in do end
+@@ kw40_do_2411 17
+onerror do do end
+@@ kw40_do_2412 16
+onstop do do end
+@@ kw40_break_2413 20
+onerror break do end
+@@ kw40_break_2414 19
+onstop break do end
+@@ kw40_continue_2415 23
+onerror continue do end
+@@ kw40_continue_2416 22
+onstop continue do end
+@@ kw40_function_2417 23
+onerror function do end
+@@ kw40_function_2418 22
+onstop function do end
+@@ kw40_thread_2419 21
+onerror thread do end
+@@ kw40_thread_2420 20
+onstop thread do end
+@@ kw40_return_2421 21
+onerror return do end
+@@ kw40_return_2422 20
+onstop return do end
+@@ kw40_not_2423 18
+onerror not do end
+@@ kw40_not_2424 17
+onstop not do end
+@@ kw40_and_2425 18
+onerror and do end
+@@ kw40_and_2426 17
+onstop and do end
+@@ kw40_or_2427 17
+onerror or do end
+@@ kw40_or_2428 16
+onstop or do end
+@@ kw40_true_2429 19
+onerror true do end
+@@ kw40_true_2430 18
+onstop true do end
+@@ kw40_false_2431 20
+onerror false do end
+@@ kw40_false_2432 19
+onstop false do end
+@@ kw40_null_2433 19
+onerror null do end
+@@ kw40_null_2434 18
+onstop null do end
+@@ kw40_infinite_2435 23
+onerror infinite do end
+@@ kw40_infinite_2436 22
+onstop infinite do end
+@@ kw40_limit_2437 20
+onerror limit do end
+@@ kw40_limit_2438 19
+onstop limit do end
+@@ kw40_multi_2439 20
+onerror multi do end
+@@ kw40_multi_2440 19
+onstop multi do end
+@@ kw40_monitor_2441 22
+onerror monitor do end
+@@ kw40_monitor_2442 21
+onstop monitor do end
+@@ kw40_debug_2443 20
+onerror debug do end
+@@ kw40_debug_2444 19
+onstop debug do end
+@@ kw40_import_2445 21
+onerror import do end
+@@ kw40_import_2446 20
+onstop import do end
+@@ kw40_as_2447 17
+onerror as do end
+@@ kw40_as_2448 16
+onstop as do end
+@@ kw40_onerror_2449 22
+onerror onerror do end
+@@ kw40_onerror_2450 21
+onstop onerror do end
+@@ kw40_onstop_2451 21
+onerror onstop do end
+@@ kw40_onstop_2452 20
+onstop onstop do end
+@@ kw40_otherwise_2453 24
+onerror otherwise do end
+@@ kw40_otherwise_2454 23
+onstop otherwise do end
+@@ v40_0000 30
+x = a otherwise onerror do end
+@@ v40_0000_nl 31
+x = a otherwise onerror do end
+
+@@ v40_0001 38
+x = a otherwise onerror failure do end
+@@ v40_0001_nl 39
+x = a otherwise onerror failure do end
+
+@@ v40_0002 14
+onerror do end
+@@ v40_0002_nl 15
+onerror do end
+
+@@ v40_0003 22
+onerror failure do end
+@@ v40_0003_nl 23
+onerror failure do end
+
+@@ v40_0004 14
+onerror do
+end
+@@ v40_0004_nl 15
+onerror do
+end
+
+@@ v40_0005 22
+onerror failure do
+end
+@@ v40_0005_nl 23
+onerror failure do
+end
+
+@@ v40_0006 60
+onerror do PRINT(_ERROR.message) return {"failed": true} end
+@@ v40_0006_nl 61
+onerror do PRINT(_ERROR.message) return {"failed": true} end
+
+@@ v40_0007 68
+onerror failure do PRINT(_ERROR.message) return {"failed": true} end
+@@ v40_0007_nl 69
+onerror failure do PRINT(_ERROR.message) return {"failed": true} end
+
+@@ v40_0008 20
+onerror do end x = 1
+@@ v40_0008_nl 21
+onerror do end x = 1
+
+@@ v40_0009 28
+onerror failure do end x = 1
+@@ v40_0009_nl 29
+onerror failure do end x = 1
+
+@@ v40_0010 20
+x = 1 onerror do end
+@@ v40_0010_nl 21
+x = 1 onerror do end
+
+@@ v40_0011 28
+x = 1 onerror failure do end
+@@ v40_0011_nl 29
+x = 1 onerror failure do end
+
+@@ v40_0012 28
+import a as b onerror do end
+@@ v40_0012_nl 29
+import a as b onerror do end
+
+@@ v40_0013 36
+import a as b onerror failure do end
+@@ v40_0013_nl 37
+import a as b onerror failure do end
+
+@@ v40_0014 34
+import a as b x = 1 onerror do end
+@@ v40_0014_nl 35
+import a as b x = 1 onerror do end
+
+@@ v40_0015 42
+import a as b x = 1 onerror failure do end
+@@ v40_0015_nl 43
+import a as b x = 1 onerror failure do end
+
+@@ v40_0016 29
+onerror do end onerror do end
+@@ v40_0016_nl 30
+onerror do end onerror do end
+
+@@ v40_0017 45
+onerror failure do end onerror failure do end
+@@ v40_0017_nl 46
+onerror failure do end onerror failure do end
+
+@@ v40_0018 29
+onerror do onerror do end end
+@@ v40_0018_nl 30
+onerror do onerror do end end
+
+@@ v40_0019 45
+onerror failure do onerror failure do end end
+@@ v40_0019_nl 46
+onerror failure do onerror failure do end end
+
+@@ v40_0020 34
+function f() do onerror do end end
+@@ v40_0020_nl 35
+function f() do onerror do end end
+
+@@ v40_0021 42
+function f() do onerror failure do end end
+@@ v40_0021_nl 43
+function f() do onerror failure do end end
+
+@@ v40_0022 28
+if a then onerror do end end
+@@ v40_0022_nl 29
+if a then onerror do end end
+
+@@ v40_0023 36
+if a then onerror failure do end end
+@@ v40_0023_nl 37
+if a then onerror failure do end end
+
+@@ v40_0024 28
+loop a do onerror do end end
+@@ v40_0024_nl 29
+loop a do onerror do end end
+
+@@ v40_0025 36
+loop a do onerror failure do end end
+@@ v40_0025_nl 37
+loop a do onerror failure do end end
+
+@@ v40_0026 27
+multi do onerror do end end
+@@ v40_0026_nl 28
+multi do onerror do end end
+
+@@ v40_0027 35
+multi do onerror failure do end end
+@@ v40_0027_nl 36
+multi do onerror failure do end end
+
+@@ v40_0028 37
+multi do monitor 1 onerror do end end
+@@ v40_0028_nl 38
+multi do monitor 1 onerror do end end
+
+@@ v40_0029 45
+multi do monitor 1 onerror failure do end end
+@@ v40_0029_nl 46
+multi do monitor 1 onerror failure do end end
+
+@@ v40_0030 7
+onerror
+@@ v40_0030_nl 8
+onerror
+
+@@ v40_0031 15
+onerror failure
+@@ v40_0031_nl 16
+onerror failure
+
+@@ v40_0032 10
+onerror do
+@@ v40_0032_nl 11
+onerror do
+
+@@ v40_0033 18
+onerror failure do
+@@ v40_0033_nl 19
+onerror failure do
+
+@@ v40_0034 16
+onerror do x = 1
+@@ v40_0034_nl 17
+onerror do x = 1
+
+@@ v40_0035 24
+onerror failure do x = 1
+@@ v40_0035_nl 25
+onerror failure do x = 1
+
+@@ v40_0036 11
+onerror end
+@@ v40_0036_nl 12
+onerror end
+
+@@ v40_0037 19
+onerror failure end
+@@ v40_0037_nl 20
+onerror failure end
+
+@@ v40_0038 20
+onerror error do end
+@@ v40_0038_nl 21
+onerror error do end
+
+@@ v40_0039 28
+onerror failure error do end
+@@ v40_0039_nl 29
+onerror failure error do end
+
+@@ v40_0040 18
+onerror do end end
+@@ v40_0040_nl 19
+onerror do end end
+
+@@ v40_0041 26
+onerror failure do end end
+@@ v40_0041_nl 27
+onerror failure do end end
+
+@@ v40_0042 16
+onerror.x do end
+@@ v40_0042_nl 17
+onerror.x do end
+
+@@ v40_0043 24
+onerror failure.x do end
+@@ v40_0043_nl 25
+onerror failure.x do end
+
+@@ v40_0044 16
+onerror() do end
+@@ v40_0044_nl 17
+onerror() do end
+
+@@ v40_0045 24
+onerror failure() do end
+@@ v40_0045_nl 25
+onerror failure() do end
+
+@@ v40_0046 11
+onerror = 1
+@@ v40_0046_nl 12
+onerror = 1
+
+@@ v40_0047 19
+onerror failure = 1
+@@ v40_0047_nl 20
+onerror failure = 1
+
+@@ v40_0048 20
+onerror do break end
+@@ v40_0048_nl 21
+onerror do break end
+
+@@ v40_0049 28
+onerror failure do break end
+@@ v40_0049_nl 29
+onerror failure do break end
+
+@@ v40_0050 23
+onerror do continue end
+@@ v40_0050_nl 24
+onerror do continue end
+
+@@ v40_0051 31
+onerror failure do continue end
+@@ v40_0051_nl 32
+onerror failure do continue end
+
+@@ v40_0052 34
+onerror do loop a do break end end
+@@ v40_0052_nl 35
+onerror do loop a do break end end
+
+@@ v40_0053 42
+onerror failure do loop a do break end end
+@@ v40_0053_nl 43
+onerror failure do loop a do break end end
+
+@@ v40_0054 56
+onerror do x = a otherwise e do PRINT(e.message) end end
+@@ v40_0054_nl 57
+onerror do x = a otherwise e do PRINT(e.message) end end
+
+@@ v40_0055 64
+onerror failure do x = a otherwise e do PRINT(e.message) end end
+@@ v40_0055_nl 65
+onerror failure do x = a otherwise e do PRINT(e.message) end end
+
+@@ v40_0056 23
+onerror do return
+1 end
+@@ v40_0056_nl 24
+onerror do return
+1 end
+
+@@ v40_0057 31
+onerror failure do return
+1 end
+@@ v40_0057_nl 32
+onerror failure do return
+1 end
+
+@@ v40_0058 14
+onerror
+do
+end
+@@ v40_0058_nl 15
+onerror
+do
+end
+
+@@ v40_0059 22
+onerror
+failure
+do
+end
+@@ v40_0059_nl 23
+onerror
+failure
+do
+end
+
+@@ v40_0060 28
+onerror do end
+import a as b
+@@ v40_0060_nl 29
+onerror do end
+import a as b
+
+@@ v40_0061 36
+onerror failure do end
+import a as b
+@@ v40_0061_nl 37
+onerror failure do end
+import a as b
+
+@@ v40_0062 34
+loop a do onerror do break end end
+@@ v40_0062_nl 35
+loop a do onerror do break end end
+
+@@ v40_0063 42
+loop a do onerror failure do break end end
+@@ v40_0063_nl 43
+loop a do onerror failure do break end end
+
+@@ v40_0064 50
+onerror do end loop a do x = b otherwise break end
+@@ v40_0064_nl 51
+onerror do end loop a do x = b otherwise break end
+
+@@ v40_0065 58
+onerror failure do end loop a do x = b otherwise break end
+@@ v40_0065_nl 59
+onerror failure do end loop a do x = b otherwise break end
+
+@@ v40_0066 20
+onerror do end
+x = 1
+@@ v40_0066_nl 21
+onerror do end
+x = 1
+
+@@ v40_0067 28
+onerror failure do end
+x = 1
+@@ v40_0067_nl 29
+onerror failure do end
+x = 1
+
+@@ v40_0068 20
+x = 1
+onerror do end
+@@ v40_0068_nl 21
+x = 1
+onerror do end
+
+@@ v40_0069 28
+x = 1
+onerror failure do end
+@@ v40_0069_nl 29
+x = 1
+onerror failure do end
+
+@@ v40_0070 28
+import a as b
+onerror do end
+@@ v40_0070_nl 29
+import a as b
+onerror do end
+
+@@ v40_0071 36
+import a as b
+onerror failure do end
+@@ v40_0071_nl 37
+import a as b
+onerror failure do end
+
+@@ v40_0072 51
+import a as b
+onerror do
+    PRINT(1)
+end
+PRINT(2)
+
+@@ v40_0072_nl 52
+import a as b
+onerror do
+    PRINT(1)
+end
+PRINT(2)
+
+
+@@ v40_0073 59
+import a as b
+onerror failure do
+    PRINT(1)
+end
+PRINT(2)
+
+@@ v40_0073_nl 60
+import a as b
+onerror failure do
+    PRINT(1)
+end
+PRINT(2)
+
+
+@@ v40_0074 34
+import a as b
+x = 1
+onerror do end
+@@ v40_0074_nl 35
+import a as b
+x = 1
+onerror do end
+
+@@ v40_0075 42
+import a as b
+x = 1
+onerror failure do end
+@@ v40_0075_nl 43
+import a as b
+x = 1
+onerror failure do end
+
+@@ v40_0076 29
+onerror do end
+onerror do end
+@@ v40_0076_nl 30
+onerror do end
+onerror do end
+
+@@ v40_0077 45
+onerror failure do end
+onerror failure do end
+@@ v40_0077_nl 46
+onerror failure do end
+onerror failure do end
+
+@@ v40_0078 56
+function f() do
+    PRINT(1)
+    onerror do
+    end
+end
+
+@@ v40_0078_nl 57
+function f() do
+    PRINT(1)
+    onerror do
+    end
+end
+
+
+@@ v40_0079 64
+function f() do
+    PRINT(1)
+    onerror failure do
+    end
+end
+
+@@ v40_0079_nl 65
+function f() do
+    PRINT(1)
+    onerror failure do
+    end
+end
+
+
+@@ v40_0080 52
+onerror do end
+loop a do onerror do continue end end
+@@ v40_0080_nl 53
+onerror do end
+loop a do onerror do continue end end
+
+@@ v40_0081 68
+onerror failure do end
+loop a do onerror failure do continue end end
+@@ v40_0081_nl 69
+onerror failure do end
+loop a do onerror failure do continue end end
+
+@@ v40_0082 46
+onerror do function f() do on x do end end end
+@@ v40_0082_nl 47
+onerror do function f() do on x do end end end
+
+@@ v40_0083 54
+onerror failure do function f() do on x do end end end
+@@ v40_0083_nl 55
+onerror failure do function f() do on x do end end end
+
+@@ v40_0084 36
+onerror do x = r otherwise break end
+@@ v40_0084_nl 37
+onerror do x = r otherwise break end
+
+@@ v40_0085 44
+onerror failure do x = r otherwise break end
+@@ v40_0085_nl 45
+onerror failure do x = r otherwise break end
+
+@@ v40_0086 37
+x = r otherwise do onerror do end end
+@@ v40_0086_nl 38
+x = r otherwise do onerror do end end
+
+@@ v40_0087 45
+x = r otherwise do onerror failure do end end
+@@ v40_0087_nl 46
+x = r otherwise do onerror failure do end end
+
+@@ v40_0088 52
+onerror do end
+x = r otherwise do onerror do end end
+@@ v40_0088_nl 53
+onerror do end
+x = r otherwise do onerror do end end
+
+@@ v40_0089 68
+onerror failure do end
+x = r otherwise do onerror failure do end end
+@@ v40_0089_nl 69
+onerror failure do end
+x = r otherwise do onerror failure do end end
+
+@@ v40_0090 22
+onerror
+failure do end
+@@ v40_0090_nl 23
+onerror
+failure do end
+
+@@ v40_0091 18
+
+
+  onerror do end
+@@ v40_0091_nl 19
+
+
+  onerror do end
+
+@@ v40_0092 26
+
+
+  onerror failure do end
+@@ v40_0092_nl 27
+
+
+  onerror failure do end
+
+@@ v40_0093 19
+// c
+onerror do end
+@@ v40_0093_nl 20
+// c
+onerror do end
+
+@@ v40_0094 27
+// c
+onerror failure do end
+@@ v40_0094_nl 28
+// c
+onerror failure do end
+
+@@ v40_0095 41
+onerror do end on e do end onerror do end
+@@ v40_0095_nl 42
+onerror do end on e do end onerror do end
+
+@@ v40_0096 57
+onerror failure do end on e do end onerror failure do end
+@@ v40_0096_nl 58
+onerror failure do end on e do end onerror failure do end
+
+@@ v40_0097 18
+onerror do g() end
+@@ v40_0097_nl 19
+onerror do g() end
+
+@@ v40_0098 26
+onerror failure do g() end
+@@ v40_0098_nl 27
+onerror failure do g() end
+
+@@ v40_0099 20
+onerror do debug end
+@@ v40_0099_nl 21
+onerror do debug end
+
+@@ v40_0100 28
+onerror failure do debug end
+@@ v40_0100_nl 29
+onerror failure do debug end
+
+@@ v40_0101 28
+onerror do loop a do end end
+@@ v40_0101_nl 29
+onerror do loop a do end end
+
+@@ v40_0102 36
+onerror failure do loop a do end end
+@@ v40_0102_nl 37
+onerror failure do loop a do end end
+
+@@ v40_0103 27
+onerror do multi do end end
+@@ v40_0103_nl 28
+onerror do multi do end end
+
+@@ v40_0104 35
+onerror failure do multi do end end
+@@ v40_0104_nl 36
+onerror failure do multi do end end
+
+@@ v40_0105 26
+x = 1
+onerror do debug end
+@@ v40_0105_nl 27
+x = 1
+onerror do debug end
+
+@@ v40_0106 34
+x = 1
+onerror failure do debug end
+@@ v40_0106_nl 35
+x = 1
+onerror failure do debug end
+
+@@ v40_0107 34
+import a as b
+onerror do end
+x = 1
+@@ v40_0107_nl 35
+import a as b
+onerror do end
+x = 1
+
+@@ v40_0108 42
+import a as b
+onerror failure do end
+x = 1
+@@ v40_0108_nl 43
+import a as b
+onerror failure do end
+x = 1
+
+@@ v40_0109 49
+onerror do end
+function f() do onerror do end end
+@@ v40_0109_nl 50
+onerror do end
+function f() do onerror do end end
+
+@@ v40_0110 65
+onerror failure do end
+function f() do onerror failure do end end
+@@ v40_0110_nl 66
+onerror failure do end
+function f() do onerror failure do end end
+
+@@ v40_0111 33
+function f() do onstop do end end
+@@ v40_0111_nl 34
+function f() do onstop do end end
+
+@@ v40_0112 37
+function f() do onstop how do end end
+@@ v40_0112_nl 38
+function f() do onstop how do end end
+
+@@ v40_0113 39
+function f() do x = 1 onstop do end end
+@@ v40_0113_nl 40
+function f() do x = 1 onstop do end end
+
+@@ v40_0114 43
+function f() do x = 1 onstop how do end end
+@@ v40_0114_nl 44
+function f() do x = 1 onstop how do end end
+
+@@ v40_0115 13
+onstop do end
+@@ v40_0115_nl 14
+onstop do end
+
+@@ v40_0116 17
+onstop how do end
+@@ v40_0116_nl 18
+onstop how do end
+
+@@ v40_0117 39
+function f() do onstop do end x = 1 end
+@@ v40_0117_nl 40
+function f() do onstop do end x = 1 end
+
+@@ v40_0118 43
+function f() do onstop how do end x = 1 end
+@@ v40_0118_nl 44
+function f() do onstop how do end x = 1 end
+
+@@ v40_0119 47
+function f() do onstop do end onstop do end end
+@@ v40_0119_nl 48
+function f() do onstop do end onstop do end end
+
+@@ v40_0120 55
+function f() do onstop how do end onstop how do end end
+@@ v40_0120_nl 56
+function f() do onstop how do end onstop how do end end
+
+@@ v40_0121 61
+function f() do onstop do end onstop do end onstop do end end
+@@ v40_0121_nl 62
+function f() do onstop do end onstop do end onstop do end end
+
+@@ v40_0122 73
+function f() do onstop how do end onstop how do end onstop how do end end
+@@ v40_0122_nl 74
+function f() do onstop how do end onstop how do end onstop how do end end
+
+@@ v40_0123 47
+function f() do if a then onstop do end end end
+@@ v40_0123_nl 48
+function f() do if a then onstop do end end end
+
+@@ v40_0124 51
+function f() do if a then onstop how do end end end
+@@ v40_0124_nl 52
+function f() do if a then onstop how do end end end
+
+@@ v40_0125 47
+function f() do loop a do onstop do end end end
+@@ v40_0125_nl 48
+function f() do loop a do onstop do end end end
+
+@@ v40_0126 51
+function f() do loop a do onstop how do end end end
+@@ v40_0126_nl 52
+function f() do loop a do onstop how do end end end
+
+@@ v40_0127 46
+function f() do multi do onstop do end end end
+@@ v40_0127_nl 47
+function f() do multi do onstop do end end end
+
+@@ v40_0128 50
+function f() do multi do onstop how do end end end
+@@ v40_0128_nl 51
+function f() do multi do onstop how do end end end
+
+@@ v40_0129 38
+multi r do monitor 5 onstop do end end
+@@ v40_0129_nl 39
+multi r do monitor 5 onstop do end end
+
+@@ v40_0130 42
+multi r do monitor 5 onstop how do end end
+@@ v40_0130_nl 43
+multi r do monitor 5 onstop how do end end
+
+@@ v40_0131 28
+onerror do onstop do end end
+@@ v40_0131_nl 29
+onerror do onstop do end end
+
+@@ v40_0132 40
+onerror failure do onstop how do end end
+@@ v40_0132_nl 41
+onerror failure do onstop how do end end
+
+@@ v40_0133 47
+function f() do onstop do onstop do end end end
+@@ v40_0133_nl 48
+function f() do onstop do onstop do end end end
+
+@@ v40_0134 55
+function f() do onstop how do onstop how do end end end
+@@ v40_0134_nl 56
+function f() do onstop how do onstop how do end end end
+
+@@ v40_0135 39
+function f() do onstop do break end end
+@@ v40_0135_nl 40
+function f() do onstop do break end end
+
+@@ v40_0136 43
+function f() do onstop how do break end end
+@@ v40_0136_nl 44
+function f() do onstop how do break end end
+
+@@ v40_0137 53
+function f() do onstop do loop a do break end end end
+@@ v40_0137_nl 54
+function f() do onstop do loop a do break end end end
+
+@@ v40_0138 57
+function f() do onstop how do loop a do break end end end
+@@ v40_0138_nl 58
+function f() do onstop how do loop a do break end end end
+
+@@ v40_0139 42
+function f() do onstop do return
+1 end end
+@@ v40_0139_nl 43
+function f() do onstop do return
+1 end end
+
+@@ v40_0140 46
+function f() do onstop how do return
+1 end end
+@@ v40_0140_nl 47
+function f() do onstop how do return
+1 end end
+
+@@ v40_0141 36
+x = r otherwise do onstop do end end
+@@ v40_0141_nl 37
+x = r otherwise do onstop do end end
+
+@@ v40_0142 40
+x = r otherwise do onstop how do end end
+@@ v40_0142_nl 41
+x = r otherwise do onstop how do end end
+
+@@ v40_0143 56
+function f() do x = r otherwise do onstop do end end end
+@@ v40_0143_nl 57
+function f() do x = r otherwise do onstop do end end end
+
+@@ v40_0144 60
+function f() do x = r otherwise do onstop how do end end end
+@@ v40_0144_nl 61
+function f() do x = r otherwise do onstop how do end end end
+
+@@ v40_0145 67
+function f() do onstop do end end
+function g() do onstop do end end
+@@ v40_0145_nl 68
+function f() do onstop do end end
+function g() do onstop do end end
+
+@@ v40_0146 75
+function f() do onstop how do end end
+function g() do onstop how do end end
+@@ v40_0146_nl 76
+function f() do onstop how do end end
+function g() do onstop how do end end
+
+@@ v40_0147 67
+function f() do function g() do onstop do end end onstop do end end
+@@ v40_0147_nl 68
+function f() do function g() do onstop do end end onstop do end end
+
+@@ v40_0148 75
+function f() do function g() do onstop how do end end onstop how do end end
+@@ v40_0148_nl 76
+function f() do function g() do onstop how do end end onstop how do end end
+
+@@ v40_0149 53
+function f() do onstop do end function g() do end end
+@@ v40_0149_nl 54
+function f() do onstop do end function g() do end end
+
+@@ v40_0150 57
+function f() do onstop how do end function g() do end end
+@@ v40_0150_nl 58
+function f() do onstop how do end function g() do end end
+
+@@ v40_0151 28
+onstop do end
+onerror do end
+@@ v40_0151_nl 29
+onstop do end
+onerror do end
+
+@@ v40_0152 40
+onstop how do end
+onerror failure do end
+@@ v40_0152_nl 41
+onstop how do end
+onerror failure do end
+
+@@ v40_0153 28
+onerror do end
+onstop do end
+@@ v40_0153_nl 29
+onerror do end
+onstop do end
+
+@@ v40_0154 40
+onerror failure do end
+onstop how do end
+@@ v40_0154_nl 41
+onerror failure do end
+onstop how do end
+
+@@ v40_0155 27
+import a as b
+onstop do end
+@@ v40_0155_nl 28
+import a as b
+onstop do end
+
+@@ v40_0156 31
+import a as b
+onstop how do end
+@@ v40_0156_nl 32
+import a as b
+onstop how do end
+
+@@ v40_0157 42
+function f() do onstop do continue end end
+@@ v40_0157_nl 43
+function f() do onstop do continue end end
+
+@@ v40_0158 46
+function f() do onstop how do continue end end
+@@ v40_0158_nl 47
+function f() do onstop how do continue end end
+
+@@ v40_0159 53
+loop a do function f() do onstop do break end end end
+@@ v40_0159_nl 54
+loop a do function f() do onstop do break end end end
+
+@@ v40_0160 57
+loop a do function f() do onstop how do break end end end
+@@ v40_0160_nl 58
+loop a do function f() do onstop how do break end end end
+
+@@ v40_0161 47
+function f() do onstop do end
+end
+onstop do end
+@@ v40_0161_nl 48
+function f() do onstop do end
+end
+onstop do end
+
+@@ v40_0162 55
+function f() do onstop how do end
+end
+onstop how do end
+@@ v40_0162_nl 56
+function f() do onstop how do end
+end
+onstop how do end
+
+@@ v40_0163 61
+multi r do
+    thread a: f()
+monitor 10
+    onstop do end
+end
+@@ v40_0163_nl 62
+multi r do
+    thread a: f()
+monitor 10
+    onstop do end
+end
+
+@@ v40_0164 65
+multi r do
+    thread a: f()
+monitor 10
+    onstop how do end
+end
+@@ v40_0164_nl 66
+multi r do
+    thread a: f()
+monitor 10
+    onstop how do end
+end
+
+@@ v40_0165 87
+function f() do
+    multi r do
+    monitor 10
+        onstop do
+        end
+    end
+end
+@@ v40_0165_nl 88
+function f() do
+    multi r do
+    monitor 10
+        onstop do
+        end
+    end
+end
+
+@@ v40_0166 91
+function f() do
+    multi r do
+    monitor 10
+        onstop how do
+        end
+    end
+end
+@@ v40_0166_nl 92
+function f() do
+    multi r do
+    monitor 10
+        onstop how do
+        end
+    end
+end
+
+@@ v40_0167 74
+function f() do
+    if true then
+        onstop do
+        end
+    end
+end
+@@ v40_0167_nl 75
+function f() do
+    if true then
+        onstop do
+        end
+    end
+end
+
+@@ v40_0168 78
+function f() do
+    if true then
+        onstop how do
+        end
+    end
+end
+@@ v40_0168_nl 79
+function f() do
+    if true then
+        onstop how do
+        end
+    end
+end
+
+@@ v40_0169 23
+onstop do
+end
+PRINT(1)
+
+@@ v40_0169_nl 24
+onstop do
+end
+PRINT(1)
+
+
+@@ v40_0170 27
+onstop how do
+end
+PRINT(1)
+
+@@ v40_0170_nl 28
+onstop how do
+end
+PRINT(1)
+
+
+@@ v40_0171 43
+function f() do
+    onerror do
+    end
+end
+
+@@ v40_0171_nl 44
+function f() do
+    onerror do
+    end
+end
+
+
+@@ v40_0172 51
+function f() do
+    onerror failure do
+    end
+end
+
+@@ v40_0172_nl 52
+function f() do
+    onerror failure do
+    end
+end
+
+
+@@ v40_0173 99
+onerror do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    onstop do
+    end
+end
+f()
+
+@@ v40_0173_nl 100
+onerror do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    onstop do
+    end
+end
+f()
+
+
+@@ v40_0174 111
+onerror failure do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    onstop how do
+    end
+end
+f()
+
+@@ v40_0174_nl 112
+onerror failure do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    onstop how do
+    end
+end
+f()
+
+
+@@ v40_0175 27
+onstop do end onstop do end
+@@ v40_0175_nl 28
+onstop do end onstop do end
+
+@@ v40_0176 35
+onstop how do end onstop how do end
+@@ v40_0176_nl 36
+onstop how do end onstop how do end
+
+@@ v40_0177 48
+function f() do onstop do end onerror do end end
+@@ v40_0177_nl 49
+function f() do onstop do end onerror do end end
+
+@@ v40_0178 60
+function f() do onstop how do end onerror failure do end end
+@@ v40_0178_nl 61
+function f() do onstop how do end onerror failure do end end
+
+@@ v40_0179 48
+function f() do onerror do end onstop do end end
+@@ v40_0179_nl 49
+function f() do onerror do end onstop do end end
+
+@@ v40_0180 60
+function f() do onerror failure do end onstop how do end end
+@@ v40_0180_nl 61
+function f() do onerror failure do end onstop how do end end
+
+@@ v40_0181 6
+onstop
+@@ v40_0181_nl 7
+onstop
+
+@@ v40_0182 10
+onstop how
+@@ v40_0182_nl 11
+onstop how
+
+@@ v40_0183 9
+onstop do
+@@ v40_0183_nl 10
+onstop do
+
+@@ v40_0184 13
+onstop how do
+@@ v40_0184_nl 14
+onstop how do
+
+@@ v40_0185 10
+onstop end
+@@ v40_0185_nl 11
+onstop end
+
+@@ v40_0186 14
+onstop how end
+@@ v40_0186_nl 15
+onstop how end
+
+@@ v40_0187 17
+onstop
+how do end
+@@ v40_0187_nl 18
+onstop
+how do end
+
+@@ v40_0188 26
+function f() do onstop end
+@@ v40_0188_nl 27
+function f() do onstop end
+
+@@ v40_0189 30
+function f() do onstop how end
+@@ v40_0189_nl 31
+function f() do onstop how end
+
+@@ v40_0190 29
+function f() do onstop do end
+@@ v40_0190_nl 30
+function f() do onstop do end
+
+@@ v40_0191 33
+function f() do onstop how do end
+@@ v40_0191_nl 34
+function f() do onstop how do end
+
+@@ v40_0192 17
+onstop do end end
+@@ v40_0192_nl 18
+onstop do end end
+
+@@ v40_0193 21
+onstop how do end end
+@@ v40_0193_nl 22
+onstop how do end end
+
+@@ v40_0194 68
+function f() do
+    x = 1
+    onstop do
+        return x
+    end
+end
+@@ v40_0194_nl 69
+function f() do
+    x = 1
+    onstop do
+        return x
+    end
+end
+
+@@ v40_0195 72
+function f() do
+    x = 1
+    onstop how do
+        return x
+    end
+end
+@@ v40_0195_nl 73
+function f() do
+    x = 1
+    onstop how do
+        return x
+    end
+end
+
+@@ v40_0196 58
+function f() do onstop do x = r otherwise return 1 end end
+@@ v40_0196_nl 59
+function f() do onstop do x = r otherwise return 1 end end
+
+@@ v40_0197 62
+function f() do onstop how do x = r otherwise return 1 end end
+@@ v40_0197_nl 63
+function f() do onstop how do x = r otherwise return 1 end end
+
+@@ v40_0198 62
+function f() do onstop do multi r do thread a: g() end end end
+@@ v40_0198_nl 63
+function f() do onstop do multi r do thread a: g() end end end
+
+@@ v40_0199 66
+function f() do onstop how do multi r do thread a: g() end end end
+@@ v40_0199_nl 67
+function f() do onstop how do multi r do thread a: g() end end end
+
+@@ v40_0200 14
+onerror do end
+@@ v40_0200_nl 15
+onerror do end
+
+@@ v40_0201 16
+onerror e do end
+@@ v40_0201_nl 17
+onerror e do end
+
+@@ v40_0202 45
+onerror failure do PRINT(failure.message) end
+@@ v40_0202_nl 46
+onerror failure do PRINT(failure.message) end
+
+@@ v40_0203 61
+onerror e do return {"failed": true, "reason": e.message} end
+@@ v40_0203_nl 62
+onerror e do return {"failed": true, "reason": e.message} end
+
+@@ v40_0204 7
+onerror
+@@ v40_0204_nl 8
+onerror
+
+@@ v40_0205 9
+onerror e
+@@ v40_0205_nl 10
+onerror e
+
+@@ v40_0206 12
+onerror e do
+@@ v40_0206_nl 13
+onerror e do
+
+@@ v40_0207 10
+onerror do
+@@ v40_0207_nl 11
+onerror do
+
+@@ v40_0208 18
+onerror e f do end
+@@ v40_0208_nl 19
+onerror e f do end
+
+@@ v40_0209 16
+onerror 1 do end
+@@ v40_0209_nl 17
+onerror 1 do end
+
+@@ v40_0210 18
+onerror "e" do end
+@@ v40_0210_nl 19
+onerror "e" do end
+
+@@ v40_0211 18
+onerror e.x do end
+@@ v40_0211_nl 19
+onerror e.x do end
+
+@@ v40_0212 18
+onerror ::e do end
+@@ v40_0212_nl 19
+onerror ::e do end
+
+@@ v40_0213 18
+onerror e() do end
+@@ v40_0213_nl 19
+onerror e() do end
+
+@@ v40_0214 18
+onerror (e) do end
+@@ v40_0214_nl 19
+onerror (e) do end
+
+@@ v40_0215 16
+onerror do e end
+@@ v40_0215_nl 17
+onerror do e end
+
+@@ v40_0216 13
+onerror e = 1
+@@ v40_0216_nl 14
+onerror e = 1
+
+@@ v40_0217 20
+onerror e do end end
+@@ v40_0217_nl 21
+onerror e do end end
+
+@@ v40_0218 16
+onerror e
+do
+end
+@@ v40_0218_nl 17
+onerror e
+do
+end
+
+@@ v40_0219 16
+onerror
+e
+do
+end
+@@ v40_0219_nl 17
+onerror
+e
+do
+end
+
+@@ v40_0220 22
+onerror onerror do end
+@@ v40_0220_nl 23
+onerror onerror do end
+
+@@ v40_0221 21
+onerror onstop do end
+@@ v40_0221_nl 22
+onerror onstop do end
+
+@@ v40_0222 24
+onerror otherwise do end
+@@ v40_0222_nl 25
+onerror otherwise do end
+
+@@ v40_0223 17
+onerror do do end
+@@ v40_0223_nl 18
+onerror do do end
+
+@@ v40_0224 33
+onerror e do end onerror f do end
+@@ v40_0224_nl 34
+onerror e do end onerror f do end
+
+@@ v40_0225 22
+x = 1
+onerror e do end
+@@ v40_0225_nl 23
+x = 1
+onerror e do end
+
+@@ v40_0226 36
+import a as b
+onerror e do end
+x = 1
+@@ v40_0226_nl 37
+import a as b
+onerror e do end
+x = 1
+
+@@ v40_0227 36
+function f() do onerror e do end end
+@@ v40_0227_nl 37
+function f() do onerror e do end end
+
+@@ v40_0228 28
+if a then onerror do end end
+@@ v40_0228_nl 29
+if a then onerror do end end
+
+@@ v40_0229 13
+onstop do end
+@@ v40_0229_nl 14
+onstop do end
+
+@@ v40_0230 15
+onstop s do end
+@@ v40_0230_nl 16
+onstop s do end
+
+@@ v40_0231 6
+onstop
+@@ v40_0231_nl 7
+onstop
+
+@@ v40_0232 8
+onstop s
+@@ v40_0232_nl 9
+onstop s
+
+@@ v40_0233 11
+onstop s do
+@@ v40_0233_nl 12
+onstop s do
+
+@@ v40_0234 17
+onstop s t do end
+@@ v40_0234_nl 18
+onstop s t do end
+
+@@ v40_0235 15
+onstop 1 do end
+@@ v40_0235_nl 16
+onstop 1 do end
+
+@@ v40_0236 17
+onstop s.x do end
+@@ v40_0236_nl 18
+onstop s.x do end
+
+@@ v40_0237 17
+onstop s() do end
+@@ v40_0237_nl 18
+onstop s() do end
+
+@@ v40_0238 20
+onstop onstop do end
+@@ v40_0238_nl 21
+onstop onstop do end
+
+@@ v40_0239 61
+function f() do onstop s do PRINT(s.message) return 1 end end
+@@ v40_0239_nl 62
+function f() do onstop s do PRINT(s.message) return 1 end end
+
+@@ v40_0240 33
+function f() do onstop do end end
+@@ v40_0240_nl 34
+function f() do onstop do end end
+
+@@ v40_0241 50
+function f() do x = 1 onstop s do return x end end
+@@ v40_0241_nl 51
+function f() do x = 1 onstop s do return x end end
+
+@@ v40_0242 41
+function f() do onstop s do end x = 1 end
+@@ v40_0242_nl 42
+function f() do onstop s do end x = 1 end
+
+@@ v40_0243 51
+function f() do onstop s do end onstop t do end end
+@@ v40_0243_nl 52
+function f() do onstop s do end onstop t do end end
+
+@@ v40_0244 48
+function f() do onstop do end onerror do end end
+@@ v40_0244_nl 49
+function f() do onstop do end onerror do end end
+
+@@ v40_0245 32
+onstop s do end
+onerror e do end
+@@ v40_0245_nl 33
+onstop s do end
+onerror e do end
+
+@@ v40_0246 32
+onerror e do end
+onstop s do end
+@@ v40_0246_nl 33
+onerror e do end
+onstop s do end
+
+@@ v40_0247 72
+function f() do
+    onstop how do
+        PRINT(how.message)
+    end
+end
+@@ v40_0247_nl 73
+function f() do
+    onstop how do
+        PRINT(how.message)
+    end
+end
+
+@@ v40_0248 11
+onerror = 1
+@@ v40_0248_nl 12
+onerror = 1
+
+@@ v40_0249 11
+x = onerror
+@@ v40_0249_nl 12
+x = onerror
+
+@@ v40_0250 13
+x = a.onerror
+@@ v40_0250_nl 14
+x = a.onerror
+
+@@ v40_0251 12
+x.onstop = 1
+@@ v40_0251_nl 13
+x.onstop = 1
+
+@@ v40_0252 8
+onstop()
+@@ v40_0252_nl 9
+onstop()
+
+@@ v40_0253 16
+x = {onerror: 1}
+@@ v40_0253_nl 17
+x = {onerror: 1}
+
+@@ v40_0254 18
+x = {"onerror": 1}
+@@ v40_0254_nl 19
+x = {"onerror": 1}
+
+@@ v40_0255 25
+function onerror() do end
+@@ v40_0255_nl 26
+function onerror() do end
+
+@@ v40_0256 25
+function f(onstop) do end
+@@ v40_0256_nl 26
+function f(onstop) do end
+
+@@ v40_0257 24
+loop onerror in x do end
+@@ v40_0257_nl 25
+loop onerror in x do end
+
+@@ v40_0258 18
+thread onstop: f()
+@@ v40_0258_nl 19
+thread onstop: f()
+
+@@ v40_0259 20
+multi onerror do end
+@@ v40_0259_nl 21
+multi onerror do end
+
+@@ v40_0260 18
+import onstop as a
+@@ v40_0260_nl 19
+import onstop as a
+
+@@ v40_0261 19
+import a as onerror
+@@ v40_0261_nl 20
+import a as onerror
+
+@@ v40_0262 13
+x = a.$onstop
+@@ v40_0262_nl 14
+x = a.$onstop
+
+@@ v40_0263 12
+x = onerrors
+@@ v40_0263_nl 13
+x = onerrors
+
+@@ v40_0264 11
+x = onstop_
+@@ v40_0264_nl 12
+x = onstop_
+
+@@ v40_0265 11
+x = onError
+@@ v40_0265_nl 12
+x = onError
+
+@@ v40_0266 10
+x = ONSTOP
+@@ v40_0266_nl 11
+x = ONSTOP
+
+@@ v40_0267 12
+x = on_error
+@@ v40_0267_nl 13
+x = on_error
+
+@@ v40_0268 6
+on = 1
+@@ v40_0268_nl 7
+on = 1
+
+@@ v40_0269 6
+x = on
+@@ v40_0269_nl 7
+x = on
+
+@@ v40_0270 8
+x.on = 1
+@@ v40_0270_nl 9
+x.on = 1
+
+@@ v40_0271 13
+x = config.on
+@@ v40_0271_nl 14
+x = config.on
+
+@@ v40_0272 4
+on()
+@@ v40_0272_nl 5
+on()
+
+@@ v40_0273 20
+function on() do end
+@@ v40_0273_nl 21
+function on() do end
+
+@@ v40_0274 21
+function f(on) do end
+@@ v40_0274_nl 22
+function f(on) do end
+
+@@ v40_0275 19
+loop on in x do end
+@@ v40_0275_nl 20
+loop on in x do end
+
+@@ v40_0276 14
+thread on: f()
+@@ v40_0276_nl 15
+thread on: f()
+
+@@ v40_0277 15
+multi on do end
+@@ v40_0277_nl 16
+multi on do end
+
+@@ v40_0278 14
+import on as a
+@@ v40_0278_nl 15
+import on as a
+
+@@ v40_0279 14
+import a as on
+@@ v40_0279_nl 15
+import a as on
+
+@@ v40_0280 11
+x = {on: 1}
+@@ v40_0280_nl 12
+x = {on: 1}
+
+@@ v40_0281 8
+on error
+@@ v40_0281_nl 9
+on error
+
+@@ v40_0282 7
+on stop
+@@ v40_0282_nl 8
+on stop
+
+@@ v40_0283 12
+x = on error
+@@ v40_0283_nl 13
+x = on error
+
+@@ v40_0284 12
+on.error = 1
+@@ v40_0284_nl 13
+on.error = 1
+
+@@ v40_0285 10
+_ERROR = 1
+@@ v40_0285_nl 11
+_ERROR = 1
+
+@@ v40_0286 18
+x = _ERROR.message
+@@ v40_0286_nl 19
+x = _ERROR.message
+
+@@ v40_0287 23
+STOP_THREAD(["a", "b"])
+@@ v40_0287_nl 24
+STOP_THREAD(["a", "b"])
+
+@@ v40_0288 36
+STOP_THREAD(["a", "b"], "disk full")
+@@ v40_0288_nl 37
+STOP_THREAD(["a", "b"], "disk full")
+
+@@ v40_0289 21
+KILL_THREAD("k", 404)
+@@ v40_0289_nl 22
+KILL_THREAD("k", 404)
+
+@@ v40_0290 20
+STOP_THREAD([], "x")
+@@ v40_0290_nl 21
+STOP_THREAD([], "x")
+
+@@ v40_0291 34
+x = STOP_THREAD(["a"]) otherwise 1
+@@ v40_0291_nl 35
+x = STOP_THREAD(["a"]) otherwise 1
 

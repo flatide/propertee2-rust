@@ -582,7 +582,7 @@ fn run_outcomes() {
             r#"{"type":"event","event":"terminated","body":{},"seq":7}"#,
         ]
     );
-    // a failure the script's `on error` handler followed: the session reported it on its out sink
+    // a failure the script's `onerror` handler followed: the session reported it on its out sink
     // before the handler ran, so the server prints nothing more — whichever way the handler
     // ended — and the exit code is 1
     for handler in [

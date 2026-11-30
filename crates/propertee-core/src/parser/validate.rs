@@ -112,7 +112,7 @@ impl Walker<'_> {
                 }
                 self.call(call);
             }
-            StmtKind::OnError(h) => self.block(&h.body),
+            StmtKind::OnError(h) | StmtKind::OnStop(h) => self.block(&h.body),
             StmtKind::Debug => self.keyword("debug", &s.span),
             StmtKind::Return { value: Some(e), otherwise } | StmtKind::Expr { expr: e, otherwise } => {
                 self.expr(e);

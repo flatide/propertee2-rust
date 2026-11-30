@@ -7,7 +7,7 @@
 //! syntax error. The value of a trailing bare expression (or a top-level `return`) is echoed in
 //! PRINT display form, except the empty object `{}`. Script runtime errors print the same
 //! `Runtime error:` line as script mode and the session continues; when the input has its own
-//! `on error` handler the line comes before the handler's output, and the value the handler
+//! `onerror` handler the line comes before the handler's output, and the value the handler
 //! returns is not echoed (spec v0.37.0). Prompts and the banner appear only when stdin and
 //! stdout are terminals, so piped input produces clean output.
 //!
@@ -126,7 +126,7 @@ fn run_with_runner(opts: ReplOptions, io: ReplIo, runner: Arc<SimpleTaskRunner>)
     };
     let resolver = FileModuleResolver::new(&opts.module_root)?;
     let mut engine = wiring::engine(runner, opts.args.clone(), &source_id, Arc::new(resolver));
-    // a failure is reported where script mode reports it, before an `on error` handler runs
+    // a failure is reported where script mode reports it, before an `onerror` handler runs
     let reported = io.out.clone();
     engine.set_failure_reporter(Some(Arc::new(move |e: &TeeError| {
         reported.println(&format!("Runtime error: {}", e.positioned()));
@@ -316,7 +316,7 @@ fn report(result: Result<Option<Value>, EngineError>, out: &Output, err: &Output
         Ok(Some(echo)) => print_echo(&echo, out),
         Ok(None) => {}
         // same contract as script mode: a script runtime error is normal output — reported
-        // already when the snippet's `on error` handler ran (spec v0.37.0)
+        // already when the snippet's `onerror` handler ran (spec v0.37.0)
         Err(EngineError::Runtime(e)) => out.println(&format!("Runtime error: {}", e.positioned())),
         Err(EngineError::Handled { .. }) => {}
         Err(EngineError::DebugQuit) => out.println("debug: run aborted; session state kept"),

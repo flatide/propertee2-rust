@@ -16,7 +16,7 @@
 //! as in Java since 0.47.0: the call that would be the 65th fails at its call site with
 //! `Function calls exceeded maximum depth (64). Check for a function that calls itself without
 //! end.` The count goes on into an imported function and into a `multi` worker, which starts at
-//! the depth of its block; built-in and host functions do not count; the handler of `on error`
+//! the depth of its block; built-in and host functions do not count; the `onerror` handler
 //! starts at 0. [`Engine::set_max_call_depth`] lets a host choose another limit (the error then
 //! names it), which leaves the reference's behaviour.
 //!
@@ -211,7 +211,7 @@ pub type ExternalFn = Arc<dyn Fn(Vec<Value>) -> Result<Value, String> + Send + S
 /// A host function completed asynchronously by the host (same Result wrapping).
 pub type AsyncExternalFn = Arc<dyn Fn(Vec<Value>) -> HostFuture<Result<Value, String>> + Send + Sync>;
 
-/// Where a run reports a failure before the script's `on error` handler runs
+/// Where a run reports a failure before the script's `onerror` handler runs
 /// ([`Engine::set_failure_reporter`]).
 pub type FailureReporter = Arc<dyn Fn(&TeeError) + Send + Sync>;
 
@@ -252,7 +252,7 @@ pub const DEFAULT_POLL_STACK_BUDGET: usize = 256 * 1024;
 /// `Function calls exceeded maximum depth (64). Check for a function that calls itself without
 /// end.` at that call. The count goes on into an imported function and into a `multi` worker,
 /// which starts at the depth of its block; built-in and host functions do not count; the handler
-/// of `on error` starts at 0. The spec leaves the depth to the runtime, and a script should not
+/// of `onerror` starts at 0. The spec leaves the depth to the runtime, and a script should not
 /// rely on a particular one.
 pub const MAX_CALL_DEPTH: u32 = 64;
 
@@ -273,8 +273,9 @@ pub fn require_replaceable_name(name: &str) -> Result<(), String> {
 /// Stops or kills one `multi` worker of a running run from outside it (spec v0.39.0, Java
 /// `Interpreter.stopThread`; TeeBox's thread table does this): the worker ends as the script's
 /// `STOP_THREAD` or `KILL_THREAD` would end it — one waiting for its turn under `limit` never
-/// starts, a running one ends at its next stop point, after its function's `on stop` block unless
-/// it is killed; its entry reads `"stopped"`. Taken from [`Execution::thread_stop_handle`] or
+/// starts, a running one ends at its next stop point, after its function's `onstop` block unless
+/// it is killed; its entry reads `"stopped"`, its value the block's or the message `Stopped by the
+/// host` (spec v0.40.0). Taken from [`Execution::thread_stop_handle`] or
 /// [`SessionEval::thread_stop_handle`]; cheap to clone, callable from any thread, and it does not
 /// keep the run alive.
 ///
@@ -436,7 +437,7 @@ impl Engine {
         }
     }
 
-    /// Where a failure is reported before the script's `on error` handler runs (Java
+    /// Where a failure is reported before the script's `onerror` handler runs (Java
     /// `Engine.setFailureReporter`, spec v0.37.0), so the handler's output follows the error.
     /// Without one, the line `Runtime error: <report>` goes to the error sink. Either way the
     /// run then fails with [`EngineError::Handled`], and a caller that prints errors itself
@@ -587,7 +588,7 @@ impl Engine {
     /// ([`BuiltinFn`]); its value is copied like an external's — an integer outside the integer
     /// range comes back as the nearest decimal (spec v0.33.0), a value holding Infinity or NaN
     /// is a runtime error (spec v0.36.0) — and its error, or panic, is a runtime error at the
-    /// call (spec v0.37.0), so the script's `on error` sees it.
+    /// call (spec v0.37.0), so the script's `onerror` sees it.
     ///
     /// ```
     /// use propertee_core::builtin::Kind;
@@ -646,7 +647,7 @@ impl Engine {
 
     /// Buffered conformance mode (Java `Engine.run(source, props, platform)`): both sinks merged
     /// in order into one string; a runtime error is appended as `Runtime error: <positioned>\n`
-    /// — one the script's `on error` handler followed was reported there before the handler ran.
+    /// — one the script's `onerror` handler followed was reported there before the handler ran.
     /// Syntax errors, aborts and debugger quits are returned as `Err`.
     pub fn run(&self, source: &str, props: &Obj) -> Result<String, EngineError> {
         stack::on_big_stack(self.stack_size, || {

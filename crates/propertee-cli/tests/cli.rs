@@ -26,7 +26,7 @@ macro_rules! usage {
             "                       PRINT output is discarded, stderr output is kept, and\n",
             "                       a runtime error, or a result JSON cannot hold (Infinity,\n",
             "                       NaN), goes to stderr with exit code 1; after a failure\n",
-            "                       the result is what an `on error` handler returned\n",
+            "                       the result is what an `onerror` handler returned\n",
             "  --show-shell         show what SHELL commands print, on stderr, while they\n",
             "                       run, line by line. SHELL returns the same output as\n",
             "                       without it, and stdout is unchanged\n",
@@ -1066,7 +1066,7 @@ fn import_module_syntax_error() {
         files: &[
             ("main.tee", concat!(
                 "import lib.calc as c\n",
-                "on error do\n",
+                "onerror failure do\n",
                 "    PRINT(\"handler\")\n",
                 "end\n",
                 "PRINT(\"never\")\n",
@@ -1346,7 +1346,7 @@ fn relative_path_with_dotdot() {
     .check("relative_path_with_dotdot");
 }
 
-// ---- exit codes, `otherwise` and `on error` (spec v0.37.0), the call depth (0.47.0) -------------
+// ---- exit codes, `otherwise` and `onerror` (spec v0.37.0), the call depth (0.47.0) -------------
 
 /// `FAIL` and `UNWRAP` are runtime errors like any other: on stdout, exit 1.
 #[test]
@@ -1481,16 +1481,16 @@ fn otherwise_block_that_falls_through() {
     .check("otherwise_block_that_falls_through");
 }
 
-/// `on error` (spec v0.37.0): the error is reported where it always was — on stdout — BEFORE the
+/// `onerror` (spec v0.37.0): the error is reported where it always was — on stdout — BEFORE the
 /// handler runs; the handler's output follows, its value is not printed, and the run exits 1.
-/// `_ERROR` gives the report's position (both from 1) and the entry's source id.
+/// `failure` gives the report's position (both from 1) and the entry's source id.
 #[test]
 fn on_error_reports_the_error_then_runs_the_handler() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.message)\n",
-            "    PRINT(_ERROR.line, _ERROR.column, _ERROR.source)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.message)\n",
+            "    PRINT(failure.line, failure.column, failure.source)\n",
             "    return \"from handler\"\n",
             "end\n",
             "PRINT(\"before\")\n",
@@ -1515,7 +1515,7 @@ fn on_error_reports_the_error_then_runs_the_handler() {
 fn on_error_does_not_run_when_the_run_completes() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "PRINT(\"ok\")\n",
@@ -1534,7 +1534,7 @@ fn on_error_does_not_run_when_the_run_completes() {
 fn on_error_handler_error_is_reported_on_stderr() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    y = nope\n",
             "    PRINT(\"h2\")\n",
@@ -1558,8 +1558,8 @@ fn on_error_handler_error_is_reported_on_stderr() {
 fn on_error_calls_a_function_defined_below_the_failure() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler\", helper(_ERROR))\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler\", helper(failure))\n",
             "end\n",
             "PRINT(\"go\")\n",
             "y = nope\n",
@@ -1579,16 +1579,16 @@ fn on_error_calls_a_function_defined_below_the_failure() {
     .check("on_error_calls_a_function_defined_below_the_failure");
 }
 
-/// An error inside an imported function: the report and `_ERROR.source` name the module.
+/// An error inside an imported function: the report and `failure.source` name the module.
 #[test]
 fn on_error_names_the_module_of_an_imported_function() {
     Case {
         files: &[
             ("main.tee", concat!(
                 "import lib.m as m\n",
-                "on error do\n",
-                "    PRINT(\"handler:\", _ERROR.message, _ERROR.line, _ERROR.column)\n",
-                "    PRINT(_ERROR.source)\n",
+                "onerror failure do\n",
+                "    PRINT(\"handler:\", failure.message, failure.line, failure.column)\n",
+                "    PRINT(failure.source)\n",
                 "end\n",
                 "PRINT(\"x\")\n",
                 "m::boom()\n",
@@ -1617,7 +1617,7 @@ fn on_error_names_the_module_of_an_imported_function() {
 fn on_error_does_not_run_for_a_worker_error() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "function bad() do\n",
@@ -1640,8 +1640,8 @@ fn on_error_does_not_run_for_a_worker_error() {
 fn on_error_runs_for_fail_and_unwrap() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.message)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.message)\n",
             "end\n",
             "UNWRAP(JSON_PARSE(\"{bad\"), \"config\")\n",
         ))],
@@ -1662,7 +1662,7 @@ fn on_error_runs_for_fail_and_unwrap() {
 fn on_error_does_not_run_for_a_syntax_error() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "x = )\n",
@@ -1680,7 +1680,7 @@ fn on_error_does_not_run_for_an_import_that_does_not_resolve() {
     Case {
         files: &[("s.tee", concat!(
             "import nope as n\n",
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "PRINT(\"never\")\n",
@@ -1698,8 +1698,8 @@ fn on_error_does_not_run_for_an_import_that_does_not_resolve() {
 fn on_error_handler_uses_otherwise() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    APPEND_FILE(\"no/such/dir/job.log\", _ERROR.message) otherwise err do\n",
+            "onerror failure do\n",
+            "    APPEND_FILE(\"no/such/dir/job.log\", failure.message) otherwise err do\n",
             "        PRINT(\"log not written\")\n",
             "    end\n",
             "    PRINT(\"handler done\")\n",
@@ -1723,8 +1723,8 @@ fn on_error_handler_uses_otherwise() {
 fn on_error_loop_limit() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler at\", _ERROR.line, _ERROR.column, i)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler at\", failure.line, failure.column, i)\n",
             "end\n",
             "i = 0\n",
             "loop i < 2000 do\n",
@@ -1749,9 +1749,9 @@ fn on_error_loop_limit() {
 fn result_only_prints_the_handler_value_after_a_failure() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.message)\n",
-            "    PRINT(_ERROR.line, _ERROR.column, _ERROR.source)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.message)\n",
+            "    PRINT(failure.line, failure.column, failure.source)\n",
             "    return \"from handler\"\n",
             "end\n",
             "PRINT(\"before\")\n",
@@ -1773,7 +1773,7 @@ fn result_only_prints_the_handler_value_after_a_failure() {
 fn result_only_handler_without_a_return_is_the_empty_object() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    result = \"set in the handler\"\n",
             "end\n",
             "result = \"main\"\n",
@@ -1793,7 +1793,7 @@ fn result_only_handler_without_a_return_is_the_empty_object() {
 fn result_only_handler_error_gives_the_empty_object() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    y = nope\n",
             "    return \"never\"\n",
@@ -1817,8 +1817,8 @@ fn result_only_handler_returns_an_object() {
     Case {
         files: &[
             ("s.tee", concat!(
-                "on error do\n",
-                "    return {\"failed\": true, \"reason\": _ERROR.message, \"at\": [_ERROR.line, _ERROR.column], \"lines\": FILE_LINES(\"data.txt\")}\n",
+                "onerror failure do\n",
+                "    return {\"failed\": true, \"reason\": failure.message, \"at\": [failure.line, failure.column], \"lines\": FILE_LINES(\"data.txt\")}\n",
                 "end\n",
                 "x = [1, 2].5\n",
             )),
@@ -1841,7 +1841,7 @@ fn result_only_handler_returns_an_object() {
 fn result_only_with_a_handler_that_does_not_run() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    return \"handler\"\n",
             "end\n",
             "PRINT(\"noise\")\n",
@@ -1875,7 +1875,7 @@ fn result_only_number_overflow_is_a_runtime_error() {
 
 /// A decimal literal past the double range is Infinity in both runtimes (Java's `DecimalAtom`
 /// reads it unchecked), so a script reaches `Main.run`'s guard with it: refused on stderr, exit 1,
-/// stdout empty — the 0.47.0 jar prints the same. (The same value as an `on error` handler's
+/// stdout empty — the 0.47.0 jar prints the same. (The same value as an `onerror` handler's
 /// value is R-CLI-9: `rust_specific.rs`.)
 #[test]
 fn result_only_refuses_an_infinite_literal() {
@@ -1992,8 +1992,8 @@ fn function_calls_nest_64_deep() {
 fn a_function_that_calls_itself_without_end() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.line, _ERROR.column)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.line, failure.column)\n",
             "end\n",
             "function f(n) do\n",
             "    return f(n + 1)\n",
@@ -2132,20 +2132,20 @@ fn load_refusal_return_value_on_the_next_line() {
     .check("load_refusal_return_value_on_the_next_line");
 }
 
-/// `on error` comes right after the imports, at most once, and `on` is followed by `error`.
+/// `onerror` comes right after the imports, at most once, and `on` is followed by `error`.
 #[test]
 fn load_refusal_on_error_after_a_statement() {
     Case {
         files: &[("s.tee", concat!(
             "PRINT(\"never\")\n",
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "x = 1 / 0\n",
         ))],
         args: &["s.tee"],
         code: 1,
-        stdout: "Runtime error: Runtime Error at line 2:1: 'on error' must come right after the imports\n",
+        stdout: "Runtime error: Runtime Error at line 2:1: 'onerror' must come right after the imports\n",
         ..Case::EMPTY
     }
     .check("load_refusal_on_error_after_a_statement");
@@ -2155,37 +2155,43 @@ fn load_refusal_on_error_after_a_statement() {
 fn load_refusal_second_on_error() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"one\")\n",
             "end\n",
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"two\")\n",
             "end\n",
             "x = 1 / 0\n",
         ))],
         args: &["s.tee"],
         code: 1,
-        stdout: "Runtime error: Runtime Error at line 4:1: A script can have only one 'on error'\n",
+        stdout: "Runtime error: Runtime Error at line 4:1: A script can have only one 'onerror'\n",
         ..Case::EMPTY
     }
     .check("load_refusal_second_on_error");
 }
 
+/// Spec v0.40.0: `onerror` is one word, so `on error do` — `on` and `error`, then a stray `do` — and
+/// `on` before any other word are syntax errors, refused before the first statement.
 #[test]
-fn load_refusal_on_without_error() {
+fn two_word_handler_is_a_syntax_error() {
     Case {
         files: &[("s.tee", concat!(
-            "on failure do\n",
+            "on error do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "PRINT(\"never\")\n",
         ))],
         args: &["s.tee"],
         code: 1,
-        stdout: "Runtime error: Runtime Error at line 1:4: Expected 'error' or 'stop' after 'on'\n",
+        stderr: concat!(
+            "propertee2: s.tee: syntax error at 1:10 - extraneous input 'do' expecting {<EOF>, '(', '-', '{', '[', ",
+            "'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', ",
+            "'multi', 'debug', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+        ),
         ..Case::EMPTY
     }
-    .check("load_refusal_on_without_error");
+    .check("two_word_handler_is_a_syntax_error");
 }
 
 /// Several violations: the first in document order is the one reported, dead branches included.
@@ -2198,7 +2204,7 @@ fn load_refusal_first_violation_in_document_order() {
             "    continue\n",
             "end\n",
             "break\n",
-            "on error do\n",
+            "onerror failure do\n",
             "end\n",
         ))],
         args: &["s.tee"],
@@ -2214,7 +2220,7 @@ fn load_refusal_first_violation_in_document_order() {
 fn load_refusal_does_not_run_the_handler() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "PRINT(\"never\")\n",
@@ -2233,7 +2239,7 @@ fn load_refusal_does_not_run_the_handler() {
 fn load_refusal_result_only_goes_to_stderr() {
     Case {
         files: &[("s.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    return \"handler\"\n",
             "end\n",
             "PRINT(\"never\")\n",
@@ -2306,7 +2312,7 @@ fn syntax_error_comes_before_a_load_refusal() {
 }
 
 /// What the checks leave alone: `break`/`continue` in a loop of the same body (a `multi` setup is
-/// not a boundary), a `return` with its value on its line, a bare `return`, `on error` after the
+/// not a boundary), a `return` with its value on its line, a bare `return`, `onerror` after the
 /// imports, and a variable named `error`.
 #[test]
 fn load_checks_accept_what_they_should() {
@@ -2314,7 +2320,7 @@ fn load_checks_accept_what_they_should() {
         files: &[
             ("main.tee", concat!(
                 "import lib.m as m\n",
-                "on error do\n",
+                "onerror failure do\n",
                 "    PRINT(\"handler\")\n",
                 "end\n",
                 "error = 0\n",

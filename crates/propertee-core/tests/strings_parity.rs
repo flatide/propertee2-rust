@@ -145,7 +145,7 @@ fn halves_as_object_keys_are_their_question_marks() {
 #[test]
 fn a_half_in_an_error_message_is_its_question_mark() {
     let out = run(concat!(
-        "on error do\n    PRINT(\"handled\", _ERROR.message == SUBSTRING(\"😀\", 1, 1), LEN(_ERROR.message), _ERROR.message)\nend\n",
+        "onerror e do\n    PRINT(\"handled\", e.message == SUBSTRING(\"😀\", 1, 1), LEN(e.message), e.message)\nend\n",
         "s = \"a😀b\"\nh = s.2\nFAIL(h)\n",
     ));
     assert_eq!(out, "Runtime error: Runtime Error at line 6:1: ?\nhandled false 1 ?\n");

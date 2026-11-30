@@ -84,7 +84,7 @@ fn interpreter_futures_stay_small() {
     // 96, assign 96, if 200, return 64, binary 136, call 64, call_user 128, value loop 160,
     // condition loop 200 bytes), and for the two root futures — one per run or snippet, never
     // per call level — 1.6× their sizes since the root statements track which one is executing
-    // for `on error` (exec_program 248, exec_snippet 424 bytes; the handler itself is boxed)
+    // for `onerror` (exec_program 248, exec_snippet 424 bytes; the handler itself is boxed)
     let budget = |name: &str| match name {
         "exec_block" | "stmt: assign" => 160,
         "call_user" => 208,

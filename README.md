@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.51.0 (HEAD `085809a`), implementing the language specification **v0.39.0** (the
+Release 0.52.0 (HEAD `088ac7d`), implementing the language specification **v0.40.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -99,7 +99,7 @@ not in a browser. See
 
 | Path | Contents |
 |---|---|
-| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 183 fixtures in `tests/fixtures/` |
+| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 184 fixtures in `tests/fixtures/` |
 | `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, file module resolver |
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
@@ -147,7 +147,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | Option | Effect |
 |---|---|
 | `-p`, `--props <json>` | host-injected properties, a JSON object: `::name` and `_PROPS` in the script |
-| `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `on error` handler returned |
+| `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `onerror` handler returned |
 | `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode and the REPL |
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
@@ -163,14 +163,15 @@ Exit codes, as in the Java CLI (since its 0.46.0, spec v0.37.0):
 | Code | Meaning |
 |---|---|
 | 0 | the run completed |
-| 1 | the run failed or was refused: a runtime error (also one the script's `on error` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
+| 1 | the run failed or was refused: a runtime error (also one the script's `onerror` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
 | 2 | bad usage (the message and the usage text go to stderr), also a `-p` value that is not a JSON object or holds a number too large to represent |
 
 A runtime error is reported as `Runtime error: Runtime Error at line L:C: <message>` on stdout (on
 stderr under `--result-only`), the line and the column counted from 1; a built-in's error carries
-the position of its call. When the script has an `on error do … end` handler, that line comes first
-and the handler runs after it, with `_ERROR` describing the failure; the run still fails (exit code
-1). A script that breaks a load-time rule (an `on error` that is not right after the imports, a
+the position of its call. When the script has an `onerror name do … end` handler, that line comes
+first and the handler runs after it, the name (if given) holding the failure; the run still fails
+(exit code 1). A script that breaks a load-time rule (an `onerror` that is not right after the
+imports, an `onstop` that does not end a function, a
 `break` or `continue` outside a loop of its function, a `return` whose value starts on the next
 line) is refused before its first statement runs, with the same kind of line.
 
@@ -337,7 +338,7 @@ const run = pt.createRun('PRINT("hi", 1 + 2)', {}, { out: line => console.log(li
 const outcome = await run.done;     // { ok: true, result, returnValue, hasExplicitReturn } or { ok: false, error, handler? }
 ```
 
-A failed run whose script has an `on error` handler carries `handler` beside `error`:
+A failed run whose script has an `onerror` handler carries `handler` beside `error`:
 `{ kind: 'returned' | 'failed' | 'stopped', value, error? }` — what the handler returned (`{}`
 unless it returned), and its own error when it failed. The engine wrote the original error to
 `err` as `Runtime error: …` before the handler ran, so a host that shows a run's error itself
@@ -366,13 +367,13 @@ modes. The ABI, the configuration keys and the host contract are specified in
 
 ```sh
 cargo test --workspace                                                # every crate (1,551 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 183 fixtures: real and virtual clock, poll budgets 1-16
+cargo test -p propertee-core --test conformance                       # the 184 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
 node web/test/wasm-conformance.mjs --repeat 5 --clock both            # the fixtures through the glue in Node
 node web/test/wasm-conformance.mjs --smoke                            # ABI, glue, playground and engine checks
-node web/test/playground-samples.mjs                                  # the 25 playground samples against jar output
+node web/test/playground-samples.mjs                                  # the 26 playground samples against jar output
 tools/diff-run.sh crates/propertee-core/tests/fixtures                # the jar against the binary
 ```
 
@@ -393,7 +394,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 183 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 184 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both
@@ -440,7 +441,7 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 - [`docs/embedding.md`](docs/embedding.md) — embedding `propertee-core`
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — the conformance suite and the Rust differences (Korean)
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — the wasm ABI and the glue
-- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — the language specification (this runtime implements v0.39.0)
+- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — the language specification (this runtime implements v0.40.0)
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — the original porting plan, historical (Korean)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — release decisions and open manual checks (Korean)
 - [`CHANGELOG.md`](CHANGELOG.md)

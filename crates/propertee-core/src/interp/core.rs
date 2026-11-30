@@ -100,7 +100,7 @@ pub(crate) struct Config {
     pub(crate) loop_limit_warns: bool,
     /// The user-function call depth guard (Java has none: it dies with a StackOverflowError).
     pub(crate) max_call_depth: u32,
-    /// Java `failureReporter`: where a failure is reported before the `on error` handler runs
+    /// Java `failureReporter`: where a failure is reported before the `onerror` handler runs
     /// (`None`: the error sink).
     pub(crate) failure_reporter: Option<super::FailureReporter>,
 }
@@ -128,7 +128,7 @@ pub(crate) struct Interp {
     pub(crate) debug: DebugHub,
     /// Java `hasExplicitReturn` / `returnValue`.
     outcome: Mutex<(bool, Value)>,
-    /// How the `on error` handler of the run (or snippet) that just failed ended (Java
+    /// How the `onerror` handler of the run (or snippet) that just failed ended (Java
     /// `TeeError.handler()`), until the host takes it with the error.
     handled: Mutex<Option<HandlerOutcome>>,
     /// The globals between runs/snippets (the root fiber owns them during a run).
@@ -212,7 +212,7 @@ impl Interp {
         lock(&self.outcome).clone()
     }
 
-    /// Java `TeeError.handled(outcome)`: how the `on error` handler ended.
+    /// Java `TeeError.handled(outcome)`: how the `onerror` handler ended.
     pub(crate) fn set_handled(&self, outcome: HandlerOutcome) {
         *lock(&self.handled) = Some(outcome);
     }

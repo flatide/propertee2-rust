@@ -1,8 +1,8 @@
 // The playground page's engine integration (where it looks for the engine, with no request that
 // fails in the repository or a deployed copy; run / Debug / Step / Continue / Stop — also before
 // the run started and while paused in a multi — syntax errors and the unknown-function lint
-// through engine.validate, positions counted from 1, a failure the `on error` handler followed
-// shown once, `_ERROR` in the variables panel, values 1,000 levels deep in the inspector and the
+// through engine.validate, positions counted from 1, a failure the `onerror` handler followed
+// shown once, the error its name holds in the variables panel, values 1,000 levels deep in the inspector and the
 // result, the script's key order in every value display, the SHELL mocks, the keyword bar, the
 // highlighter and the function panel, wide characters boxed to the engine's columns in the output
 // and the width table that decides them — width.rs's, see width-table.mjs), exercised in Node:
@@ -254,12 +254,12 @@ export function pageTests(loadEngine) {
             assert(JSON.stringify(page.highlights) === '[[2]]', JSON.stringify(page.highlights));
         },
 
-        'page: a failure the on error handler followed is shown once (the engine\'s report, then the handler\'s output), its line marked, in Run and Debug; Stop in the handler says so': async () => {
+        'page: a failure the onerror handler followed is shown once (the engine\'s report, then the handler\'s output), its line marked, in Run and Debug; Stop in the handler says so': async () => {
             const engine = await loadEngine();
             if (!(await interpreterPresent(engine))) return;
             // the jar: `start`, `Runtime error: Runtime Error at line 5:5: Division by zero`,
             // `handler: Division by zero 5 5` (the report is the jar's stdout too, so not [ERROR])
-            const script = 'on error do\n    PRINT("handler:", _ERROR.message, _ERROR.line, _ERROR.column)\nend\nPRINT("start")\nx = 1 / 0\nPRINT("never")';
+            const script = 'onerror e do\n    PRINT("handler:", e.message, e.line, e.column)\nend\nPRINT("start")\nx = 1 / 0\nPRINT("never")';
             const report = 'Runtime error: Runtime Error at line 5:5: Division by zero\n';
             for (const mode of ['run', 'startDebug']) {
                 const page = openPage(engine);
@@ -278,12 +278,12 @@ export function pageTests(loadEngine) {
             }
             // an error in the handler: its own line, marked [ERROR] like a thread's (the jar's stderr)
             const failing = openPage(engine);
-            failing.setScript('on error do\n    PRINT(_ERROR.missing)\nend\nx = 1 / 0');
+            failing.setScript('onerror e do\n    PRINT(e.missing)\nend\nx = 1 / 0');
             await failing.ctx.run();
             assert(failing.text().endsWith("Runtime error: Runtime Error at line 4:5: Division by zero\n[ERROR] [HANDLER ERROR] Runtime Error at line 2:11: Property 'missing' does not exist\n"), failing.text());
             // Stop while the handler runs ends it; the run stays failed, and the page says it stopped
             const page = openPage(engine);
-            page.setScript('on error do\n    PRINT("handler")\n    SLEEP(600000)\nend\nx = 1 / 0');
+            page.setScript('onerror do\n    PRINT("handler")\n    SLEEP(600000)\nend\nx = 1 / 0');
             const running = page.ctx.run();
             for (let i = 0; i < 500 && !page.text().includes('handler\n'); i++) await sleep(2);
             page.ctx.debugStop();
@@ -291,21 +291,21 @@ export function pageTests(loadEngine) {
             assert(page.text().endsWith('Runtime error: Runtime Error at line 5:5: Division by zero\nhandler\nExecution stopped.\n'), page.text());
         },
 
-        'page: a pause in the on error handler shows _ERROR among the globals (the jar\'s debugger)': async () => {
+        'page: a pause in the onerror handler shows the error its name holds among the globals (the jar\'s debugger)': async () => {
             const engine = await loadEngine();
             if (!(await interpreterPresent(engine))) return;
             const page = openPage(engine, { inspector: true });
-            page.setScript('on error do\n    debug\n    PRINT("handled")\nend\nx = 1\ny = x / 0');
+            page.setScript('onerror failure do\n    debug\n    PRINT("handled")\nend\nx = 1\ny = x / 0');
             const done = page.ctx.startDebug();
             await pausedTimes(page, 1);
             page.ctx.debugContinue();
             await pausedTimes(page, 2);
             eq(page.pauses, [1, 2], 'at entry, then at the debug statement in the handler');
-            // the jar's `:globals` there: x = 1, _ERROR = { "message": 'Division by zero', "line": 6,
+            // the jar's `:globals` there: x = 1, failure = { "message": 'Division by zero', "line": 6,
             // "column": 5, "source": '<memory>' }
             const html = page.element('variablesContent').innerHTML;
             const entry = (name, text, cls) => `<div class="var-entry"><span class="var-name">${name}</span><span class="var-value ${cls}">${page.ctx.escapeHtml(text)}</span></div>`;
-            eq(html, '<div class="var-scope-label">Globals</div>' + entry('x', '1', 'type-number') + entry('_ERROR', '{ "message": \'Division by zero\', "line": 6, "column": 5, "source": \'<memory>\' }', 'type-object'), 'globals');
+            eq(html, '<div class="var-scope-label">Globals</div>' + entry('x', '1', 'type-number') + entry('failure', '{ "message": \'Division by zero\', "line": 6, "column": 5, "source": \'<memory>\' }', 'type-object'), 'globals');
             page.ctx.debugContinue();
             await done;
             assert(page.text().includes('Runtime error: Runtime Error at line 6:5: Division by zero\nhandled\n'), page.text());
@@ -361,11 +361,11 @@ export function pageTests(loadEngine) {
             }
         },
 
-        'page: the editor highlights every keyword of the lexer, and the keyword bar offers each (import, as, limit, on, otherwise too)': async () => {
+        'page: the editor highlights every keyword of the lexer, and the keyword bar offers each (import, as, limit, onerror, onstop, otherwise too)': async () => {
             const page = openPage(null);
             const lexer = fs.readFileSync(path.join(ROOT, 'crates/propertee-core/src/parser/lexer.rs'), 'utf8');
             const keywords = [...lexer.match(/const KEYWORDS: \[&str; \d+\] = \[([\s\S]*?)\];/)[1].matchAll(/"([a-z]+)"/g)].map(m => m[1]);
-            assert(keywords.length === 28 && ['import', 'as', 'on', 'otherwise'].every(k => keywords.includes(k)), `the lexer's keywords: ${keywords}`);
+            assert(keywords.length === 29 && ['import', 'as', 'onerror', 'onstop', 'otherwise'].every(k => keywords.includes(k)) && !keywords.includes('on'), `the lexer's keywords: ${keywords}`);
             for (const kw of keywords) {
                 const cls = ['true', 'false', 'null'].includes(kw) ? 'syn-bool' : 'syn-kw';
                 const html = page.ctx.highlightSyntax(`${kw} x`);
@@ -373,18 +373,20 @@ export function pageTests(loadEngine) {
             }
             eq(page.ctx.highlightSyntax('import util.strings as s'), '<span class="syn-kw">import</span> util.strings <span class="syn-kw">as</span> s\n', 'an import line');
             eq(page.ctx.highlightSyntax('class = as_list'), 'class <span class="syn-op">=</span> as_list\n', 'only whole words');
-            // `error` and `stop` mean something only after `on` (a variable may be named so): no keywords
-            eq(page.ctx.highlightSyntax('on error do'), '<span class="syn-kw">on</span> error <span class="syn-kw">do</span>\n', 'on error');
-            eq(page.ctx.highlightSyntax('on stop do'), '<span class="syn-kw">on</span> stop <span class="syn-kw">do</span>\n', 'on stop');
+            // spec v0.40.0: `onerror` and `onstop` are one word each; `on`, `error` and `stop` are names
+            // (`on error do` is two names and a `do`), and so is the name after the keyword
+            eq(page.ctx.highlightSyntax('onerror failure do'), '<span class="syn-kw">onerror</span> failure <span class="syn-kw">do</span>\n', 'onerror');
+            eq(page.ctx.highlightSyntax('onstop how do'), '<span class="syn-kw">onstop</span> how <span class="syn-kw">do</span>\n', 'onstop');
+            eq(page.ctx.highlightSyntax('on error do'), 'on error <span class="syn-kw">do</span>\n', 'on and error are names');
+            eq(page.ctx.highlightSyntax('stop = onerrors'), 'stop <span class="syn-op">=</span> onerrors\n', 'only whole words');
             eq(page.ctx.highlightSyntax('x = f() otherwise 0'), 'x <span class="syn-op">=</span> f() <span class="syn-kw">otherwise</span> <span class="syn-num">0</span>\n', 'otherwise');
-            // a chip per keyword: it inserts the keyword, or a phrase that starts with it (`on error do`);
-            // `on` has two, `on error` and `on stop` (spec v0.39.0)
+            // a chip per keyword: it inserts the keyword, or a phrase that starts with it
+            // (`onerror failure do`, `onstop how do`)
             const html = fs.readFileSync(path.join(ROOT, 'web/playground/index.html'), 'utf8');
             const chips = [...html.matchAll(/<button class="ref-chip kw" onclick="insertText\('([a-z ]+)'\)">([a-z ]+)<\/button>/g)];
             assert(chips.every(([, text, label]) => text.startsWith(label)), chips.map(c => c[0]).join('\n'));
             const labels = chips.map(([, , label]) => label);
-            eq(labels.filter(l => l.startsWith('on ')), ['on error', 'on stop'], 'the two chips of on');
-            eq(labels.filter(l => !l.startsWith('on ')).concat('on').sort(), [...keywords].sort(), 'one keyword-bar chip per keyword');
+            eq([...labels].sort(), [...keywords].sort(), 'one keyword-bar chip per keyword');
         },
 
         'page: the function panel documents, and the editor highlights, the same built-ins, each one the engine knows': async () => {

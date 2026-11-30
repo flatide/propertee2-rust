@@ -36,7 +36,7 @@ fn kind_of(code: u8) -> StopKind {
 }
 
 /// One fiber's stop state. `request` is the strongest stop asked for and `handled` the one
-/// already raised, so a `Stop` is raised once — the thread's `on stop` block runs — and a `Kill`
+/// already raised, so a `Stop` is raised once — the thread's `onstop` block runs — and a `Kill`
 /// asked for after it is raised again, which ends the block. The interrupter is armed while the
 /// fiber waits off the baton. Only the fiber itself raises its stop (and writes `handled`), on the
 /// baton; the interrupter's lock orders a request against an arming made off the baton.
@@ -102,7 +102,7 @@ pub(super) fn interrupt(interrupter: Interrupter) {
 
 /// Arms what ends a fiber's wait off the baton when another thread stops it (spec v0.39.0, Java
 /// `Builtins.Interrupts` over `Scheduler.onStop`): a `SHELL` call arms the kill of its command, so
-/// a thread stopped while the command runs gets on to its `on stop` block at once. Taken on the
+/// a thread stopped while the command runs gets on to its `onstop` block at once. Taken on the
 /// baton ([`super::CoopHandle::stop_arm`]); armed from the blocking work.
 #[derive(Clone)]
 pub struct StopArm {

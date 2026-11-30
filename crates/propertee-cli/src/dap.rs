@@ -109,7 +109,7 @@ impl DapSession for Session {
 /// Builds sessions; called on the script thread.
 pub trait DapBackend: Send + Sync {
     /// A session for `config` whose output goes to `out` and `err`. A failure the script's
-    /// `on error` handler follows is reported on `out` before the handler runs, as the line
+    /// `onerror` handler follows is reported on `out` before the handler runs, as the line
     /// `Runtime error: <report>` (spec v0.37.0); the run then fails with
     /// [`EngineError::Handled`], which the server does not print again.
     fn open_session(&self, config: &SessionConfig, out: Sink, err: Sink) -> Box<dyn DapSession>;
@@ -765,7 +765,7 @@ impl ScriptRun {
                     exit_code = 1;
                 }
                 // script runtime error: normal output, and exit 1 as in script mode (spec
-                // v0.37.0); reported already when an `on error` handler ran
+                // v0.37.0); reported already when an `onerror` handler ran
                 Err(EngineError::Runtime(e)) => {
                     output(&self.wire, "stdout", &format!("Runtime error: {}\n", e.positioned()));
                     exit_code = 1;

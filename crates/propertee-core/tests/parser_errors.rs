@@ -41,11 +41,12 @@ fn load_reports_a_syntax_error_at_2_5() {
 
 const EXPR: &str = "{'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}";
 const STMT_OR_EOF: &str = "{<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', \
-                           'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, \
-                           STRING}";
+                           'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'onerror', 'onstop', '::', \
+                           ID, INTEGER, STRING}";
 /// The start of a script: an import, a statement or the end.
 const START: &str = "{<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', \
-                     'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}";
+                     'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, \
+                     INTEGER, STRING}";
 /// What may follow `otherwise` (spec v0.37.0): a value, a block, `break`, `continue` or `return`.
 const FALLBACK: &str = "{'(', '-', '{', '[', 'do', 'break', 'continue', 'return', 'not', 'true', 'false', 'null', \
                         '::', ID, INTEGER, STRING}";
@@ -105,10 +106,14 @@ fn cases() -> Vec<(&'static str, i32, i32, bool, String)> {
         ("x = a otherwise do\n", 2, 0, true, s("missing 'end' at '<EOF>'")),
         ("x = a otherwise err do\n  PRINT(err)\n", 3, 0, true, s("missing 'end' at '<EOF>'")),
         ("x = a otherwise return (\n", 2, 0, true, format!("mismatched input '<EOF>' expecting {EXPR}")),
-        ("on\n", 2, 0, true, s("mismatched input '<EOF>' expecting ID")),
-        ("on error\n", 2, 0, true, s("mismatched input '<EOF>' expecting 'do'")),
-        ("on error do\n", 2, 0, true, s("missing 'end' at '<EOF>'")),
-        ("on error do\n  PRINT(1)\n", 3, 0, true, s("missing 'end' at '<EOF>'")),
+        // spec v0.40.0: `onerror` and `onstop` take a name or none, then `do`
+        ("onerror\n", 2, 0, true, s("mismatched input '<EOF>' expecting {'do', ID}")),
+        ("onerror e\n", 2, 0, true, s("mismatched input '<EOF>' expecting 'do'")),
+        ("onerror do\n", 2, 0, true, s("missing 'end' at '<EOF>'")),
+        ("onerror e do\n  PRINT(1)\n", 3, 0, true, s("missing 'end' at '<EOF>'")),
+        ("onstop\n", 2, 0, true, s("mismatched input '<EOF>' expecting {'do', ID}")),
+        ("onstop how\n", 2, 0, true, s("mismatched input '<EOF>' expecting 'do'")),
+        ("onstop do\n", 2, 0, true, s("missing 'end' at '<EOF>'")),
         // `otherwise` ends a statement and never stands inside an expression
         ("PRINT(f() otherwise 0)\n", 1, 10, false, s("missing ')' at 'otherwise'")),
         ("x = (a otherwise b)\n", 1, 7, false, s("missing ')' at 'otherwise'")),
@@ -124,17 +129,26 @@ fn cases() -> Vec<(&'static str, i32, i32, bool, String)> {
         ("x = a otherwise e e do end\n", 1, 20, false, format!("extraneous input 'do' expecting {STMT_OR_EOF}")),
         ("x = a otherwise do end end\n", 1, 23, false, format!("extraneous input 'end' expecting {STMT_OR_EOF}")),
         ("x = a otherwise return )\n", 1, 23, false, format!("extraneous input ')' expecting {STMT_OR_EOF}")),
-        // the handler's shape (its name and place are checked at load)
-        ("on do end\n", 1, 3, false, s("missing ID at 'do'")),
-        ("on 1 do end\n", 1, 3, false, s("mismatched input '1' expecting ID")),
-        ("on error end\n", 1, 9, false, s("missing 'do' at 'end'")),
-        // `on` and `otherwise` are reserved words now
-        ("x = on\n", 1, 4, false, format!("mismatched input 'on' expecting {EXPR}")),
-        ("on = 1\n", 1, 3, false, s("mismatched input '=' expecting ID")),
+        // the handler's shape (its place is checked at load); the two-word forms of v0.37.0–v0.39.0
+        // are `on` and the word as two statements, and then a stray `do`
+        ("onerror 1 do end\n", 1, 8, false, s("extraneous input '1' expecting {'do', ID}")),
+        ("onerror e f do end\n", 1, 10, false, s("extraneous input 'f' expecting 'do'")),
+        ("onerror e end\n", 1, 10, false, s("missing 'do' at 'end'")),
+        ("onerror e.x do end\n", 1, 9, false, s("mismatched input '.' expecting 'do'")),
+        ("onstop s() do end\n", 1, 8, false, s("missing 'do' at '('")),
+        ("on error do end\n", 1, 9, false, format!("extraneous input 'do' expecting {STMT_OR_EOF}")),
+        ("on stop do end\n", 1, 8, false, format!("extraneous input 'do' expecting {STMT_OR_EOF}")),
+        ("on test do\nend\n", 1, 8, false, format!("extraneous input 'do' expecting {STMT_OR_EOF}")),
+        ("function f() do\n    on stop do\n    end\nend\n", 2, 12, false, s("extraneous input 'do' expecting 'end'")),
+        // `onerror`, `onstop` and `otherwise` are reserved words; `on` is a name again (v0.40.0)
+        ("x = onerror\n", 1, 4, false, format!("mismatched input 'onerror' expecting {EXPR}")),
+        ("onerror = 1\n", 1, 8, false, s("mismatched input '=' expecting {'do', ID}")),
         ("otherwise = 1\n", 1, 0, false, format!("mismatched input 'otherwise' expecting {START}")),
         ("x = a.otherwise\n", 1, 6, false, s("mismatched input 'otherwise' expecting {'$', ID, INTEGER, STRING}")),
-        ("function on() do end\n", 1, 9, false, s("mismatched input 'on' expecting ID")),
-        ("import a as on\n", 1, 12, false, s("missing ID at 'on'")),
+        ("x = a.onstop\n", 1, 6, false, s("mismatched input 'onstop' expecting {'$', ID, INTEGER, STRING}")),
+        ("function onstop() do end\n", 1, 9, false, s("mismatched input 'onstop' expecting ID")),
+        ("import a as onerror\n", 1, 12, false, s("missing ID at 'onerror'")),
+        ("thread onerror: f()\n", 1, 7, false, s("extraneous input 'onerror' expecting {':', '$', ID, INTEGER, STRING}")),
     ]
 }
 
@@ -285,7 +299,7 @@ fn long_operator_chains_are_bounded_like_nesting() {
 fn otherwise_and_handlers_are_bounded_like_nesting() {
     let chain = |n: usize| format!("x = a{}\n", " otherwise a".repeat(n));
     let blocks = |n: usize| format!("{}x = 1\n{}", "x = a otherwise e do\n".repeat(n), "end\n".repeat(n));
-    let handlers = |n: usize| format!("{}x = 1\n{}", "on error do\n".repeat(n), "end\n".repeat(n));
+    let handlers = |n: usize| format!("{}x = 1\n{}", "onerror do\n".repeat(n), "end\n".repeat(n));
     let ignored = ["a".to_string()].into_iter().collect();
     for (name, src, limit) in [
         ("chain", &chain as &dyn Fn(usize) -> String, (MAX_RULE_DEPTH - 3) / 2),
@@ -398,7 +412,7 @@ fn repl_continuation_signals() {
     assert!(err("x = READ_FILE(p) otherwise e do\n").at_eof);
     assert!(err("x = READ_FILE(p) otherwise e do\n    PRINT(e.message)\n").at_eof);
     assert!(parse("x = READ_FILE(p) otherwise e do\n    PRINT(e.message)\n    x = \"\"\nend\n", "<memory>").is_ok());
-    assert!(err("on error do\n    PRINT(_ERROR.message)\n").at_eof);
+    assert!(err("onerror e do\n    PRINT(e.message)\n").at_eof);
     assert!(err("x = f() otherwise\n").at_eof);
     assert!(!err("otherwise 1\n").at_eof);
 }

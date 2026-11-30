@@ -359,7 +359,7 @@ export const GLUE_TESTS = {
         eq(plain.mock.cfgText, '{"props":{"2":"b","1":{"y":1,"x":2}},"externals":["ECHO","BACK"],"modules":false}', 'Map props in their order');
     },
 
-    'glue: a failed run whose on error handler ran has handler beside error: its value decodes like a result (a Map with ordered: true), its text in handler.valueJson': async () => {
+    'glue: a failed run whose onerror handler ran has handler beside error: its value decodes like a result (a Map with ordered: true), its text in handler.valueJson': async () => {
         const value = '{"b":1,"10":[2,3],"2":null}';
         const error = '{"kind":"runtime","message":"Division by zero","positioned":"Runtime Error at line 6:5: Division by zero","line":6,"column":5,"sourceId":null}';
         const returned = `{"ok":false,"error":${error},"handler":{"kind":"returned","value":${value}}}`;

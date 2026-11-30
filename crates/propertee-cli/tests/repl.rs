@@ -1065,7 +1065,7 @@ fn preload_where_shows_source_paths() {
             "at line 2:5: x = n * 2\n",
             "2\n",
         ),
-        stderr: "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+        stderr: "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
         ..Case::EMPTY
     }
     .check("preload_where_shows_source_paths");
@@ -1173,8 +1173,8 @@ fn worker_step_stays_on_the_paused_thread() {
             "3 106\n",
         ),
         stderr: concat!(
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
         ),
         ..Case::EMPTY
     }
@@ -1684,8 +1684,8 @@ fn load_tab_separator_is_not_a_command() {
             ":exit\n",
         ),
         stderr: concat!(
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
         ),
         ..Case::EMPTY
     }
@@ -1798,25 +1798,25 @@ fn debugger_eval_runs_a_multi_that_starts_no_thread() {
     .check("debugger_eval_runs_a_multi_that_starts_no_thread");
 }
 
-// ---- `on error` and `otherwise` at the prompt (spec v0.37.0) ----------------------------------
+// ---- `onerror` and `otherwise` at the prompt (spec v0.37.0) ----------------------------------
 
-/// `on error` (spec v0.37.0) in an input of its own: the error is reported before the handler
-/// runs, the value the handler returns is not echoed, and the session stays usable — `_ERROR` is
+/// `onerror` (spec v0.37.0) in an input of its own: the error is reported before the handler
+/// runs, the value the handler returns is not echoed, and the session stays usable — `failure` is
 /// then an ordinary global.
 #[test]
 fn on_error_in_an_input_runs_as_in_a_script() {
     Case {
         stdin: concat!(
-            "on error do PRINT(\"handler:\", _ERROR.message) return 5 end x = 1 / 0\n",
+            "onerror failure do PRINT(\"handler:\", failure.message) return 5 end x = 1 / 0\n",
             "\"still \" + \"alive\"\n",
-            "_ERROR\n",
+            "failure\n",
             "x\n",
         ),
         stdout: concat!(
-            "Runtime error: Runtime Error at line 1:64: Division by zero\n",
+            "Runtime error: Runtime Error at line 1:72: Division by zero\n",
             "handler: Division by zero\n",
             "still alive\n",
-            "{ \"message\": 'Division by zero', \"line\": 1, \"column\": 64, \"source\": '<memory>' }\n",
+            "{ \"message\": 'Division by zero', \"line\": 1, \"column\": 72, \"source\": '<memory>' }\n",
             "Runtime error: Runtime Error at line 1:1: Variable 'x' is not defined\n",
         ),
         ..Case::EMPTY
@@ -1829,11 +1829,11 @@ fn on_error_in_an_input_runs_as_in_a_script() {
 fn on_error_belongs_to_its_own_input() {
     Case {
         stdin: concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "1 / 0\n",
-            "on error do PRINT(\"handler\") end PRINT(\"no error\")\n",
+            "onerror failure do PRINT(\"handler\") end PRINT(\"no error\")\n",
             "\"ok\"\n",
         ),
         stdout: concat!(
@@ -1851,14 +1851,14 @@ fn on_error_belongs_to_its_own_input() {
 fn on_error_handler_error_at_the_prompt() {
     Case {
         stdin: concat!(
-            "on error do y = nope end z = 1 / 0\n",
+            "onerror failure do y = nope end z = 1 / 0\n",
             "\"ok\"\n",
         ),
         stdout: concat!(
-            "Runtime error: Runtime Error at line 1:30: Division by zero\n",
+            "Runtime error: Runtime Error at line 1:37: Division by zero\n",
             "ok\n",
         ),
-        stderr: "[HANDLER ERROR] Runtime Error at line 1:17: Variable 'nope' is not defined\n",
+        stderr: "[HANDLER ERROR] Runtime Error at line 1:24: Variable 'nope' is not defined\n",
         ..Case::EMPTY
     }
     .check("on_error_handler_error_at_the_prompt");
@@ -1870,8 +1870,8 @@ fn on_error_handler_error_at_the_prompt() {
 fn run_runs_a_script_with_its_handler() {
     Case {
         files: &[("h.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.message, _ERROR.line, _ERROR.column, _ERROR.source)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.message, failure.line, failure.column, failure.source)\n",
             "    seen = \"set by the handler\"\n",
             "    return 99\n",
             "end\n",
@@ -1899,13 +1899,13 @@ fn run_runs_a_script_with_its_handler() {
 }
 
 /// `-i`: the preloaded script's failure runs its handler, then the REPL starts as usual (exit 0).
-/// Its `_ERROR.source` is the script's path.
+/// Its `failure.source` is the script's path.
 #[test]
 fn preload_runs_a_script_with_its_handler() {
     Case {
         files: &[("h.tee", concat!(
-            "on error do\n",
-            "    PRINT(\"handler:\", _ERROR.message, _ERROR.line, _ERROR.column, _ERROR.source)\n",
+            "onerror failure do\n",
+            "    PRINT(\"handler:\", failure.message, failure.line, failure.column, failure.source)\n",
             "    seen = \"set by the handler\"\n",
             "    return 99\n",
             "end\n",
@@ -1916,7 +1916,7 @@ fn preload_runs_a_script_with_its_handler() {
         args: &["-i", "{DIR}/h.tee"],
         stdin: concat!(
             "seen\n",
-            "_ERROR.line\n",
+            "failure.line\n",
         ),
         stdout: concat!(
             "before\n",
@@ -2010,7 +2010,7 @@ fn otherwise_return_echoes_like_a_top_level_return() {
 }
 
 /// The new constructs open a continuation like any unfinished input: a dangling `otherwise`, a
-/// fallback block up to its `end`, an `on error` block; a blank line abandons the attempt with
+/// fallback block up to its `end`, an `onerror` block; a blank line abandons the attempt with
 /// the syntax error (the tokens a fallback may start with).
 #[test]
 fn otherwise_and_on_error_continue_on_the_next_line() {
@@ -2024,8 +2024,8 @@ fn otherwise_and_on_error_continue_on_the_next_line() {
             "    y = 1\n",
             "end\n",
             "y\n",
-            "on\n",
-            "error do\n",
+            "onerror\n",
+            "failure do\n",
             "    PRINT(\"handler\")\n",
             "end\n",
             "z = JSON_PARSE(\"1\") otherwise\n",
@@ -2044,8 +2044,9 @@ fn otherwise_and_on_error_continue_on_the_next_line() {
     .check("otherwise_and_on_error_continue_on_the_next_line");
 }
 
-/// `on` and `otherwise` are reserved words (spec v0.37.0); `error` is not. `otherwise` ends a
-/// statement and never stands inside an expression, and a `thread` statement takes none.
+/// `onerror`, `onstop` and `otherwise` are reserved words (spec v0.37.0, v0.40.0); `on`, `error`
+/// and `stop` are not. `otherwise` ends a statement and never stands inside an expression, and a
+/// `thread` statement takes none.
 #[test]
 fn on_and_otherwise_are_reserved_words() {
     Case {
@@ -2053,7 +2054,8 @@ fn on_and_otherwise_are_reserved_words() {
             "on = 1\n",
             "otherwise = 2\n",
             "error = 3\n",
-            "error\n",
+            "onerror = 4\n",
+            "on + error\n",
             "PRINT(JSON_PARSE(\"1\") otherwise 0)\n",
             "function w() do\n",
             "    return 1\n",
@@ -2064,12 +2066,12 @@ fn on_and_otherwise_are_reserved_words() {
             "\"ok\"\n",
         ),
         stdout: concat!(
-            "3\n",
+            "4\n",
             "ok\n",
         ),
         stderr: concat!(
-            "propertee2: syntax error at 1:4 - mismatched input '=' expecting ID\n",
-            "propertee2: syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:9 - mismatched input '=' expecting {'do', ID}\n",
             "propertee2: syntax error at 1:23 - missing ')' at 'otherwise'\n",
             "propertee2: syntax error at 2:19 - mismatched input 'otherwise' expecting {'end', 'monitor'}\n",
         ),
@@ -2199,15 +2201,15 @@ fn where_names_the_module_of_each_call_site() {
 }
 
 /// `debug` in the handler acts as in other main-thread code: the console opens there, at the top
-/// level, with `_ERROR` among the globals.
+/// level, with `failure` among the globals.
 #[test]
 fn debug_in_the_handler_opens_the_console() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    debug\n",
-            "    PRINT(\"h2\", _ERROR.message)\n",
+            "    PRINT(\"h2\", failure.message)\n",
             "    return 7\n",
             "end\n",
             "x = 1 / 0\n",
@@ -2217,7 +2219,7 @@ fn debug_in_the_handler_opens_the_console() {
             ":run {DIR}/f.tee\n",
             ":vars\n",
             ":globals\n",
-            "_ERROR.message\n",
+            "failure.message\n",
             ":w\n",
             ":c\n",
             "\"after\"\n",
@@ -2227,7 +2229,7 @@ fn debug_in_the_handler_opens_the_console() {
             "h1\n",
             "debug at line 3:5\n",
             "(no locals — top level; use :globals)\n",
-            "_ERROR = { \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '<memory>' }\n",
+            "failure = { \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '<memory>' }\n",
             "Division by zero\n",
             "top level\n",
             "at line 3:5: debug\n",
@@ -2245,10 +2247,10 @@ fn debug_in_the_handler_opens_the_console() {
 fn quit_in_the_handler_ends_it_quietly() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    debug\n",
-            "    PRINT(\"h2\", _ERROR.message)\n",
+            "    PRINT(\"h2\", failure.message)\n",
             "    return 7\n",
             "end\n",
             "x = 1 / 0\n",
@@ -2258,7 +2260,7 @@ fn quit_in_the_handler_ends_it_quietly() {
             ":run {DIR}/f.tee\n",
             ":q\n",
             "\"after\"\n",
-            "_ERROR.line\n",
+            "failure.line\n",
         ),
         stdout: concat!(
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
@@ -2278,7 +2280,7 @@ fn quit_in_the_handler_ends_it_quietly() {
 fn step_from_the_failing_statement_enters_the_handler() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    PRINT(\"h2\")\n",
             "end\n",
@@ -2310,13 +2312,13 @@ fn step_from_the_failing_statement_enters_the_handler() {
     .check("step_from_the_failing_statement_enters_the_handler");
 }
 
-/// A breakpoint on a handler line fires when the handler runs; one on the `on error` line fires
+/// A breakpoint on a handler line fires when the handler runs; one on the `onerror` line fires
 /// when the script starts (the statement itself does nothing).
 #[test]
 fn breakpoint_in_the_handler() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    PRINT(\"h2\")\n",
             "end\n",
@@ -2340,7 +2342,7 @@ fn breakpoint_in_the_handler() {
         stdout: concat!(
             "breakpoint added at line 1\n",
             "breakpoint added at line 3\n",
-            " 1* on error do\n",
+            " 1* onerror failure do\n",
             " 2      PRINT(\"h1\")\n",
             " 3*     PRINT(\"h2\")\n",
             " 4  end\n",
@@ -2348,7 +2350,7 @@ fn breakpoint_in_the_handler() {
             " 6  debug\n",
             " 7  b = a / 0\n",
             " 8  PRINT(\"never\")\n",
-            "breakpoint at line 1:1: on error do …\n",
+            "breakpoint at line 1:1: onerror failure do …\n",
             "debug at line 6:1\n",
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
             "h1\n",
@@ -2364,12 +2366,12 @@ fn breakpoint_in_the_handler() {
     .check("breakpoint_in_the_handler");
 }
 
-/// `:debug` stops before the first statement, which is the `on error` statement when there is one.
+/// `:debug` stops before the first statement, which is the `onerror` statement when there is one.
 #[test]
 fn debug_pauses_at_the_handler_statement_of_a_script() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    PRINT(\"h2\")\n",
             "end\n",
@@ -2386,7 +2388,7 @@ fn debug_pauses_at_the_handler_statement_of_a_script() {
             "\"after\"\n",
         ),
         stdout: concat!(
-            "at line 1:1: on error do …\n",
+            "at line 1:1: onerror failure do …\n",
             "at line 5:1: a = 1\n",
             "debug at line 6:1\n",
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
@@ -2404,7 +2406,7 @@ fn debug_pauses_at_the_handler_statement_of_a_script() {
 fn quit_before_the_error_does_not_run_the_handler() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"h1\")\n",
             "    PRINT(\"h2\")\n",
             "end\n",
@@ -2432,7 +2434,7 @@ fn quit_before_the_error_does_not_run_the_handler() {
 fn handler_calls_a_function_defined_below_under_the_debugger() {
     Case {
         files: &[("f.tee", concat!(
-            "on error do\n",
+            "onerror failure do\n",
             "    PRINT(\"handler\", helper())\n",
             "end\n",
             "PRINT(\"go\")\n",
@@ -2462,7 +2464,7 @@ fn handler_calls_a_function_defined_below_under_the_debugger() {
     .check("handler_calls_a_function_defined_below_under_the_debugger");
 }
 
-/// Code evaluated at the `debug>` prompt has no handler of its own: an `on error` there is not run,
+/// Code evaluated at the `debug>` prompt has no handler of its own: an `onerror` there is not run,
 /// and the error is the prompt's.
 #[test]
 fn on_error_in_code_evaluated_at_the_debug_prompt() {
@@ -2473,13 +2475,13 @@ fn on_error_in_code_evaluated_at_the_debug_prompt() {
         ))],
         stdin: concat!(
             ":run {DIR}/d.tee\n",
-            "on error do PRINT(\"handler\") end x = 1 / 0\n",
+            "onerror failure do PRINT(\"handler\") end x = 1 / 0\n",
             "1 / 0\n",
             ":c\n",
         ),
         stdout: concat!(
             "debug at line 1:1\n",
-            "Runtime error: Runtime Error at line 1:38: Division by zero\n",
+            "Runtime error: Runtime Error at line 1:45: Division by zero\n",
             "Runtime error: Runtime Error at line 1:1: Division by zero\n",
             "end\n",
         ),
@@ -2632,7 +2634,7 @@ fn stepping_through_statements_with_otherwise() {
 
 // ---- load-time refusals (spec v0.37.0) ---------------------------------------------------------
 
-/// The load-time checks of spec v0.37.0 (and v0.39.0's `on stop`) at the prompt: an input that
+/// The load-time checks of spec v0.37.0 (and v0.39.0's `onstop`) at the prompt: an input that
 /// breaks one is refused as a runtime error before any of it runs, and the session goes on.
 #[test]
 fn load_time_refusals_at_the_prompt() {
@@ -2646,17 +2648,15 @@ fn load_time_refusals_at_the_prompt() {
             "        1\n",
             "end\n",
             "if true then\n",
-            "    on error do\n",
+            "    onerror failure do\n",
             "    end\n",
             "end\n",
-            "on failure do\n",
-            "end\n",
-            "PRINT(1) on error do end\n",
-            "on error do end on error do end\n",
-            "on stop do\n",
+            "PRINT(1) onerror failure do end\n",
+            "onerror failure do end onerror failure do end\n",
+            "onstop do\n",
             "end\n",
             "function f() do\n",
-            "    on stop do\n",
+            "    onstop do\n",
             "    end\n",
             "    PRINT(1)\n",
             "end\n",
@@ -2667,12 +2667,11 @@ fn load_time_refusals_at_the_prompt() {
             "Runtime error: Runtime Error at line 1:1: 'continue' must be inside a loop\n",
             "Runtime error: Runtime Error at line 1:16: 'break' must be inside a loop\n",
             "Runtime error: Runtime Error at line 2:5: The value of 'return' must start on the same line\n",
-            "Runtime error: Runtime Error at line 2:5: 'on error' must come right after the imports\n",
-            "Runtime error: Runtime Error at line 1:4: Expected 'error' or 'stop' after 'on'\n",
-            "Runtime error: Runtime Error at line 1:10: 'on error' must come right after the imports\n",
-            "Runtime error: Runtime Error at line 1:17: A script can have only one 'on error'\n",
-            "Runtime error: Runtime Error at line 1:1: 'on stop' must come at the end of a function\n",
-            "Runtime error: Runtime Error at line 2:5: 'on stop' must come at the end of a function\n",
+            "Runtime error: Runtime Error at line 2:5: 'onerror' must come right after the imports\n",
+            "Runtime error: Runtime Error at line 1:10: 'onerror' must come right after the imports\n",
+            "Runtime error: Runtime Error at line 1:24: A script can have only one 'onerror'\n",
+            "Runtime error: Runtime Error at line 1:1: 'onstop' must come at the end of a function\n",
+            "Runtime error: Runtime Error at line 2:5: 'onstop' must come at the end of a function\n",
             "ok\n",
         ),
         ..Case::EMPTY
@@ -2739,7 +2738,7 @@ fn preload_refused_at_load() {
         files: &[("b.tee", concat!(
             "x = 1\n",
             "PRINT(\"never\")\n",
-            "on error do\n",
+            "onerror failure do\n",
             "end\n",
         ))],
         args: &["-i", "b.tee"],
@@ -2748,7 +2747,7 @@ fn preload_refused_at_load() {
             "\"ok\"\n",
         ),
         stdout: concat!(
-            "Runtime error: Runtime Error at line 3:1: 'on error' must come right after the imports\n",
+            "Runtime error: Runtime Error at line 3:1: 'onerror' must come right after the imports\n",
             "Runtime error: Runtime Error at line 1:1: Variable 'x' is not defined\n",
             "ok\n",
         ),
@@ -2758,7 +2757,7 @@ fn preload_refused_at_load() {
 }
 
 /// Code evaluated at the `debug>` prompt is not refused at load: a `break` or `continue` there is
-/// swallowed as before, and a misplaced `on error` is a statement that does nothing.
+/// swallowed as before, and a misplaced `onerror` is a statement that does nothing.
 #[test]
 fn code_evaluated_at_the_debug_prompt_is_not_checked_at_load() {
     Case {
@@ -2772,8 +2771,8 @@ fn code_evaluated_at_the_debug_prompt_is_not_checked_at_load() {
             ":run {DIR}/d.tee\n",
             "break\n",
             "continue\n",
-            "PRINT(\"a\") on error do PRINT(\"handler\") end\n",
-            "on failure do end\n",
+            "PRINT(\"a\") onerror failure do PRINT(\"handler\") end\n",
+            "onstop failure do end\n",
             "i\n",
             ":c\n",
             ":c\n",
@@ -3028,9 +3027,9 @@ fn list_at_the_debug_prompt_edge_cases() {
             "5\n",
         ),
         stderr: concat!(
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
-            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
+            "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
         ),
         ..Case::EMPTY
     }
@@ -3154,7 +3153,7 @@ fn list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line() {
 
 /// Spec v0.39.0: code evaluated at a worker's `debug>` prompt that runs into the stop of that
 /// worker — here one it asked for itself — ends the break at once, as the jar's console is left by
-/// the stop: the worker's `on stop` block runs, the run goes on, and the rest of the input goes to
+/// the stop: the worker's `onstop` block runs, the run goes on, and the rest of the input goes to
 /// the prompt after the run (`:c` is no command there).
 #[test]
 fn a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break() {
@@ -3167,7 +3166,7 @@ fn a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break() {
             "        debug\n",
             "        PRINT(\"iter\", i)\n",
             "    end\n",
-            "    on stop do\n",
+            "    onstop do\n",
             "        PRINT(\"on stop i =\", i)\n",
             "        return i\n",
             "    end\n",
@@ -3190,7 +3189,7 @@ fn a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break() {
             "stopped 1\n",
             "after\n",
         ),
-        stderr: "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+        stderr: "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
         ..Case::EMPTY
     }
     .check("a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break");

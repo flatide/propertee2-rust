@@ -3,4 +3,4 @@ pos root@1:0[0,33) statement@1:0[0,5) assignment@1:0[0,5) lvalue@1:0[0,1) expres
 load -
 gate 2:0 'debug' is not available in this environment
 scan line 2:1: 'debug' is not available in this environment | line 4:1: 'debug' is not available in this environment
-trace d6@0=1 d13@1=2 d35@2=5 d32@3=2 d6@3=8 d6@4=1 d13@5=2 d35@6=5 d32@7=2 d6@7=8 d6@8=9 d35@8=1 d36@8=2 d35@10=3 d32@11=2 d32@12=2
+trace d6@0=1 d15@1=2 d37@2=5 d34@3=2 d6@3=9 d6@4=1 d15@5=2 d37@6=5 d34@7=2 d6@7=9 d6@8=10 d37@8=1 d38@8=2 d37@10=3 d34@11=2 d34@12=2

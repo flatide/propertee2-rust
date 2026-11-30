@@ -1162,17 +1162,17 @@ fn module_breakpoint_set_before_the_imports_are_read() {
     assert_eq!(c.stderr(), "");
 }
 
-// ---- `on error`, `otherwise`, load-time refusals (spec v0.37.0), the call depth (0.47.0) -----------
+// ---- `onerror`, `otherwise`, load-time refusals (spec v0.37.0), the call depth (0.47.0) -----------
 
-/// `on error` (spec v0.37.0): the failure is a `stdout` output event — `Runtime error: <report>` —
+/// `onerror` (spec v0.37.0): the failure is a `stdout` output event — `Runtime error: <report>` —
 /// BEFORE the handler runs; the handler's output follows, the error is not printed again, and the
 /// exit code is 1.
 #[test]
 fn on_error_is_reported_before_the_handler_runs() {
     let dir = TempDir::new("on_error_is_reported_before_the_handler_runs");
     dir.write("h.tee", concat!(
-        "on error do\n",
-        "    PRINT(\"handler:\", _ERROR.message, \"at\", _ERROR.line, _ERROR.column)\n",
+        "onerror failure do\n",
+        "    PRINT(\"handler:\", failure.message, \"at\", failure.line, failure.column)\n",
         "    return {\"failed\": true}\n",
         "end\n",
         "PRINT(\"before\")\n",
@@ -1211,7 +1211,7 @@ fn on_error_is_reported_before_the_handler_runs() {
 fn on_error_handler_error_is_a_stderr_event() {
     let dir = TempDir::new("on_error_handler_error_is_a_stderr_event");
     dir.write("h.tee", concat!(
-        "on error do\n",
+        "onerror failure do\n",
         "    PRINT(\"h1\")\n",
         "    y = nope\n",
         "    PRINT(\"h2\")\n",
@@ -1246,14 +1246,14 @@ fn on_error_handler_error_is_a_stderr_event() {
 
 /// The debugger in the handler: a step over the statement that fails stops at the handler's first
 /// statement (after the error's output event), a breakpoint on a handler line fires, the stack is
-/// the top level, `_ERROR` is among the Globals and `evaluate` reads it.
+/// the top level, `failure` is among the Globals and `evaluate` reads it.
 #[test]
 fn breakpoint_and_steps_in_the_handler() {
     let dir = TempDir::new("breakpoint_and_steps_in_the_handler");
     dir.write("hs.tee", concat!(
-        "on error do\n",
+        "onerror failure do\n",
         "    PRINT(\"h1\")\n",
-        "    PRINT(\"h2\", _ERROR.message)\n",
+        "    PRINT(\"h2\", failure.message)\n",
         "end\n",
         "a = 1\n",
         "debug\n",
@@ -1281,7 +1281,7 @@ fn breakpoint_and_steps_in_the_handler() {
     c.until(&[("event", "stopped")]);
     c.send(&dir.fill(r#"{"seq":10,"type":"request","command":"stackTrace","arguments":{"threadId":1}}"#));
     c.until(&[("command", "stackTrace")]);
-    c.send(&dir.fill(r#"{"seq":11,"type":"request","command":"evaluate","arguments":{"expression":"_ERROR.message + \"!\""}}"#));
+    c.send(&dir.fill(r#"{"seq":11,"type":"request","command":"evaluate","arguments":{"expression":"failure.message + \"!\""}}"#));
     c.until(&[("command", "evaluate")]);
     c.send(&dir.fill(r#"{"seq":12,"type":"request","command":"evaluate","arguments":{"expression":"nope"}}"#));
     c.until(&[("command", "evaluate")]);
@@ -1304,10 +1304,10 @@ fn breakpoint_and_steps_in_the_handler() {
             r#"{"type":"event","event":"output","body":{"category":"stdout","output":"Runtime error: Runtime Error at line 7:5: Division by zero\n"},"seq":10}"#,
             r#"{"type":"event","event":"stopped","body":{"reason":"step","description":"paused: PRINT(\"h1\")","threadId":1,"allThreadsStopped":true},"seq":11}"#,
             r#"{"type":"response","request_seq":7,"command":"stackTrace","success":true,"body":{"stackFrames":[{"id":0,"name":"main","line":2,"column":5,"source":{"name":"hs.tee","path":"{DIR}/hs.tee"}}],"totalFrames":1},"seq":12}"#,
-            r#"{"type":"response","request_seq":8,"command":"variables","success":true,"body":{"variables":[{"name":"a","value":"1","variablesReference":0},{"name":"_ERROR","value":"{ \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '{DIR}/hs.tee' }","variablesReference":0}]},"seq":13}"#,
+            r#"{"type":"response","request_seq":8,"command":"variables","success":true,"body":{"variables":[{"name":"a","value":"1","variablesReference":0},{"name":"failure","value":"{ \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '{DIR}/hs.tee' }","variablesReference":0}]},"seq":13}"#,
             r#"{"type":"response","request_seq":9,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":14}"#,
             r#"{"type":"event","event":"output","body":{"category":"stdout","output":"h1\n"},"seq":15}"#,
-            r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: PRINT(\"h2\", _ERROR.message)","threadId":1,"allThreadsStopped":true},"seq":16}"#,
+            r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: PRINT(\"h2\", failure.message)","threadId":1,"allThreadsStopped":true},"seq":16}"#,
             r#"{"type":"response","request_seq":10,"command":"stackTrace","success":true,"body":{"stackFrames":[{"id":0,"name":"main","line":3,"column":5,"source":{"name":"hs.tee","path":"{DIR}/hs.tee"}}],"totalFrames":1},"seq":17}"#,
             r#"{"type":"response","request_seq":11,"command":"evaluate","success":true,"body":{"result":"Division by zero!","variablesReference":0},"seq":18}"#,
             r#"{"type":"response","request_seq":12,"command":"evaluate","success":false,"message":"Runtime Error at line 1:1: Variable 'nope' is not defined","seq":19}"#,
@@ -1378,7 +1378,7 @@ fn function_calls_nest_64_deep_in_a_run_and_in_evaluate() {
 fn load_refusal_is_normal_output_with_exit_one() {
     let dir = TempDir::new("load_refusal_is_normal_output_with_exit_one");
     dir.write("b.tee", concat!(
-        "on error do\n",
+        "onerror failure do\n",
         "    PRINT(\"handler\")\n",
         "end\n",
         "PRINT(\"never\")\n",
@@ -1484,7 +1484,7 @@ fn launch_props_holding_a_numeral_too_large_fail_the_launch() {
 /// `evaluate` runs code like the `debug>` prompt (spec v0.37.0 constructs): a trailing `otherwise`
 /// gives the value or the fallback, a fallback block can set the paused scope's variable, a
 /// `return` is the result; code is not refused at load there — a `break` is swallowed and an
-/// `on error` runs nothing — and an error is the response's message, its column from 1.
+/// `onerror` runs nothing — and an error is the response's message, its column from 1.
 #[test]
 fn evaluate_follows_the_debug_prompt_rules() {
     let dir = TempDir::new("evaluate_follows_the_debug_prompt_rules");
@@ -1514,7 +1514,7 @@ fn evaluate_follows_the_debug_prompt_rules() {
     c.until(&[("command", "evaluate")]);
     c.send(&dir.fill(r#"{"seq":9,"type":"request","command":"evaluate","arguments":{"expression":"break"}}"#));
     c.until(&[("command", "evaluate")]);
-    c.send(&dir.fill(r#"{"seq":10,"type":"request","command":"evaluate","arguments":{"expression":"on error do PRINT(\"handler\") end y = 1 / 0"}}"#));
+    c.send(&dir.fill(r#"{"seq":10,"type":"request","command":"evaluate","arguments":{"expression":"onerror failure do PRINT(\"handler\") end y = 1 / 0"}}"#));
     c.until(&[("command", "evaluate")]);
     c.send(&dir.fill(r#"{"seq":11,"type":"request","command":"evaluate","arguments":{"expression":"9007199254740991 + 1"}}"#));
     c.until(&[("command", "evaluate")]);
@@ -1540,7 +1540,7 @@ fn evaluate_follows_the_debug_prompt_rules() {
             r#"{"type":"response","request_seq":7,"command":"evaluate","success":true,"body":{"result":"[ 7 ]","variablesReference":0},"seq":9}"#,
             r#"{"type":"response","request_seq":8,"command":"evaluate","success":false,"message":"Runtime Error at line 1:1: 'otherwise' needs a Result, but TO_NUMBER() gave a number","seq":10}"#,
             r#"{"type":"response","request_seq":9,"command":"evaluate","success":true,"body":{"result":"","variablesReference":0},"seq":11}"#,
-            r#"{"type":"response","request_seq":10,"command":"evaluate","success":false,"message":"Runtime Error at line 1:38: Division by zero","seq":12}"#,
+            r#"{"type":"response","request_seq":10,"command":"evaluate","success":false,"message":"Runtime Error at line 1:45: Division by zero","seq":12}"#,
             r#"{"type":"response","request_seq":11,"command":"evaluate","success":false,"message":"Runtime Error at line 1:1: Integer overflow: the result is outside ±9,007,199,254,740,991","seq":13}"#,
             r#"{"type":"response","request_seq":12,"command":"evaluate","success":false,"message":"syntax error at 1:23 - missing ')' at 'otherwise'","seq":14}"#,
             r#"{"type":"response","request_seq":13,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":15}"#,

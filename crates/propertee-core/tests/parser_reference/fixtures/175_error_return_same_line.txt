@@ -3,4 +3,4 @@ pos root@3:0[179,286) statement@3:0[179,264) functionDef@3:0[179,264) parameterL
 load 4:36 The value of 'return' must start on the same line
 gate 4:36 The value of 'return' must start on the same line
 scan
-trace d6@0=4 d6@6=1 d13@7=2 d35@8=1 d36@8=2 d35@10=3 d32@11=2 d32@12=2 d11@13=3 d8@14=1 d35@14=1 d36@14=2 d35@16=3 d32@17=2 d32@18=2 d6@19=9 d35@19=1 d36@19=2 d35@21=6 d32@22=2 d32@23=2
+trace d6@0=4 d6@6=1 d15@7=2 d37@8=1 d38@8=2 d37@10=3 d34@11=2 d34@12=2 d13@13=3 d10@14=1 d37@14=1 d38@14=2 d37@16=3 d34@17=2 d34@18=2 d6@19=10 d37@19=1 d38@19=2 d37@21=6 d34@22=2 d34@23=2

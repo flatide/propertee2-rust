@@ -47,7 +47,7 @@ impl TeeError {
         self.line >= 0
     }
 
-    /// The column counted from 1, as the error report and `_ERROR.column` give it (Java
+    /// The column counted from 1, as the error report and the error an `onerror` block names give it (Java
     /// `column()`, spec v0.37.0); `-1` when positionless.
     pub fn column(&self) -> i32 {
         if self.col < 0 {
@@ -84,7 +84,7 @@ impl TeeError {
     }
 }
 
-/// How a script's `on error` handler ended (Java `value/HandlerOutcome`, spec v0.37.0), handed
+/// How a script's `onerror` handler ended (Java `value/HandlerOutcome`, spec v0.37.0), handed
 /// to the host with the failure ([`EngineError::Handled`]). The run fails in every case.
 #[derive(Clone, Debug)]
 pub enum HandlerOutcome {
@@ -168,10 +168,10 @@ pub enum Signal {
 }
 
 /// How another thread ended this one (spec v0.39.0): the order is the strength, so a `Kill`
-/// asked for after a `Stop` is raised again and ends the thread's `on stop` block.
+/// asked for after a `Stop` is raised again and ends the thread's `onstop` block.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StopKind {
-    /// `STOP_THREAD`: the thread ends after its function's `on stop` block.
+    /// `STOP_THREAD`: the thread ends after its function's `onstop` block.
     Stop,
     /// `KILL_THREAD`: the thread ends without the block, and a block that runs ends.
     Kill,
@@ -200,7 +200,7 @@ pub enum EngineError {
     Syntax(SyntaxError),
     /// A runtime error, a load-time rejection, or an import/module failure.
     Runtime(TeeError),
-    /// A runtime error after which the script's `on error` handler ran (spec v0.37.0; Java: a
+    /// A runtime error after which the script's `onerror` handler ran (spec v0.37.0; Java: a
     /// `TeeError` whose `handler()` is set). The error was reported before the handler started —
     /// to the failure reporter ([`crate::Engine::set_failure_reporter`]), else as
     /// `Runtime error: <report>` on the error sink — so a host that prints a run's error itself

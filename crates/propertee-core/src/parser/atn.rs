@@ -87,8 +87,8 @@ impl TokSet {
     }
 }
 
-/// `'.'`-style literal names for token types 1..=52 (`ProperTeeParser._LITERAL_NAMES`).
-const LITERAL_NAMES: [&str; 52] = [
+/// `'.'`-style literal names for token types 1..=53 (`ProperTeeParser._LITERAL_NAMES`).
+const LITERAL_NAMES: [&str; 53] = [
     "'.'",
     "'='",
     "'('",
@@ -138,12 +138,13 @@ const LITERAL_NAMES: [&str; 52] = [
     "'debug'",
     "'import'",
     "'as'",
-    "'on'",
+    "'onerror'",
+    "'onstop'",
     "'otherwise'",
     "'::'",
 ];
 
-/// Symbolic names for token types 53..=58.
+/// Symbolic names for token types 54..=59.
 const SYMBOLIC_NAMES: [&str; 6] = ["ID", "INTEGER", "STRING", "COMMENT", "BLOCK_COMMENT", "WS"];
 
 /// `IntervalSet.elementName` / `VocabularyImpl.getDisplayName`.
@@ -151,8 +152,8 @@ pub(crate) fn display_name(t: i32) -> String {
     match t {
         EOF => "<EOF>".to_string(),
         EPSILON => "<EPSILON>".to_string(),
-        1..=52 => LITERAL_NAMES[(t - 1) as usize].to_string(),
-        53..=58 => SYMBOLIC_NAMES[(t - 53) as usize].to_string(),
+        1..=53 => LITERAL_NAMES[(t - 1) as usize].to_string(),
+        54..=59 => SYMBOLIC_NAMES[(t - 54) as usize].to_string(),
         _ => t.to_string(),
     }
 }
@@ -621,13 +622,13 @@ mod tests {
     #[test]
     fn atn_shape() {
         let atn = atn();
-        assert_eq!(atn.states.len(), 399);
-        assert_eq!(atn.max_token_type, 58);
-        assert_eq!(atn.rule_to_stop.len(), 27);
-        assert_eq!(atn.decision_to_state.len(), 45);
-        assert_eq!(atn.decision_to_state[32], 298);
-        assert!(atn.states[298].precedence_decision);
-        assert!(atn.states[148].precedence_decision);
+        assert_eq!(atn.states.len(), 412);
+        assert_eq!(atn.max_token_type, 59);
+        assert_eq!(atn.rule_to_stop.len(), 28);
+        assert_eq!(atn.decision_to_state.len(), 47);
+        assert_eq!(atn.decision_to_state[34], 311);
+        assert!(atn.states[311].precedence_decision);
+        assert!(atn.states[161].precedence_decision);
         assert!(!atn.states[1].epsilon_only); // the root's stop state has no transitions
     }
 
@@ -635,32 +636,33 @@ mod tests {
     #[test]
     fn next_tokens_match_reference() {
         let r = |lo: i32, hi: i32| TokSet::range(lo, hi);
-        let mut s298 = TokSet::of(&[EPSILON, 1, 38, 39]);
-        s298.add_all(r(7, 11));
-        s298.add_all(r(18, 23));
-        assert_eq!(atn().next_tokens(298), s298); // expression loop: operators or end
-        assert_eq!(atn().next_tokens(168), r(26, 28)); // elseif / else / end
-        assert_eq!(atn().next_tokens(72), TokSet::of(&[1, 49])); // import: '.' or 'as'
-        let mut s18 = TokSet::of(&[EPSILON, 3, 7, 13, 15, 24, 29, 45, 47, 50]);
-        s18.add_all(r(32, 37));
-        s18.add_all(r(40, 42));
-        s18.add_all(r(52, 55));
-        assert_eq!(atn().next_tokens(18), s18); // block start: FIRST(statement) or empty
-        assert_eq!(atn().next_tokens(87), TokSet::of(&[EPSILON, 51])); // after an assignment: 'otherwise' or end
-        let mut s131 = TokSet::of(&[3, 7, 13, 15, 36, 37]);
-        s131.add_all(r(31, 33));
-        s131.add_all(r(40, 42));
-        s131.add_all(r(52, 55));
-        assert_eq!(atn().next_tokens(131), s131); // FIRST(fallback)
-        assert_eq!(atn().next_tokens(121), TokSet::of(&[31, 53])); // a fallback block: its name or 'do'
-        assert_eq!(atn().next_tokens(398), TokSet::EMPTY);
+        let mut s311 = TokSet::of(&[EPSILON, 1, 38, 39]);
+        s311.add_all(r(7, 11));
+        s311.add_all(r(18, 23));
+        assert_eq!(atn().next_tokens(311), s311); // expression loop: operators or end
+        assert_eq!(atn().next_tokens(181), r(26, 28)); // elseif / else / end
+        assert_eq!(atn().next_tokens(74), TokSet::of(&[1, 49])); // import: '.' or 'as'
+        let mut s20 = TokSet::of(&[EPSILON, 3, 7, 13, 15, 24, 29, 45, 47]);
+        s20.add_all(r(32, 37));
+        s20.add_all(r(40, 42));
+        s20.add_all(r(50, 51));
+        s20.add_all(r(53, 56));
+        assert_eq!(atn().next_tokens(20), s20); // block start: FIRST(statement) or empty
+        assert_eq!(atn().next_tokens(89), TokSet::of(&[EPSILON, 52])); // after an assignment: 'otherwise' or end
+        let mut s144 = TokSet::of(&[3, 7, 13, 15, 36, 37]);
+        s144.add_all(r(31, 33));
+        s144.add_all(r(40, 42));
+        s144.add_all(r(53, 56));
+        assert_eq!(atn().next_tokens(144), s144); // FIRST(fallback)
+        assert_eq!(atn().next_tokens(134), TokSet::of(&[31, 54])); // a fallback block: its name or 'do'
+        assert_eq!(atn().next_tokens(411), TokSet::EMPTY);
     }
 
     #[test]
     fn expected_tokens_display() {
-        assert_eq!(TokSet::of(&[EOF, 3, 53]).display(), "{<EOF>, '(', ID}");
+        assert_eq!(TokSet::of(&[EOF, 3, 54]).display(), "{<EOF>, '(', ID}");
         assert_eq!(TokSet::of(&[28]).display(), "'end'");
-        assert_eq!(TokSet::of(&[50, 51, 52, 58]).display(), "{'on', 'otherwise', '::', WS}");
+        assert_eq!(TokSet::of(&[50, 51, 52, 53, 59]).display(), "{'onerror', 'onstop', 'otherwise', '::', WS}");
         assert_eq!(TokSet::EMPTY.display(), "{}");
     }
 }

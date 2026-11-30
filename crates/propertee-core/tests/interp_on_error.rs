@@ -1,4 +1,4 @@
-//! Spec v0.37.0 — `on error`, as a host sees it, `otherwise` blocks, and the load-time checks
+//! Spec v0.37.0 — `onerror` (one word since v0.40.0), as a host sees it, `otherwise` blocks, and the load-time checks
 //! (Java `interp/OnErrorTest`). The fixtures `163`–`177` pin what a script sees; these pin the
 //! host side: what is reported and where, and how the handler's end reaches the host.
 
@@ -44,7 +44,7 @@ fn shown(v: &Value) -> String {
 
 #[test]
 fn the_handlers_value_reaches_the_host_after_the_reported_error() {
-    let src = "on error do\n    PRINT(\"handler:\", _ERROR.message)\n    return {\"failed\": true}\nend\nFAIL(\"boom\")\n";
+    let src = "onerror e do\n    PRINT(\"handler:\", e.message)\n    return {\"failed\": true}\nend\nFAIL(\"boom\")\n";
     let (e, lines) = fail(&Engine::new(), src, &Obj::new());
     assert_eq!(lines, ["Runtime error: Runtime Error at line 5:1: boom", "handler: boom"]);
     let (error, handler) = handled(e);
@@ -53,9 +53,40 @@ fn the_handlers_value_reaches_the_host_after_the_reported_error() {
     assert_eq!(error.message, "boom"); // the run fails with the original error
 }
 
+/// Spec v0.40.0: `onerror` and `onstop` are one word each, so the parser itself refuses the
+/// two-word forms of v0.37.0–v0.39.0 and any other word after `on`; `on` is a name again (Java
+/// `theTwoWordFormsAreSyntaxErrors`).
+#[test]
+fn the_two_word_forms_are_syntax_errors() {
+    for source in [
+        "on error do\n    PRINT(1)\nend\nPRINT(2)\n",
+        "function f() do\n    PRINT(1)\n    on stop do\n    end\nend\n",
+        "on test do\nend\n",
+    ] {
+        let (e, lines) = fail(&Engine::new(), source, &Obj::new());
+        assert!(matches!(e, EngineError::Syntax(_)), "{source}: {e:?}");
+        assert!(lines.is_empty(), "{source}: nothing runs: {lines:?}");
+    }
+    let lines = Lines::default();
+    Engine::new()
+        .execute("on = 1\nconfig = {\"on\": true}\nPRINT(on, config.on)\n", &Obj::new(), sink(&lines), sink(&lines))
+        .expect("runs");
+    assert_eq!(lines_of(&lines), ["1 true"]);
+}
+
+/// The name is optional; without one the handler runs all the same and sees no error object
+/// (Java `aHandlerWithoutANameRunsAllTheSame`).
+#[test]
+fn a_handler_without_a_name_runs_all_the_same() {
+    let (e, lines) = fail(&Engine::new(), "onerror do\n    PRINT(\"handler\")\nend\nx = 1 / 0\n", &Obj::new());
+    let (_, handler) = handled(e); // the handler ran
+    assert!(matches!(&handler, HandlerOutcome::Returned(_)));
+    assert!(lines.iter().any(|l| l == "handler"), "{lines:?}");
+}
+
 #[test]
 fn a_handler_without_return_gives_the_empty_object() {
-    let (e, _) = fail(&Engine::new(), "on error do\n    PRINT(\"h\")\nend\nx = 1 / 0\n", &Obj::new());
+    let (e, _) = fail(&Engine::new(), "onerror e do\n    PRINT(\"h\")\nend\nx = 1 / 0\n", &Obj::new());
     let (_, handler) = handled(e);
     assert!(matches!(&handler, HandlerOutcome::Returned(_)));
     assert_eq!(shown(&handler.value()), "{}");
@@ -63,7 +94,7 @@ fn a_handler_without_return_gives_the_empty_object() {
 
 #[test]
 fn an_error_in_the_handler_ends_it_and_the_host_gets_the_empty_object() {
-    let (e, lines) = fail(&Engine::new(), "on error do\n    x = nope\n    return 1\nend\nFAIL(\"first\")\n", &Obj::new());
+    let (e, lines) = fail(&Engine::new(), "onerror e do\n    x = nope\n    return 1\nend\nFAIL(\"first\")\n", &Obj::new());
     assert_eq!(
         lines,
         [
@@ -86,7 +117,7 @@ fn a_host_reporter_replaces_the_reported_line() {
     let r = Arc::clone(&reported);
     let mut engine = Engine::new();
     engine.set_failure_reporter(Some(Arc::new(move |e: &TeeError| r.lock().unwrap().push(e.positioned()))));
-    let (e, lines) = fail(&engine, "on error do\n    PRINT(\"h\")\nend\nFAIL(\"boom\")\n", &Obj::new());
+    let (e, lines) = fail(&engine, "onerror e do\n    PRINT(\"h\")\nend\nFAIL(\"boom\")\n", &Obj::new());
     assert_eq!(lines_of(&reported), ["Runtime Error at line 4:1: boom"]);
     assert_eq!(lines, ["h"]);
     assert!(matches!(handled(e).1, HandlerOutcome::Returned(_)));
@@ -118,7 +149,7 @@ fn a_session_snippet_runs_its_own_handler() {
     let lines = Lines::default();
     let mut session = Engine::new().session(&Obj::new(), sink(&lines), sink(&lines));
     let e = session
-        .eval("on error do\n    PRINT(\"snippet handler:\", _ERROR.line)\nend\nx = 1\ny = x.missing\n")
+        .eval("onerror e do\n    PRINT(\"snippet handler:\", e.line)\nend\nx = 1\ny = x.missing\n")
         .expect_err("the snippet fails");
     assert_eq!(
         lines_of(&lines),
@@ -148,7 +179,7 @@ fn file_props(f: &std::path::Path) -> Obj {
 #[test]
 fn a_return_value_that_cannot_be_read_is_an_error_in_the_handler() {
     let f = temp_file("handler", "one\ntwo\n");
-    let src = "on error do\n    x = FILE_LINES(f)\n    DELETE_FILE(f)\n    return x\nend\nFAIL(\"original\")\n";
+    let src = "onerror e do\n    x = FILE_LINES(f)\n    DELETE_FILE(f)\n    return x\nend\nFAIL(\"original\")\n";
     let (e, lines) = fail(&Engine::new(), src, &file_props(&f));
     let _ = std::fs::remove_file(&f);
     assert_eq!(
@@ -170,7 +201,7 @@ fn a_snippets_return_value_that_cannot_be_read_runs_its_handler() {
     let lines = Lines::default();
     let mut session = Engine::new().session(&file_props(&f), sink(&lines), sink(&lines));
     let e = session
-        .eval("on error do\n    PRINT(\"handler\")\nend\nx = FILE_LINES(f)\nDELETE_FILE(f)\nreturn x\n")
+        .eval("onerror e do\n    PRINT(\"handler\")\nend\nx = FILE_LINES(f)\nDELETE_FILE(f)\nreturn x\n")
         .expect_err("the snippet fails");
     let _ = std::fs::remove_file(&f);
     assert_eq!(
@@ -215,10 +246,10 @@ fn a_block_sets_its_variable_itself_not_in_a_function_it_calls() {
 
 #[test]
 fn error_source_names_the_module_and_a_modules_own_handler_is_skipped() {
-    let module = "on error do\n    PRINT(\"the module's handler does not run in import mode\")\nend\nfunction boom(x) do\n    return x.missing\nend\n";
+    let module = "onerror e do\n    PRINT(\"the module's handler does not run in import mode\")\nend\nfunction boom(x) do\n    return x.missing\nend\n";
     let mut engine = Engine::new();
     engine.set_module_resolver(Some(modules(&[("util", module)])));
-    let src = "import util as u\non error do\n    PRINT(\"source:\", _ERROR.source, \"line\", _ERROR.line, \"column\", _ERROR.column)\nend\nu::boom({})\n";
+    let src = "import util as u\nonerror e do\n    PRINT(\"source:\", e.source, \"line\", e.line, \"column\", e.column)\nend\nu::boom({})\n";
     assert_eq!(
         engine.run(src, &Obj::new()).unwrap(),
         "Runtime error: Runtime Error at module:util line 5:12: Property 'missing' does not exist\nsource: module:util line 5 column 12\n"
@@ -265,10 +296,10 @@ fn a_setup_is_no_boundary_but_a_function_in_a_loop_is() {
 
 #[test]
 fn the_handler_comes_right_after_the_imports() {
-    assert_eq!(refusal("import a as b\non error do\n    PRINT(1)\nend\nPRINT(2)\n"), None);
+    assert_eq!(refusal("import a as b\nonerror e do\n    PRINT(1)\nend\nPRINT(2)\n"), None);
     assert_eq!(
-        refusal("function f() do\n    PRINT(1)\n    on error do\n    end\nend\n").as_deref(),
-        Some("Runtime Error at line 3:5: 'on error' must come right after the imports")
+        refusal("function f() do\n    PRINT(1)\n    onerror e do\n    end\nend\n").as_deref(),
+        Some("Runtime Error at line 3:5: 'onerror' must come right after the imports")
     );
 }
 
@@ -336,7 +367,7 @@ fn run_stopping(engine: &Engine, slot: &Arc<Mutex<Option<AbortHandle>>>, source:
 #[test]
 fn a_stop_before_the_error_is_a_stop_and_skips_the_handler() {
     let (e, slot) = stopping_engine();
-    let (r, out, err) = run_stopping(&e, &slot, "on error do\n    PRINT(\"handler\")\nend\nx = STOP_NOW() + nope\n");
+    let (r, out, err) = run_stopping(&e, &slot, "onerror e do\n    PRINT(\"handler\")\nend\nx = STOP_NOW() + nope\n");
     assert!(matches!(r, Err(EngineError::Aborted)), "{r:?}");
     assert!(out.is_empty() && err.is_empty(), "{out:?} {err:?}");
 }
@@ -346,7 +377,7 @@ fn a_stop_before_the_error_is_a_stop_and_skips_the_handler() {
 #[test]
 fn a_stop_during_the_handler_ends_it_and_the_run_stays_failed() {
     let (out, err) = (Lines::default(), Lines::default());
-    let src = "on error do\n    PRINT(\"handler\")\n    SLEEP(60000)\n    PRINT(\"never\")\nend\nFAIL(\"boom\")\n";
+    let src = "onerror e do\n    PRINT(\"handler\")\n    SLEEP(60000)\n    PRINT(\"never\")\nend\nFAIL(\"boom\")\n";
     let exec = Engine::new().start(src, &Obj::new(), sink(&out), sink(&err)).unwrap();
     let abort = exec.abort_handle();
     let stopper = std::thread::spawn(move || {
@@ -368,7 +399,7 @@ fn a_stop_during_the_handler_ends_it_and_the_run_stays_failed() {
 /// An error in the handler: the host gets how it ended and that error, positioned.
 #[test]
 fn a_handler_error_reaches_the_host() {
-    let (e, _) = fail(&Engine::new(), "on error do\n    x = nope\nend\nFAIL(\"boom\")\n", &Obj::new());
+    let (e, _) = fail(&Engine::new(), "onerror e do\n    x = nope\nend\nFAIL(\"boom\")\n", &Obj::new());
     let (error, handler) = handled(e);
     assert_eq!(error.positioned(), "Runtime Error at line 4:1: boom");
     match &handler {
@@ -384,13 +415,13 @@ fn a_handler_error_reaches_the_host() {
 #[test]
 fn a_host_builtins_error_is_a_runtime_error_the_handler_sees() {
     let (e, slot) = stopping_engine();
-    let (r, out, _) = run_stopping(&e, &slot, "on error do\n    PRINT(\"handler:\", _ERROR.message)\nend\nx = 1 + REFUSE()\n");
+    let (r, out, _) = run_stopping(&e, &slot, "onerror e do\n    PRINT(\"handler:\", e.message)\nend\nx = 1 + REFUSE()\n");
     let (error, handler) = handled(r.expect_err("fails"));
     assert_eq!(error.positioned(), "Runtime Error at line 4:9: REFUSE(): not allowed");
     assert!(matches!(handler, HandlerOutcome::Returned(_)));
     assert_eq!(out, ["handler: REFUSE(): not allowed"]);
 
-    let (r, _, _) = run_stopping(&e, &slot, "on error do\n    REFUSE()\nend\nFAIL(\"first\")\n");
+    let (r, _, _) = run_stopping(&e, &slot, "onerror e do\n    REFUSE()\nend\nFAIL(\"first\")\n");
     let (error, handler) = handled(r.expect_err("fails"));
     assert_eq!(error.positioned(), "Runtime Error at line 4:1: first");
     match &handler {
@@ -408,11 +439,11 @@ fn a_host_builtins_error_is_a_runtime_error_the_handler_sees() {
 #[test]
 fn a_host_builtin_that_stops_the_run_and_fails_is_a_stop() {
     let (e, slot) = stopping_engine();
-    let (r, out, err) = run_stopping(&e, &slot, "on error do\n    PRINT(\"handler\")\nend\nx = 1 + HALT()\n");
+    let (r, out, err) = run_stopping(&e, &slot, "onerror e do\n    PRINT(\"handler\")\nend\nx = 1 + HALT()\n");
     assert!(matches!(r, Err(EngineError::Aborted)), "{r:?}");
     assert!(out.is_empty() && err.is_empty(), "{out:?} {err:?}");
 
-    let (r, out, err) = run_stopping(&e, &slot, "on error do\n    HALT()\n    PRINT(\"never\")\nend\nFAIL(\"first\")\n");
+    let (r, out, err) = run_stopping(&e, &slot, "onerror e do\n    HALT()\n    PRINT(\"never\")\nend\nFAIL(\"first\")\n");
     let (error, handler) = handled(r.expect_err("fails"));
     assert_eq!(error.positioned(), "Runtime Error at line 5:1: first");
     assert!(matches!(handler, HandlerOutcome::Stopped), "{handler:?}");

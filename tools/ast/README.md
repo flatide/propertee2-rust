@@ -1,10 +1,10 @@
 # tools/ast — parser diff against the reference ANTLR parser
 
 The Rust parser (`crates/propertee-core/src/parser/`) must parse exactly like the ANTLR 4.9.3
-parser inside `propertee2.jar` (propertee2-java 0.51.0, spec v0.39.0 — the grammar has not changed since 0.47.0, spec v0.37.0): the same tree for every
+parser inside `propertee2.jar` (propertee2-java 0.52.0, spec v0.40.0, whose grammar makes `onerror` and `onstop` one word each — before that the grammar had not changed since 0.47.0, spec v0.37.0): the same tree for every
 valid input and, for every invalid input, the same FIRST syntax error — position, EOF flag and
 message. What happens to a parsed script at load rides along: the load-time checks of spec v0.37.0
-(and v0.39.0: `on stop`, and the word after `on`)
+(and v0.39.0's `on stop`, the word `onstop` since v0.40.0)
 (Java `LoadChecks`) and the restriction scan (Java `Validator`) must give the jar's verdicts. These
 tools compare the two over a large corpus.
 
@@ -67,9 +67,12 @@ keyword in odd places, unclosed blocks, stray characters, empty files, deep nest
 in every position, chained, nested and with blocks, `on error`, `on` and `otherwise` where names
 used to stand; and what the load-time checks decide on: `break`/`continue` against loops,
 function and monitor bodies, the line a `return` value starts on, the handler's place and name,
-restrictions against checks; `on stop` in and out of its place, spec v0.39.0), `truncate` (every fixture cut after each token), `delete` /
+restrictions against checks; `on stop` in and out of its place, spec v0.39.0; and spec v0.40.0's `onerror` and `onstop`,
+with and without a name — every v37/v39 input that has a handler again in the new spelling, every keyword as a handler's
+name, the words as names and members, `on` as a name and the two-word forms as syntax errors), `truncate` (every fixture cut after each token), `delete` /
 `insert` / `replace` (single-token mutations of every fixture), `crlf`, `fuzz` (random programs
-— with handlers and `otherwise` fallbacks of every kind, and functions with `on stop` blocks — and
+— with handlers and `otherwise` fallbacks of every kind, and functions with `onstop` blocks, with and
+without a name — and
 their mutations) and `charfuzz`
 (character soup + Unicode/astral/CR-only position cases). `EXTENDED=1` adds `soup` (random token
 sequences of 1–40 tokens), `multiedit` (random programs with 1–6 token edits, swaps included),
@@ -78,6 +81,15 @@ characters, BOM, U+2028/U+2029, combining and astral characters, noncharacters, 
 strings and comments before an error), `exh3` / `exh4` (every sequence of up to 3 tokens over 55
 token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construct just within
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
+
+With the Release 0.52.0 jar (2026-12-01; spec v0.40.0, a grammar change) the parser tables followed the
+generated parser: `atn_data.rs` regenerated with `gen_atn.py`, and `parse.rs` moved to the new state, decision and
+rule numbers (a map between the old and the new generated `ProperTeeParser.java`, checked state by state), with the
+new `stopHandler` rule and the optional names written after them. All four stored bundles and every fixture
+reference were regenerated with that jar; `tricky` gained the v40 inputs and the random generators now write the
+handlers the new way from the same random numbers. The corpus run with that jar: 160,639 inputs (with fixture 190 as
+Java `a23a476` extended it; 159,853 before), all byte-identical (trees, positions, load-time verdicts, errors and
+decision traces); the extended corpus was not run again.
 
 With the Release 0.50.0 jar (2026-11-29) only the stored fixture references were regenerated: the
 174 of 0.47.0 came out byte for byte the same, and the three new fixtures were added. With the jar

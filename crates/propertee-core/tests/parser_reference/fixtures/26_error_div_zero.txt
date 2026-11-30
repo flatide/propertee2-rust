@@ -3,4 +3,4 @@ pos root@2:0[39,50) statement@2:0[39,49) assignment@2:0[39,49) lvalue@2:0[39,40)
 load -
 gate -
 scan
-trace d6@0=1 d13@1=2 d35@2=5 d32@3=1 d31@3=1 d35@4=5 d32@5=2 d32@5=2
+trace d6@0=1 d15@1=2 d37@2=5 d34@3=1 d33@3=1 d37@4=5 d34@5=2 d34@5=2

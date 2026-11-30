@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Every playground sample (web/playground/index.html `examples`) through the wasm engine with the
 // playground's own host (createPlaygroundHost: in-memory FS, ENV, HTTP and SHELL mocks, module
-// repository), compared with the reference runtime: samples 01–16 and 22–25 are the output of
-// propertee2.jar (Java 0.47.0, `--module-root` over the playground modules; the result is what
-// `--result-only` prints); 17–19 the jar on a real directory with the same layout (`/data`
-// exists) and ENV; 20–21 follow the playground mocks. Sample 24 fails on purpose: its `on error`
+// repository), compared with the reference runtime: samples 01–16 and 22–26 are the output of
+// propertee2.jar (Java 0.47.0, and 0.52.0 for 24 and 26, written in spec v0.40.0's `onerror` and
+// `onstop`; `--module-root` over the playground modules; the result is what `--result-only` prints); 17–19 the jar on a real directory with the same layout (`/data`
+// exists) and ENV; 20–21 follow the playground mocks. Sample 24 fails on purpose: its `onerror`
 // handler runs, and the error and the handler's value (`--result-only` prints it after a failure)
 // are compared. Err lines are shown as the page shows them (errLineText). The page's inline script
 // is evaluated in a sandbox with DOM stubs, so this checks the page's own code, and the engine is
@@ -36,7 +36,7 @@ const wasm = path.resolve(opt('--wasm', path.join(ROOT, 'dist/wasm/propertee.was
 const clock = opt('--clock', 'real');
 
 /** The samples that use `multi` (the interpreter's stage 2). */
-const STAGE2_SAMPLES = ['11_threads_basic', '12_threads_sleep', '13_threads_monitor', '14_threads_results', '22_worker_pool', '23_import'];
+const STAGE2_SAMPLES = ['11_threads_basic', '12_threads_sleep', '13_threads_monitor', '14_threads_results', '22_worker_pool', '23_import', '26_on_stop'];
 
 const EXPECTED = {
     "01_hello": {
@@ -242,6 +242,31 @@ const EXPECTED = {
     "25_formatting": {
         "out": "2.68 -3 3.4 1300 -3\n1,234,567.89 007 45.7% 3.5\n3 items cost 45,000 won\nTotal: 1,234.50 (45.6% of the budget)\nitem       qty       price\napple        3       1,500\n사과        12      25,000\nbanana     100   1,234,567\n[   end   ]\n",
         "result": {}
+    },
+    "26_on_stop": {
+        "out": "watch: the source went away\ncopy stopped after 2 of 5 parts: source gone\nwatch -> done source lost\ncopy -> stopped copy: 2 parts kept\nindex -> stopped Stopped by thread 'watch'\nreport -> stopped source gone\n",
+        "result": {
+            "watch": {
+                "status": "done",
+                "ok": true,
+                "value": "source lost"
+            },
+            "copy": {
+                "status": "stopped",
+                "ok": false,
+                "value": "copy: 2 parts kept"
+            },
+            "index": {
+                "status": "stopped",
+                "ok": false,
+                "value": "Stopped by thread 'watch'"
+            },
+            "report": {
+                "status": "stopped",
+                "ok": false,
+                "value": "source gone"
+            }
+        }
     }
 };
 
@@ -301,7 +326,7 @@ async function main() {
         } else {
             // the expected values have no integer-like keys: JSON.stringify writes them in the jar's order
             if (want.handler) {
-                // a failure the `on error` handler followed: the error, how the handler ended, its value
+                // a failure the `onerror` handler followed: the error, how the handler ended, its value
                 if (outcome.ok || outcome.error.positioned !== want.error) problems.push(`outcome: ${JSON.stringify(outcome)} (expected the error ${want.error})`);
                 else if (outcome.handler?.kind !== want.handler.kind || outcome.handler.valueJson !== JSON.stringify(want.handler.value)) {
                     problems.push(`handler: ${JSON.stringify(outcome.handler)} ${outcome.handler?.valueJson} != ${JSON.stringify(want.handler)}`);

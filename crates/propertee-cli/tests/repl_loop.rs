@@ -219,7 +219,7 @@ fn whitespace_lines_and_trimmed_commands() {
 #[test]
 fn tab_separated_commands_are_input() {
     let r = repl(":load\tx.tee\n:b\t3\n:exit\n");
-    let e = "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n";
+    let e = "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n";
     assert_eq!(r.err, format!("{e}{e}"));
     assert!(r.calls.is_empty());
 }
@@ -264,7 +264,7 @@ fn errors_are_reported_and_the_session_continues() {
     assert_eq!(r.err, "");
 }
 
-/// A failure the input's own `on error` handler followed (spec v0.37.0): the session reported it
+/// A failure the input's own `onerror` handler followed (spec v0.37.0): the session reported it
 /// before the handler ran, so the loop prints nothing more — not the error again, and not the
 /// value the handler returned — whichever way the handler ended.
 #[test]

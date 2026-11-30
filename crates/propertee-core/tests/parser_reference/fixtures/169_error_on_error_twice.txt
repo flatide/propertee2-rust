@@ -1,6 +1,6 @@
-tree (root (statement (errorHandler on error do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "first")) )))))) end)) (statement (errorHandler on error do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "second")) )))))) end)) <EOF>)
-pos root@1:0[0,71) statement@1:0[0,34) errorHandler@1:0[0,34) block@2:4[16,30) statement@2:4[16,30) expression@2:4[16,30) atom@2:4[16,30) functionCall@2:4[16,30) expression@2:10[22,29) atom@2:10[22,29) statement@4:0[35,70) errorHandler@4:0[35,70) block@5:4[51,66) statement@5:4[51,66) expression@5:4[51,66) atom@5:4[51,66) functionCall@5:4[51,66) expression@5:10[57,65) atom@5:10[57,65)
-load 4:0 A script can have only one 'on error'
-gate 4:0 A script can have only one 'on error'
+tree (root (statement (errorHandler onerror do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "first")) )))))) end)) (statement (errorHandler onerror do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "second")) )))))) end)) <EOF>)
+pos root@1:0[0,69) statement@1:0[0,33) errorHandler@1:0[0,33) block@2:4[15,29) statement@2:4[15,29) expression@2:4[15,29) atom@2:4[15,29) functionCall@2:4[15,29) expression@2:10[21,28) atom@2:10[21,28) statement@4:0[34,68) errorHandler@4:0[34,68) block@5:4[49,64) statement@5:4[49,64) expression@5:4[49,64) atom@5:4[49,64) functionCall@5:4[49,64) expression@5:10[55,63) atom@5:10[55,63)
+load 4:0 A script can have only one 'onerror'
+gate 4:0 A script can have only one 'onerror'
 scan
-trace d6@0=7 d6@3=9 d35@3=1 d36@3=2 d35@5=6 d32@6=2 d32@7=2 d6@8=7 d6@11=9 d35@11=1 d36@11=2 d35@13=6 d32@14=2 d32@15=2
+trace d6@0=7 d6@2=10 d37@2=1 d38@2=2 d37@4=6 d34@5=2 d34@6=2 d6@7=7 d6@9=10 d37@9=1 d38@9=2 d37@11=6 d34@12=2 d34@13=2

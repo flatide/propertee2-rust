@@ -7,7 +7,7 @@
 //   const run = pt.createRun('PRINT("hi")', {}, { out: line => console.log(line) });
 //   const outcome = await run.done;                 // { ok, result, ... } | { ok: false, error, handler? }
 //
-// A failed run whose `on error` handler ran (spec v0.37.0) has `handler` beside `error` — how the
+// A failed run whose `onerror` handler ran (spec v0.37.0) has `handler` beside `error` — how the
 // handler ended and what it returned. Its error was reported before the handler started, as the
 // line `Runtime error: <positioned>` on `err`, so a host that shows a run's error itself skips one
 // with `handler`. Lines and columns count from 1 everywhere (ABI revision 2).
@@ -614,7 +614,7 @@ function envelope(v, spec) {
 
 /** The outcome object of the outcome JSON `text`: JSON.parse's, or with `ordered` the values as
  *  Maps. Each value member `name` gets a non-enumerable twin `nameJson` (`resultJson`, …) with its
- *  PT-JSON text, found when first read, and so does the value an `on error` handler returned
+ *  PT-JSON text, found when first read, and so does the value an `onerror` handler returned
  *  (`handler.valueJson`); JSON.stringify(outcome), spreads and structured clones leave them out. */
 function outcomeOf(text, ordered) {
     const outcome = ordered ? envelope(parsePtJson(text), OUTCOME_VALUES) : JSON.parse(text);

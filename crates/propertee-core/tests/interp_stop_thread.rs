@@ -1,4 +1,4 @@
-//! Spec v0.39.0 — `STOP_THREAD`, `KILL_THREAD` and `on stop` (Java `interp/StopThreadTest`, and
+//! Spec v0.39.0 — `STOP_THREAD`, `KILL_THREAD` and `onstop` (Java `interp/StopThreadTest`, and
 //! `interpreter/FacadeTest.aHostStopsOrKillsOneWorker` and `aStopOfTheRunRunsNoOnStopBlock`): the
 //! corners the conformance fixtures (181–188) cannot observe — real processes, host calls,
 //! modules, the load-time checks beyond the two fixtures, a stop of the whole run, a host's stop
@@ -16,7 +16,7 @@ fn run(engine: &Engine, source: &str) -> String {
 }
 
 /// A stopped thread's SHELL command is killed with what it started, and the thread goes on to
-/// its `on stop` block at once. `sh -c "sleep 30 & ...; wait"` runs the sleep as the shell's
+/// its `onstop` block at once. `sh -c "sleep 30 & ...; wait"` runs the sleep as the shell's
 /// child: killing the shell alone left it running.
 #[cfg(all(unix, feature = "shell"))]
 #[test]
@@ -33,7 +33,7 @@ fn a_stopped_threads_shell_command_is_killed_with_what_it_started() {
         "function job() do\n\
          \x20   r = SHELL(\"sleep 30 & echo $! > '{}'; wait\")\n\
          \x20   PRINT(\"never\")\n\
-         \x20   on stop do\n\
+         \x20   onstop do\n\
          \x20       PRINT(\"job stopped\")\n\
          \x20   end\n\
          end\n\
@@ -86,7 +86,7 @@ fn a_stop_reaches_a_thread_in_a_host_function_when_the_call_returns() {
         "function job() do\n\
          \x20   v = SLOW()\n\
          \x20   PRINT(\"never\")\n\
-         \x20   on stop do\n\
+         \x20   onstop do\n\
          \x20       PRINT(\"stopped after\", MILTIME() - ::t0 >= 500)\n\
          \x20   end\n\
          end\n\
@@ -101,10 +101,10 @@ fn a_stop_reaches_a_thread_in_a_host_function_when_the_call_returns() {
          end\n\
          PRINT(r.job.status, r.job.value)\n",
     );
-    assert_eq!(out, "stopped after true\nstopped {}\n");
+    assert_eq!(out, "stopped after true\nstopped Stopped by thread 'boss'\n");
 }
 
-/// An imported function as a thread's function has its `on stop` block too.
+/// An imported function as a thread's function has its `onstop` block too.
 #[test]
 fn an_imported_functions_on_stop_runs() {
     let resolver: Arc<dyn ModuleResolver> = Arc::new(|req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
@@ -112,7 +112,7 @@ fn an_imported_functions_on_stop_runs() {
             module_id: req.module_id.clone(),
             version: req.version,
             source_id: "module:jobs".to_string(),
-            source: "function wait(name) do\n    SLEEP(5000)\n    on stop do\n        return name + \" stopped\"\n    end\nend\n"
+            source: "function wait(name) do\n    SLEEP(5000)\n    onstop do\n        return name + \" stopped\"\n    end\nend\n"
                 .to_string(),
         }))
     });
@@ -134,30 +134,29 @@ fn an_imported_functions_on_stop_runs() {
     assert_eq!(out, "stopped a stopped\n");
 }
 
-/// `on stop` stands only at the end of a function body; `on` takes `error` or `stop`.
+/// `onstop` stands only at the end of a function body, and `onerror` only right after the imports.
 #[test]
 fn on_stop_is_refused_anywhere_but_the_end_of_a_function() {
     let refused = [
-        ("on stop do\nend\nPRINT(1)\n", "'on stop' must come at the end of a function"),
-        ("function f() do\n    if true then\n        on stop do\n        end\n    end\nend\n", "'on stop' must come at the end of a function"),
+        ("onstop do\nend\nPRINT(1)\n", "'onstop' must come at the end of a function"),
+        ("function f() do\n    if true then\n        onstop do\n        end\n    end\nend\n", "'onstop' must come at the end of a function"),
         (
-            "function f() do\n    multi r do\n    monitor 10\n        on stop do\n        end\n    end\nend\n",
-            "'on stop' must come at the end of a function",
+            "function f() do\n    multi r do\n    monitor 10\n        onstop do\n        end\n    end\nend\n",
+            "'onstop' must come at the end of a function",
         ),
-        ("function f() do\n    PRINT(1)\n    on finish do\n    end\nend\n", "Expected 'error' or 'stop' after 'on'"),
-        ("function f() do\n    on error do\n    end\nend\n", "'on error' must come right after the imports"),
+        ("function f() do\n    onerror e do\n    end\nend\n", "'onerror' must come right after the imports"),
     ];
     for (source, message) in refused {
         let out = run(&Engine::new(), source);
         assert!(out.contains(message), "expected '{message}' for:\n{source}got: {out}");
         assert!(!out.contains("\n1\n") && !out.starts_with("1\n"), "a refused script runs nothing");
     }
-    // the end of a function body, `on error` at the top beside it
-    let accepted = "on error do\n    PRINT(\"handler\")\nend\nfunction f() do\n    PRINT(\"ran\")\n    on stop do\n    end\nend\nf()\n";
+    // the end of a function body, `onerror` at the top beside it
+    let accepted = "onerror e do\n    PRINT(\"handler\")\nend\nfunction f() do\n    PRINT(\"ran\")\n    onstop do\n    end\nend\nf()\n";
     assert_eq!(run(&Engine::new(), accepted), "ran\n");
 }
 
-/// A stop of the whole run ends every thread at once and runs no `on stop` block (Java
+/// A stop of the whole run ends every thread at once and runs no `onstop` block (Java
 /// `FacadeTest.aStopOfTheRunRunsNoOnStopBlock`).
 #[test]
 fn a_stop_of_the_run_runs_no_on_stop_block() {
@@ -166,7 +165,7 @@ fn a_stop_of_the_run_runs_no_on_stop_block() {
         let l = Arc::clone(l);
         Box::new(move |s: &str| l.lock().unwrap().push(s.to_string()))
     };
-    let source = "function w() do\n    SLEEP(60000)\n    on stop do\n        PRINT(\"never\")\n    end\nend\nmulti r do\n    thread a: w()\nend\n";
+    let source = "function w() do\n    SLEEP(60000)\n    onstop do\n        PRINT(\"never\")\n    end\nend\nmulti r do\n    thread a: w()\nend\n";
     let exec = Engine::new().start(source, &Obj::new(), sink(&lines), sink(&lines)).unwrap();
     let abort = exec.abort_handle();
     let stopper = std::thread::spawn(move || {
@@ -196,7 +195,7 @@ fn a_stop_reaches_a_thread_in_an_async_host_function_when_it_completes() {
         "function job() do\n\
          \x20   v = LATER()\n\
          \x20   PRINT(\"never\")\n\
-         \x20   on stop do\n\
+         \x20   onstop do\n\
          \x20       return \"stopped in LATER\"\n\
          \x20   end\n\
          end\n\
@@ -214,7 +213,7 @@ fn a_stop_reaches_a_thread_in_an_async_host_function_when_it_completes() {
 }
 
 /// Java `FacadeTest.aHostStopsOrKillsOneWorker`: a host stops one worker from outside the run
-/// (TeeBox's thread table does): STOP runs its `on stop` block, KILL does not, and one waiting for
+/// (TeeBox's thread table does): STOP runs its `onstop` block, KILL does not, and one waiting for
 /// its turn never starts. The main thread, an ended worker, an unknown id and a run that is over
 /// are refused. The workers are numbered in spawn order: q 1, a 2, b 3, c 4.
 #[test]
@@ -225,7 +224,7 @@ fn a_host_stops_or_kills_one_worker() {
         let l = Arc::clone(l);
         Box::new(move |s: &str| l.lock().unwrap().push(s.to_string()))
     };
-    let source = "function w(name) do\n    SLEEP(5000)\n    PRINT(\"never: \" + name)\n    on stop do\n        PRINT(name, \"cleans up\")\n        return name + \" stopped\"\n    end\nend\nfunction quick() do\n    return \"quick\"\nend\nmulti r limit 2 do\n    thread q: quick()\n    thread a: w(\"a\")\n    thread b: w(\"b\")\n    thread c: w(\"c\")\nend\nloop k, e in r do\n    PRINT(k, e.status, e.value)\nend\n";
+    let source = "function w(name) do\n    SLEEP(5000)\n    PRINT(\"never: \" + name)\n    onstop do\n        PRINT(name, \"cleans up\")\n        return name + \" stopped\"\n    end\nend\nfunction quick() do\n    return \"quick\"\nend\nmulti r limit 2 do\n    thread q: quick()\n    thread a: w(\"a\")\n    thread b: w(\"b\")\n    thread c: w(\"c\")\nend\nloop k, e in r do\n    PRINT(k, e.status, e.value)\nend\n";
     let exec = Engine::new().start(source, &Obj::new(), sink(&lines), sink(&lines)).unwrap();
     let stopper = exec.thread_stop_handle();
     let host = {
@@ -249,18 +248,18 @@ fn a_host_stops_or_kills_one_worker() {
     assert_eq!(host.join().unwrap(), [false, false, false, true, true, true]);
     assert_eq!(
         *lines.lock().unwrap(),
-        ["a cleans up", "q done quick", "a stopped a stopped", "b stopped {}", "c stopped {}"]
+        ["a cleans up", "q done quick", "a stopped a stopped", "b stopped Stopped by the host", "c stopped Stopped by the host"]
     );
     assert!(!stopper.stop_thread(2, StopKind::Stop), "the run is over");
 }
 
 /// A stop of this thread that code evaluated at a break runs into is held until the handler
 /// returns (`DebugFrame::unwinding`), and the handler's quit wins over it: the run ends as quit,
-/// without the `on stop` block. Answered with a continue, the stop goes on.
+/// without the `onstop` block. Answered with a continue, the stop goes on.
 #[test]
 fn a_quit_wins_over_a_stop_the_debugger_held() {
     use propertee_core::interp::{DebugCommand, DebugFrame};
-    let source = "function w() do\n    debug\n    PRINT(\"never\")\n    on stop do\n        PRINT(\"on stop\")\n    end\nend\nmulti r do\n    thread w: w()\nend\nPRINT(r.w.status)\n";
+    let source = "function w() do\n    debug\n    PRINT(\"never\")\n    onstop do\n        PRINT(\"on stop\")\n    end\nend\nmulti r do\n    thread w: w()\nend\nPRINT(r.w.status)\n";
     for (answer, expected) in [(DebugCommand::Quit, None), (DebugCommand::Continue, Some(vec!["on stop", "stopped"]))] {
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));
         let l = Arc::clone(&lines);
@@ -297,11 +296,11 @@ fn a_quit_wins_over_a_stop_the_debugger_held() {
 }
 
 /// A run aborted while the debugger holds a stop of this thread ends as aborted: the abort wins,
-/// and the `on stop` block does not start (Java raises an abort before a thread's stop).
+/// and the `onstop` block does not start (Java raises an abort before a thread's stop).
 #[test]
 fn an_abort_wins_over_a_stop_the_debugger_held() {
     use propertee_core::interp::{DebugCommand, DebugFrame};
-    let source = "function w() do\n    debug\n    on stop do\n        PRINT(\"on stop\")\n    end\nend\nmulti r do\n    thread w: w()\nend\n";
+    let source = "function w() do\n    debug\n    onstop do\n        PRINT(\"on stop\")\n    end\nend\nmulti r do\n    thread w: w()\nend\n";
     let lines = Arc::new(Mutex::new(Vec::<String>::new()));
     let l = Arc::clone(&lines);
     let mut session = Engine::new().session(&Obj::new(), Box::new(move |s: &str| l.lock().unwrap().push(s.to_string())), Box::new(|_: &str| {}));

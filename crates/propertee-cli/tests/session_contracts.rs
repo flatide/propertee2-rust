@@ -4,7 +4,7 @@
 //! imports it fire), `debug_breakpoints()` is one live set for the entry source and every snippet
 //! (edited between snippets or from a break), the debug handler runs on the engine's eval thread
 //! (not the caller's), `pause_at_entry` stops before the first root statement only, and a failure
-//! its `on error` handler follows is reported before the handler runs and comes back as
+//! its `onerror` handler follows is reported before the handler runs and comes back as
 //! `EngineError::Handled` (spec v0.37.0) — through the DAP backend, on its out sink.
 
 mod common;
@@ -188,7 +188,7 @@ fn pause_at_entry_stops_before_the_first_root_statement_only() {
 }
 
 /// The DAP backend's session (Java `Dap.openSession`'s `setFailureReporter`): a failure the
-/// script's `on error` handler follows goes to the out sink as `Runtime error: <report>` before
+/// script's `onerror` handler follows goes to the out sink as `Runtime error: <report>` before
 /// the handler's own output, and the run fails with `EngineError::Handled` carrying what the
 /// handler returned; a failure without a handler is not reported by the session — it is the
 /// run's `EngineError::Runtime`, for the server to print.
@@ -209,7 +209,7 @@ fn the_dap_backend_reports_a_failure_on_out_before_the_handler_runs() {
         task_runner: Arc::new(SimpleTaskRunner::new()),
     };
     let mut session = EngineBackend.open_session(&config, sink("out"), sink("err"));
-    let handled = session.eval("on error do\n    PRINT(\"handler\", _ERROR.line, _ERROR.column)\n    return 7\nend\nPRINT(\"before\")\nx = 1 / 0\n");
+    let handled = session.eval("onerror failure do\n    PRINT(\"handler\", failure.line, failure.column)\n    return 7\nend\nPRINT(\"before\")\nx = 1 / 0\n");
     match handled {
         Err(EngineError::Handled { error, handler: HandlerOutcome::Returned(value) }) => {
             assert_eq!(error.positioned(), "Runtime Error at line 6:5: Division by zero");
@@ -217,7 +217,7 @@ fn the_dap_backend_reports_a_failure_on_out_before_the_handler_runs() {
         }
         other => panic!("{other:?}"),
     }
-    let failed = session.eval("on error do\n    y = nope\nend\nx = 1 / 0\n");
+    let failed = session.eval("onerror failure do\n    y = nope\nend\nx = 1 / 0\n");
     assert!(matches!(failed, Err(EngineError::Handled { handler: HandlerOutcome::Failed(_), .. })), "{failed:?}");
     let plain = session.eval("x = 1 / 0\n");
     assert!(matches!(plain, Err(EngineError::Runtime(_))), "{plain:?}");

@@ -46,7 +46,7 @@ fn wasm_smoke() {
     }
 }
 
-/// All 183 fixtures, 5 rounds each, under the host clock and the virtual clock. For a build whose
+/// All 184 fixtures, 5 rounds each, under the host clock and the virtual clock. For a build whose
 /// `multi` is still the interpreter's stage-1 stub, the harness (`--multi auto`, its default)
 /// checks the 43 fixtures of the 136 of that era that need it only up to their first `multi`
 /// block: the run must stop there with `multi is not implemented yet` after printing exactly the

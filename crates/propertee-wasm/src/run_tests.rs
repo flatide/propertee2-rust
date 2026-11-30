@@ -271,7 +271,7 @@ fn on_error_handler_that_fails() {
 // stop: the jar (`start`, `Runtime error: Runtime Error at line 7:5: Division by zero`, `handler`).
 #[test]
 fn a_stop_while_the_handler_runs() {
-    let src = "on error do\n    PRINT(\"handler\")\n    SLEEP(600000)\n    PRINT(\"never\")\nend\nPRINT(\"start\")\nx = 1 / 0\n";
+    let src = "onerror failure do\n    PRINT(\"handler\")\n    SLEEP(600000)\n    PRINT(\"never\")\nend\nPRINT(\"start\")\nx = 1 / 0\n";
     for debug in [false, true] {
         let host = Host::plain();
         native_host::set_next_host(host.clone());

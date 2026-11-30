@@ -27,7 +27,7 @@ pub fn error(message: &str) -> Value {
 }
 
 /// `{status:"stopped", ok:false, value}` — a worker another thread ended (spec v0.39.0): what
-/// its `on stop` block returned, or `{}`.
+/// its `onstop` block returned, else the stop's message (spec v0.40.0).
 pub fn stopped(value: Value) -> Value {
     of("stopped", false, value)
 }

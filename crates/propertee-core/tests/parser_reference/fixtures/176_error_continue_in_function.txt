@@ -3,4 +3,4 @@ pos root@3:0[123,194) statement@3:0[123,158) functionDef@3:0[123,158) block@4:4[
 load 4:4 'continue' must be inside a loop
 gate 4:4 'continue' must be inside a loop
 scan line 6:1: 'loop' is not available in this environment
-trace d6@0=4 d6@5=8 d6@7=3 d26@7=2 d35@10=10 d44@10=2 d35@11=5 d32@12=2 d35@13=5 d32@14=2 d32@15=2 d6@16=9 d35@16=1 d36@16=2 d32@19=2
+trace d6@0=4 d6@5=9 d6@7=3 d28@7=2 d37@10=10 d46@10=2 d37@11=5 d34@12=2 d37@13=5 d34@14=2 d34@15=2 d6@16=10 d37@16=1 d38@16=2 d34@19=2

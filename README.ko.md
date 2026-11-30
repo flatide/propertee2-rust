@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.51.0(HEAD `085809a`)을 옮긴
-것으로, 언어 명세 **v0.39.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.52.0(HEAD `088ac7d`)을 옮긴
+것으로, 언어 명세 **v0.40.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -81,7 +81,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 
 | 경로 | 내용 |
 |---|---|
-| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 183개(`tests/fixtures/`) |
+| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 184개(`tests/fixtures/`) |
 | `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
@@ -128,7 +128,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | 옵션 | 동작 |
 |---|---|
 | `-p`, `--props <json>` | 호스트가 주입하는 프로퍼티(JSON 객체). 스크립트에서 `::name`과 `_PROPS` |
-| `--result-only` | 스크립트의 결과값만 JSON 한 줄로 찍는다(최상위 `return` 값, 없으면 마지막 `result` 전역, 둘 다 없으면 `{}`). `PRINT` 출력은 버리고 stderr는 그대로 두며, 런타임 에러는 stderr에 쓰고 종료 코드 1이다. 그때는 스크립트의 `on error` 핸들러가 돌려준 값이 결과다 |
+| `--result-only` | 스크립트의 결과값만 JSON 한 줄로 찍는다(최상위 `return` 값, 없으면 마지막 `result` 전역, 둘 다 없으면 `{}`). `PRINT` 출력은 버리고 stderr는 그대로 두며, 런타임 에러는 stderr에 쓰고 종료 코드 1이다. 그때는 스크립트의 `onerror` 핸들러가 돌려준 값이 결과다 |
 | `--show-shell` | `SHELL` 명령이 찍는 것 — 명령의 stdout과 stderr를 바이트 그대로 — 을 실행 중에 stderr에도 줄 단위로 쓴다(`multi` 블록에서 함께 도는 명령들의 줄은 섞이지 않고 차례로 나오며, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈을 붙인다). `SHELL`이 돌려주는 값과 stdout은 옵션이 없을 때와 같으므로 `> out.txt`와 `--result-only`는 그대로 동작한다. 그 값을 찍는 스크립트라면 터미널에서 두 번 보인다. 스크립트 모드와 REPL에서 쓴다 |
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
@@ -144,13 +144,13 @@ $ propertee2 -p '{"width": 50}' props.tee
 | 코드 | 의미 |
 |---|---|
 | 0 | 실행이 끝까지 돌았다 |
-| 1 | 실행이 실패했거나 거부됐다: 런타임 에러(스크립트의 `on error` 핸들러가 이어 돈 경우도), 로드 시점 거부, 구문 에러, 읽을 수 없는 파일, 잘못된 모듈 루트, DAP 스트림 실패 |
+| 1 | 실행이 실패했거나 거부됐다: 런타임 에러(스크립트의 `onerror` 핸들러가 이어 돈 경우도), 로드 시점 거부, 구문 에러, 읽을 수 없는 파일, 잘못된 모듈 루트, DAP 스트림 실패 |
 | 2 | 사용법 오류(메시지와 사용법을 stderr에). JSON 객체가 아니거나 표현할 수 없을 만큼 큰 수가 든 `-p` 값도 |
 
 런타임 에러는 stdout(`--result-only`에서는 stderr)에 `Runtime error: Runtime Error at line L:C: <메시지>`로
-찍히고, 줄과 열은 1부터 센다. 빌트인의 에러에는 그 호출의 위치가 붙는다. 스크립트에 `on error do … end`
-핸들러가 있으면 이 줄을 먼저 찍고 그다음에 핸들러가 돈다(`_ERROR`가 실패를 알려 준다). 그래도 실행은 실패다(종료
-코드 1). 로드 시점 규칙을 어긴 스크립트(import 바로 뒤가 아닌 `on error`, 같은 함수 본문에 루프가 없는
+찍히고, 줄과 열은 1부터 센다. 빌트인의 에러에는 그 호출의 위치가 붙는다. 스크립트에 `onerror name do … end`
+핸들러가 있으면 이 줄을 먼저 찍고 그다음에 핸들러가 돈다(이름을 주면 그 이름이 실패를 받는다). 그래도 실행은
+실패다(종료 코드 1). 로드 시점 규칙을 어긴 스크립트(import 바로 뒤가 아닌 `onerror`, 함수 끝이 아닌 `onstop`, 같은 함수 본문에 루프가 없는
 `break`·`continue`, 값이 다음 줄에서 시작하는 `return`)는 첫 문장을 실행하기 전에 같은 모양의 줄로 거부된다.
 
 ### REPL과 디버거 콘솔
@@ -305,7 +305,7 @@ const run = pt.createRun('PRINT("hi", 1 + 2)', {}, { out: line => console.log(li
 const outcome = await run.done;     // { ok: true, result, returnValue, hasExplicitReturn } 또는 { ok: false, error, handler? }
 ```
 
-스크립트에 `on error` 핸들러가 있는 run이 실패하면 outcome에 `error` 옆으로 `handler`가 붙는다:
+스크립트에 `onerror` 핸들러가 있는 run이 실패하면 outcome에 `error` 옆으로 `handler`가 붙는다:
 `{ kind: 'returned' | 'failed' | 'stopped', value, error? }` — 핸들러가 돌려준 값(돌려주지 않았으면 `{}`)과,
 핸들러가 실패했으면 그 에러. 엔진은 핸들러가 돌기 전에 원래 에러를 `err`에 `Runtime error: …`로 썼으므로, run의
 에러를 직접 보여 주는 호스트는 `handler`가 있는 outcome을 건너뛴다. 에러·검증 결과·디버거 정지의 줄과 열은 1부터
@@ -329,13 +329,13 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 
 ```sh
 cargo test --workspace                                                # 모든 crate (테스트 1,551개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 183개: 실시간·가상 시계, poll 예산 1-16
+cargo test -p propertee-core --test conformance                       # fixture 184개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
 node web/test/wasm-conformance.mjs --repeat 5 --clock both            # Node에서 글루를 거쳐 fixture 실행
 node web/test/wasm-conformance.mjs --smoke                            # ABI·글루·플레이그라운드·엔진 검사
-node web/test/playground-samples.mjs                                  # 플레이그라운드 샘플 25개 vs jar 출력
+node web/test/playground-samples.mjs                                  # 플레이그라운드 샘플 26개 vs jar 출력
 tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 바이너리 비교
 ```
 
@@ -353,7 +353,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 183개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 184개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은
@@ -392,7 +392,7 @@ fixture 183개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
 - [`docs/embedding.md`](docs/embedding.md) — `propertee-core` 임베딩(영문)
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — conformance 스위트와 Rust 차이
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — wasm ABI와 글루(영문)
-- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — 언어 명세(영문; 이 런타임은 v0.39.0을 구현한다)
+- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — 언어 명세(영문; 이 런타임은 v0.40.0을 구현한다)
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — 처음의 포팅 계획(역사 문서)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — 릴리스 결정 사항과 남은 수동 확인
 - [`CHANGELOG.md`](CHANGELOG.md)

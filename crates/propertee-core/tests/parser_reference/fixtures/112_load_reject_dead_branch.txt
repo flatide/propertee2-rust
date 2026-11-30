@@ -3,4 +3,4 @@ pos root@3:0[181,246) statement@3:0[181,199) expression@3:0[181,199) atom@3:0[18
 load -
 gate 5:8 'SHELL' is not available in this environment
 scan line 5:9: 'SHELL' is not available in this environment
-trace d6@0=9 d35@0=1 d36@0=2 d35@2=6 d32@3=2 d32@4=2 d6@4=2 d35@5=7 d32@6=2 d6@7=1 d13@8=2 d35@9=1 d36@9=2 d35@11=6 d32@12=2 d32@13=2
+trace d6@0=10 d37@0=1 d38@0=2 d37@2=6 d34@3=2 d34@4=2 d6@4=2 d37@5=7 d34@6=2 d6@7=1 d15@8=2 d37@9=1 d38@9=2 d37@11=6 d34@12=2 d34@13=2

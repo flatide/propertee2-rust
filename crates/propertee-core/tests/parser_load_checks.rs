@@ -1,8 +1,9 @@
 //! The load-time checks of spec v0.37.0 and v0.39.0 on `parser::load_checks`: the load-time
 //! section of Java `interp/OnErrorTest` (`LoadChecks.firstViolation(Parsing.parse(source))`), the
 //! fixtures that are refused at load, and `extra_*` cases whose expectations come from the jar's
-//! `LoadChecks` (`tools/ast/AstDump.java --checks`: propertee2.jar 0.47.0; the `on stop` cases and
-//! the name of `on` from the jar of spec v0.39.0).
+//! `LoadChecks` (`tools/ast/AstDump.java --checks`: propertee2.jar 0.47.0; the `on stop` cases from
+//! the jar of spec v0.39.0; every handler case again from the 0.52.0 jar of spec v0.40.0, where
+//! `onerror` and `onstop` are one word each and `on` followed by another word is a syntax error).
 //!
 //! A refusal is compared by its message and its position: the line, and the column as ANTLR
 //! counts it, from 0. Java's report `Runtime Error at line L:C: …` shows that column plus 1;
@@ -38,11 +39,10 @@ fn refusal_with(source: &str, hidden: &[&str], ignored: &[&str]) -> Refusal {
 const BREAK: &str = "'break' must be inside a loop";
 const CONTINUE: &str = "'continue' must be inside a loop";
 const SAME_LINE: &str = "The value of 'return' must start on the same line";
-const PLACE: &str = "'on error' must come right after the imports";
-const ONLY_ONE: &str = "A script can have only one 'on error'";
-const NAME: &str = "Expected 'error' or 'stop' after 'on'";
-const STOP_PLACE: &str = "'on stop' must come at the end of a function";
-const STOP_ONLY_ONE: &str = "A function can have only one 'on stop'";
+const PLACE: &str = "'onerror' must come right after the imports";
+const ONLY_ONE: &str = "A script can have only one 'onerror'";
+const STOP_PLACE: &str = "'onstop' must come at the end of a function";
+const STOP_ONLY_ONE: &str = "A function can have only one 'onstop'";
 
 /// Java `OnErrorTest.aMonitorBodyIsAFunctionBodyForBreakAndContinue`.
 #[test]
@@ -70,8 +70,8 @@ fn a_setup_is_no_boundary_but_a_function_in_a_loop_is() {
 /// Java `OnErrorTest.theHandlerComesRightAfterTheImports`.
 #[test]
 fn the_handler_comes_right_after_the_imports() {
-    assert_eq!(refusal("import a as b\non error do\n    PRINT(1)\nend\nPRINT(2)\n"), None);
-    assert_eq!(refusal("function f() do\n    PRINT(1)\n    on error do\n    end\nend\n"), at(3, 4, PLACE));
+    assert_eq!(refusal("import a as b\nonerror do\n    PRINT(1)\nend\nPRINT(2)\n"), None);
+    assert_eq!(refusal("function f() do\n    PRINT(1)\n    onerror do\n    end\nend\n"), at(3, 4, PLACE));
 }
 
 /// Java `OnErrorTest.aReturnValueStartsOnTheReturnLine`.
@@ -106,7 +106,6 @@ fn fixtures_refused_at_load() {
     let refused = [
         "168_error_on_error_place",
         "169_error_on_error_twice",
-        "170_error_on_error_name",
         "175_error_return_same_line",
         "176_error_continue_in_function",
         "187_error_on_stop_place",
@@ -133,7 +132,7 @@ fn fixtures_refused_at_load() {
             }
         }
     }
-    assert_eq!(others, 185 - refused.len());
+    assert_eq!(others, 186 - refused.len());
 }
 
 /// `break` and `continue` act on a loop around them in the same function body: an `if` and a
@@ -164,9 +163,9 @@ fn extra_fallbacks_and_handler_bodies() {
     assert_eq!(refusal("loop a do f() otherwise e do break end end"), None);
     assert_eq!(refusal("x = r otherwise e do loop b do x = q otherwise break end break end"), at(1, 57, BREAK));
     assert_eq!(refusal("loop a do function f() do x = r otherwise continue end end"), at(1, 42, CONTINUE));
-    assert_eq!(refusal("on error do break end"), at(1, 12, BREAK));
-    assert_eq!(refusal("on error do loop a do break end end"), None);
-    assert_eq!(refusal("on error do x = r otherwise e do continue end end"), at(1, 33, CONTINUE));
+    assert_eq!(refusal("onerror do break end"), at(1, 11, BREAK));
+    assert_eq!(refusal("onerror do loop a do break end end"), None);
+    assert_eq!(refusal("onerror do x = r otherwise e do continue end end"), at(1, 32, CONTINUE));
 }
 
 /// The value of a `return` — a statement's or a fallback's — starts on the keyword's line; where
@@ -188,78 +187,78 @@ fn extra_return_values_start_on_the_return_line() {
     assert_eq!(refusal("x = r otherwise return\ny = 1"), None);
     assert_eq!(refusal("return r otherwise return\nq"), at(1, 19, SAME_LINE));
     assert_eq!(refusal("return a\n otherwise return\n b otherwise return\n c"), at(2, 11, SAME_LINE));
-    assert_eq!(refusal("on error do return\n1 end"), at(1, 12, SAME_LINE));
+    assert_eq!(refusal("onerror do return\n1 end"), at(1, 11, SAME_LINE));
     assert_eq!(refusal("x = r otherwise e do return\n1 end"), at(1, 21, SAME_LINE));
 }
 
-/// The handler in its place is the root's first statement; any other `on error`, wherever it is,
-/// is one too many when there is one in place and misplaced when there is none. After `on` comes
-/// `error` or `stop`: any other word is refused at the word, and nothing is said of its place
-/// (spec v0.39.0; until then a misplaced `on foo` was reported as misplaced, at `on`).
+/// The handler in its place is the root's first statement; any other `onerror`, wherever it is,
+/// is one too many when there is one in place and misplaced when there is none, reported at
+/// `onerror`. A name after `onerror` changes nothing of that (spec v0.40.0; until then `on` took
+/// a word that had to be `error`, and any other word was refused at the word).
 #[test]
 fn extra_the_handlers_place_and_name() {
-    assert_eq!(refusal("on error do end"), None);
-    assert_eq!(refusal("\n\n  on error do end"), None);
-    assert_eq!(refusal("import a as b\non error do end\nx = 1"), None);
-    assert_eq!(refusal("x = 1\non error do end"), at(2, 0, PLACE));
-    assert_eq!(refusal("function f() do on error do end end"), at(1, 16, PLACE));
-    assert_eq!(refusal("loop a do on error do break end end"), at(1, 10, PLACE));
-    assert_eq!(refusal("on error do end\non error do end"), at(2, 0, ONLY_ONE));
-    assert_eq!(refusal("on error do on error do end end"), at(1, 12, ONLY_ONE));
-    assert_eq!(refusal("on error do end\nfunction f() do on error do end end"), at(2, 16, ONLY_ONE));
-    assert_eq!(refusal("on error do end\nx = r otherwise do on error do end end"), at(2, 19, ONLY_ONE));
-    assert_eq!(refusal("on error do end on e do end on error do end"), at(1, 19, NAME));
-    assert_eq!(refusal("on foo do end"), at(1, 3, NAME));
-    assert_eq!(refusal("on Error do end"), at(1, 3, NAME));
-    assert_eq!(refusal("on foo do end\non bar do end"), at(1, 3, NAME));
-    assert_eq!(refusal("on foo do break end"), at(1, 3, NAME));
-    assert_eq!(refusal("x = 1\non foo do end"), at(2, 3, NAME)); // no handler: its place does not matter
-    assert_eq!(refusal("x = 1\n  on foo do end"), at(2, 5, NAME));
-    assert_eq!(refusal("function f() do on Stop do end end"), at(1, 19, NAME));
+    assert_eq!(refusal("onerror do end"), None);
+    assert_eq!(refusal("\n\n  onerror do end"), None);
+    assert_eq!(refusal("import a as b\nonerror do end\nx = 1"), None);
+    assert_eq!(refusal("x = 1\nonerror do end"), at(2, 0, PLACE));
+    assert_eq!(refusal("function f() do onerror do end end"), at(1, 16, PLACE));
+    assert_eq!(refusal("loop a do onerror do break end end"), at(1, 10, PLACE));
+    assert_eq!(refusal("onerror do end\nonerror do end"), at(2, 0, ONLY_ONE));
+    assert_eq!(refusal("onerror do onerror do end end"), at(1, 11, ONLY_ONE));
+    assert_eq!(refusal("onerror do end\nfunction f() do onerror do end end"), at(2, 16, ONLY_ONE));
+    assert_eq!(refusal("onerror do end\nx = r otherwise do onerror do end end"), at(2, 19, ONLY_ONE));
+    assert_eq!(refusal("onerror do end onerror e do end onerror do end"), at(1, 15, ONLY_ONE));
+    assert_eq!(refusal("onerror foo do end"), None);
+    assert_eq!(refusal("onerror Error do end"), None);
+    assert_eq!(refusal("onerror foo do end\nonerror bar do end"), at(2, 0, ONLY_ONE));
+    assert_eq!(refusal("onerror foo do break end"), at(1, 15, BREAK));
+    assert_eq!(refusal("x = 1\nonerror foo do end"), at(2, 0, PLACE));
+    assert_eq!(refusal("x = 1\n  onerror foo do end"), at(2, 2, PLACE));
+    assert_eq!(refusal("function f() do onstop Stop do end end"), None);
 }
 
-/// `on stop` is the last statement of a function body, once (spec v0.39.0); anywhere else — the
+/// `onstop` is the last statement of a function body, once (spec v0.39.0); anywhere else — the
 /// top level, an `if`, a loop, a `multi` setup or monitor, a fallback block, a handler, another
-/// `on stop` — it is misplaced, reported at `on`. Its body is a function body's end: `break` and
-/// `continue` need a loop inside it.
+/// `onstop` — it is misplaced, reported at `onstop`. Its body is a function body's end: `break`
+/// and `continue` need a loop inside it.
 #[test]
 fn extra_on_stop_place() {
-    assert_eq!(refusal("function f() do on stop do end end"), None);
-    assert_eq!(refusal("function f() do x = 1 on stop do end end"), None);
-    assert_eq!(refusal("function f() do on stop do end end\nfunction g() do on stop do end end"), None);
-    assert_eq!(refusal("function f() do function g() do on stop do end end on stop do end end"), None);
-    assert_eq!(refusal("on stop do end"), at(1, 0, STOP_PLACE));
-    assert_eq!(refusal("on stop do end on stop do end"), at(1, 0, STOP_PLACE));
-    assert_eq!(refusal("import a as b\non stop do end"), at(2, 0, STOP_PLACE));
-    assert_eq!(refusal("on stop do end\non error do end"), at(1, 0, STOP_PLACE));
-    assert_eq!(refusal("on error do end\non stop do end"), at(2, 0, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do end x = 1 end"), at(1, 16, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do end function g() do end end"), at(1, 16, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do end on stop do end end"), at(1, 16, STOP_ONLY_ONE));
-    assert_eq!(refusal("function f() do on stop do end on stop do end on stop do end end"), at(1, 16, STOP_ONLY_ONE));
-    assert_eq!(refusal("function f() do on stop do end on error do end end"), at(1, 16, STOP_PLACE));
-    assert_eq!(refusal("function f() do on error do end on stop do end end"), at(1, 16, PLACE));
-    assert_eq!(refusal("function f() do if a then on stop do end end end"), at(1, 26, STOP_PLACE));
-    assert_eq!(refusal("function f() do loop a do on stop do end end end"), at(1, 26, STOP_PLACE));
-    assert_eq!(refusal("function f() do multi do on stop do end end end"), at(1, 25, STOP_PLACE));
-    assert_eq!(refusal("multi r do monitor 5 on stop do end end"), at(1, 21, STOP_PLACE));
-    assert_eq!(refusal("on error do on stop do end end"), at(1, 12, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do on stop do end end end"), at(1, 27, STOP_PLACE));
-    assert_eq!(refusal("x = r otherwise do on stop do end end"), at(1, 19, STOP_PLACE));
-    assert_eq!(refusal("function f() do x = r otherwise do on stop do end end end"), at(1, 35, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do end\nend\non stop do end"), at(3, 0, STOP_PLACE));
-    assert_eq!(refusal("function f() do on stop do break end end"), at(1, 27, BREAK));
-    assert_eq!(refusal("function f() do on stop do continue end end"), at(1, 27, CONTINUE));
-    assert_eq!(refusal("loop a do function f() do on stop do break end end end"), at(1, 37, BREAK));
-    assert_eq!(refusal("function f() do on stop do loop a do break end end end"), None);
-    assert_eq!(refusal("function f() do on stop do return\n1 end end"), at(1, 27, SAME_LINE));
-    assert_eq!(refusal("function f() do PRINT(1) on finish do end end"), at(1, 28, NAME));
+    assert_eq!(refusal("function f() do onstop do end end"), None);
+    assert_eq!(refusal("function f() do x = 1 onstop do end end"), None);
+    assert_eq!(refusal("function f() do onstop do end end\nfunction g() do onstop do end end"), None);
+    assert_eq!(refusal("function f() do function g() do onstop do end end onstop do end end"), None);
+    assert_eq!(refusal("onstop do end"), at(1, 0, STOP_PLACE));
+    assert_eq!(refusal("onstop do end onstop do end"), at(1, 0, STOP_PLACE));
+    assert_eq!(refusal("import a as b\nonstop do end"), at(2, 0, STOP_PLACE));
+    assert_eq!(refusal("onstop do end\nonerror do end"), at(1, 0, STOP_PLACE));
+    assert_eq!(refusal("onerror do end\nonstop do end"), at(2, 0, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do end x = 1 end"), at(1, 16, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do end function g() do end end"), at(1, 16, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do end onstop do end end"), at(1, 16, STOP_ONLY_ONE));
+    assert_eq!(refusal("function f() do onstop do end onstop do end onstop do end end"), at(1, 16, STOP_ONLY_ONE));
+    assert_eq!(refusal("function f() do onstop do end onerror do end end"), at(1, 16, STOP_PLACE));
+    assert_eq!(refusal("function f() do onerror do end onstop do end end"), at(1, 16, PLACE));
+    assert_eq!(refusal("function f() do if a then onstop do end end end"), at(1, 26, STOP_PLACE));
+    assert_eq!(refusal("function f() do loop a do onstop do end end end"), at(1, 26, STOP_PLACE));
+    assert_eq!(refusal("function f() do multi do onstop do end end end"), at(1, 25, STOP_PLACE));
+    assert_eq!(refusal("multi r do monitor 5 onstop do end end"), at(1, 21, STOP_PLACE));
+    assert_eq!(refusal("onerror do onstop do end end"), at(1, 11, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do onstop do end end end"), at(1, 26, STOP_PLACE));
+    assert_eq!(refusal("x = r otherwise do onstop do end end"), at(1, 19, STOP_PLACE));
+    assert_eq!(refusal("function f() do x = r otherwise do onstop do end end end"), at(1, 35, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do end\nend\nonstop do end"), at(3, 0, STOP_PLACE));
+    assert_eq!(refusal("function f() do onstop do break end end"), at(1, 26, BREAK));
+    assert_eq!(refusal("function f() do onstop do continue end end"), at(1, 26, CONTINUE));
+    assert_eq!(refusal("loop a do function f() do onstop do break end end end"), at(1, 36, BREAK));
+    assert_eq!(refusal("function f() do onstop do loop a do break end end end"), None);
+    assert_eq!(refusal("function f() do onstop do return\n1 end end"), at(1, 26, SAME_LINE));
+    assert_eq!(refusal("function f() do PRINT(1) onstop finish do end end"), None);
 }
 
 /// With several violations the first in document order is the one reported, whatever its kind.
 #[test]
 fn extra_the_first_violation_in_document_order() {
-    assert_eq!(refusal("x = 1\nbreak\non error do end\nreturn\n1"), at(2, 0, BREAK));
+    assert_eq!(refusal("x = 1\nbreak\nonerror do end\nreturn\n1"), at(2, 0, BREAK));
     assert_eq!(refusal("return\n1\nbreak"), at(1, 0, SAME_LINE));
     assert_eq!(refusal("x = 1\nPRINT(x)\n"), None);
     assert_eq!(refusal(""), None);

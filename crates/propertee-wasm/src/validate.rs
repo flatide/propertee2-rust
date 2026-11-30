@@ -1,7 +1,7 @@
 //! `pt_validate`: the playground's pre-run check (propertee-js `checkScript`), i.e.
 //! - the first syntax error (Java `Parsing.parse`'s throwing listener; the REPL's `atEof` flag);
 //! - the first violation of the load-time checks of spec v0.37.0 (Java `LoadChecks`: a misplaced
-//!   `on error`, a `return` value on a later line, a `break` or `continue` outside a loop), the one
+//!   `onerror`, a `return` value on a later line, a `break` or `continue` outside a loop), the one
 //!   a run is refused for;
 //! - every host-restriction violation, dead branches included (Java `Engine.validate`:
 //!   `Validator.validate` over the parse — the same strings `line L:C: 'X' is not available in
@@ -184,7 +184,9 @@ pub fn unknown_functions(program: &Program, known: &BTreeSet<String>) -> Vec<Unk
                     }
                     children.push(Node::Call(call));
                 }
-                StmtKind::OnError(handler) => children.extend(handler.body.iter().map(Node::Stmt)),
+                StmtKind::OnError(handler) | StmtKind::OnStop(handler) => {
+                    children.extend(handler.body.iter().map(Node::Stmt))
+                }
                 StmtKind::Return { value, otherwise } => {
                     children.extend(value.iter().map(Node::Expr));
                     children.extend(otherwise.iter().map(Node::Otherwise));
@@ -391,21 +393,24 @@ mod tests {
         assert!(r.contains(r#""violations":["line 2:1: 'if' is not available in this environment","line 3:9: 'SHELL' is not available in this environment"]"#), "{r}");
     }
 
-    /// The jar refuses the first script with `Runtime Error at line 2:1: 'on error' must come right
+    /// The jar refuses the first script with `Runtime Error at line 2:1: 'onerror' must come right
     /// after the imports` (its `break` outside a loop, line 8, comes later); propertee-js
     /// `checkScript` reports both as `load` problems, the core's walk gives the first.
     #[test]
     fn load_time_checks() {
-        let r = check("PRINT(1)\non error do\n    PRINT(2)\nend\nloop i in [1] do\n    x = 1\nend\nbreak\n", "");
+        let r = check("PRINT(1)\nonerror failure do\n    PRINT(2)\nend\nloop i in [1] do\n    x = 1\nend\nbreak\n", "");
         assert_eq!(
             r,
-            r#"{"ok":false,"problems":[{"kind":"load","line":2,"column":1,"message":"'on error' must come right after the imports"}],"violations":[]}"#
+            r#"{"ok":false,"problems":[{"kind":"load","line":2,"column":1,"message":"'onerror' must come right after the imports"}],"violations":[]}"#
         );
         // a handler in its place and otherwise are clean; the lint still looks inside both
-        assert_eq!(check("on error do\n    PRINT(_ERROR.message)\nend\nx = OK(1) otherwise 0", ""), r#"{"ok":true,"problems":[],"violations":[]}"#);
-        let lint = check("on error do\n    PRNT(_ERROR.message)\nend\nx = OK(1) otherwise LENN(0)", "");
+        assert_eq!(check("onerror failure do\n    PRINT(failure.message)\nend\nx = OK(1) otherwise 0", ""), r#"{"ok":true,"problems":[],"violations":[]}"#);
+        let lint = check("onerror failure do\n    PRNT(failure.message)\nend\nx = OK(1) otherwise LENN(0)", "");
         assert!(lint.contains(r#""line":2,"column":5,"message":"unknown function 'PRNT' (did you mean 'PRINT'?)""#), "{lint}");
         assert!(lint.contains(r#""line":4,"column":21,"message":"unknown function 'LENN' (did you mean 'LEN'?)""#), "{lint}");
+        // spec v0.40.0: the lint looks inside an `onstop` block too
+        let lint = check("function f() do\n    onstop how do\n        PRNT(how.message)\n    end\nend\n", "");
+        assert!(lint.contains(r#""line":3,"column":9,"message":"unknown function 'PRNT' (did you mean 'PRINT'?)""#), "{lint}");
         // beside restrictions: the load problem first, then the restricted ones (a run is refused
         // for whichever comes first in the document, here the SHELL call)
         let both = check("x = SHELL(\"ls\")\nbreak", r#"{"ignored":["SHELL"]}"#);

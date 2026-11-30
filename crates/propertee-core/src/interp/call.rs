@@ -8,7 +8,7 @@
 //! place. A built-in's error carries the position of its call (spec v0.37.0; until then it had
 //! none — 67_sort_errors), `PRINT`'s and `PRINTF`'s included.
 
-use super::context::ExecContext;
+use super::context::{put, ExecContext};
 use super::core::External;
 use super::eval::{ev, Ready};
 use super::modules::{lock, ModuleInstance, UserFunction};
@@ -34,7 +34,7 @@ struct CallFrame {
     /// The caller's frames and module when the call crossed into another module.
     switched: Option<(Vec<Obj>, Option<super::context::ModuleRef>)>,
     tracked: bool,
-    /// The call is a worker's thread function, whose `on stop` block runs when another thread
+    /// The call is a worker's thread function, whose `onstop` block runs when another thread
     /// stops the worker (spec v0.39.0).
     thread_function: bool,
 }
@@ -222,7 +222,7 @@ impl Interp {
     /// returned value itself (live); a call crossing into another module runs in that module's
     /// context — fresh frames and the module's globals — while the setup builders, the call
     /// stack and the debugger state stay shared (Java `ExecContext.forModule`), and returns a
-    /// copy. A worker's thread function stopped by another thread runs its `on stop` block before
+    /// copy. A worker's thread function stopped by another thread runs its `onstop` block before
     /// the call ends (spec v0.39.0, boxed: [`Interp::run_on_stop`]). Boxed, the rest in
     /// synchronous helpers: this is the recursion path's poll frame.
     pub(crate) fn call_user<'a>(&'a self, cx: &'a mut ExecContext, f: Arc<UserFunction>, args: Vec<Value>, span: &'a Span) -> BoxFut<'a, Value> {
@@ -238,15 +238,24 @@ impl Interp {
     }
 
     /// Java `runOnStop` (spec v0.39.0): `STOP_THREAD` ended the worker whose thread function this
-    /// call is. Its `on stop` block runs here, in the function's scope as the stop left it, and
+    /// call is. Its `onstop` block runs here, in the function's scope as the stop left it, and
     /// what it returns is the entry's value. `KILL_THREAD` runs no block, and ends one that runs;
-    /// an error ends the block and is reported as a worker's (`[THREAD ERROR]`), the value `{}`.
-    /// The worker then ends with the stop, unless the run was aborted meanwhile.
+    /// an error ends the block and is reported as a worker's (`[THREAD ERROR]`). Either way the
+    /// block returned nothing, and the entry's value is the stop's message (spec v0.40.0). The
+    /// name after `onstop`, if any, is a local set as the block starts: `{message}`. The worker
+    /// then ends with the stop, unless the run was aborted meanwhile.
     async fn run_on_stop(&self, cx: &mut ExecContext, f: &UserFunction, kind: StopKind) -> R<()> {
         let stop = Err(Flow::ThreadStop(kind));
         let Some(handler) = f.on_stop().filter(|_| kind == StopKind::Stop) else {
             return stop;
         };
+        if let Some(name) = &handler.name {
+            // `onstop s do` names the stop (spec v0.40.0): a local, as a loop variable is
+            let message = cx.slot.as_ref().and_then(|s| s.stop_message()).unwrap_or_else(|| "Stopped".to_string());
+            let mut info = Obj::with_capacity(1);
+            info.insert("message", Value::from(message));
+            put(cx.current_scope_mut(), &name.name, Value::object(info));
+        }
         let value = match self.exec_block(cx, &handler.body).await {
             Ok(()) => None,
             Err(Flow::Return(v)) => Some(v),
@@ -322,7 +331,7 @@ impl Interp {
                 column: span.col,
             });
         }
-        // A worker's first script call is its thread's function: its `on stop` block belongs to it
+        // A worker's first script call is its thread's function: its `onstop` block belongs to it
         // (spec v0.39.0).
         let thread_function = cx.slot.as_ref().is_some_and(|s| s.claim_entry());
         cx.frames.push(frame);

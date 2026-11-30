@@ -52,7 +52,7 @@ def write_bundle(path, items):
 # `on` and `otherwise` (spec v0.37.0) come last, as in the grammar: the inputs generated per keyword
 # keep their names and the new ones follow.
 KEYWORDS = ('if then elseif else end loop in do break continue function thread return not and or true '
-            'false null infinite limit multi monitor debug import as on otherwise').split()
+            'false null infinite limit multi monitor debug import as onerror onstop otherwise').split()
 
 # Hand-written tricky and broken inputs.
 TRICKY = [
@@ -379,6 +379,57 @@ TRICKY_V39 = [
 ]
 
 
+# Spec v0.40.0: `onerror` and `onstop` are one word each and reserved, with an optional name that
+# receives what happened; `on`, `error` and `stop` are names again, so `on error do` and `on stop do`
+# are syntax errors now (the inputs above keep them). The inputs above that have a handler come
+# again with the new words, without a name and with one, followed by inputs of their own.
+def v40_variants(inputs):
+    out, seen = [], set(inputs)
+    for src in inputs:
+        if not re.search(r'\bon\s+(error|stop)\b', src):
+            continue
+        for named in (False, True):
+            def word(m, named=named):
+                name = {'error': 'failure', 'stop': 'how'}[m.group(2)]
+                return 'on' + m.group(2) + (m.group(1) + name if named else '')
+            v = re.sub(r'\bon(\s+)(error|stop)\b', word, src)
+            if v not in seen:
+                seen.add(v)
+                out.append(v)
+    return out
+
+
+TRICKY_V40_OWN = [
+    'onerror do end', 'onerror e do end', 'onerror failure do PRINT(failure.message) end',
+    'onerror e do return {"failed": true, "reason": e.message} end',
+    'onerror', 'onerror e', 'onerror e do', 'onerror do', 'onerror e f do end', 'onerror 1 do end',
+    'onerror "e" do end', 'onerror e.x do end', 'onerror ::e do end', 'onerror e() do end', 'onerror (e) do end',
+    'onerror do e end', 'onerror e = 1', 'onerror e do end end', 'onerror e\ndo\nend', 'onerror\ne\ndo\nend',
+    'onerror onerror do end', 'onerror onstop do end', 'onerror otherwise do end', 'onerror do do end',
+    'onerror e do end onerror f do end', 'x = 1\nonerror e do end', 'import a as b\nonerror e do end\nx = 1',
+    'function f() do onerror e do end end', 'if a then onerror do end end',
+    'onstop do end', 'onstop s do end', 'onstop', 'onstop s', 'onstop s do', 'onstop s t do end', 'onstop 1 do end',
+    'onstop s.x do end', 'onstop s() do end', 'onstop onstop do end',
+    'function f() do onstop s do PRINT(s.message) return 1 end end', 'function f() do onstop do end end',
+    'function f() do x = 1 onstop s do return x end end', 'function f() do onstop s do end x = 1 end',
+    'function f() do onstop s do end onstop t do end end', 'function f() do onstop do end onerror do end end',
+    'onstop s do end\nonerror e do end', 'onerror e do end\nonstop s do end',
+    'function f() do\n    onstop how do\n        PRINT(how.message)\n    end\nend',
+    # the words are reserved: no names, no keys, no members
+    'onerror = 1', 'x = onerror', 'x = a.onerror', 'x.onstop = 1', 'onstop()', 'x = {onerror: 1}',
+    'x = {"onerror": 1}', 'function onerror() do end', 'function f(onstop) do end', 'loop onerror in x do end',
+    'thread onstop: f()', 'multi onerror do end', 'import onstop as a', 'import a as onerror', 'x = a.$onstop',
+    'x = onerrors', 'x = onstop_', 'x = onError', 'x = ONSTOP', 'x = on_error',
+    # `on`, `error` and `stop` are names again
+    'on = 1', 'x = on', 'x.on = 1', 'x = config.on', 'on()', 'function on() do end', 'function f(on) do end',
+    'loop on in x do end', 'thread on: f()', 'multi on do end', 'import on as a', 'import a as on',
+    'x = {on: 1}', 'on error', 'on stop', 'x = on error', 'on.error = 1', '_ERROR = 1', 'x = _ERROR.message',
+    # STOP_THREAD and KILL_THREAD with an array of keys and a reason: calls as any other
+    'STOP_THREAD(["a", "b"])', 'STOP_THREAD(["a", "b"], "disk full")', 'KILL_THREAD("k", 404)',
+    'STOP_THREAD([], "x")', 'x = STOP_THREAD(["a"]) otherwise 1',
+]
+
+
 def tricky_items():
     items = []
     for i, src in enumerate(TRICKY):
@@ -402,6 +453,13 @@ def tricky_items():
     for i, src in enumerate(TRICKY_V39):
         items.append(('v39_%04d' % i, src))
         items.append(('v39_%04d_nl' % i, src + '\n'))
+    # spec v0.40.0: every keyword as a handler's name, then the inputs of the new words
+    for k in KEYWORDS:
+        for tmpl in ('onerror %s do end', 'onstop %s do end'):
+            items.append(('kw40_%s_%d' % (k, len(items)), tmpl.replace('%s', k)))
+    for i, src in enumerate(v40_variants(TRICKY_V37 + CHECKS + TRICKY_V39) + TRICKY_V40_OWN):
+        items.append(('v40_%04d' % i, src))
+        items.append(('v40_%04d_nl' % i, src + '\n'))
     return items
 
 
@@ -515,24 +573,27 @@ def gen_block(rnd, depth):
 
 
 def gen_program(rnd):
-    """A random program; some start as a script does: imports, then the `on error` handler."""
+    """A random program; some start as a script does: imports, then the `onerror` handler (spec
+    v0.40.0), with or without a name — the draw above decides, so the programs stay the same."""
     r = rnd.random()
     head = ''
     if r < 0.15:
         head += 'import lib.util as m\n'
     if r < 0.3:
-        head += 'on error do\n%s\nend\n' % gen_block(rnd, 1)
+        head += '%s do\n%s\nend\n' % ('onerror' if r < 0.1 else 'onerror failure', gen_block(rnd, 1))
     return head + gen_block(rnd, 0)
 
 
 def gen_on_stop_program(rnd):
-    """Spec v0.39.0: functions with `on stop` blocks — in their place, misplaced, twice, inside an
-    `if` — a stray one at the top level, and STOP_THREAD/KILL_THREAD calls."""
+    """Spec v0.39.0: functions with `onstop` blocks (spec v0.40.0: with or without a name) — in
+    their place, misplaced, twice, inside an `if` — a stray one at the top level, and
+    STOP_THREAD/KILL_THREAD calls."""
     parts = []
     for _ in range(rnd.randint(1, 3)):
         body = [gen_stmt(rnd, 1) for _ in range(rnd.randint(0, 3))]
-        handler = 'on stop do\n%s\nend' % gen_block(rnd, 1)
+        handler_body = gen_block(rnd, 1)
         where = rnd.random()
+        handler = '%s do\n%s\nend' % ('onstop how' if where < 0.3 else 'onstop', handler_body)
         if where < 0.6:
             body.append(handler)
         elif where < 0.75:
@@ -543,8 +604,8 @@ def gen_on_stop_program(rnd):
             body.append('if a then\n%s\nend' % handler)
         parts.append('function fn%d(p) do\n%s\nend' % (len(parts), '\n'.join(body)))
     if rnd.random() < 0.3:
-        parts.insert(rnd.randrange(len(parts) + 1), 'on stop do\nend')
-    parts.append(rnd.choice(['STOP_THREAD("a")', 'KILL_THREAD(1, "b")', 'x = STOP_THREAD()',
+        parts.insert(rnd.randrange(len(parts) + 1), 'onstop do\nend')
+    parts.append(rnd.choice(['STOP_THREAD(["a", "b"], "r")', 'KILL_THREAD(1, "b")', 'x = STOP_THREAD()',
                              'multi r do\nthread a: fn0(1)\nend']))
     return '\n'.join(parts)
 
@@ -667,7 +728,7 @@ def unicode_items(rnd, n):
     alpha = list('ab_1 ()[]{}.,:;=<>!+-*/%$"\\\n\t\r@#') + [
         'if', 'end', '::', '..', '/*', '*/', '//', '"x"', '\x00', '\x0b', '\x0c', '\x1c', '\x7f', '\x85', '\u2028',
         '\u2029', '\ufeff', '\u200d', '\u0301', '\u4e2d', '\u05d0', '\U0001F600', '\U0010FFFF', '\uffff', '\ufffe',
-        '\u00a0', '\u3000', '\u00e9', 'x = ', '\r\n', 'f(', ')', '"\\', '\\"', ' otherwise ', 'on error do', 'return']
+        '\u00a0', '\u3000', '\u00e9', 'x = ', '\r\n', 'f(', ')', '"\\', '\\"', ' otherwise ', 'onerror do', 'return']
     items = [('ufuzz%05d' % i, ''.join(rnd.choice(alpha) for _ in range(rnd.randint(1, 30)))) for i in range(n)]
     for c in ['\x00', '\x85', '\u2028', '\ufeff', '\U0001F600', '\U0010FFFF', '\uffff', '\r', '\t', '\u0301']:
         for tmpl in ['x = "%s" )', '/* %s */ )', '// %s\n)', 'x = "%s%s"\n\ty = )', '"%s" @', 'f("%s", 1 2)',
@@ -715,8 +776,8 @@ def deep_items():
         ('otherwise_calls', 'x = a' + ' otherwise a' * 190 + ' otherwise f(1 2'),
         ('blocks', 'x = a otherwise do\n' * 99 + 'x = 1\n' + 'end\n' * 99),
         ('blocks_err', 'x = a otherwise do\n' * 99 + 'x = 1 2 )'), ('blocks_eof', 'x = a otherwise e do\n' * 99),
-        ('handlers', 'on error do\n' * 132 + 'x = 1\n' + 'end\n' * 132),
-        ('handlers_err', 'on error do\n' * 132 + 'x = 1 2 )'),
+        ('handlers', 'onerror do\n' * 132 + 'x = 1\n' + 'end\n' * 132),
+        ('handlers_err', 'onerror do\n' * 132 + 'x = 1 2 )'),
         ('loops_break', 'loop a do\n' * 132 + 'break\n' + 'end\n' * 132),
         ('return_values', 'return a' + ' otherwise a' * 198),
     ]
@@ -765,7 +826,7 @@ def stored(out_dir, fixtures):
     so that the tests there run without Java: every tricky input, every tenth character-soup input
     with every Unicode case, the adversarial sample, and a fixed sample of random programs that
     parse (trees, and what the load-time checks make of their `break`, `continue`, `return` and
-    `on error`)."""
+    `onerror`)."""
     write_bundle(os.path.join(out_dir, 'tricky.bundle'), tricky_items())
     write_bundle(os.path.join(out_dir, 'charfuzz.bundle'), charfuzz()[::10] + unicode_cases())
     adversarial_sample(os.path.join(out_dir, 'adversarial.bundle'), fixtures)

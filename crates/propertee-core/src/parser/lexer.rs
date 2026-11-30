@@ -62,19 +62,20 @@ pub(crate) mod tt {
     pub const K_DEBUG: i32 = 47;
     pub const K_IMPORT: i32 = 48;
     pub const K_AS: i32 = 49;
-    pub const K_ON: i32 = 50; // spec v0.37.0
-    pub const K_OTHERWISE: i32 = 51; // spec v0.37.0
-    pub const GLOBAL_PREFIX: i32 = 52; // '::'
-    pub const ID: i32 = 53;
-    pub const INTEGER: i32 = 54;
-    pub const STRING: i32 = 55;
+    pub const K_ONERROR: i32 = 50; // spec v0.40.0 (`on error` since v0.37.0)
+    pub const K_ONSTOP: i32 = 51; // spec v0.40.0 (`on stop` since v0.39.0)
+    pub const K_OTHERWISE: i32 = 52; // spec v0.37.0
+    pub const GLOBAL_PREFIX: i32 = 53; // '::'
+    pub const ID: i32 = 54;
+    pub const INTEGER: i32 = 55;
+    pub const STRING: i32 = 56;
 }
 
-/// The 28 keywords in rule order (`K_IF` = 24 … `K_OTHERWISE` = 51).
-const KEYWORDS: [&str; 28] = [
+/// The 29 keywords in rule order (`K_IF` = 24 … `K_OTHERWISE` = 52).
+const KEYWORDS: [&str; 29] = [
     "if", "then", "elseif", "else", "end", "loop", "in", "do", "break", "continue", "function", "thread", "return",
     "not", "and", "or", "true", "false", "null", "infinite", "limit", "multi", "monitor", "debug", "import", "as",
-    "on", "otherwise",
+    "onerror", "onstop", "otherwise",
 ];
 
 /// One token (ANTLR `CommonToken`): type, byte range in the source, ANTLR position.
@@ -345,10 +346,22 @@ mod tests {
     #[test]
     fn keywords_are_whole_words_and_longest_match_wins() {
         assert_eq!(types("if iffy _if if_ in"), vec![tt::K_IF, tt::ID, tt::ID, tt::ID, tt::K_IN, tt::EOF]);
-        // spec v0.37.0: `on` and `otherwise` are reserved; `error` is not
+        // spec v0.40.0: `onerror`, `onstop` and `otherwise` are reserved; `on`, `error` and `stop` are not
         assert_eq!(
-            types("on error otherwise once On otherwise_ as"),
-            vec![tt::K_ON, tt::ID, tt::K_OTHERWISE, tt::ID, tt::ID, tt::ID, tt::K_AS, tt::EOF]
+            types("onerror onstop on error stop otherwise onerrors onStop otherwise_ as"),
+            vec![
+                tt::K_ONERROR,
+                tt::K_ONSTOP,
+                tt::ID,
+                tt::ID,
+                tt::ID,
+                tt::K_OTHERWISE,
+                tt::ID,
+                tt::ID,
+                tt::ID,
+                tt::K_AS,
+                tt::EOF
+            ]
         );
         assert_eq!(
             texts("a...b ::: === >= <= != 1..2"),
