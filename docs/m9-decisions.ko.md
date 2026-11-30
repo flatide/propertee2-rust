@@ -705,8 +705,8 @@ vendor하는 워크스페이스는 이 저장소에서 `cargo vendor`로 받은 
 
 ### 1. 기준
 
-- 스펙: ProperTee 작업 사본의 `LANGUAGE.md`(v0.39.0). `docs/LANGUAGE.md`는 그 byte 사본이고(SHA-256
-  `96b00e33…a8d`), 커밋된 `0334cf1`의 `LANGUAGE.md`도 이와 byte 단위로 같다.
+- 스펙: ProperTee 작업 사본의 `LANGUAGE.md`(v0.39.0). 그때의 `docs/LANGUAGE.md`는 그 byte 사본이었고(SHA-256
+  `96b00e33…a8d`), 커밋된 `0334cf1`의 `LANGUAGE.md`도 이와 byte 단위로 같았다(사본은 그 뒤 지웠다 — 3).
 - 동작: propertee2-java 작업 사본(0.50.0 `d5ac487` 위의 커밋하지 않은 변경 42개 파일). 그 사본을 복사해 빌드한
   jar로 구현하고 검증했다. 그 jar로 fixture 9개(새 181–188과 바뀐 170)가 `.expected`와 같고, Java 자체 테스트도
   모두 통과한다. Release 0.51.0은 그 사본과 코드·테스트가 같고 버전 표기(`build.gradle`, CHANGELOG, README,
@@ -724,9 +724,12 @@ Java가 릴리스하기 전까지는 crate를 0.3.0으로 두고 CHANGELOG의 [U
 
 ### 3. 스펙 사본 속 "Rust는 아직"이라는 문장
 
-커밋된 스펙(`0334cf1`)의 v0.39.0 변경 기록은 "the Rust runtime has not caught up yet"이라고 적고 있다. 이
-저장소의 `docs/LANGUAGE.md`는 스펙의 byte 사본이라 그 문장도 그대로다. **사람이 정할 것:** 스펙 쪽 문장을 고치면
-(Rust도 구현한다, 0.4.0) 사본을 다시 복사한다.
+커밋된 스펙(`0334cf1`)의 v0.39.0 변경 기록은 "the Rust runtime has not caught up yet"이라고 적고 있었다. 이
+저장소의 `docs/LANGUAGE.md`는 스펙의 byte 사본이라 그 문장도 그대로였다. **반영(2026-11-30):** 0.4.0을 릴리스한 뒤
+사용자 요청으로 스펙의 문장을 "The Java 25, JavaScript and Rust runtimes implement this"로 고치고(한국어판과
+`grammar/LANGUAGE.md`도), 스펙 README 구현체 표의 Rust 행을 0.51.0·v0.39.0·183개로 고쳤다. 그리고 사용자 결정으로
+각 구현체는 스펙의 사본을 두지 않고 ProperTee의 `LANGUAGE.md`를 가리키기로 해, 이 저장소의 `docs/LANGUAGE.md`를
+지웠다(README가 스펙으로 링크한다; ProperTee `docs/design-notes.md`에도 적었다).
 
 ### 4. SHELL kill: 프로세스 트리를 읽고, `kill` 하나로 자손과 셸을 죽인다
 

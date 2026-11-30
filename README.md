@@ -4,8 +4,9 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.51.0 (HEAD `085809a`), implementing the language specification **v0.39.0**
-([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of the spec). Values (including which
+Release 0.51.0 (HEAD `085809a`), implementing the language specification **v0.39.0** (the
+specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
+copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
 formatting are byte-for-byte those of the Java runtime; the few deliberate differences are listed
 in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
@@ -103,7 +104,7 @@ not in a browser. See
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
 | `dist/` | build outputs: `wasm/` (`propertee.wasm`, `propertee.js`, `.sha256`) from `build-wasm.sh`; `propertee2-*` binaries from `build-linux.sh` |
-| `docs/` | `LANGUAGE.md` (spec v0.39.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
+| `docs/` | `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
 | `tools/` | `ast/` (parser diff against ANTLR), `diff-run.sh` (jar against binary), `third-party-notices.py` (writes `THIRD-PARTY-NOTICES`) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | release builds: the binaries to carry into a closed network, the wasm engine (Korean) |
 
@@ -439,7 +440,7 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 - [`docs/embedding.md`](docs/embedding.md) — embedding `propertee-core`
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — the conformance suite and the Rust differences (Korean)
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — the wasm ABI and the glue
-- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — the language specification v0.39.0
+- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — the language specification (this runtime implements v0.39.0)
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — the original porting plan, historical (Korean)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — release decisions and open manual checks (Korean)
 - [`CHANGELOG.md`](CHANGELOG.md)

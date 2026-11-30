@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Removed
+
+- `docs/LANGUAGE.md`, the byte copy of the specification. Each implementation now points to the
+  specification in the ProperTee repository instead of keeping a copy: the READMEs link to
+  [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md), and `SPEC_VERSION` names the version this runtime implements.
+
 ## [0.4.0] - 2026-11-30
 
 Follows `propertee2-java` from Release 0.50.0 to Release 0.51.0 (HEAD `085809a`), implementing the

@@ -4,7 +4,8 @@
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
 [`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.51.0(HEAD `085809a`)을 옮긴
-것으로, 언어 명세 **v0.39.0**을 구현한다([`docs/LANGUAGE.md`](docs/LANGUAGE.md)는 명세의 byte 사본).
+것으로, 언어 명세 **v0.39.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 정리했다.
@@ -85,7 +86,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
 | `dist/` | 빌드 산출물: `build-wasm.sh`의 `wasm/`(`propertee.wasm`, `propertee.js`, `.sha256`), `build-linux.sh`의 `propertee2-*` 바이너리 |
-| `docs/` | `LANGUAGE.md`(명세 v0.39.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md`(역사 문서) |
+| `docs/` | `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md`(역사 문서) |
 | `tools/` | `ast/`(ANTLR와의 파서 비교), `diff-run.sh`(jar와 바이너리 비교), `third-party-notices.py`(`THIRD-PARTY-NOTICES` 생성) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | 릴리스 빌드: 폐쇄망에 반입할 바이너리, wasm 엔진 |
 
@@ -391,7 +392,7 @@ fixture 183개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
 - [`docs/embedding.md`](docs/embedding.md) — `propertee-core` 임베딩(영문)
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — conformance 스위트와 Rust 차이
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — wasm ABI와 글루(영문)
-- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — 언어 명세 v0.39.0(영문)
+- [ProperTee `LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) — 언어 명세(영문; 이 런타임은 v0.39.0을 구현한다)
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — 처음의 포팅 계획(역사 문서)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — 릴리스 결정 사항과 남은 수동 확인
 - [`CHANGELOG.md`](CHANGELOG.md)
