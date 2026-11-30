@@ -156,7 +156,14 @@ pub fn debug_session(frame: &mut dyn DebugFrame, session_source_id: &str, book: 
             continue;
         }
         let snippet = std::mem::take(&mut buffer);
-        match frame.eval(&snippet) {
+        let result = frame.eval(&snippet);
+        if frame.unwinding() {
+            // the evaluated code ran into a stop of the run or of this thread (a `STOP_THREAD` it
+            // made itself, say): the jar's console is left at once by that stop, an exception it
+            // does not print, and the rest of the input goes to the prompt after the break
+            return DebugCommand::Continue;
+        }
+        match result {
             Ok(Some(echo)) => print_echo(&echo, out),
             Ok(None) => {}
             Err(EvalError::Runtime(e)) => out.println(&format!("Runtime error: {}", e.positioned())),

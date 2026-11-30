@@ -219,10 +219,11 @@ fn host_longs_are_integers_inside_the_range() {
     assert_eq!(Engine::new().run("PRINT(beyond, _PROPS.beyond + 1)\n", &props).unwrap(), "9007199254740992 9007199254740992\n");
 }
 
-/// Spec v0.13.0: interpreter-dispatched names are a host-API error at registration time.
+/// Spec v0.13.0: interpreter-dispatched names are a host-API error at registration time
+/// (STOP_THREAD/KILL_THREAD since v0.39.0).
 #[test]
 fn interpreter_dispatched_names_cannot_be_registered() {
-    for name in ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP"] {
+    for name in ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD"] {
         let err = Engine::new().register_external(name, |_| Ok(Value::Int(1))).err().expect("rejected");
         assert!(err.contains(&format!("'{name}'")), "{err}");
     }

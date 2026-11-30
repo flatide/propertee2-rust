@@ -106,6 +106,15 @@ pub trait DebugFrame {
     fn locals(&self) -> Obj;
     /// The globals, like [`DebugFrame::locals`].
     fn globals(&self) -> Obj;
+    /// Code evaluated from this break ran into a stop that is not its own to handle — the run's
+    /// abort or a debugger quit, or a stop of this thread (`STOP_THREAD`/`KILL_THREAD`, spec
+    /// v0.39.0). Every later [`DebugFrame::eval`] of this break fails, and the stop goes on when
+    /// the handler returns (an abort, or a quit the handler answers, wins over the thread's
+    /// stop). Java's stop leaves the handler at once, as an exception: a handler that returns as
+    /// soon as this is true behaves the same, as the CLI's console does.
+    fn unwinding(&self) -> bool {
+        false
+    }
 }
 
 /// What a handler answers.

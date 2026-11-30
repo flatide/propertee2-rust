@@ -310,7 +310,7 @@ Part C는 10,000단계 값으로 돌았다).
 
 ```sh
 node web/test/wasm-conformance.mjs --smoke           # ABI·글루·validate·핸들 수명·플레이그라운드 연동, 인터프리터가 있으면 엔진 검사(engine-checks.mjs)까지
-node web/test/wasm-conformance.mjs --repeat 5 --clock both   # 175 fixture × 5회, 실시간·가상 시계
+node web/test/wasm-conformance.mjs --repeat 5 --clock both   # 183 fixture × 5회, 실시간·가상 시계
 node web/test/playground-samples.mjs                 # 플레이그라운드 샘플 25개 vs 참조(jar) 출력 (--clock virtual도)
 node web/test/playground-page.mjs                    # 엔진을 찾는 순서(저장소·배포 배치에서 실패하는 요청 없음), 페이지 스크립트의 Run/Debug/Step/Stop 연동, 결과·변수 패널의 키 순서(jar 비교), multi에서 Stop 한 번, 세션 뒤 변수 패널 비움, 읽지 않은 FILE_LINES 배열의 표시, SHELL 모의의 키 순서, 키워드 강조(on·otherwise 포함)와 키워드 바, 1부터 세는 위치, 핸들러가 이어 돈 실패를 한 번만 보이기
 node web/test/engine-checks.mjs                      # 호출 깊이 한계·스택 예산(모든 재귀 모양, 500 KB 스택의 SMALL_STACK_BUDGET)·깊은 값·poll 예산과 Stop·디버거 스텝·fetch 어댑터·호스트를 거친 키 순서(jar 비교)·재진입한 pt_run_new
@@ -328,14 +328,16 @@ cargo test -p propertee-wasm                         # 같은 smoke와 fixture�
 에러 종류와 실패한 경로로 답한다(EPERM은 `Other`와 이유 `Operation not permitted`). 그래서 이 하네스들이 wasm의
 파일 에러 문구(`No such file or directory: <path>` 등)도 jar와 비교한다.
 
-fixture 하네스와 샘플 하네스는 fixture 175개(`140_list_dir_pattern`에도 다른 파일 fixture처럼 `testDir`을
+fixture 하네스와 샘플 하네스는 fixture 183개(`140_list_dir_pattern`에도 다른 파일 fixture처럼 `testDir`을
 준다)·샘플 25개를 모두 전체 비교한다(샘플 결과는 `outcome.resultJson` 텍스트로 비교하므로 키 순서도 본다).
 `--multi auto|prefix|full`(`PROPERTEE_WASM_MULTI`, 공용 목록 `web/test/stage2.mjs`)은 `multi`가 1단계 스텁이던
 빌드용으로 남은 것이다: `auto`가 스텁을 감지하면 `multi`를 쓰는 fixture 43개·샘플 6개(그때의 fixture 136개
 기준)를 첫 `multi`까지만 검사한다 — 지금 빌드에서는 `auto`가 전체 비교를 고른다.
 
-측정 결과(2026-11-29, `dist/wasm`의 0.3.0 엔진): fixture 175개 × 5회 × 실시간·가상 시계 = 1,750 run에서 검사 350개가
-모두 일치했고 21 s가 걸렸다. 샘플 25개가 두 시계에서 일치한다. smoke는 81개(글루 검사 27개, 페이지 검사 25개, 엔진
+측정 결과(2026-11-30, 이 소스로 다시 빌드한 `dist/wasm`의 엔진 — spec v0.39.0, 릴리스 전이라 0.3.0으로 보고한다):
+fixture 183개 × 5회 × 실시간·가상 시계 = 1,830 run에서 검사 366개가 모두 일치했고 41 s가 걸렸다. 샘플 25개, smoke 81개, `playground-page.mjs` 25개, `glue-run.mjs` 27개, `engine-checks.mjs`
+18개, `abi-fuzz.mjs --seeds 20`, `build-scripts.mjs` 21개도 모두 통과한다. 0.3.0 빌드(2026-11-29)는 fixture 175개 ×
+5회 × 두 시계 1,750 run에서 검사 350개가 모두 일치했고 21 s가 걸렸다. 샘플 25개가 두 시계에서 일치한다. smoke는 81개(글루 검사 27개, 페이지 검사 25개, 엔진
 검사 18개, 그 밖 11개)가 약 6 s에 통과하고, 따로 돌린 `glue-run.mjs` 27개, `playground-page.mjs` 25개,
 `engine-checks.mjs` 18개, `abi-fuzz.mjs --seeds 20`의 시드 20개, `build-scripts.mjs` 21개도 모두 통과한다. 0.2.0
 빌드(2026-11-18, c5940a3, load average 약 6–16)는 fixture 172개 × 5회 × 두 시계 1,720 run에서 검사 344개가 모두

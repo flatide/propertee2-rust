@@ -176,7 +176,8 @@ impl Interp {
                 self.err_line(&format!("[HANDLER ERROR] {}", he.positioned()));
                 HandlerOutcome::Failed(*he)
             }
-            Err(Flow::Abort | Flow::DebugQuit) => HandlerOutcome::Stopped,
+            // the main thread is never stopped by another thread: unreachable for `ThreadStop`
+            Err(Flow::Abort | Flow::DebugQuit | Flow::ThreadStop(_)) => HandlerOutcome::Stopped,
             // unreachable: a break or continue outside a loop is refused at load
             Err(Flow::Return(_) | Flow::Break | Flow::Continue) => HandlerOutcome::Returned(Value::empty_object()),
         }

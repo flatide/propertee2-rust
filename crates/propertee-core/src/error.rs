@@ -144,8 +144,9 @@ impl std::error::Error for SyntaxError {}
 /// Everything that unwinds the tree walk. `?` propagates it the way Java propagates exceptions.
 ///
 /// Script-level handlers (the `[THREAD ERROR]` wrap, monitor tick catches, external-function
-/// Result wrapping) only ever catch [`Signal::Error`] — `Abort` and `DebugQuit` pass through
-/// untouched, exactly like Java's `AbortError`/`DebugQuit` (both `java.lang.Error`s).
+/// Result wrapping) only ever catch [`Signal::Error`] — `Abort`, `DebugQuit` and `ThreadStop`
+/// pass through untouched, exactly like Java's `AbortError`/`DebugQuit`/`ThreadStop` (all
+/// `java.lang.Error`s).
 #[derive(Clone, Debug)]
 pub enum Signal {
     /// A runtime error.
@@ -160,6 +161,30 @@ pub enum Signal {
     Abort,
     /// `DebugCommand::Quit` from a debugger break (Java `DebugQuit`).
     DebugQuit,
+    /// Another thread ended this one with `STOP_THREAD` or `KILL_THREAD` (spec v0.39.0, Java
+    /// `ThreadStop`), raised on it at its next stop point. Only a `multi` worker is ever stopped,
+    /// and its worker ends with it: its entry reads `"stopped"`.
+    ThreadStop(StopKind),
+}
+
+/// How another thread ended this one (spec v0.39.0): the order is the strength, so a `Kill`
+/// asked for after a `Stop` is raised again and ends the thread's `on stop` block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum StopKind {
+    /// `STOP_THREAD`: the thread ends after its function's `on stop` block.
+    Stop,
+    /// `KILL_THREAD`: the thread ends without the block, and a block that runs ends.
+    Kill,
+}
+
+impl StopKind {
+    /// Java `ThreadStop`'s message: `Thread stopped` or `Thread killed`.
+    pub fn message(self) -> &'static str {
+        match self {
+            StopKind::Stop => "Thread stopped",
+            StopKind::Kill => "Thread killed",
+        }
+    }
 }
 
 impl From<TeeError> for Signal {

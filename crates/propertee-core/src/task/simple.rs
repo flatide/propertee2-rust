@@ -19,6 +19,16 @@
 //! Given a stream ([`SimpleTaskRunner::with_live`], Java 0.48.0), the runner also writes every
 //! task's output there as it arrives — what the CLI's `--show-shell` shows on the terminal — in
 //! whole lines; what a task returns is captured as before.
+//!
+//! A kill ([`TaskRunner::kill_task`], and [`TaskRunner::shutdown`] for every live task) ends the
+//! command with what it started (Java `destroyTree`, spec v0.39.0's jar): `sh -c "a; b"` runs `a`
+//! as a child of the shell, which a kill of the shell alone left running. The process tree below
+//! the shell is read first (`/proc` on Linux, `ps` elsewhere — a few tens of milliseconds on
+//! macOS), then SIGKILL goes to what it started and to the shell in one `kill` of `/bin/sh` (std
+//! signals only its own children), microseconds apart, in Java's order, while the runner holds the
+//! shell unreaped so its pid is still its own. A shell that started nothing is killed directly. A
+//! process started after the reading, or one that left the tree, is not reached (Java's snapshot
+//! misses them too); a pid read is signalled without the start-time check Java makes.
 
 use super::{Task, TaskObservation, TaskRequest, TaskRunner, TaskStatus};
 use crate::host::default::jstring::decode_lossy;
@@ -191,6 +201,90 @@ fn exit_value(status: ExitStatus) -> i32 {
         }
     }
     -1
+}
+
+/// Java `destroyTree`: SIGKILL to the processes below the task's shell, then to the shell (see the
+/// module docs). The tree is read while the shell lives: once it has died, its children belong to
+/// another parent and can no longer be found from it.
+fn destroy_tree(state: &TaskState) {
+    let Some(pid) = lock(&state.proc).child.as_ref().map(Child::id) else { return };
+    let mut pids = descendants(pid);
+    let mut p = lock(&state.proc);
+    if !p.alive {
+        return; // reaped meanwhile: its pid may be another process's now (Java: nothing to kill)
+    }
+    let Some(child) = p.child.as_mut() else { return };
+    // `proc` is held: the shell cannot be reaped, so `pid` stays its own until the kill is done
+    pids.push(pid);
+    if pids.len() == 1 || !kill_all(&pids) {
+        let _ = child.kill(); // destroyForcibly(): SIGKILL
+    }
+}
+
+/// The processes below `root` in the process tree, read once (Java `ProcessHandle.descendants()`).
+fn descendants(root: u32) -> Vec<u32> {
+    let table = process_table();
+    let mut found: Vec<u32> = Vec::new();
+    let mut parents = vec![root];
+    while let Some(parent) = parents.pop() {
+        for &(pid, ppid) in &table {
+            if ppid == parent && pid != root && !found.contains(&pid) {
+                found.push(pid);
+                parents.push(pid);
+            }
+        }
+    }
+    found
+}
+
+/// Every process as `(pid, parent pid)`, from `/proc` (empty if it cannot be read).
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn process_table() -> Vec<(u32, u32)> {
+    let Ok(dir) = std::fs::read_dir("/proc") else { return Vec::new() };
+    dir.filter_map(Result::ok)
+        .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        .filter_map(|pid| {
+            let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+            // `pid (name) state ppid …`: the name may hold spaces and parentheses
+            let rest = stat.get(stat.rfind(')')? + 1..)?;
+            Some((pid, rest.split_whitespace().nth(1)?.parse().ok()?))
+        })
+        .collect()
+}
+
+/// Every process as `(pid, parent pid)`, from `ps -A -o pid= -o ppid=` (empty if it cannot run).
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
+fn process_table() -> Vec<(u32, u32)> {
+    let mut command = Command::new("/bin/ps");
+    command.args(["-A", "-o", "pid=", "-o", "ppid="]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+    let spawned = {
+        let _launching = lock(&LAUNCH); // see `launch`: no task may inherit this pipe's write end
+        command.spawn()
+    };
+    let Ok(output) = spawned.and_then(Child::wait_with_output) else { return Vec::new() };
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            Some((fields.next()?.parse().ok()?, fields.next()?.parse().ok()?))
+        })
+        .collect()
+}
+
+/// SIGKILL to each of `pids`, in order, through one `kill` of `/bin/sh` (one that has ended
+/// meanwhile is skipped). False when that shell could not run.
+fn kill_all(pids: &[u32]) -> bool {
+    let mut command = Command::new("/bin/sh");
+    command.arg("-c").arg("kill -9 \"$@\" 2>/dev/null").arg("sh");
+    command.args(pids.iter().map(u32::to_string)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let spawned = {
+        let _launching = lock(&LAUNCH); // see `launch`
+        command.spawn()
+    };
+    match spawned {
+        Ok(mut killer) => killer.wait().is_ok(),
+        Err(_) => false,
+    }
 }
 
 /// Reap a released/abandoned child in the background (Java's process reaper does this), keeping
@@ -606,21 +700,17 @@ impl TaskRunner for SimpleTaskRunner {
         Ok(Some(Self::to_task(&state)))
     }
 
-    /// Java `killTask` (`destroyForcibly()`): SIGKILL to the task's `/bin/sh` and nothing else.
-    /// A lone simple command dies with it where the shell `exec`s it (bash does, so the macOS
-    /// `/bin/sh` does), but the processes the shell started itself for a compound command
-    /// (`a; b`, a pipeline, a background job) are not signalled and run to their end, exactly as
-    /// with the jar's `killTask`.
+    /// Java `killTask` (`destroyTree`): SIGKILL to the task's `/bin/sh` and what it started (see
+    /// the module docs).
     fn kill_task(&self, task_id: &str) -> Result<bool, String> {
         let Some(state) = self.state(task_id) else { return Ok(false) };
         {
-            let mut p = lock(&state.proc);
-            if !p.alive {
+            let p = lock(&state.proc);
+            if !p.alive || p.child.is_none() {
                 return Ok(false);
             }
-            let Some(child) = p.child.as_mut() else { return Ok(false) };
-            let _ = child.kill(); // destroyForcibly(): SIGKILL
         }
+        destroy_tree(&state);
         Self::check_process(&state);
         Ok(true)
     }
@@ -699,13 +789,8 @@ impl TaskRunner for SimpleTaskRunner {
     fn shutdown(&self) {
         let states: Vec<Arc<TaskState>> = lock(&self.tasks).drain().map(|(_, s)| s).collect();
         for state in &states {
-            {
-                let mut p = lock(&state.proc);
-                if p.alive {
-                    if let Some(child) = p.child.as_mut() {
-                        let _ = child.kill();
-                    }
-                }
+            if lock(&state.proc).alive {
+                destroy_tree(state);
             }
             state.signal.join(Stream::Stdout, Duration::from_millis(200));
             state.signal.join(Stream::Stderr, Duration::from_millis(200));

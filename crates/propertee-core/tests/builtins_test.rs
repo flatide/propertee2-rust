@@ -334,7 +334,7 @@ fn catalog_names_and_kinds() {
     sorted.sort();
     assert_eq!(names, sorted, "names() is sorted");
     assert_eq!(names.len(), 80, "{names:?}");
-    for n in ["PRINT", "SLEEP", "FAIL", "UNWRAP"] {
+    for n in ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD"] {
         assert!(!b.has(n), "{n} is interpreter-dispatched");
     }
     let host_gated = [

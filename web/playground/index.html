@@ -898,6 +898,7 @@
                 <button class="ref-chip kw" onclick="insertText('return')">return</button>
                 <button class="ref-chip kw" onclick="insertText('otherwise')">otherwise</button>
                 <button class="ref-chip kw" onclick="insertText('on error do')">on error</button>
+                <button class="ref-chip kw" onclick="insertText('on stop do')">on stop</button>
                 <button class="ref-chip kw" onclick="insertText('debug')">debug</button>
                 <button class="ref-chip kw" onclick="insertText('multi')">multi</button>
                 <button class="ref-chip kw" onclick="insertText('monitor')">monitor</button>
@@ -1326,6 +1327,10 @@ PRINT("Hello, World!")</textarea>
                 { name: 'DATE', sig: 'DATE()', desc: 'Current date.', returns: 'A string "YYYY-MM-DD".', fails: 'Does not fail.', sample: 'PRINT(DATE())' },
                 { name: 'TIME', sig: 'TIME()', desc: 'Current time of day.', returns: 'A string "HH:MM:SS".', fails: 'Does not fail.', sample: 'PRINT(TIME())' },
             ]},
+            { cat: 'Threads', fns: [
+                { name: 'STOP_THREAD', sig: 'STOP_THREAD(key, ...)', desc: 'End threads of the multi block, in a worker or a monitor (spec v0.39.0). One waiting for its turn under limit never starts; a running one ends at its next stop point — a SLEEP at once — after its function\'s on stop block, which runs in the function\'s scope as the stop left it.', returns: 'The empty object {}. The thread\'s entry becomes {status: "stopped", ok: false, value}: what its on stop block returned, or {}.', fails: 'Runtime error outside a multi worker or monitor, for a key that names no thread of the block, or for a key that is not a string or an integer.', sample: 'function count() do\n    i = 0\n    loop true infinite do\n        i = i + 1\n        SLEEP(100)\n    end\n    on stop do\n        return i\n    end\nend\nfunction boss() do\n    SLEEP(250)\n    STOP_THREAD("c")\nend\nmulti r do\n    thread c: count()\n    thread b: boss()\nend\nPRINT(r.c.status, r.c.value)' },
+                { name: 'KILL_THREAD', sig: 'KILL_THREAD(key, ...)', desc: 'End threads of the multi block as STOP_THREAD does, without their on stop blocks; a block that is running is ended too (spec v0.39.0).', returns: 'The empty object {}. The entry reads "stopped", with the value {}.', fails: 'As STOP_THREAD.', sample: 'function w() do\n    SLEEP(5000)\n    on stop do\n        PRINT("not printed: KILL_THREAD runs no block")\n    end\nend\nfunction boss() do\n    SLEEP(100)\n    KILL_THREAD("w")\nend\nmulti r do\n    thread w: w()\n    thread b: boss()\nend\nPRINT(r.w.status, r.w.value)' },
+            ]},
             { cat: 'Environment', fns: [
                 { name: 'ENV', sig: 'ENV(name, [default])', desc: 'Read an environment variable. (Playground seeds USER/HOME/LANG/PT_ENV.)', returns: 'The variable value (string); else default; else {} when unset and no default.', fails: 'A missing variable is NOT a failure (returns default or {}). Runtime error only if name is not a string.', sample: 'PRINT(ENV("USER"))\nPRINT(ENV("REGION", "us-east-1"))' },
             ]},
@@ -1428,6 +1433,8 @@ PRINT("Hello, World!")</textarea>
             MILTIME: { desc: '현재 epoch 시간.', returns: '정수(epoch 밀리초).', fails: '실패하지 않음.' },
             DATE: { desc: '현재 날짜.', returns: '문자열 "YYYY-MM-DD".', fails: '실패하지 않음.' },
             TIME: { desc: '현재 시각.', returns: '문자열 "HH:MM:SS".', fails: '실패하지 않음.' },
+            STOP_THREAD: { desc: 'multi 블록의 스레드를 끝낸다 — 워커나 monitor 안에서만 (스펙 v0.39.0). limit 아래 차례를 기다리던 스레드는 시작하지 않고, 실행 중인 스레드는 다음 멈춤 지점(SLEEP은 즉시)에서 그 함수의 on stop 블록을 실행한 뒤 끝난다. 블록은 멈춘 순간의 함수 scope에서 실행된다.', returns: '빈 객체 {}. 그 스레드의 항목은 {status: "stopped", ok: false, value} — value는 on stop 블록이 돌려준 값, 없으면 {}.', fails: 'multi 워커나 monitor 밖에서 부르거나, 블록에 없는 스레드의 키나 문자열도 정수도 아닌 키를 주면 런타임 에러.' },
+            KILL_THREAD: { desc: 'STOP_THREAD처럼 multi 블록의 스레드를 끝내되 on stop 블록을 실행하지 않는다. 실행 중인 on stop 블록도 끝낸다 (스펙 v0.39.0).', returns: '빈 객체 {}. 항목은 "stopped", value는 {}.', fails: 'STOP_THREAD와 같다.' },
             ENV: { desc: '환경 변수 읽기. (Playground는 USER/HOME/LANG/PT_ENV 기본 제공.)', returns: '변수 값(문자열); 없으면 default; default도 없으면 {}.', fails: '없는 변수는 실패가 아님(default 또는 {} 반환). name이 문자열이 아닐 때만 런타임 에러.' },
             FILE_EXISTS: { desc: '존재 여부 확인. (Playground는 메모리 내 FS 사용.)', returns: '불리언(path에 파일/디렉토리가 있으면 true).', fails: 'path가 문자열이 아니면 .ok=false 인 Result 반환. 없는 경로는 실패가 아니라 false 반환.' },
             FILE_INFO: { desc: '경로의 메타데이터.', returns: RESULT_NOTE_KO + ' .value = {type: "file"|"dir", size, modified} — size는 바이트, modified는 epoch 밀리초이며 둘 다 정수.', fails: 'path가 문자열이 아니거나 존재하지 않으면 .ok=false 와 에러 메시지.' },
@@ -1449,7 +1456,7 @@ PRINT("Hello, World!")</textarea>
             HTTP_POST: { desc: 'HTTP POST. 문자열 body 는 그대로, 객체/배열 body 는 JSON 으로 직렬화. options = {headers, timeout}.', returns: RESULT_NOTE_KO + ' .value = {status, body, headers}, .ok = 2xx.', fails: '2xx 아니면 .ok=false(value 유지). 전송 실패는 .ok=false, .value.status=0.' },
             HTTP: { desc: '임의 메서드(PUT/DELETE/PATCH/...)용 범용 요청. options = {headers, timeout, body}.', returns: RESULT_NOTE_KO + ' .value = {status, body, headers}, .ok = 2xx.', fails: 'HTTP_GET과 동일: 2xx 아니면 .ok=false, 전송 실패는 .value.status=0.' },
         };
-        const CAT_KO = { 'I/O': '입출력', 'Math': '수학', 'Conversion': '변환', 'String': '문자열', 'Array': '배열', 'Object': '객체', 'JSON': 'JSON', 'Results': 'Result', 'Time': '시간', 'Environment': '환경', 'File I/O': '파일 입출력', 'Shell': '셸', 'HTTP': 'HTTP' };
+        const CAT_KO = { 'I/O': '입출력', 'Math': '수학', 'Conversion': '변환', 'String': '문자열', 'Array': '배열', 'Object': '객체', 'JSON': 'JSON', 'Results': 'Result', 'Time': '시간', 'Threads': '스레드', 'Environment': '환경', 'File I/O': '파일 입출력', 'Shell': '셸', 'HTTP': 'HTTP' };
         const UI_STR = {
             en: { panel: 'Built-in Functions', returns: 'Returns', fails: 'On failure', sample: 'Sample', empty: 'Select a function to see its definition and a sample.', insert: 'Insert' },
             ko: { panel: '내장 함수', returns: '반환값', fails: '실패 시', sample: '예제', empty: '함수를 선택하면 정의와 예제를 볼 수 있습니다.', insert: '삽입' }
@@ -3221,7 +3228,7 @@ PRINT("[" + ALIGN_CENTER("end", 9) + "]")`
 
         // Syntax highlighting
         function highlightSyntax(code) {
-            var builtins = 'PRINT|PRINTF|FORMAT|TEXT|ALIGN_LEFT|ALIGN_RIGHT|ALIGN_CENTER|SUM|MAX|MIN|ABS|FLOOR|CEIL|ROUND|TRUNC|LEN|TO_NUMBER|TO_STRING|TYPE_OF|SLEEP|PUSH|POP|CONCAT|SLICE|CHARS|SPLIT|WORDS|JOIN|SUBSTRING|UPPERCASE|LOWERCASE|TRIM|CONTAINS|STARTS_WITH|ENDS_WITH|FIND|FIND_FIRST|FIND_LAST|MATCHES|REGEX_FIND|REGEX_FIND_ALL|REPLACE|HAS_KEY|GET|KEYS|VALUES|ENTRIES|MERGE|REMOVE_KEY|SORT|SORT_DESC|SORT_BY|SORT_BY_DESC|REVERSE|RANDOM|MILTIME|DATE|TIME|JSON_PARSE|JSON_FORMAT|ENV|FILE_EXISTS|FILE_INFO|READ_FILE|READ_LINES|FILE_LINES|READ_JSON_FILE|WRITE_JSON_FILE|WRITE_FILE|WRITE_LINES|APPEND_FILE|MKDIR|LIST_DIR|LIST_DIR_NAMES|DELETE_FILE|HTTP_GET|HTTP_POST|HTTP|SHELL|SHELL_CTX|FAIL|UNWRAP|OK|ERR|IS_RESULT';
+            var builtins = 'PRINT|PRINTF|FORMAT|TEXT|ALIGN_LEFT|ALIGN_RIGHT|ALIGN_CENTER|SUM|MAX|MIN|ABS|FLOOR|CEIL|ROUND|TRUNC|LEN|TO_NUMBER|TO_STRING|TYPE_OF|SLEEP|PUSH|POP|CONCAT|SLICE|CHARS|SPLIT|WORDS|JOIN|SUBSTRING|UPPERCASE|LOWERCASE|TRIM|CONTAINS|STARTS_WITH|ENDS_WITH|FIND|FIND_FIRST|FIND_LAST|MATCHES|REGEX_FIND|REGEX_FIND_ALL|REPLACE|HAS_KEY|GET|KEYS|VALUES|ENTRIES|MERGE|REMOVE_KEY|SORT|SORT_DESC|SORT_BY|SORT_BY_DESC|REVERSE|RANDOM|MILTIME|DATE|TIME|STOP_THREAD|KILL_THREAD|JSON_PARSE|JSON_FORMAT|ENV|FILE_EXISTS|FILE_INFO|READ_FILE|READ_LINES|FILE_LINES|READ_JSON_FILE|WRITE_JSON_FILE|WRITE_FILE|WRITE_LINES|APPEND_FILE|MKDIR|LIST_DIR|LIST_DIR_NAMES|DELETE_FILE|HTTP_GET|HTTP_POST|HTTP|SHELL|SHELL_CTX|FAIL|UNWRAP|OK|ERR|IS_RESULT';
             var keywords = 'if|then|elseif|else|end|loop|in|do|infinite|limit|break|continue|return|debug|function|thread|multi|monitor|import|as|on|otherwise|and|or|not';
             var pattern = new RegExp(
                 '(\\/\\*[\\s\\S]*?\\*\\/)'                         // block comments

@@ -9,7 +9,7 @@ use super::modules::{is_reserved_name, lock, ModuleInstance, ModuleTable, UserFu
 use super::{AsyncExternalFn, ExternalFn, Sink, INTERPRETER_DISPATCHED_NAMES};
 use crate::ast::{Span, Stmt};
 use crate::builtin::{Builtins, Kind};
-use crate::error::{HandlerOutcome, Signal, TeeError};
+use crate::error::{HandlerOutcome, Signal, StopKind, TeeError};
 use crate::value::{adopt, Adopted, Obj, Value};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -31,6 +31,8 @@ pub(crate) enum Flow {
     Continue,
     Abort,
     DebugQuit,
+    /// Another thread ended this worker (spec v0.39.0, [`Signal::ThreadStop`]).
+    ThreadStop(StopKind),
 }
 
 impl Flow {
@@ -49,6 +51,7 @@ impl From<Signal> for Flow {
             Signal::Continue => Flow::Continue,
             Signal::Abort => Flow::Abort,
             Signal::DebugQuit => Flow::DebugQuit,
+            Signal::ThreadStop(kind) => Flow::ThreadStop(kind),
         }
     }
 }
@@ -68,6 +71,7 @@ impl From<Flow> for Signal {
             Flow::Continue => Signal::Continue,
             Flow::Abort => Signal::Abort,
             Flow::DebugQuit => Signal::DebugQuit,
+            Flow::ThreadStop(kind) => Signal::ThreadStop(kind),
         }
     }
 }
@@ -133,6 +137,9 @@ pub(crate) struct Interp {
     pub(crate) busy: std::sync::atomic::AtomicBool,
     /// Java `workerIdSeq` (0 is the main thread).
     pub(crate) worker_seq: AtomicI32,
+    /// Java `liveSlots` (spec v0.39.0): the `multi` workers that have not ended, by thread id, for
+    /// a host's stop. Weak: a run dropped half-way leaves no cycle behind.
+    pub(crate) live_workers: Mutex<HashMap<i32, (Weak<super::multi::MultiRun>, usize)>>,
 }
 
 impl Interp {
@@ -153,6 +160,7 @@ impl Interp {
             store: Arc::new(Mutex::new(GlobalsStore::default())),
             busy: std::sync::atomic::AtomicBool::new(false),
             worker_seq: AtomicI32::new(0),
+            live_workers: Mutex::new(HashMap::new()),
         })
     }
 

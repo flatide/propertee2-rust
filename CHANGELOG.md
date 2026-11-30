@@ -5,13 +5,81 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Implements the language specification v0.39.0 (was v0.38.0): stopping a thread. It follows the
+work in `propertee2-java` after Release 0.50.0, which is not released yet (its working tree of
+2026-11-30, under `Unreleased` in its CHANGELOG), and the ProperTee working tree of the same day.
+The conformance suite has the 183 fixtures of that work (was 175), all passing byte for byte
+natively and on wasm32. There is no grammar change. `dist/wasm/` is built from this source, so the
+playground runs the new engine (it still reports 0.3.0); the native binaries in `dist/` are 0.3.0's.
+
 ### Added
 
+- Stopping a thread (spec v0.39.0). `STOP_THREAD(key, ...)` and `KILL_THREAD(key, ...)`, in a
+  `multi` worker or a monitor, end threads of the block, named by key: a string, or an integer for
+  the thread whose key is its digits (`thread 42:`). A thread waiting for its turn under `limit`
+  never starts and takes no slot; a running one ends at its next stop point — the end of a
+  statement or of a loop iteration, a `SLEEP` at once, a `SHELL` command killed; a host function or
+  HTTP call finishes first, and what it returned is dropped. `STOP_THREAD` runs the thread
+  function's `on stop do ... end` block first — the last statement of a function body, run in the
+  function's scope as the stop left it, whose `return value` is the entry's value; `KILL_THREAD`
+  runs no block and ends one that runs. The entry reads `{status: "stopped", ok: false, value}`
+  (`otherwise` takes it as a failure), nothing is reported, and the run goes on. A thread waiting
+  at a `multi` block of its own passes the stop to that block's workers and ends once they have.
+  Errors: `STOP_THREAD() can only be used in a multi worker or monitor`, `STOP_THREAD() no thread
+  'x' in this multi block`, `STOP_THREAD() keys must be strings or integers`, `STOP_THREAD()
+  requires at least one thread key` (`KILL_THREAD()` alike); at load, `'on stop' must come at the
+  end of a function` and `A function can have only one 'on stop'`. A stop of the whole run (the
+  host's abort, a debugger quit) runs no `on stop` block, as before.
+- Fixtures `181_stop_thread` to `188_error_on_stop_twice`; `tests/interp_stop_thread.rs` (Java
+  `StopThreadTest`, and `FacadeTest.aHostStopsOrKillsOneWorker` and
+  `aStopOfTheRunRunsNoOnStopBlock`; an async external, and a stop the debugger holds),
+  `tests/coop_stop.rs` (the scheduler's stops), `extra_on_stop_place` in
+  `tests/parser_load_checks.rs`, a REPL test of a stop met at `debug>`; the parser corpus
+  (`tools/ast/gen_corpus.py`) has `on stop` inputs, and the stored parser references are the jar's
+  of spec v0.39.0.
+- A host stops or kills one worker from outside the run (the spec's "From the host", Java
+  `Interpreter.stopThread`): `Execution::thread_stop_handle()` and `SessionEval::thread_stop_handle()`
+  give a `ThreadStopHandle`, callable from any thread, whose `stop_thread(thread_id, kind)` ends the
+  worker as the script's `STOP_THREAD`/`KILL_THREAD` would; false for an ended worker, the main
+  thread, an unknown id or a run that is over. The workers are numbered 1, 2, … in a run (in a
+  session the numbers go on across its snippets), the ids the debugger's `thread_id` and the
+  monitor's thread information show.
+- `propertee_core::coop`: `CoopHandle::request_stop(fiber, kind)` asks a fiber of the run to stop;
+  `CoopHandle::stop_arm()` gives a `StopArm`, whose `arm` sets what ends a wait off the baton when
+  the fiber is stopped (until the `StopDisarm` it returns is dropped); `Run::baton_handle()` gives a
+  `BatonHandle`, whose `run_on_baton` runs work as a short-lived fiber of a running run from any
+  thread (Java `Scheduler.runOnBaton`). `propertee_core::StopKind`; `value::result::stopped`.
+- `DebugFrame::unwinding()` (with a default, `false`): code evaluated from the break ran into a stop
+  of the run or of the paused thread, which goes on when the handler returns (R-API-1). The CLI's
+  `debug>` console then ends the break at once, as the jar's console is left by the stop.
+- The playground's function panel documents `STOP_THREAD` and `KILL_THREAD` (in English as the
+  propertee-js playground does, and in Korean), its keyword bar offers `on stop`, and the editor
+  highlights both names.
 - The playground is online at https://flatide.github.io/propertee2-rust/ (GitHub Pages).
   `.github/workflows/pages.yml` publishes the deployed layout — `web/playground/index.html` with
   `dist/wasm/propertee.js`, `propertee.wasm` and `THIRD-PARTY-NOTICES` — from `main` whenever the
   page, `dist/wasm/` or the workflow changes, after checking the `.sha256` files. It builds
   nothing: a new engine is a new `dist/wasm/` committed.
+
+### Changed
+
+- `on` followed by a word other than `error` or `stop` is refused with `Expected 'error' or 'stop'
+  after 'on'` (was `Expected 'error' after 'on'`), at the word, wherever it stands (a misplaced
+  `on foo` was reported as misplaced, at `on`; fixture `170_error_on_error_name`).
+- `STOP_THREAD` and `KILL_THREAD` are interpreter-dispatched names: registering a host function
+  under either is an error, and `interp::INTERPRETER_DISPATCHED_NAMES` is a `[&str; 7]`.
+- `Signal` has a new variant, `ThreadStop(StopKind)`, which breaks code outside this repository
+  that matches `Signal` listing every variant. A `CoopHandle` operation returns it on a fiber that
+  another fiber stopped, where it would return an abort, and also when the fiber gets the baton
+  back after a yield.
+- `SimpleTaskRunner::kill_task` — every abort of a run, and now a stopped thread's `SHELL` — and
+  `shutdown` kill the command's process tree, not only its `/bin/sh`, as the jar's `killTask`
+  (`destroyTree`) now does: `sh -c "a; b"` runs `a` as the shell's child, which outlived the kill.
+  The tree is read first (`/proc` on Linux, `ps` elsewhere), then one `kill` signals what the
+  shell started and the shell, in Java's order, while the runner holds the shell unreaped
+  (R-CONC-2).
+- `docs/LANGUAGE.md` is the byte copy of spec v0.39.0 (the ProperTee working tree of 2026-11-30).
+  `SPEC_VERSION` is `0.39.0`; `JAVA_BASELINE` stays `0.50.0`, the last Java release.
 
 ### Fixed
 

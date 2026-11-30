@@ -26,6 +26,12 @@ pub fn error(message: &str) -> Value {
     of("error", false, Value::string(message))
 }
 
+/// `{status:"stopped", ok:false, value}` — a worker another thread ended (spec v0.39.0): what
+/// its `on stop` block returned, or `{}`.
+pub fn stopped(value: Value) -> Value {
+    of("stopped", false, value)
+}
+
 /// `ERR(value)` — an error Result whose value may be any type (structured errors).
 pub fn error_value(value: Value) -> Value {
     of("error", false, value)

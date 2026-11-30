@@ -20,6 +20,15 @@
 //! worker is done (unless the run is aborted). When the multi has a result variable, each
 //! iteration's capture projects every worker's value to its thread information (spec v0.21.0,
 //! [`WorkerShellObservation`]).
+//!
+//! Stopping a thread (spec v0.39.0, Java `MultiRun` and `doStopThread`): `STOP_THREAD` and
+//! `KILL_THREAD` in a worker or a monitor name workers of the block by key. A worker waiting for
+//! its turn under `limit` ends at once — its entry reads `"stopped"`, it never starts and takes no
+//! slot, so no other is admitted in its place; a running one is asked to stop through the
+//! scheduler ([`CoopHandle::request_stop`]) and so are the workers of the `multi` blocks it runs,
+//! with the same kind of stop, so a worker waiting at a block of its own ends once they have. A
+//! worker that raises the stop ends with the entry `{status: "stopped", ok: false, value}`: what
+//! its function's `on stop` block returned (see `call.rs`), or `{}`; nothing is reported.
 
 use super::context::{put, ExecContext};
 use super::eval::int_literal;
@@ -29,9 +38,10 @@ use super::{Flow, Interp, R};
 use crate::ast::{Access, Block, Call, Expr, Ident, Monitor, Span, Stmt};
 use crate::builtin::ShellObserver;
 use crate::coop::{CoopHandle, FiberId};
-use crate::error::{Signal, TeeError};
+use crate::error::{Signal, StopKind, TeeError};
+use crate::value::format::display;
 use crate::value::{result, Obj, Value};
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -255,10 +265,13 @@ impl Interp {
                 .map(|(p, tid)| Arc::new(WorkerShellObservation::new(*tid, &p.func_name, &p.key, Arc::clone(&clock))))
                 .collect()
         });
+        let keys: Vec<String> = plan.pending.iter().map(|p| p.key.clone()).collect();
         let run = Arc::new(MultiRun {
             interp,
             parent: cx.coop.id(),
-            keys: plan.pending.iter().map(|p| p.key.clone()).collect(),
+            by_key: keys.iter().enumerate().map(|(i, k)| (k.clone(), i)).collect(),
+            slots: (0..n).map(|_| Mutex::new(Slot::default())).collect(),
+            keys,
             tids,
             observations,
             admission: Mutex::new(Admission { next: 0, queue: plan.pending.into() }),
@@ -274,6 +287,16 @@ impl Interp {
         });
         // the admission gate (spec v0.19.0): the first `limit` workers start now; each finishing
         // worker admits the next one
+        // a host can stop the workers by thread id until they end (spec v0.39.0, Java `liveSlots`)
+        {
+            let mut live = lock(&self.live_workers);
+            for (i, tid) in run.tids.iter().enumerate() {
+                live.insert(*tid, (Arc::downgrade(&run), i));
+            }
+        }
+        // a worker running this block passes a stop it is given on to the block's threads
+        // (spec v0.39.0), until the block ends — however it ends
+        let _nested = cx.slot.as_ref().map(|owner| owner.run_nested(&run));
         let seats = n.min(usize::try_from(plan.limit).unwrap_or(usize::MAX));
         for _ in 0..seats {
             run.admit_next(&cx.coop);
@@ -298,6 +321,53 @@ impl Interp {
         let collection = std::mem::take(&mut *lock(&run.collection));
         Ok(collection)
     }
+
+    /// Java `Interpreter.stopThread(threadId, kill)` (spec v0.39.0): a host stops worker
+    /// `thread_id` of a run from outside it, as `STOP_THREAD`/`KILL_THREAD` would. The stop is
+    /// carried out on the baton by a short-lived fiber; false when no worker of that id has yet to
+    /// end — an ended one, the main thread (0), an unknown id — or the run is over.
+    pub(crate) fn host_stop_thread(&self, baton: &crate::coop::BatonHandle, thread_id: i32, kind: StopKind) -> bool {
+        let worker = lock(&self.live_workers).get(&thread_id).and_then(|(run, i)| Some((run.upgrade()?, *i)));
+        let Some((run, i)) = worker else { return false };
+        if run.slot_ended(i) {
+            return false;
+        }
+        baton.run_on_baton(&format!("host-stop-{thread_id}"), move |coop| {
+            Box::pin(async move {
+                run.stop_thread(i, kind, &coop);
+            })
+        })
+    }
+
+    /// `STOP_THREAD(key, ...)` / `KILL_THREAD(key, ...)` (spec v0.39.0, Java `doStopThread`): end
+    /// threads of the block the caller belongs to — a worker's own block, a monitor's. A key is a
+    /// string, or an integer naming the thread whose key is its digits (as `thread 42:` makes
+    /// them). Every key is checked before any thread is touched; the call returns `{}` at once,
+    /// and each thread ends as the module docs say.
+    pub(crate) fn do_stop_thread(&self, cx: &ExecContext, name: &str, args: &[Value], span: &Span) -> R<Value> {
+        let Some(block) = &cx.block else {
+            return Err(cx.err(format!("{name}() can only be used in a multi worker or monitor"), span));
+        };
+        if args.is_empty() {
+            return Err(cx.err(format!("{name}() requires at least one thread key"), span));
+        }
+        let mut targets = Vec::with_capacity(args.len());
+        for a in args {
+            let key = match a {
+                Value::Str(_) | Value::Int(_) => display(a)?,
+                _ => return Err(cx.err(format!("{name}() keys must be strings or integers"), span)),
+            };
+            let Some(&i) = block.by_key.get(&key) else {
+                return Err(cx.err(format!("{name}() no thread '{key}' in this multi block"), span));
+            };
+            targets.push(i);
+        }
+        let kind = if name == "KILL_THREAD" { StopKind::Kill } else { StopKind::Stop };
+        for i in targets {
+            block.stop_thread(i, kind, &cx.coop);
+        }
+        Ok(Value::empty_object())
+    }
 }
 
 /// The workers not yet admitted, in spawn order (Java `nextToAdmit` over `pending`).
@@ -306,13 +376,18 @@ struct Admission {
     queue: VecDeque<Pending>,
 }
 
-/// What the workers, the monitor and the parent of one `multi` share (Java `runThreads`' locals).
-struct MultiRun {
+/// What the workers, the monitor and the parent of one `multi` share (Java `runThreads`' locals,
+/// and Java `MultiRun`: the block as `STOP_THREAD` and `KILL_THREAD` see it).
+pub(crate) struct MultiRun {
     interp: Arc<Interp>,
     /// The waiting parent fiber.
     parent: FiberId,
     /// The result keys, in spawn order.
     keys: Vec<String>,
+    /// Each key's worker (an index into `keys`, `tids` and `slots`).
+    by_key: HashMap<String, usize>,
+    /// Each worker's state as `STOP_THREAD` sees it, in spawn order.
+    slots: Vec<Mutex<Slot>>,
     /// The worker thread ids, in spawn order.
     tids: Vec<i32>,
     /// One SHELL observation per worker, when the monitor projects thread information.
@@ -336,20 +411,126 @@ struct MultiRun {
     debug_quit: AtomicBool,
 }
 
+/// One worker of a running block (spec v0.39.0, Java `MultiRun.Slot`). Touched on the baton,
+/// except `ended`, which a host's stop also reads ([`Interp::host_stop_thread`]).
+#[derive(Default)]
+struct Slot {
+    /// The worker's fiber once it is admitted (`None` while it waits for its turn).
+    fiber: Option<FiberId>,
+    /// Its entry is final: done, error or stopped.
+    ended: bool,
+    /// Its function's call has begun — the call its `on stop` block belongs to.
+    entry_called: bool,
+    /// What its `on stop` block returned.
+    stop_value: Option<Value>,
+    /// The `multi` blocks it is running.
+    nested: Vec<Arc<MultiRun>>,
+}
+
+/// A worker's place in its block, held by its [`ExecContext`] (Java `ExecContext.slot`).
+pub(crate) struct WorkerSlot {
+    run: Arc<MultiRun>,
+    index: usize,
+}
+
+impl WorkerSlot {
+    /// The block this worker belongs to (the one its `STOP_THREAD` names threads of).
+    pub(crate) fn block(&self) -> &Arc<MultiRun> {
+        &self.run
+    }
+
+    /// A worker's first script call is its thread's function, whose `on stop` block belongs to
+    /// it: true for that call, once.
+    pub(crate) fn claim_entry(&self) -> bool {
+        let mut slot = lock(&self.run.slots[self.index]);
+        !std::mem::replace(&mut slot.entry_called, true)
+    }
+
+    /// What the thread function's `on stop` block returned (`None`: `{}`).
+    pub(crate) fn set_stop_value(&self, value: Option<Value>) {
+        lock(&self.run.slots[self.index]).stop_value = value;
+    }
+
+    /// Register `inner`, a block this worker runs, until the returned guard is dropped: a stop
+    /// the worker is given goes on to its threads.
+    fn run_nested(&self, inner: &Arc<MultiRun>) -> NestedGuard {
+        lock(&self.run.slots[self.index]).nested.push(Arc::clone(inner));
+        NestedGuard { owner: Arc::clone(&self.run), index: self.index, inner: Arc::clone(inner) }
+    }
+}
+
+/// Unregisters a block a worker ran (Java's `finally { owner.nested.remove(run) }`).
+struct NestedGuard {
+    owner: Arc<MultiRun>,
+    index: usize,
+    inner: Arc<MultiRun>,
+}
+
+impl Drop for NestedGuard {
+    fn drop(&mut self) {
+        lock(&self.owner.slots[self.index]).nested.retain(|r| !Arc::ptr_eq(r, &self.inner));
+    }
+}
+
 impl MultiRun {
-    /// Java `admitNext`: spawn the next waiting worker, if any (on the baton, in spawn order).
+    /// Java `admitNext`: spawn the next waiting worker, if any (on the baton, in spawn order). A
+    /// worker stopped while it waited for its turn is skipped: it has ended.
     fn admit_next(self: &Arc<Self>, coop: &CoopHandle) {
-        let (i, p) = {
+        let (i, p) = loop {
             let mut a = lock(&self.admission);
             let Some(p) = a.queue.pop_front() else {
                 return;
             };
             a.next += 1;
-            (a.next - 1, p)
+            let i = a.next - 1;
+            drop(a);
+            if !self.slots.get(i).is_some_and(|s| lock(s).ended) {
+                break (i, p);
+            }
         };
         let run = Arc::clone(self);
         let name = p.key.clone();
-        coop.spawn(&name, move |coop| Box::pin(run.worker(coop, i, p)));
+        let id = coop.spawn(&name, move |coop| Box::pin(run.worker(coop, i, p)));
+        if let Some(slot) = self.slots.get(i) {
+            lock(slot).fiber = Some(id);
+        }
+    }
+
+    /// Java `stopThread` (spec v0.39.0): end worker `i` of this block — at once when it waits for
+    /// its turn; else the scheduler raises the stop on it at its next stop point, and the workers
+    /// of the blocks it runs are stopped the same way.
+    fn stop_thread(self: &Arc<Self>, i: usize, kind: StopKind, coop: &CoopHandle) {
+        let Some(cell) = self.slots.get(i) else { return };
+        let (fiber, nested) = {
+            let slot = lock(cell);
+            if slot.ended {
+                return;
+            }
+            (slot.fiber, slot.nested.clone())
+        };
+        let Some(fiber) = fiber else {
+            self.end_unstarted(i, coop);
+            return;
+        };
+        if !coop.request_stop(fiber, kind) {
+            return; // ended, or a stop as strong was asked for already
+        }
+        for inner in nested {
+            for j in 0..inner.slots.len() {
+                inner.stop_thread(j, kind, coop);
+            }
+        }
+    }
+
+    /// A worker stopped while it waited for its turn (Java `endUnstarted`): its entry reads
+    /// `"stopped"` and it never runs. It took no slot, so it admits no other.
+    fn end_unstarted(&self, i: usize, coop: &CoopHandle) {
+        self.end_slot(i);
+        if let Some(key) = self.keys.get(i) {
+            self.set_entry(key, result::stopped(Value::empty_object()));
+        }
+        self.remaining.fetch_sub(1, Ordering::SeqCst);
+        self.signal_parent(coop);
     }
 
     /// The last finisher among the workers and the monitor wakes the parent.
@@ -374,9 +555,11 @@ impl MultiRun {
             observation,
             Arc::clone(&self.entry_source_id),
             self.depth,
+            WorkerSlot { run: Arc::clone(&self), index: i },
         );
         // A worker that gets the baton after the run was aborted must not start: without this
-        // checkpoint its first statement — a SLEEP, a SHELL — would run in full first.
+        // checkpoint its first statement — a SLEEP, a SHELL — would run in full first. So must one
+        // stopped since it was admitted: it ends before its function begins, without `on stop`.
         let r = match cx.coop.checkpoint() {
             Ok(()) => self.interp.invoke_named(&mut cx, &p.func_name, p.args, &p.call_span).await,
             Err(e) => Err(e.into()),
@@ -398,10 +581,32 @@ impl MultiRun {
             Err(Flow::Break) => self.fail_entry(&p.key, &failure_text("Break")),
             Err(Flow::Continue) => self.fail_entry(&p.key, &failure_text("Continue")),
             Err(Flow::Return(_)) => self.fail_entry(&p.key, &failure_text("Return")),
+            // another thread ended this one (spec v0.39.0): not an error, nothing reported; the
+            // value is what its `on stop` block returned (`call_user` ran it)
+            Err(Flow::ThreadStop(_)) => {
+                let value = self.slots.get(i).and_then(|s| lock(s).stop_value.take());
+                self.set_entry(&p.key, result::stopped(value.unwrap_or_else(Value::empty_object)));
+            }
         }
+        self.end_slot(i);
         self.remaining.fetch_sub(1, Ordering::SeqCst);
         self.admit_next(&cx.coop); // free the slot before releasing the parent
         self.signal_parent(&cx.coop);
+    }
+
+    /// Worker `i`'s entry is final: nothing stops it any more, neither a script nor the host.
+    fn end_slot(&self, i: usize) {
+        if let Some(slot) = self.slots.get(i) {
+            lock(slot).ended = true;
+        }
+        if let Some(tid) = self.tids.get(i) {
+            lock(&self.interp.live_workers).remove(tid);
+        }
+    }
+
+    /// Whether worker `i` has ended (or is no worker of this block).
+    fn slot_ended(&self, i: usize) -> bool {
+        self.slots.get(i).is_none_or(|s| lock(s).ended)
     }
 
     fn set_entry(&self, key: &str, value: Value) {
@@ -481,7 +686,7 @@ impl Watchdog {
             if !failed {
                 match self.tick(coop).await {
                     Ok(()) => {}
-                    Err(f @ (Flow::Abort | Flow::DebugQuit)) => return Err(f),
+                    Err(f @ (Flow::Abort | Flow::DebugQuit | Flow::ThreadStop(_))) => return Err(f),
                     // a script error (already reported) or a stray control-flow signal
                     Err(_) => failed = true,
                 }
@@ -489,7 +694,7 @@ impl Watchdog {
         }
         coop.checkpoint()?;
         match self.tick(coop).await {
-            Err(f @ (Flow::Abort | Flow::DebugQuit)) => Err(f),
+            Err(f @ (Flow::Abort | Flow::DebugQuit | Flow::ThreadStop(_))) => Err(f),
             _ => Ok(()),
         }
     }
@@ -506,6 +711,7 @@ impl Watchdog {
             self.module.clone(),
             Arc::clone(&run.entry_source_id),
             run.depth,
+            Arc::clone(run),
         );
         let mut scope = Obj::new();
         if let Some(name) = &self.result_var {
@@ -562,6 +768,8 @@ pub(crate) fn future_sizes(interp: &Arc<Interp>, cx: &mut ExecContext, s: &Stmt)
         interp: Arc::clone(interp),
         parent: cx.coop.id(),
         keys: Vec::new(),
+        by_key: HashMap::new(),
+        slots: Vec::new(),
         tids: Vec::new(),
         observations: None,
         admission: Mutex::new(Admission { next: 0, queue: VecDeque::new() }),

@@ -7,7 +7,7 @@
 //! statements never run — and each instance has its own, initially empty, globals.
 
 use super::context::{pos, GlobalsStore};
-use crate::ast::{FunctionDef, Import, Program, Span, StmtKind};
+use crate::ast::{ErrorHandler, FunctionDef, Import, Program, Span, StmtKind};
 use crate::error::TeeError;
 use crate::module::{ModuleRequest, ModuleResolver, ModuleSource, ResolveError};
 use crate::parser;
@@ -35,6 +35,15 @@ impl UserFunction {
             params: def.params.iter().map(|p| p.name.clone()).collect(),
             def: Arc::clone(def),
             owner: owner.map(Arc::downgrade),
+        }
+    }
+
+    /// The `on stop` block the function's body ends with (spec v0.39.0, Java `UserFunction.onStop`;
+    /// the load-time checks allow it there only), or `None`.
+    pub(crate) fn on_stop(&self) -> Option<&ErrorHandler> {
+        match self.def.body.last().map(|s| &s.kind) {
+            Some(StmtKind::OnError(h)) if h.name.name == "stop" => Some(h),
+            _ => None,
         }
     }
 

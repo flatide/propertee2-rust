@@ -6628,43 +6628,43 @@ gate 1:12 A script can have only one 'on error'
 scan
 == v37_0152
 tree (root (statement (errorHandler on foo do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0152_nl
 tree (root (statement (errorHandler on foo do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0153
 tree (root (statement (errorHandler on Error do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0153_nl
 tree (root (statement (errorHandler on Error do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0154
 tree (root (statement (errorHandler on ERROR do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0154_nl
 tree (root (statement (errorHandler on ERROR do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0155
 tree (root (statement (errorHandler on foo do block end)) (statement (errorHandler on bar do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0155_nl
 tree (root (statement (errorHandler on foo do block end)) (statement (errorHandler on bar do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == v37_0156
 tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
@@ -8207,18 +8207,18 @@ gate 2:0 A script can have only one 'on error'
 scan
 == check0071
 tree (root (statement (errorHandler on foo do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == check0072
 tree (root (statement (errorHandler on foo do block end)) (statement (errorHandler on bar do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == check0073
 tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on foo do block end)) <EOF>)
-load 2:0 'on error' must come right after the imports
-gate 2:0 'on error' must come right after the imports
+load 2:3 Expected 'error' or 'stop' after 'on'
+gate 2:3 Expected 'error' or 'stop' after 'on'
 scan
 == check0074
 tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
@@ -8272,13 +8272,13 @@ gate 1:10 'on error' must come right after the imports
 scan
 == check0084
 tree (root (statement (errorHandler on error do (block (statement (functionDef function f ( ) do (block (statement (errorHandler on x do block end))) end))) end)) <EOF>)
-load 1:28 A script can have only one 'on error'
-gate 1:28 A script can have only one 'on error'
+load 1:31 Expected 'error' or 'stop' after 'on'
+gate 1:31 Expected 'error' or 'stop' after 'on'
 scan
 == check0085
 tree (root (statement (errorHandler on Error do block end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == check0086
 tree (root (statement (errorHandler on error do (block (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback break)))) end)) <EOF>)
@@ -8287,8 +8287,8 @@ gate 1:28 'break' must be inside a loop
 scan
 == check0087
 tree (root (statement (errorHandler on ERROR do block end)) (statement (flowControl break)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan
 == check0088
 tree (root (statement (parallelStmt multi do (block (statement (errorHandler on error do block end))) end)) <EOF>)
@@ -8332,8 +8332,8 @@ gate -
 scan
 == check0096
 tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on e do block end)) (statement (errorHandler on error do block end)) <EOF>)
-load 1:16 A script can have only one 'on error'
-gate 1:16 A script can have only one 'on error'
+load 1:19 Expected 'error' or 'stop' after 'on'
+gate 1:19 Expected 'error' or 'stop' after 'on'
 scan
 == check0097
 tree (root (statement (expression (atom (functionCall g ( ))))) <EOF>)
@@ -8447,8 +8447,8 @@ gate 1:4 'LEN' is not available in this environment
 scan line 1:5: 'LEN' is not available in this environment | line 1:9: 'g' is not available in this environment | line 1:24: 'SHELL' is not available in this environment | line 1:30: 'h' is not available in this environment
 == check0119
 tree (root (statement (errorHandler on foo do (block (statement (expression (atom (functionCall g ( )))))) end)) <EOF>)
-load 1:3 Expected 'error' after 'on'
-gate 1:3 Expected 'error' after 'on'
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
 scan line 1:11: 'g' is not available in this environment
 == check0120
 tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on error do (block (statement (flowControl debug))) end)) <EOF>)
@@ -8555,3 +8555,755 @@ tree (root (statement (flowControl break)) (statement (iterationStmt loop (expre
 load 1:0 'break' must be inside a loop
 gate 1:0 'break' must be inside a loop
 scan line 2:1: 'loop' is not available in this environment | line 3:3: 'debug' is not available in this environment
+== v39_0000
+tree (root (statement (errorHandler on error do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0000_nl
+tree (root (statement (errorHandler on error do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0001
+tree (root (statement (errorHandler on error do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0001_nl
+tree (root (statement (errorHandler on error do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0002
+tree (root (importStmt import (modulePath a) as b) (statement (errorHandler on error do block end)) (statement (assignment (lvalue x) = (expression (atom 1)))) <EOF>)
+load -
+gate -
+scan
+== v39_0002_nl
+tree (root (importStmt import (modulePath a) as b) (statement (errorHandler on error do block end)) (statement (assignment (lvalue x) = (expression (atom 1)))) <EOF>)
+load -
+gate -
+scan
+== v39_0003
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on error do block end)) <EOF>)
+load 2:0 'on error' must come right after the imports
+gate 2:0 'on error' must come right after the imports
+scan
+== v39_0003_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on error do block end)) <EOF>)
+load 2:0 'on error' must come right after the imports
+gate 2:0 'on error' must come right after the imports
+scan
+== v39_0004
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:16 'on error' must come right after the imports
+gate 1:16 'on error' must come right after the imports
+scan
+== v39_0004_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:16 'on error' must come right after the imports
+gate 1:16 'on error' must come right after the imports
+scan
+== v39_0005
+tree (root (statement (iterationStmt loop (expression (atom a)) do (block (statement (errorHandler on error do (block (statement (flowControl break))) end))) end)) <EOF>)
+load 1:10 'on error' must come right after the imports
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0005_nl
+tree (root (statement (iterationStmt loop (expression (atom a)) do (block (statement (errorHandler on error do (block (statement (flowControl break))) end))) end)) <EOF>)
+load 1:10 'on error' must come right after the imports
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0006
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 2:0 A script can have only one 'on error'
+gate 2:0 A script can have only one 'on error'
+scan
+== v39_0006_nl
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 2:0 A script can have only one 'on error'
+gate 2:0 A script can have only one 'on error'
+scan
+== v39_0007
+tree (root (statement (errorHandler on error do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:12 A script can have only one 'on error'
+gate 1:12 A script can have only one 'on error'
+scan
+== v39_0007_nl
+tree (root (statement (errorHandler on error do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:12 A script can have only one 'on error'
+gate 1:12 A script can have only one 'on error'
+scan
+== v39_0008
+tree (root (statement (errorHandler on error do block end)) (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 2:16 A script can have only one 'on error'
+gate 2:16 A script can have only one 'on error'
+scan
+== v39_0008_nl
+tree (root (statement (errorHandler on error do block end)) (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 2:16 A script can have only one 'on error'
+gate 2:16 A script can have only one 'on error'
+scan
+== v39_0009
+tree (root (statement (errorHandler on error do block end)) (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on error do block end))) end))) <EOF>)
+load 2:19 A script can have only one 'on error'
+gate 2:19 A script can have only one 'on error'
+scan
+== v39_0009_nl
+tree (root (statement (errorHandler on error do block end)) (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on error do block end))) end))) <EOF>)
+load 2:19 A script can have only one 'on error'
+gate 2:19 A script can have only one 'on error'
+scan
+== v39_0010
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on e do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 1:19 Expected 'error' or 'stop' after 'on'
+gate 1:19 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0010_nl
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on e do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 1:19 Expected 'error' or 'stop' after 'on'
+gate 1:19 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0011
+tree (root (statement (errorHandler on foo do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0011_nl
+tree (root (statement (errorHandler on foo do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0012
+tree (root (statement (errorHandler on Error do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0012_nl
+tree (root (statement (errorHandler on Error do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0013
+tree (root (statement (errorHandler on foo do block end)) (statement (errorHandler on bar do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0013_nl
+tree (root (statement (errorHandler on foo do block end)) (statement (errorHandler on bar do block end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0014
+tree (root (statement (errorHandler on foo do (block (statement (flowControl break))) end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0014_nl
+tree (root (statement (errorHandler on foo do (block (statement (flowControl break))) end)) <EOF>)
+load 1:3 Expected 'error' or 'stop' after 'on'
+gate 1:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0015
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on foo do block end)) <EOF>)
+load 2:3 Expected 'error' or 'stop' after 'on'
+gate 2:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0015_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on foo do block end)) <EOF>)
+load 2:3 Expected 'error' or 'stop' after 'on'
+gate 2:3 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0016
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on foo do block end)) <EOF>)
+load 2:5 Expected 'error' or 'stop' after 'on'
+gate 2:5 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0016_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on foo do block end)) <EOF>)
+load 2:5 Expected 'error' or 'stop' after 'on'
+gate 2:5 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0017
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0017_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0018
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0018_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0019
+tree (root (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0019_nl
+tree (root (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0020
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (assignment (lvalue x) = (expression (atom 1))))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0020_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (assignment (lvalue x) = (expression (atom 1))))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0021
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 A function can have only one 'on stop'
+gate 1:16 A function can have only one 'on stop'
+scan
+== v39_0021_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 A function can have only one 'on stop'
+gate 1:16 A function can have only one 'on stop'
+scan
+== v39_0022
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 A function can have only one 'on stop'
+gate 1:16 A function can have only one 'on stop'
+scan
+== v39_0022_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 A function can have only one 'on stop'
+gate 1:16 A function can have only one 'on stop'
+scan
+== v39_0023
+tree (root (statement (functionDef function f ( ) do (block (statement (ifStatement if (expression (atom a)) then (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:26 'on stop' must come at the end of a function
+gate 1:26 'on stop' must come at the end of a function
+scan
+== v39_0023_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (ifStatement if (expression (atom a)) then (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:26 'on stop' must come at the end of a function
+gate 1:26 'on stop' must come at the end of a function
+scan
+== v39_0024
+tree (root (statement (functionDef function f ( ) do (block (statement (iterationStmt loop (expression (atom a)) do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:26 'on stop' must come at the end of a function
+gate 1:16 'loop' is not available in this environment
+scan line 1:17: 'loop' is not available in this environment
+== v39_0024_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (iterationStmt loop (expression (atom a)) do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:26 'on stop' must come at the end of a function
+gate 1:16 'loop' is not available in this environment
+scan line 1:17: 'loop' is not available in this environment
+== v39_0025
+tree (root (statement (functionDef function f ( ) do (block (statement (parallelStmt multi do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:25 'on stop' must come at the end of a function
+gate 1:16 'multi' is not available in this environment
+scan line 1:17: 'multi' is not available in this environment
+== v39_0025_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (parallelStmt multi do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:25 'on stop' must come at the end of a function
+gate 1:16 'multi' is not available in this environment
+scan line 1:17: 'multi' is not available in this environment
+== v39_0026
+tree (root (statement (parallelStmt multi r do block (monitorClause monitor 5 (block (statement (errorHandler on stop do block end)))) end)) <EOF>)
+load 1:21 'on stop' must come at the end of a function
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0026_nl
+tree (root (statement (parallelStmt multi r do block (monitorClause monitor 5 (block (statement (errorHandler on stop do block end)))) end)) <EOF>)
+load 1:21 'on stop' must come at the end of a function
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0027
+tree (root (statement (errorHandler on error do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:12 'on stop' must come at the end of a function
+gate 1:12 'on stop' must come at the end of a function
+scan
+== v39_0027_nl
+tree (root (statement (errorHandler on error do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:12 'on stop' must come at the end of a function
+gate 1:12 'on stop' must come at the end of a function
+scan
+== v39_0028
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:27 'on stop' must come at the end of a function
+gate 1:27 'on stop' must come at the end of a function
+scan
+== v39_0028_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 1:27 'on stop' must come at the end of a function
+gate 1:27 'on stop' must come at the end of a function
+scan
+== v39_0029
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl break))) end))) end)) <EOF>)
+load 1:27 'break' must be inside a loop
+gate 1:27 'break' must be inside a loop
+scan
+== v39_0029_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl break))) end))) end)) <EOF>)
+load 1:27 'break' must be inside a loop
+gate 1:27 'break' must be inside a loop
+scan
+== v39_0030
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (iterationStmt loop (expression (atom a)) do (block (statement (flowControl break))) end))) end))) end)) <EOF>)
+load -
+gate 1:27 'loop' is not available in this environment
+scan line 1:28: 'loop' is not available in this environment
+== v39_0030_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (iterationStmt loop (expression (atom a)) do (block (statement (flowControl break))) end))) end))) end)) <EOF>)
+load -
+gate 1:27 'loop' is not available in this environment
+scan line 1:28: 'loop' is not available in this environment
+== v39_0031
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl return (expression (atom 1))))) end))) end)) <EOF>)
+load 1:27 The value of 'return' must start on the same line
+gate 1:27 The value of 'return' must start on the same line
+scan
+== v39_0031_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl return (expression (atom 1))))) end))) end)) <EOF>)
+load 1:27 The value of 'return' must start on the same line
+gate 1:27 The value of 'return' must start on the same line
+scan
+== v39_0032
+tree (root (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) (statement (errorHandler on finish do block end))) end)) <EOF>)
+load 1:28 Expected 'error' or 'stop' after 'on'
+gate 1:28 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0032_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) (statement (errorHandler on finish do block end))) end)) <EOF>)
+load 1:28 Expected 'error' or 'stop' after 'on'
+gate 1:28 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0033
+tree (root (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on stop do block end))) end))) <EOF>)
+load 1:19 'on stop' must come at the end of a function
+gate 1:19 'on stop' must come at the end of a function
+scan
+== v39_0033_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on stop do block end))) end))) <EOF>)
+load 1:19 'on stop' must come at the end of a function
+gate 1:19 'on stop' must come at the end of a function
+scan
+== v39_0034
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on stop do block end))) end)))) end)) <EOF>)
+load 1:35 'on stop' must come at the end of a function
+gate 1:35 'on stop' must come at the end of a function
+scan
+== v39_0034_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback do (block (statement (errorHandler on stop do block end))) end)))) end)) <EOF>)
+load 1:35 'on stop' must come at the end of a function
+gate 1:35 'on stop' must come at the end of a function
+scan
+== v39_0035
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (functionDef function g ( ) do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0035_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (functionDef function g ( ) do (block (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0036
+tree (root (statement (functionDef function f ( ) do (block (statement (functionDef function g ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0036_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (functionDef function g ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0037
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (functionDef function g ( ) do block end))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0037_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (functionDef function g ( ) do block end))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0038
+tree (root (statement (errorHandler on stop do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0038_nl
+tree (root (statement (errorHandler on stop do block end)) (statement (errorHandler on error do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0039
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 2:0 'on stop' must come at the end of a function
+gate 2:0 'on stop' must come at the end of a function
+scan
+== v39_0039_nl
+tree (root (statement (errorHandler on error do block end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 2:0 'on stop' must come at the end of a function
+gate 2:0 'on stop' must come at the end of a function
+scan
+== v39_0040
+tree (root (importStmt import (modulePath a) as b) (statement (errorHandler on stop do block end)) <EOF>)
+load 2:0 'on stop' must come at the end of a function
+gate 2:0 'on stop' must come at the end of a function
+scan
+== v39_0040_nl
+tree (root (importStmt import (modulePath a) as b) (statement (errorHandler on stop do block end)) <EOF>)
+load 2:0 'on stop' must come at the end of a function
+gate 2:0 'on stop' must come at the end of a function
+scan
+== v39_0041
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on Stop do block end))) end)) <EOF>)
+load 1:19 Expected 'error' or 'stop' after 'on'
+gate 1:19 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0041_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on Stop do block end))) end)) <EOF>)
+load 1:19 Expected 'error' or 'stop' after 'on'
+gate 1:19 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0042
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl continue))) end))) end)) <EOF>)
+load 1:27 'continue' must be inside a loop
+gate 1:27 'continue' must be inside a loop
+scan
+== v39_0042_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl continue))) end))) end)) <EOF>)
+load 1:27 'continue' must be inside a loop
+gate 1:27 'continue' must be inside a loop
+scan
+== v39_0043
+tree (root (statement (iterationStmt loop (expression (atom a)) do (block (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl break))) end))) end))) end)) <EOF>)
+load 1:37 'break' must be inside a loop
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0043_nl
+tree (root (statement (iterationStmt loop (expression (atom a)) do (block (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (flowControl break))) end))) end))) end)) <EOF>)
+load 1:37 'break' must be inside a loop
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0044
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 3:0 'on stop' must come at the end of a function
+gate 3:0 'on stop' must come at the end of a function
+scan
+== v39_0044_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end))) end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 3:0 'on stop' must come at the end of a function
+gate 3:0 'on stop' must come at the end of a function
+scan
+== v39_0045
+tree (root (statement (parallelStmt multi r do (block (statement (spawnStmt thread (access a) : (functionCall f ( ))))) (monitorClause monitor 10 (block (statement (errorHandler on stop do block end)))) end)) <EOF>)
+load 4:4 'on stop' must come at the end of a function
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0045_nl
+tree (root (statement (parallelStmt multi r do (block (statement (spawnStmt thread (access a) : (functionCall f ( ))))) (monitorClause monitor 10 (block (statement (errorHandler on stop do block end)))) end)) <EOF>)
+load 4:4 'on stop' must come at the end of a function
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0046
+tree (root (statement (functionDef function f ( ) do (block (statement (parallelStmt multi r do block (monitorClause monitor 10 (block (statement (errorHandler on stop do block end)))) end))) end)) <EOF>)
+load 4:8 'on stop' must come at the end of a function
+gate 2:4 'multi' is not available in this environment
+scan line 2:5: 'multi' is not available in this environment
+== v39_0046_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (parallelStmt multi r do block (monitorClause monitor 10 (block (statement (errorHandler on stop do block end)))) end))) end)) <EOF>)
+load 4:8 'on stop' must come at the end of a function
+gate 2:4 'multi' is not available in this environment
+scan line 2:5: 'multi' is not available in this environment
+== v39_0047
+tree (root (statement (functionDef function f ( ) do (block (statement (ifStatement if (expression (atom true)) then (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 3:8 'on stop' must come at the end of a function
+gate 3:8 'on stop' must come at the end of a function
+scan
+== v39_0047_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (ifStatement if (expression (atom true)) then (block (statement (errorHandler on stop do block end))) end))) end)) <EOF>)
+load 3:8 'on stop' must come at the end of a function
+gate 3:8 'on stop' must come at the end of a function
+scan
+== v39_0048
+tree (root (statement (errorHandler on stop do block end)) (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0048_nl
+tree (root (statement (errorHandler on stop do block end)) (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0049
+tree (root (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) (statement (errorHandler on finish do block end))) end)) <EOF>)
+load 3:7 Expected 'error' or 'stop' after 'on'
+gate 3:7 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0049_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom 1)) ))))) (statement (errorHandler on finish do block end))) end)) <EOF>)
+load 3:7 Expected 'error' or 'stop' after 'on'
+gate 3:7 Expected 'error' or 'stop' after 'on'
+scan
+== v39_0050
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 2:4 'on error' must come right after the imports
+gate 2:4 'on error' must come right after the imports
+scan
+== v39_0050_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end))) end)) <EOF>)
+load 2:4 'on error' must come right after the imports
+gate 2:4 'on error' must come right after the imports
+scan
+== v39_0051
+tree (root (statement (errorHandler on error do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "handler")) )))))) end)) (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "ran")) ))))) (statement (errorHandler on stop do block end))) end)) (statement (expression (atom (functionCall f ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0051_nl
+tree (root (statement (errorHandler on error do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "handler")) )))))) end)) (statement (functionDef function f ( ) do (block (statement (expression (atom (functionCall PRINT ( (expression (atom "ran")) ))))) (statement (errorHandler on stop do block end))) end)) (statement (expression (atom (functionCall f ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0052
+tree (root (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0052_nl
+tree (root (statement (errorHandler on stop do block end)) (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0053
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0053_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do block end)) (statement (errorHandler on error do block end))) end)) <EOF>)
+load 1:16 'on stop' must come at the end of a function
+gate 1:16 'on stop' must come at the end of a function
+scan
+== v39_0054
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 'on error' must come right after the imports
+gate 1:16 'on error' must come right after the imports
+scan
+== v39_0054_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on error do block end)) (statement (errorHandler on stop do block end))) end)) <EOF>)
+load 1:16 'on error' must come right after the imports
+gate 1:16 'on error' must come right after the imports
+scan
+== v39_0055
+tree (root (statement (expression (atom (functionCall STOP_THREAD ( (expression (atom "a")) ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0055_nl
+tree (root (statement (expression (atom (functionCall STOP_THREAD ( (expression (atom "a")) ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0056
+tree (root (statement (assignment (lvalue x) = (expression (atom (functionCall KILL_THREAD ( (expression (atom 1)) , (expression (atom "b")) )))))) <EOF>)
+load -
+gate -
+scan
+== v39_0056_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom (functionCall KILL_THREAD ( (expression (atom 1)) , (expression (atom "b")) )))))) <EOF>)
+load -
+gate -
+scan
+== v39_0057
+tree (root (statement (expression (atom (functionCall STOP_THREAD ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0057_nl
+tree (root (statement (expression (atom (functionCall STOP_THREAD ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0058
+tree (root (statement (assignment (lvalue stop) = (expression (atom 1)))) <EOF>)
+load -
+gate -
+scan
+== v39_0058_nl
+tree (root (statement (assignment (lvalue stop) = (expression (atom 1)))) <EOF>)
+load -
+gate -
+scan
+== v39_0059
+tree (root (statement (assignment (lvalue x) = (expression (atom stop)))) <EOF>)
+load -
+gate -
+scan
+== v39_0059_nl
+tree (root (statement (assignment (lvalue x) = (expression (atom stop)))) <EOF>)
+load -
+gate -
+scan
+== v39_0060
+tree (root (statement (assignment (lvalue x) = (expression (expression (atom a)) . (access stop)))) <EOF>)
+load -
+gate -
+scan
+== v39_0060_nl
+tree (root (statement (assignment (lvalue x) = (expression (expression (atom a)) . (access stop)))) <EOF>)
+load -
+gate -
+scan
+== v39_0061
+tree (root (statement (expression (atom (functionCall stop ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0061_nl
+tree (root (statement (expression (atom (functionCall stop ( ))))) <EOF>)
+load -
+gate -
+scan
+== v39_0062
+tree (root (statement (functionDef function stop ( ) do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0062_nl
+tree (root (statement (functionDef function stop ( ) do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0063
+tree (root (statement (functionDef function f ( (parameterList stop) ) do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0063_nl
+tree (root (statement (functionDef function f ( (parameterList stop) ) do block end)) <EOF>)
+load -
+gate -
+scan
+== v39_0064
+tree (root (statement (iterationStmt loop stop in (expression (atom x)) do block end)) <EOF>)
+load -
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0064_nl
+tree (root (statement (iterationStmt loop stop in (expression (atom x)) do block end)) <EOF>)
+load -
+gate 1:0 'loop' is not available in this environment
+scan line 1:1: 'loop' is not available in this environment
+== v39_0065
+tree (root (statement (spawnStmt thread (access stop) : (functionCall f ( )))) <EOF>)
+load -
+gate -
+scan
+== v39_0065_nl
+tree (root (statement (spawnStmt thread (access stop) : (functionCall f ( )))) <EOF>)
+load -
+gate -
+scan
+== v39_0066
+tree (root (statement (parallelStmt multi stop do block end)) <EOF>)
+load -
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0066_nl
+tree (root (statement (parallelStmt multi stop do block end)) <EOF>)
+load -
+gate 1:0 'multi' is not available in this environment
+scan line 1:1: 'multi' is not available in this environment
+== v39_0067
+error 1:5 eof=false src=<memory>
+message syntax error at 1:6 - mismatched input 'stop' expecting {'}', INTEGER, STRING}
+== v39_0067_nl
+error 1:5 eof=false src=<memory>
+message syntax error at 1:6 - mismatched input 'stop' expecting {'}', INTEGER, STRING}
+== v39_0068
+error 1:7 eof=true src=<memory>
+message syntax error at 1:8 - mismatched input '<EOF>' expecting 'do'
+== v39_0068_nl
+error 2:0 eof=true src=<memory>
+message syntax error at 2:1 - mismatched input '<EOF>' expecting 'do'
+== v39_0069
+error 1:10 eof=true src=<memory>
+message syntax error at 1:11 - missing 'end' at '<EOF>'
+== v39_0069_nl
+error 2:0 eof=true src=<memory>
+message syntax error at 2:1 - missing 'end' at '<EOF>'
+== v39_0070
+error 1:8 eof=false src=<memory>
+message syntax error at 1:9 - missing 'do' at 'end'
+== v39_0070_nl
+error 1:8 eof=false src=<memory>
+message syntax error at 1:9 - missing 'do' at 'end'
+== v39_0071
+tree (root (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0071_nl
+tree (root (statement (errorHandler on stop do block end)) <EOF>)
+load 1:0 'on stop' must come at the end of a function
+gate 1:0 'on stop' must come at the end of a function
+scan
+== v39_0072
+error 1:24 eof=false src=<memory>
+message syntax error at 1:25 - missing 'do' at 'end'
+== v39_0072_nl
+error 1:24 eof=false src=<memory>
+message syntax error at 1:25 - missing 'do' at 'end'
+== v39_0073
+error 1:30 eof=true src=<memory>
+message syntax error at 1:31 - missing 'end' at '<EOF>'
+== v39_0073_nl
+error 2:0 eof=true src=<memory>
+message syntax error at 2:1 - missing 'end' at '<EOF>'
+== v39_0074
+error 1:15 eof=false src=<memory>
+message syntax error at 1:16 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+== v39_0074_nl
+error 1:15 eof=false src=<memory>
+message syntax error at 1:16 - extraneous input 'end' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'on', '::', ID, INTEGER, STRING}
+== v39_0075
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on stop do (block (statement (flowControl return (expression (atom x))))) end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0075_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (assignment (lvalue x) = (expression (atom 1)))) (statement (errorHandler on stop do (block (statement (flowControl return (expression (atom x))))) end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0076
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback return (expression (atom 1)))))) end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0076_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (assignment (lvalue x) = (expression (atom r))) (otherwiseClause otherwise (fallback return (expression (atom 1)))))) end))) end)) <EOF>)
+load -
+gate -
+scan
+== v39_0077
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (parallelStmt multi r do (block (statement (spawnStmt thread (access a) : (functionCall g ( ))))) end))) end))) end)) <EOF>)
+load -
+gate 1:27 'multi' is not available in this environment
+scan line 1:28: 'multi' is not available in this environment | line 1:49: 'g' is not available in this environment
+== v39_0077_nl
+tree (root (statement (functionDef function f ( ) do (block (statement (errorHandler on stop do (block (statement (parallelStmt multi r do (block (statement (spawnStmt thread (access a) : (functionCall g ( ))))) end))) end))) end)) <EOF>)
+load -
+gate 1:27 'multi' is not available in this environment
+scan line 1:28: 'multi' is not available in this environment | line 1:49: 'g' is not available in this environment

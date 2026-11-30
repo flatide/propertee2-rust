@@ -3,8 +3,9 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.50.0(HEAD `d5ac487`)을 옮긴
-것으로, 언어 명세 **v0.38.0**을 구현한다([`docs/LANGUAGE.md`](docs/LANGUAGE.md)는 명세의 byte 사본).
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.50.0(HEAD `d5ac487`)과 그 뒤의
+명세 v0.39.0 작업(아직 릴리스 전)을 옮긴 것으로, 언어 명세 **v0.39.0**을 구현한다
+([`docs/LANGUAGE.md`](docs/LANGUAGE.md)는 명세의 byte 사본).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 정리했다.
@@ -26,6 +27,27 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**릴리스 전**(2026-11-30): 언어 명세 v0.39.0 — `STOP_THREAD`, `KILL_THREAD`와 `on stop` 블록으로 `multi` 블록의
+스레드를 끝낸다 — 을 Java 런타임의 Release 0.50.0 뒤 작업(아직 릴리스 전)을 따라 구현했다. crate는 아직 0.3.0이고
+`dist/wasm/`은 이 소스로 빌드했다([`CHANGELOG.md`](CHANGELOG.md); 정할 것은
+[`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (i)). 2026-11-30에 그 Java 작업으로 빌드한 jar와 비교했다:
+
+- **Conformance:** fixture 183/183이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 186개, 5회
+  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,830 run에서 검사 366/366) 모두이고, CLI로도 release
+  바이너리가 스크립트 185개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`).
+- **파서와 로드 시점 검사:** 말뭉치 156,597개 입력(새 `on stop` 입력 포함)의 트리·위치·로드 시점 판정·결정 기록이
+  jar와 같다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,551개가 통과한다(doctest 18개 포함, 4개는 제외). CLI·REPL·디버거 콘솔
+  시나리오(246개)는 jar에 대고 돌려도 통과한다.
+- **jar와의 차등 실행:** 생성한 프로그램 245개(실행 중·대기 중·끝난·중첩된 스레드의 멈춤, 워커와 monitor에서,
+  값을 돌려주고 실패하고 기다리고 다른 스레드를 멈추는 `on stop` 블록, 로드 시점 거부), 경계 사례 스크립트 10개,
+  실제 `SHELL` 프로세스(명령과 그것이 띄운 프로세스가 둘 다에서 죽는다), REPL·디버거 기록 6개에서 차이가 없다.
+  Java 코드와 줄 단위로 대조하고 스크립트 약 40개를 더 돌린 독립 리뷰가 fixture 밖의 네 가지를 찾았다. 셋은
+  고쳤고 하나는 문서에 적었다: 디버거에서 평가한 코드가 만난 멈춤이 이제 jar처럼 그 자리에서 정지를 끝내고, quit과
+  중단이 그보다 앞선다; 스펙에 늦게 더해진 호스트의 워커 멈춤을 넣었다(`ThreadStopHandle`); kill한 명령의
+  프로세스는 이제 `kill` 하나로 신호를 받고 jar의 순서대로 셸이 마지막이다; 짝 없는 surrogate 스레드 키는 문서에
+  적었다(R-VAL-5).
 
 **0.3.0**(2026-11-29). propertee2-java를 Release 0.47.0에서 0.50.0까지(명세 v0.37.0에서 v0.38.0까지) 따라간
 판이다: `HAS_KEY(obj, key, ...)`가 여러 키를 따라 중첩된 데이터 안으로 들어가고, `GET(obj, key, ...)`이 없을 수도
@@ -79,12 +101,12 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 | 경로 | 내용 |
 |---|---|
-| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 175개(`tests/fixtures/`) |
+| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 183개(`tests/fixtures/`) |
 | `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
 | `dist/` | 빌드 산출물: `build-wasm.sh`의 `wasm/`(`propertee.wasm`, `propertee.js`, `.sha256`), `build-linux.sh`의 `propertee2-*` 바이너리 |
-| `docs/` | `LANGUAGE.md`(명세 v0.38.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md`(역사 문서) |
+| `docs/` | `LANGUAGE.md`(명세 v0.39.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md`(역사 문서) |
 | `tools/` | `ast/`(ANTLR와의 파서 비교), `diff-run.sh`(jar와 바이너리 비교), `third-party-notices.py`(`THIRD-PARTY-NOTICES` 생성) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | 릴리스 빌드: 폐쇄망에 반입할 바이너리, wasm 엔진 |
 
@@ -326,8 +348,8 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,525개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 175개: 실시간·가상 시계, poll 예산 1-16
+cargo test --workspace                                                # 모든 crate (테스트 1,551개, ignore 4개)
+cargo test -p propertee-core --test conformance                       # fixture 183개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -351,7 +373,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 175개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 183개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은
@@ -390,7 +412,7 @@ fixture 175개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
 - [`docs/embedding.md`](docs/embedding.md) — `propertee-core` 임베딩(영문)
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — conformance 스위트와 Rust 차이
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — wasm ABI와 글루(영문)
-- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — 언어 명세 v0.38.0(영문)
+- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — 언어 명세 v0.39.0(영문)
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — 처음의 포팅 계획(역사 문서)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — 릴리스 결정 사항과 남은 수동 확인
 - [`CHANGELOG.md`](CHANGELOG.md)

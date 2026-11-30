@@ -16,8 +16,9 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.3.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.38.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.50.0`).
+  language specification it implements (`0.39.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.50.0`; spec v0.39.0 follows
+  the Java runtime's work after it, not released yet).
 
 ## Adding the dependency
 
@@ -412,9 +413,9 @@ engine.register_external_future(
   external's (an integer outside the range becomes the nearest decimal; Infinity or NaN is a
   runtime error), and its error — or, natively, its panic — is a runtime error at the call, which
   the script's `on error` handler sees (spec v0.37.0; Java `addRawBuiltin`).
-- The interpreter-dispatched names `PRINT`, `PRINTF`, `SLEEP`, `FAIL` and `UNWRAP`
-  (`interp::INTERPRETER_DISPATCHED_NAMES`) cannot be registered: every registration method
-  returns `Err` for them.
+- The interpreter-dispatched names `PRINT`, `PRINTF`, `SLEEP`, `FAIL`, `UNWRAP`, and since spec
+  v0.39.0 `STOP_THREAD` and `KILL_THREAD` (`interp::INTERPRETER_DISPATCHED_NAMES`) cannot be
+  registered: every registration method returns `Err` for them.
 
 ## Host traits
 
@@ -487,9 +488,32 @@ the potentially blocking ones through its blocking path (off the baton natively)
   without a line break gets one; a line longer than 64 KiB goes out in pieces); what a task returns
   is unchanged, and when a write to `writer` fails, that stream of the task (its stdout or its
   stderr; `SHELL` merges them into one) is no longer passed on. Every abort of a run
-  kills the `SHELL` tasks it is still waiting for: like the jar's `killTask`, a SIGKILL to the
-  task's `/bin/sh` only, so what that shell started for a compound command (`a; b`, a pipeline) runs
-  to its end.
+  kills the `SHELL` tasks it is still waiting for, and a `multi` worker that another thread stops
+  with `STOP_THREAD` or `KILL_THREAD` kills its running `SHELL` task (spec v0.39.0): like the jar's
+  `killTask` (`destroyTree`), a SIGKILL to the task's `/bin/sh` and to what that shell started (`a`
+  of `a; b`, the commands of a pipeline). A runner of your own gets the same `kill_task` calls; one
+  whose `kill_task` returns only when the command has ended keeps a stopped thread waiting that
+  long.
+- **Stopping a thread from the host (spec v0.39.0).** `Execution::thread_stop_handle()` (and
+  `SessionEval::thread_stop_handle()`) gives a `ThreadStopHandle`: clone it, keep it on any thread,
+  and `stop_thread(thread_id, StopKind::Stop)` (or `StopKind::Kill`) ends one `multi` worker as the
+  script's `STOP_THREAD` (`KILL_THREAD`) would — a worker waiting for its turn never starts, a
+  running one ends at its next stop point after its `on stop` block (none when killed), and its
+  entry reads `"stopped"`. The stop is carried out on the run's baton by a short-lived fiber, so a
+  run driven by `poll` carries it out at its next poll. It answers false for an ended worker, the
+  main thread (0), an unknown id or a run that is over. Workers are numbered 1, 2, … in a run (a
+  session's numbers go on across its snippets) as their blocks announce them, in spawn order: the
+  `thread_id` of a `DebugFrame` at a break in the worker and the `id` of the thread information a
+  monitor sees. There is no thread observer (Java's serves the v1 façade, which is not ported).
+- **Stopping a thread (spec v0.39.0).** A host function a stopped worker is in is not interrupted:
+  the worker ends when it returns, and what it returned is dropped. Code that awaits `CoopHandle`
+  operations itself sees the stop as `Err(Signal::ThreadStop(StopKind))`, raised where an abort is
+  raised (a `Signal` match that lists every variant needs the new one); a blocking operation that
+  can be ended early arms that with `CoopHandle::stop_arm()` before it waits (`StopArm::arm`
+  returns a guard that disarms on drop) — `SHELL` arms the kill of its command this way. A debug
+  handler whose evaluated code runs into the paused thread's stop sees `DebugFrame::unwinding()`
+  turn true: later evaluations fail, and the stop goes on when the handler returns (a quit it
+  answers, or an abort of the run, wins over it).
 
 ### Sandboxing and limits
 

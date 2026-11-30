@@ -4,8 +4,9 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.50.0 (HEAD `d5ac487`), implementing the language specification **v0.38.0**
-([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of the spec). Values (including which
+Release 0.50.0 (HEAD `d5ac487`) and its work since on spec v0.39.0 (not released yet), implementing
+the language specification **v0.39.0** ([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of
+the spec). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
 formatting are byte-for-byte those of the Java runtime; the few deliberate differences are listed
 in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
@@ -28,6 +29,33 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Unreleased** (2026-11-30): the language specification v0.39.0 — `STOP_THREAD`, `KILL_THREAD`
+and the `on stop` block end threads of a `multi` block — after the Java runtime's work since
+Release 0.50.0, which is not released yet. The crates are still 0.3.0, and `dist/wasm/` is built
+from this source ([`CHANGELOG.md`](CHANGELOG.md); what is left to decide is in
+[`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (i)). Checked on 2026-11-30 against a jar
+built from that Java work:
+
+- **Conformance:** 183/183 fixtures byte-exact natively (the 186 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (366/366 checks in 1,830 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 185
+  scripts (`tools/diff-run.sh`).
+- **Parser and load-time checks:** the trees, positions, load-time verdicts and decision traces
+  of 156,597 corpus inputs, the new `on stop` inputs included, are the jar's
+  ([`tools/ast/`](tools/ast/README.md)).
+- **Tests:** 1,551 tests pass in the workspace, 18 of them doctests (4 more are ignored); the
+  CLI, REPL and debugger-console scenarios (246) also pass against the jar.
+- **Differential testing against the jar:** 245 generated programs (stops of running, waiting,
+  ended and nested threads, from workers and monitors, `on stop` blocks that return, fail, wait
+  and stop others, load-time refusals), ten edge-case scripts, real `SHELL` processes (the
+  command and what it started are killed in both) and six REPL and debugger transcripts: no
+  difference. An independent review that read the change against the Java code and ran about 40
+  more scripts found four things outside the fixtures; three are fixed and one is documented: a
+  stop met by code evaluated at a debugger break now ends the break as in the jar, and a quit or
+  an abort wins over it; the host's stop of one worker, which the spec added late, is in
+  (`ThreadStopHandle`); a killed command's processes now get the signal in one `kill`, the shell
+  last as in the jar; and the lone-surrogate thread keys are documented (R-VAL-5).
 
 Version **0.3.0** (2026-11-29), which follows propertee2-java from Release 0.47.0 to 0.50.0
 (specification v0.37.0 to v0.38.0): `HAS_KEY(obj, key, ...)` follows several keys into nested
@@ -97,12 +125,12 @@ browser. See
 
 | Path | Contents |
 |---|---|
-| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 175 fixtures in `tests/fixtures/` |
+| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 183 fixtures in `tests/fixtures/` |
 | `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, file module resolver |
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
 | `dist/` | build outputs: `wasm/` (`propertee.wasm`, `propertee.js`, `.sha256`) from `build-wasm.sh`; `propertee2-*` binaries from `build-linux.sh` |
-| `docs/` | `LANGUAGE.md` (spec v0.38.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
+| `docs/` | `LANGUAGE.md` (spec v0.39.0), `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
 | `tools/` | `ast/` (parser diff against ANTLR), `diff-run.sh` (jar against binary), `third-party-notices.py` (writes `THIRD-PARTY-NOTICES`) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | release builds: the binaries to carry into a closed network, the wasm engine (Korean) |
 
@@ -363,8 +391,8 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,525 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 175 fixtures: real and virtual clock, poll budgets 1-16
+cargo test --workspace                                                # every crate (1,551 tests, 4 ignored)
+cargo test -p propertee-core --test conformance                       # the 183 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -391,7 +419,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 175 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 183 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both
@@ -438,7 +466,7 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 - [`docs/embedding.md`](docs/embedding.md) — embedding `propertee-core`
 - [`docs/conformance-tests.md`](docs/conformance-tests.md) — the conformance suite and the Rust differences (Korean)
 - [`crates/propertee-wasm/ABI.md`](crates/propertee-wasm/ABI.md) — the wasm ABI and the glue
-- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — the language specification v0.38.0
+- [`docs/LANGUAGE.md`](docs/LANGUAGE.md) — the language specification v0.39.0
 - [`docs/PORTING_PLAN.ko.md`](docs/PORTING_PLAN.ko.md) — the original porting plan, historical (Korean)
 - [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) — release decisions and open manual checks (Korean)
 - [`CHANGELOG.md`](CHANGELOG.md)

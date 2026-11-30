@@ -65,7 +65,7 @@ pub(crate) fn host_result(name: &str, v: Value) -> Result<Value, TeeError> {
     }
 }
 
-use crate::coop::{Clock, HostFuture};
+use crate::coop::{Clock, HostFuture, StopArm};
 use crate::error::TeeError;
 use crate::host::PlatformProvider;
 use crate::task::{Task, TaskRequest, TaskRunner};
@@ -137,7 +137,7 @@ pub struct BuiltinsConfig {
     pub file_lines_max_line: usize,
     /// The run's abort handle ([`crate::coop::Run::abort_handle`]). When set, an abort kills the
     /// SHELL tasks still running (`TaskRunner::kill_task`: `SimpleTaskRunner` kills each task's
-    /// `/bin/sh`, not what that shell started for a compound command). This is a deliberate
+    /// `/bin/sh` and what that shell started). This is a deliberate
     /// deviation: Java never interrupts a blocked call on abort, so its aborted run waits for
     /// the SHELL processes, which complete.
     pub abort: Option<crate::coop::AbortHandle>,
@@ -276,9 +276,22 @@ impl Builtins {
     /// Invoke with SHELL monitor observation (Java `invokeRaw(name, args, observer)`): only the
     /// original TaskRunner-backed SHELL observes; every other name behaves like [`Self::invoke`].
     pub fn invoke_observed(&self, name: &str, args: Vec<Value>, observer: Option<Arc<dyn ShellObserver>>) -> Result<Value, TeeError> {
-        if name == "SHELL" {
-            if let (Some(shell), Some(observer)) = (&self.shell, &observer) {
-                return Ok(shell.run(&args, Some(observer.as_ref())));
+        self.invoke_shell_aware(name, args, observer, None)
+    }
+
+    /// [`Self::invoke_observed`], and the original TaskRunner-backed SHELL also arms the kill of its
+    /// command with `stop`, so a thread stopped while the command runs ends at once (spec
+    /// v0.39.0, Java `Builtins.Interrupts`).
+    pub(crate) fn invoke_shell_aware(
+        &self,
+        name: &str,
+        args: Vec<Value>,
+        observer: Option<Arc<dyn ShellObserver>>,
+        stop: Option<StopArm>,
+    ) -> Result<Value, TeeError> {
+        if name == "SHELL" && (observer.is_some() || stop.is_some()) {
+            if let Some(shell) = &self.shell {
+                return Ok(shell.run(&args, observer.as_deref(), stop.as_ref()));
             }
         }
         self.invoke(name, args)

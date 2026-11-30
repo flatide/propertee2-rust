@@ -295,6 +295,90 @@ CHECKS = [
 ]
 
 
+# Spec v0.39.0: `on stop` at the end of a function body, misplaced, twice, inside other blocks;
+# `on` followed by a word other than `error` or `stop`; `stop` still a name anywhere else.
+TRICKY_V39 = [
+    'on error do end',
+    '\n\n  on error do end',
+    'import a as b\non error do end\nx = 1',
+    'x = 1\non error do end',
+    'function f() do on error do end end',
+    'loop a do on error do break end end',
+    'on error do end\non error do end',
+    'on error do on error do end end',
+    'on error do end\nfunction f() do on error do end end',
+    'on error do end\nx = r otherwise do on error do end end',
+    'on error do end on e do end on error do end',
+    'on foo do end',
+    'on Error do end',
+    'on foo do end\non bar do end',
+    'on foo do break end',
+    'x = 1\non foo do end',
+    'x = 1\n  on foo do end',
+    'function f() do on stop do end end',
+    'function f() do x = 1 on stop do end end',
+    'on stop do end',
+    'function f() do on stop do end x = 1 end',
+    'function f() do on stop do end on stop do end end',
+    'function f() do on stop do end on stop do end on stop do end end',
+    'function f() do if a then on stop do end end end',
+    'function f() do loop a do on stop do end end end',
+    'function f() do multi do on stop do end end end',
+    'multi r do monitor 5 on stop do end end',
+    'on error do on stop do end end',
+    'function f() do on stop do on stop do end end end',
+    'function f() do on stop do break end end',
+    'function f() do on stop do loop a do break end end end',
+    'function f() do on stop do return\n1 end end',
+    'function f() do PRINT(1) on finish do end end',
+    'x = r otherwise do on stop do end end',
+    'function f() do x = r otherwise do on stop do end end end',
+    'function f() do on stop do end end\nfunction g() do on stop do end end',
+    'function f() do function g() do on stop do end end on stop do end end',
+    'function f() do on stop do end function g() do end end',
+    'on stop do end\non error do end',
+    'on error do end\non stop do end',
+    'import a as b\non stop do end',
+    'function f() do on Stop do end end',
+    'function f() do on stop do continue end end',
+    'loop a do function f() do on stop do break end end end',
+    'function f() do on stop do end\nend\non stop do end',
+    'multi r do\n    thread a: f()\nmonitor 10\n    on stop do end\nend',
+    'function f() do\n    multi r do\n    monitor 10\n        on stop do\n        end\n    end\nend',
+    'function f() do\n    if true then\n        on stop do\n        end\n    end\nend',
+    'on stop do\nend\nPRINT(1)\n',
+    'function f() do\n    PRINT(1)\n    on finish do\n    end\nend\n',
+    'function f() do\n    on error do\n    end\nend\n',
+    'on error do\n    PRINT("handler")\nend\nfunction f() do\n    PRINT("ran")\n    on stop do\n    end\nend\nf()\n',
+    'on stop do end on stop do end',
+    'function f() do on stop do end on error do end end',
+    'function f() do on error do end on stop do end end',
+    'STOP_THREAD("a")',
+    'x = KILL_THREAD(1, "b")',
+    'STOP_THREAD()',
+    'stop = 1',
+    'x = stop',
+    'x = a.stop',
+    'stop()',
+    'function stop() do end',
+    'function f(stop) do end',
+    'loop stop in x do end',
+    'thread stop: f()',
+    'multi stop do end',
+    'x = {stop: 1}',
+    'on stop',
+    'on stop do',
+    'on stop end',
+    'on\nstop do end',
+    'function f() do on stop end',
+    'function f() do on stop do end',
+    'on stop do end end',
+    'function f() do\n    x = 1\n    on stop do\n        return x\n    end\nend',
+    'function f() do on stop do x = r otherwise return 1 end end',
+    'function f() do on stop do multi r do thread a: g() end end end',
+]
+
+
 def tricky_items():
     items = []
     for i, src in enumerate(TRICKY):
@@ -315,6 +399,9 @@ def tricky_items():
         items.append(('v37_%04d' % i, src))
         items.append(('v37_%04d_nl' % i, src + '\n'))
     items.extend(('check%04d' % i, src) for i, src in enumerate(CHECKS))
+    for i, src in enumerate(TRICKY_V39):
+        items.append(('v39_%04d' % i, src))
+        items.append(('v39_%04d_nl' % i, src + '\n'))
     return items
 
 
@@ -438,22 +525,53 @@ def gen_program(rnd):
     return head + gen_block(rnd, 0)
 
 
+def gen_on_stop_program(rnd):
+    """Spec v0.39.0: functions with `on stop` blocks — in their place, misplaced, twice, inside an
+    `if` — a stray one at the top level, and STOP_THREAD/KILL_THREAD calls."""
+    parts = []
+    for _ in range(rnd.randint(1, 3)):
+        body = [gen_stmt(rnd, 1) for _ in range(rnd.randint(0, 3))]
+        handler = 'on stop do\n%s\nend' % gen_block(rnd, 1)
+        where = rnd.random()
+        if where < 0.6:
+            body.append(handler)
+        elif where < 0.75:
+            body.insert(rnd.randint(0, len(body)), handler)
+        elif where < 0.85:
+            body += [handler, handler]
+        else:
+            body.append('if a then\n%s\nend' % handler)
+        parts.append('function fn%d(p) do\n%s\nend' % (len(parts), '\n'.join(body)))
+    if rnd.random() < 0.3:
+        parts.insert(rnd.randrange(len(parts) + 1), 'on stop do\nend')
+    parts.append(rnd.choice(['STOP_THREAD("a")', 'KILL_THREAD(1, "b")', 'x = STOP_THREAD()',
+                             'multi r do\nthread a: fn0(1)\nend']))
+    return '\n'.join(parts)
+
+
+def mutate(rnd, src, mode):
+    """Mode 0 keeps the program; 1 deletes a token, 2 inserts one, 3 cuts the program after one."""
+    toks = tokens(src)
+    if toks and mode == 1:
+        s, e = toks[rnd.randrange(len(toks))]
+        src = src[:s] + src[e:]
+    elif toks and mode == 2:
+        s, e = toks[rnd.randrange(len(toks))]
+        src = src[:s] + rnd.choice(INSERTS) + ' ' + src[s:]
+    elif toks and mode == 3:
+        src = src[:toks[rnd.randrange(len(toks))][1]]
+    return src
+
+
 def fuzz():
     rnd = random.Random(42)
     items = []
     for i in range(12000):
-        src = gen_program(rnd)
-        toks = tokens(src)
-        mode = i % 4
-        if toks and mode == 1:
-            s, e = toks[rnd.randrange(len(toks))]
-            src = src[:s] + src[e:]
-        elif toks and mode == 2:
-            s, e = toks[rnd.randrange(len(toks))]
-            src = src[:s] + rnd.choice(INSERTS) + ' ' + src[s:]
-        elif toks and mode == 3:
-            src = src[:toks[rnd.randrange(len(toks))][1]]
-        items.append(('fuzz%04d' % i, src))
+        items.append(('fuzz%04d' % i, mutate(rnd, gen_program(rnd), i % 4)))
+    # spec v0.39.0, from a generator of its own: the inputs above stay the same
+    rnd = random.Random(39)
+    for i in range(2000):
+        items.append(('fuzz39_%04d' % i, mutate(rnd, gen_on_stop_program(rnd), i % 4)))
     return items
 
 

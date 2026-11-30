@@ -5600,3 +5600,513 @@ break
 loop a do
   debug
 end
+@@ v39_0000 15
+on error do end
+@@ v39_0000_nl 16
+on error do end
+
+@@ v39_0001 19
+
+
+  on error do end
+@@ v39_0001_nl 20
+
+
+  on error do end
+
+@@ v39_0002 35
+import a as b
+on error do end
+x = 1
+@@ v39_0002_nl 36
+import a as b
+on error do end
+x = 1
+
+@@ v39_0003 21
+x = 1
+on error do end
+@@ v39_0003_nl 22
+x = 1
+on error do end
+
+@@ v39_0004 35
+function f() do on error do end end
+@@ v39_0004_nl 36
+function f() do on error do end end
+
+@@ v39_0005 35
+loop a do on error do break end end
+@@ v39_0005_nl 36
+loop a do on error do break end end
+
+@@ v39_0006 31
+on error do end
+on error do end
+@@ v39_0006_nl 32
+on error do end
+on error do end
+
+@@ v39_0007 31
+on error do on error do end end
+@@ v39_0007_nl 32
+on error do on error do end end
+
+@@ v39_0008 51
+on error do end
+function f() do on error do end end
+@@ v39_0008_nl 52
+on error do end
+function f() do on error do end end
+
+@@ v39_0009 54
+on error do end
+x = r otherwise do on error do end end
+@@ v39_0009_nl 55
+on error do end
+x = r otherwise do on error do end end
+
+@@ v39_0010 43
+on error do end on e do end on error do end
+@@ v39_0010_nl 44
+on error do end on e do end on error do end
+
+@@ v39_0011 13
+on foo do end
+@@ v39_0011_nl 14
+on foo do end
+
+@@ v39_0012 15
+on Error do end
+@@ v39_0012_nl 16
+on Error do end
+
+@@ v39_0013 27
+on foo do end
+on bar do end
+@@ v39_0013_nl 28
+on foo do end
+on bar do end
+
+@@ v39_0014 19
+on foo do break end
+@@ v39_0014_nl 20
+on foo do break end
+
+@@ v39_0015 19
+x = 1
+on foo do end
+@@ v39_0015_nl 20
+x = 1
+on foo do end
+
+@@ v39_0016 21
+x = 1
+  on foo do end
+@@ v39_0016_nl 22
+x = 1
+  on foo do end
+
+@@ v39_0017 34
+function f() do on stop do end end
+@@ v39_0017_nl 35
+function f() do on stop do end end
+
+@@ v39_0018 40
+function f() do x = 1 on stop do end end
+@@ v39_0018_nl 41
+function f() do x = 1 on stop do end end
+
+@@ v39_0019 14
+on stop do end
+@@ v39_0019_nl 15
+on stop do end
+
+@@ v39_0020 40
+function f() do on stop do end x = 1 end
+@@ v39_0020_nl 41
+function f() do on stop do end x = 1 end
+
+@@ v39_0021 49
+function f() do on stop do end on stop do end end
+@@ v39_0021_nl 50
+function f() do on stop do end on stop do end end
+
+@@ v39_0022 64
+function f() do on stop do end on stop do end on stop do end end
+@@ v39_0022_nl 65
+function f() do on stop do end on stop do end on stop do end end
+
+@@ v39_0023 48
+function f() do if a then on stop do end end end
+@@ v39_0023_nl 49
+function f() do if a then on stop do end end end
+
+@@ v39_0024 48
+function f() do loop a do on stop do end end end
+@@ v39_0024_nl 49
+function f() do loop a do on stop do end end end
+
+@@ v39_0025 47
+function f() do multi do on stop do end end end
+@@ v39_0025_nl 48
+function f() do multi do on stop do end end end
+
+@@ v39_0026 39
+multi r do monitor 5 on stop do end end
+@@ v39_0026_nl 40
+multi r do monitor 5 on stop do end end
+
+@@ v39_0027 30
+on error do on stop do end end
+@@ v39_0027_nl 31
+on error do on stop do end end
+
+@@ v39_0028 49
+function f() do on stop do on stop do end end end
+@@ v39_0028_nl 50
+function f() do on stop do on stop do end end end
+
+@@ v39_0029 40
+function f() do on stop do break end end
+@@ v39_0029_nl 41
+function f() do on stop do break end end
+
+@@ v39_0030 54
+function f() do on stop do loop a do break end end end
+@@ v39_0030_nl 55
+function f() do on stop do loop a do break end end end
+
+@@ v39_0031 43
+function f() do on stop do return
+1 end end
+@@ v39_0031_nl 44
+function f() do on stop do return
+1 end end
+
+@@ v39_0032 45
+function f() do PRINT(1) on finish do end end
+@@ v39_0032_nl 46
+function f() do PRINT(1) on finish do end end
+
+@@ v39_0033 37
+x = r otherwise do on stop do end end
+@@ v39_0033_nl 38
+x = r otherwise do on stop do end end
+
+@@ v39_0034 57
+function f() do x = r otherwise do on stop do end end end
+@@ v39_0034_nl 58
+function f() do x = r otherwise do on stop do end end end
+
+@@ v39_0035 69
+function f() do on stop do end end
+function g() do on stop do end end
+@@ v39_0035_nl 70
+function f() do on stop do end end
+function g() do on stop do end end
+
+@@ v39_0036 69
+function f() do function g() do on stop do end end on stop do end end
+@@ v39_0036_nl 70
+function f() do function g() do on stop do end end on stop do end end
+
+@@ v39_0037 54
+function f() do on stop do end function g() do end end
+@@ v39_0037_nl 55
+function f() do on stop do end function g() do end end
+
+@@ v39_0038 30
+on stop do end
+on error do end
+@@ v39_0038_nl 31
+on stop do end
+on error do end
+
+@@ v39_0039 30
+on error do end
+on stop do end
+@@ v39_0039_nl 31
+on error do end
+on stop do end
+
+@@ v39_0040 28
+import a as b
+on stop do end
+@@ v39_0040_nl 29
+import a as b
+on stop do end
+
+@@ v39_0041 34
+function f() do on Stop do end end
+@@ v39_0041_nl 35
+function f() do on Stop do end end
+
+@@ v39_0042 43
+function f() do on stop do continue end end
+@@ v39_0042_nl 44
+function f() do on stop do continue end end
+
+@@ v39_0043 54
+loop a do function f() do on stop do break end end end
+@@ v39_0043_nl 55
+loop a do function f() do on stop do break end end end
+
+@@ v39_0044 49
+function f() do on stop do end
+end
+on stop do end
+@@ v39_0044_nl 50
+function f() do on stop do end
+end
+on stop do end
+
+@@ v39_0045 62
+multi r do
+    thread a: f()
+monitor 10
+    on stop do end
+end
+@@ v39_0045_nl 63
+multi r do
+    thread a: f()
+monitor 10
+    on stop do end
+end
+
+@@ v39_0046 88
+function f() do
+    multi r do
+    monitor 10
+        on stop do
+        end
+    end
+end
+@@ v39_0046_nl 89
+function f() do
+    multi r do
+    monitor 10
+        on stop do
+        end
+    end
+end
+
+@@ v39_0047 75
+function f() do
+    if true then
+        on stop do
+        end
+    end
+end
+@@ v39_0047_nl 76
+function f() do
+    if true then
+        on stop do
+        end
+    end
+end
+
+@@ v39_0048 24
+on stop do
+end
+PRINT(1)
+
+@@ v39_0048_nl 25
+on stop do
+end
+PRINT(1)
+
+
+@@ v39_0049 58
+function f() do
+    PRINT(1)
+    on finish do
+    end
+end
+
+@@ v39_0049_nl 59
+function f() do
+    PRINT(1)
+    on finish do
+    end
+end
+
+
+@@ v39_0050 44
+function f() do
+    on error do
+    end
+end
+
+@@ v39_0050_nl 45
+function f() do
+    on error do
+    end
+end
+
+
+@@ v39_0051 101
+on error do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    on stop do
+    end
+end
+f()
+
+@@ v39_0051_nl 102
+on error do
+    PRINT("handler")
+end
+function f() do
+    PRINT("ran")
+    on stop do
+    end
+end
+f()
+
+
+@@ v39_0052 29
+on stop do end on stop do end
+@@ v39_0052_nl 30
+on stop do end on stop do end
+
+@@ v39_0053 50
+function f() do on stop do end on error do end end
+@@ v39_0053_nl 51
+function f() do on stop do end on error do end end
+
+@@ v39_0054 50
+function f() do on error do end on stop do end end
+@@ v39_0054_nl 51
+function f() do on error do end on stop do end end
+
+@@ v39_0055 16
+STOP_THREAD("a")
+@@ v39_0055_nl 17
+STOP_THREAD("a")
+
+@@ v39_0056 23
+x = KILL_THREAD(1, "b")
+@@ v39_0056_nl 24
+x = KILL_THREAD(1, "b")
+
+@@ v39_0057 13
+STOP_THREAD()
+@@ v39_0057_nl 14
+STOP_THREAD()
+
+@@ v39_0058 8
+stop = 1
+@@ v39_0058_nl 9
+stop = 1
+
+@@ v39_0059 8
+x = stop
+@@ v39_0059_nl 9
+x = stop
+
+@@ v39_0060 10
+x = a.stop
+@@ v39_0060_nl 11
+x = a.stop
+
+@@ v39_0061 6
+stop()
+@@ v39_0061_nl 7
+stop()
+
+@@ v39_0062 22
+function stop() do end
+@@ v39_0062_nl 23
+function stop() do end
+
+@@ v39_0063 23
+function f(stop) do end
+@@ v39_0063_nl 24
+function f(stop) do end
+
+@@ v39_0064 21
+loop stop in x do end
+@@ v39_0064_nl 22
+loop stop in x do end
+
+@@ v39_0065 16
+thread stop: f()
+@@ v39_0065_nl 17
+thread stop: f()
+
+@@ v39_0066 17
+multi stop do end
+@@ v39_0066_nl 18
+multi stop do end
+
+@@ v39_0067 13
+x = {stop: 1}
+@@ v39_0067_nl 14
+x = {stop: 1}
+
+@@ v39_0068 7
+on stop
+@@ v39_0068_nl 8
+on stop
+
+@@ v39_0069 10
+on stop do
+@@ v39_0069_nl 11
+on stop do
+
+@@ v39_0070 11
+on stop end
+@@ v39_0070_nl 12
+on stop end
+
+@@ v39_0071 14
+on
+stop do end
+@@ v39_0071_nl 15
+on
+stop do end
+
+@@ v39_0072 27
+function f() do on stop end
+@@ v39_0072_nl 28
+function f() do on stop end
+
+@@ v39_0073 30
+function f() do on stop do end
+@@ v39_0073_nl 31
+function f() do on stop do end
+
+@@ v39_0074 18
+on stop do end end
+@@ v39_0074_nl 19
+on stop do end end
+
+@@ v39_0075 69
+function f() do
+    x = 1
+    on stop do
+        return x
+    end
+end
+@@ v39_0075_nl 70
+function f() do
+    x = 1
+    on stop do
+        return x
+    end
+end
+
+@@ v39_0076 59
+function f() do on stop do x = r otherwise return 1 end end
+@@ v39_0076_nl 60
+function f() do on stop do x = r otherwise return 1 end end
+
+@@ v39_0077 63
+function f() do on stop do multi r do thread a: g() end end end
+@@ v39_0077_nl 64
+function f() do on stop do multi r do thread a: g() end end end
+

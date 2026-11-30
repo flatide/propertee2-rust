@@ -6,7 +6,9 @@
 //! bodies, `work` closures, `all_done`, clocks excepted), never while a future is dropped. On
 //! wasm32 std's `Mutex` panics on re-entry, so a violation shows up at once.
 
+use super::stop::{self, Requested, StopCell};
 use super::{AbortHandle, BoxFuture, Clock, CoopHandle, FiberId};
+use crate::error::StopKind;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -152,6 +154,8 @@ pub(super) struct FiberSlot {
     foreign: bool,
     /// Set by an op during the poll, consumed right after it.
     suspend: Option<SuspendKind>,
+    /// A stop another fiber asked for (spec v0.39.0); shared with the fiber's handles.
+    stop: Arc<StopCell>,
 }
 
 /// Java `Scheduler`'s mutable fields.
@@ -354,6 +358,9 @@ pub(super) struct Shared {
     pub(super) _latch_chain: Option<super::AbortHook>,
     pub(super) clock: Arc<dyn Clock>,
     pub(super) budget: PollBudget,
+    /// Some fiber was ever asked to stop (spec v0.39.0, Java `stopsRequested`): until then a
+    /// checkpoint looks at no fiber's stop.
+    pub(super) stops_requested: AtomicBool,
 }
 
 impl Shared {
@@ -381,6 +388,38 @@ impl Shared {
 
     pub(super) fn is_aborted(&self) -> bool {
         self.own_abort.is_aborted() || self.latch.as_ref().is_some_and(AbortHandle::is_aborted)
+    }
+
+    pub(super) fn stops_requested(&self) -> bool {
+        self.stops_requested.load(Ordering::SeqCst)
+    }
+
+    /// Java `requestStop` (spec v0.39.0), called on the baton: ask fiber `target` to stop — it
+    /// raises [`crate::error::Signal::ThreadStop`] at its next stop point. A sleeping fiber is woken
+    /// at once (its entry in the sleepers heap is stale from then on); the interrupter of a wait it
+    /// is in off the baton runs on a thread of its own. False when the fiber has ended or a stop as
+    /// strong was asked for already.
+    pub(super) fn request_stop(&self, target: FiberId, kind: StopKind) -> bool {
+        let interrupter = {
+            let mut s = lock(&self.sched);
+            let Some(f) = s.slot_mut(target) else {
+                return false;
+            };
+            let interrupter = match f.stop.request(kind) {
+                Requested::Already => return false,
+                Requested::Asked(interrupter) => interrupter,
+            };
+            if f.state == FState::Sleeping {
+                f.state = FState::Ready;
+            }
+            interrupter
+        };
+        self.stops_requested.store(true, Ordering::SeqCst);
+        if let Some(interrupter) = interrupter {
+            stop::interrupt(interrupter);
+        }
+        self.signal.notify();
+        true
     }
 
     /// Java `anotherReady`, with due sleepers and completed work admitted first.
@@ -610,25 +649,23 @@ impl Drop for PollGuard<'_> {
     }
 }
 
-/// Java `Scheduler.spawn`: a READY fiber with the next id. The body runs without the lock
-/// (it only builds the future); the slot is inserted in id order.
-pub(super) fn spawn_fiber<F>(shared: &Arc<Shared>, name: &str, body: F) -> FiberId
-where
-    F: FnOnce(CoopHandle) -> BoxFuture<()>,
-{
-    let id = {
-        let mut s = lock(&shared.sched);
-        let mut id = s.id_seq;
-        // After 2^32 spawns the counter wraps: skip ids still in use, so two live fibers never
-        // share one (Java's `int` counter goes negative instead; either way the order is moot).
-        while s.index_of(id).is_some() {
+impl Sched {
+    /// The next fiber id. After 2^32 spawns the counter wraps: ids still in use are skipped, so
+    /// two live fibers never share one (Java's `int` counter goes negative instead; either way
+    /// the order is moot).
+    fn next_id(&mut self) -> FiberId {
+        let mut id = self.id_seq;
+        while self.index_of(id).is_some() {
             id = id.wrapping_add(1);
         }
-        s.id_seq = id.wrapping_add(1);
+        self.id_seq = id.wrapping_add(1);
         id
-    };
-    let task = body(CoopHandle { shared: Arc::clone(shared), id, inline: false });
-    lock(&shared.sched).insert(FiberSlot {
+    }
+}
+
+/// A new fiber's table entry, READY.
+fn new_slot(id: FiberId, name: &str, task: BoxFuture<()>, stop: Arc<StopCell>) -> FiberSlot {
+    FiberSlot {
         id,
         name: name.to_string(),
         state: FState::Ready,
@@ -637,9 +674,54 @@ where
         op: None,
         foreign: false,
         suspend: None,
-    });
+        stop,
+    }
+}
+
+/// Java `Scheduler.spawn`: a READY fiber with the next id. The body runs without the lock
+/// (it only builds the future); the slot is inserted in id order.
+pub(super) fn spawn_fiber<F>(shared: &Arc<Shared>, name: &str, body: F) -> FiberId
+where
+    F: FnOnce(CoopHandle) -> BoxFuture<()>,
+{
+    let id = lock(&shared.sched).next_id();
+    let stop = StopCell::new();
+    let task = body(CoopHandle { shared: Arc::clone(shared), id, inline: false, stop: Arc::clone(&stop) });
+    lock(&shared.sched).insert(new_slot(id, name, task, stop));
     shared.signal.notify();
     id
+}
+
+/// Java `Scheduler.runOnBaton` (spec v0.39.0): [`spawn_fiber`] for work from outside the run,
+/// unless the run is over — no fiber is left — when the fiber would be inserted. `None` then (the
+/// future is dropped unpolled, after the lock).
+pub(super) fn spawn_fiber_if_running<F>(shared: &Arc<Shared>, name: &str, body: F) -> Option<FiberId>
+where
+    F: FnOnce(CoopHandle) -> BoxFuture<()>,
+{
+    let id = {
+        let mut s = lock(&shared.sched);
+        if !s.has_fibers() {
+            return None;
+        }
+        s.next_id()
+    };
+    let stop = StopCell::new();
+    let task = body(CoopHandle { shared: Arc::clone(shared), id, inline: false, stop: Arc::clone(&stop) });
+    let left = {
+        let mut s = lock(&shared.sched);
+        if s.has_fibers() {
+            s.insert(new_slot(id, name, task, stop));
+            None
+        } else {
+            Some(task)
+        }
+    };
+    if left.is_some() {
+        return None;
+    }
+    shared.signal.notify();
+    Some(id)
 }
 
 #[cfg(test)]

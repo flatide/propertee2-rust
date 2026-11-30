@@ -213,7 +213,18 @@ impl Interp {
         };
         drop(guard);
         if let Some(signal) = pending {
-            return Err(signal); // the run was aborted while code evaluated from the break ran
+            // the run was aborted, or this thread stopped, while code evaluated from the break ran;
+            // a stop of the thread is the weakest: the run's abort and the user's quit win over it
+            // (Java raises an abort before a thread's stop, and its stop has left the break already)
+            if let Flow::ThreadStop(_) = signal {
+                if cx.coop.is_aborted() {
+                    return Err(Flow::Abort);
+                }
+                if matches!(command, DebugCommand::Quit) {
+                    return Err(Flow::DebugQuit);
+                }
+            }
+            return Err(signal);
         }
         match command {
             DebugCommand::Continue => Ok(()),
@@ -358,7 +369,9 @@ impl DebugFrame for PausedFrame<'_> {
             Err(Flow::Error(e)) => Err(EvalError::Runtime(*e)),
             Err(Flow::Return(v)) => Ok(Some(v)),
             Err(Flow::Break | Flow::Continue) => Ok(None),
-            Err(signal @ (Flow::Abort | Flow::DebugQuit)) => {
+            // a stop of the run or of this thread is not the evaluated code's: it is raised again
+            // when the pause ends
+            Err(signal @ (Flow::Abort | Flow::DebugQuit | Flow::ThreadStop(_))) => {
                 let text = aborted_text(&signal);
                 self.pending = Some(signal);
                 Err(EvalError::Runtime(TeeError::new(text)))
@@ -370,6 +383,10 @@ impl DebugFrame for PausedFrame<'_> {
         self.cx.frames.last().cloned().unwrap_or_default()
     }
 
+    fn unwinding(&self) -> bool {
+        self.pending.is_some()
+    }
+
     fn globals(&self) -> Obj {
         self.cx.globals_view().clone()
     }
@@ -378,6 +395,7 @@ impl DebugFrame for PausedFrame<'_> {
 fn aborted_text(signal: &Flow) -> &'static str {
     match signal {
         Flow::DebugQuit => "Run aborted from the debugger",
+        Flow::ThreadStop(kind) => kind.message(),
         _ => "Run aborted",
     }
 }

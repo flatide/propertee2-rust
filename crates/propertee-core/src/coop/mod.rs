@@ -32,7 +32,13 @@
 //!   future is dropped. WAITING parents are woken by their dying children (Java); a `hold` is
 //!   never interrupted (its host must complete it, e.g. with a debugger Quit), nor is a fiber
 //!   pending outside any op (no op can fail it, so it resumes when its own waker fires — Java's
-//!   BLOCKED fiber at the host call's return).
+//!   BLOCKED fiber at the host call's return);
+//! - stopping one fiber (spec v0.39.0, [`CoopHandle::request_stop`]): it gets
+//!   `Err(Signal::ThreadStop)` at the same checkpoints, after the abort check, and also when it
+//!   gets the baton back after a yield (Java `yield_` → `pollStop`). A sleeper is woken at once; a
+//!   fiber in `blocking`/`host` is not resumed early — its call finishes, unless the call armed an
+//!   interrupt ([`StopArm`]) — and raises the stop when it returns, its result dropped. A `Kill`
+//!   asked for after a `Stop` is raised again.
 //!
 //! **Deviations from Java** (deliberate): a SLEEP that starts after the abort returns at once
 //! (Java drains its sleeper queue once, so such a sleep ran its full length); fibers BLOCKED in
@@ -69,14 +75,17 @@
 //! flight — such work takes no virtual time), so a virtual clock never makes a driver wait.
 
 mod sched;
+mod stop;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod pool;
 #[cfg(not(target_arch = "wasm32"))]
 mod tz;
 
-use crate::error::{Signal, TeeError};
+use crate::error::{Signal, StopKind, TeeError};
 use sched::{lock, Idle, OpSignal, RunSignal, Sched, Shared, SuspendKind};
+use stop::StopCell;
+pub use stop::{StopArm, StopDisarm};
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
@@ -405,6 +414,7 @@ impl Run {
                 _latch_chain: latch_chain,
                 clock,
                 budget: sched::PollBudget::default(),
+                stops_requested: std::sync::atomic::AtomicBool::new(false),
             }),
         }
     }
@@ -472,6 +482,11 @@ impl Run {
         self.shared.own_abort.clone()
     }
 
+    /// A handle that runs work on this run's baton from any thread ([`BatonHandle::run_on_baton`]).
+    pub fn baton_handle(&self) -> BatonHandle {
+        BatonHandle { shared: Arc::downgrade(&self.shared) }
+    }
+
     /// Whether the run was aborted (its own handle or its latch).
     pub fn is_aborted(&self) -> bool {
         self.shared.is_aborted()
@@ -520,6 +535,37 @@ const INLINE_AWAIT: &str = "Cannot wait for threads while the program is paused"
 #[cfg(target_arch = "wasm32")]
 const INLINE_HOST: &str = "Cannot wait for the host while the program is paused";
 
+/// Runs work on a run's baton from outside it (Java `Scheduler.runOnBaton`, spec v0.39.0: a host
+/// stops one thread this way): the work becomes a short-lived fiber of the run, picked like any
+/// other, with the next id. Cheap to clone, callable from any thread; it does not keep the run
+/// alive. A driver waiting in [`Run::block_on`] wakes up for the new fiber; one that polls
+/// ([`Run::poll`]) runs it at its next poll.
+#[derive(Clone)]
+pub struct BatonHandle {
+    shared: std::sync::Weak<Shared>,
+}
+
+impl BatonHandle {
+    /// Spawn `body` as a new fiber of the run; `body` gets the fiber's own handle. False when the
+    /// run is over — no fiber is left, or the run was dropped — and the work is then not done (a
+    /// run that ends while the fiber is being built drops its future unpolled).
+    pub fn run_on_baton<F>(&self, name: &str, body: F) -> bool
+    where
+        F: FnOnce(CoopHandle) -> BoxFuture<()>,
+    {
+        match self.shared.upgrade() {
+            Some(shared) => sched::spawn_fiber_if_running(&shared, name, body).is_some(),
+            None => false,
+        }
+    }
+}
+
+impl fmt::Debug for BatonHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BatonHandle").finish_non_exhaustive()
+    }
+}
+
 /// A fiber's view of its run — the Java `Coop` primitive surface. Cheap to clone; every
 /// suspension point of the interpreter goes through one of these methods.
 #[derive(Clone)]
@@ -527,6 +573,8 @@ pub struct CoopHandle {
     shared: Arc<Shared>,
     id: FiberId,
     inline: bool,
+    /// This fiber's stop state (spec v0.39.0), shared with its scheduler entry.
+    stop: Arc<StopCell>,
 }
 
 impl fmt::Debug for CoopHandle {
@@ -542,13 +590,40 @@ impl CoopHandle {
     }
 
     /// The on-baton abort check (loop iterations; Java `checkpoint()` minus the JVM carrier
-    /// yield). Never hands off the baton.
+    /// yield), which also raises a stop another fiber asked for (spec v0.39.0,
+    /// [`Signal::ThreadStop`]). Never hands off the baton.
     pub fn checkpoint(&self) -> Result<(), Signal> {
         if self.shared.is_aborted() {
-            Err(Signal::Abort)
+            return Err(Signal::Abort);
+        }
+        self.poll_stop()
+    }
+
+    /// Java `pollStop`: raise a stop asked for this fiber and not raised yet (once a run has
+    /// stopped any fiber; until then there is nothing to look at).
+    fn poll_stop(&self) -> Result<(), Signal> {
+        if self.shared.stops_requested() {
+            self.stop.poll()
         } else {
             Ok(())
         }
+    }
+
+    /// Java `requestStop` (spec v0.39.0, `STOP_THREAD`/`KILL_THREAD`), on the baton: ask fiber
+    /// `target` of this run to stop. It raises [`Signal::ThreadStop`] at its next stop point —
+    /// the points where an abort is raised, and on getting the baton back after a yield. A
+    /// sleeping fiber is woken at once; a fiber waiting off the baton (`blocking`, `host`) is not
+    /// interrupted, except through what its call armed ([`CoopHandle::stop_arm`]), and raises the
+    /// stop when the wait is over, its result dropped. A `Kill` asked for after a `Stop` is raised
+    /// again. False when the fiber has ended or a stop as strong was asked for already.
+    pub fn request_stop(&self, target: FiberId, kind: StopKind) -> bool {
+        self.shared.request_stop(target, kind)
+    }
+
+    /// What a call about to wait off the baton arms to be ended when this fiber is stopped
+    /// (spec v0.39.0): `SHELL` arms the kill of its command.
+    pub fn stop_arm(&self) -> StopArm {
+        StopArm::new(&self.stop)
     }
 
     /// Statement-boundary fairness point (Java `yield_()`): checkpoint, then hand off only if
@@ -570,7 +645,9 @@ impl CoopHandle {
             return Ok(()); // alone: keep the baton
         }
         SuspendOnce::new(self, Req::Yield).await;
-        Ok(()) // Java `yield_` does not poll abort after re-acquiring
+        // Java `yield_` does not poll abort after re-acquiring, but a stop asked for while the
+        // fiber waited for the baton is raised before its next statement (spec v0.39.0)
+        self.poll_stop()
     }
 
     /// A loop-iteration checkpoint that also counts one step of the poll budget
@@ -616,9 +693,9 @@ impl CoopHandle {
         self.checkpoint()
     }
 
-    /// Java `Coop.blocking(work)`: check abort (an aborted run starts no new host call), release
-    /// the baton, run `work` (helper thread natively, inline on wasm), re-acquire through the
-    /// normal pick, then check abort again.
+    /// Java `Coop.blocking(work)`: check abort (an aborted run starts no new host call) and the
+    /// fiber's stop (nor does a stopped thread), release the baton, run `work` (helper thread
+    /// natively, inline on wasm), re-acquire through the normal pick, then check both again.
     pub async fn blocking<T, F>(&self, work: F) -> Result<T, Signal>
     where
         F: FnOnce() -> T + Send + 'static,
@@ -647,6 +724,11 @@ impl CoopHandle {
         if self.shared.is_aborted() {
             drop(panic);
             return Signal::Abort;
+        }
+        // Java's `reacquire` polls the fiber's stop too (spec v0.39.0)
+        if let Err(stop) = self.poll_stop() {
+            drop(panic);
+            return stop;
         }
         std::panic::resume_unwind(panic)
     }
@@ -766,7 +848,7 @@ impl CoopHandle {
     /// `await_children` fails unless its condition already holds; on wasm a `host` future still
     /// pending after polling fails with a runtime error and `hold` re-polls until ready.
     pub fn inline(&self) -> CoopHandle {
-        CoopHandle { shared: Arc::clone(&self.shared), id: self.id, inline: true }
+        CoopHandle { shared: Arc::clone(&self.shared), id: self.id, inline: true, stop: Arc::clone(&self.stop) }
     }
 
     /// Whether this is an [`inline`](Self::inline) handle.

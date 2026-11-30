@@ -1,9 +1,9 @@
 //! Function calls (Java `callFunction`, `resolveCallModule`, `invokeNamed`, `callExternal`,
-//! `callUser`, `callUserInContext`, `doPrint`, `doSleep`, `doFail`, `doUnwrap`).
+//! `callUser`, `callUserInContext`, `runOnStop`, `doPrint`, `doSleep`, `doFail`, `doUnwrap`).
 //!
 //! Dispatch order (Java `invokeNamed`): ignored function → script function (module-aware) →
-//! `PRINT`/`PRINTF`/`SLEEP`/`FAIL`/`UNWRAP` → host externals → catalog builtins → `Unknown
-//! function`. Blocking externals and `HostGated`/`Blocking` builtins run off the baton
+//! `PRINT`/`PRINTF`/`SLEEP`/`FAIL`/`UNWRAP`/`STOP_THREAD`/`KILL_THREAD` → host externals →
+//! catalog builtins → `Unknown function`. Blocking externals and `HostGated`/`Blocking` builtins run off the baton
 //! (`CoopHandle::blocking`), `Async` ones through `CoopHandle::host`; everything else runs in
 //! place. A built-in's error carries the position of its call (spec v0.37.0; until then it had
 //! none — 67_sort_errors), `PRINT`'s and `PRINTF`'s included.
@@ -15,7 +15,7 @@ use super::modules::{lock, ModuleInstance, UserFunction};
 use super::{AsyncExternalFn, BoxFut, DebugCallSite, ExternalFn, Flow, Interp, R};
 use crate::ast::{Call, Span};
 use crate::builtin::Kind;
-use crate::error::TeeError;
+use crate::error::{StopKind, TeeError};
 use crate::value::format::{self, display};
 use crate::value::text::{PlainBuf, Sink};
 use crate::value::{adopt, result, Adopted, Obj, Value};
@@ -34,6 +34,9 @@ struct CallFrame {
     /// The caller's frames and module when the call crossed into another module.
     switched: Option<(Vec<Obj>, Option<super::context::ModuleRef>)>,
     tracked: bool,
+    /// The call is a worker's thread function, whose `on stop` block runs when another thread
+    /// stops the worker (spec v0.39.0).
+    thread_function: bool,
 }
 
 impl Interp {
@@ -166,9 +169,13 @@ impl Interp {
             Some(Kind::HostGated | Kind::Blocking) => {
                 // host-gated / blocking builtins release the baton (design §3.1)
                 let builtins = Arc::clone(&self.builtins);
-                let observer = if name == "SHELL" { cx.shell_observation.clone() } else { None };
+                // a SHELL command is killed when its thread is stopped (spec v0.39.0)
+                let (observer, stop) = match name {
+                    "SHELL" => (cx.shell_observation.clone(), Some(cx.coop.stop_arm())),
+                    _ => (None, None),
+                };
                 let owned = name.to_string();
-                let r = cx.coop.blocking(move || builtins.invoke_observed(&owned, args, observer)).await?;
+                let r = cx.coop.blocking(move || builtins.invoke_shell_aware(&owned, args, observer, stop)).await?;
                 r.map_err(|e| cx.at(e.into(), span))
             }
             Some(Kind::Async) => match cx.coop.checkpoint().map(|()| self.builtins.invoke_async(name, args))? {
@@ -196,6 +203,8 @@ impl Interp {
             // errors are raised at the call site
             "FAIL" => return Err(do_fail(cx, &args, span)),
             "UNWRAP" => return do_unwrap(cx, &args, span),
+            // spec v0.39.0: end threads of the caller's multi block
+            "STOP_THREAD" | "KILL_THREAD" => return self.do_stop_thread(cx, name, &args, span),
             _ => {}
         }
         if let Some(External::Pure(f)) = self.cfg.externals.get(name) {
@@ -213,14 +222,48 @@ impl Interp {
     /// returned value itself (live); a call crossing into another module runs in that module's
     /// context — fresh frames and the module's globals — while the setup builders, the call
     /// stack and the debugger state stay shared (Java `ExecContext.forModule`), and returns a
-    /// copy. Boxed with a single await, the rest in synchronous helpers: this is the recursion
-    /// path's poll frame.
+    /// copy. A worker's thread function stopped by another thread runs its `on stop` block before
+    /// the call ends (spec v0.39.0, boxed: [`Interp::run_on_stop`]). Boxed, the rest in
+    /// synchronous helpers: this is the recursion path's poll frame.
     pub(crate) fn call_user<'a>(&'a self, cx: &'a mut ExecContext, f: Arc<UserFunction>, args: Vec<Value>, span: &'a Span) -> BoxFut<'a, Value> {
         Box::pin(async move {
             let saved = self.enter_call(cx, &f, args, span)?;
-            let r = self.exec_block(cx, &f.def.body).await;
+            let mut r = self.exec_block(cx, &f.def.body).await;
+            if let (true, Err(Flow::ThreadStop(kind))) = (saved.thread_function, &r) {
+                // before the call ends: the frame is still there
+                r = Box::pin(self.run_on_stop(cx, &f, *kind)).await;
+            }
             self.leave_call(cx, &f, saved, r)
         })
+    }
+
+    /// Java `runOnStop` (spec v0.39.0): `STOP_THREAD` ended the worker whose thread function this
+    /// call is. Its `on stop` block runs here, in the function's scope as the stop left it, and
+    /// what it returns is the entry's value. `KILL_THREAD` runs no block, and ends one that runs;
+    /// an error ends the block and is reported as a worker's (`[THREAD ERROR]`), the value `{}`.
+    /// The worker then ends with the stop, unless the run was aborted meanwhile.
+    async fn run_on_stop(&self, cx: &mut ExecContext, f: &UserFunction, kind: StopKind) -> R<()> {
+        let stop = Err(Flow::ThreadStop(kind));
+        let Some(handler) = f.on_stop().filter(|_| kind == StopKind::Stop) else {
+            return stop;
+        };
+        let value = match self.exec_block(cx, &handler.body).await {
+            Ok(()) => None,
+            Err(Flow::Return(v)) => Some(v),
+            // unreachable: a break or continue without a loop in the block is refused at load
+            Err(Flow::Break | Flow::Continue) => None,
+            // KILL_THREAD ended the block
+            Err(Flow::ThreadStop(_)) => None,
+            Err(Flow::Error(e)) => {
+                self.err_line(&format!("[THREAD ERROR] {}", e.positioned()));
+                None
+            }
+            Err(f @ (Flow::Abort | Flow::DebugQuit)) => return Err(f),
+        };
+        if let Some(slot) = &cx.slot {
+            slot.set_stop_value(value);
+        }
+        stop
     }
 
     /// The synchronous half of a call before the body: arity, the depth guard, the module
@@ -279,10 +322,13 @@ impl Interp {
                 column: span.col,
             });
         }
+        // A worker's first script call is its thread's function: its `on stop` block belongs to it
+        // (spec v0.39.0).
+        let thread_function = cx.slot.as_ref().is_some_and(|s| s.claim_entry());
         cx.frames.push(frame);
         cx.calls += 1;
         cx.call_depth += 1;
-        Ok(CallFrame { switched, tracked })
+        Ok(CallFrame { switched, tracked, thread_function })
     }
 
     /// The synchronous half of a call after the body: pop, the result, restore.

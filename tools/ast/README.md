@@ -1,9 +1,10 @@
 # tools/ast — parser diff against the reference ANTLR parser
 
 The Rust parser (`crates/propertee-core/src/parser/`) must parse exactly like the ANTLR 4.9.3
-parser inside `propertee2.jar` (propertee2-java 0.50.0, spec v0.38.0 — the grammar has not changed since 0.47.0, spec v0.37.0): the same tree for every
+parser inside `propertee2.jar` (propertee2-java 0.50.0 and its unreleased spec v0.39.0 work — the grammar has not changed since 0.47.0, spec v0.37.0): the same tree for every
 valid input and, for every invalid input, the same FIRST syntax error — position, EOF flag and
 message. What happens to a parsed script at load rides along: the load-time checks of spec v0.37.0
+(and v0.39.0: `on stop`, and the word after `on`)
 (Java `LoadChecks`) and the restriction scan (Java `Validator`) must give the jar's verdicts. These
 tools compare the two over a large corpus.
 
@@ -66,9 +67,10 @@ keyword in odd places, unclosed blocks, stray characters, empty files, deep nest
 in every position, chained, nested and with blocks, `on error`, `on` and `otherwise` where names
 used to stand; and what the load-time checks decide on: `break`/`continue` against loops,
 function and monitor bodies, the line a `return` value starts on, the handler's place and name,
-restrictions against checks), `truncate` (every fixture cut after each token), `delete` /
+restrictions against checks; `on stop` in and out of its place, spec v0.39.0), `truncate` (every fixture cut after each token), `delete` /
 `insert` / `replace` (single-token mutations of every fixture), `crlf`, `fuzz` (random programs
-— with handlers and `otherwise` fallbacks of every kind — and their mutations) and `charfuzz`
+— with handlers and `otherwise` fallbacks of every kind, and functions with `on stop` blocks — and
+their mutations) and `charfuzz`
 (character soup + Unicode/astral/CR-only position cases). `EXTENDED=1` adds `soup` (random token
 sequences of 1–40 tokens), `multiedit` (random programs with 1–6 token edits, swaps included),
 `presoup` (a fixture prefix or random program followed by token soup), `unicode` (control
@@ -78,8 +80,15 @@ token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construc
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
 
 With the Release 0.50.0 jar (2026-11-29) only the stored fixture references were regenerated: the
-174 of 0.47.0 came out byte for byte the same, and the three new fixtures were added. Last corpus
-run (Release 0.47.0 jar): 139,792 inputs, all byte-identical (trees, positions, load-time
+174 of 0.47.0 came out byte for byte the same, and the three new fixtures were added. With the jar
+of spec v0.39.0 (built from the `propertee2-java` working tree of 2026-11-30) all four stored
+bundles and every fixture reference were regenerated: of the fixtures only `170_error_on_error_name`
+changed (the new message), the eight new ones were added; `tricky` gained the `on stop` inputs, and
+there and in `programs` the verdicts on `on <word>` changed (the new message, at the word); and the
+`adversarial` sample changed with the fixtures it samples. The corpus run with that jar (`fuzz` now
+also has 2,000 programs with `on stop` blocks, from a generator of their own): 156,597 inputs, all
+byte-identical; the extended corpus was not run again. The run before, with the Release 0.47.0
+jar: 139,792 inputs, all byte-identical (trees, positions, load-time
 verdicts, errors and decision traces), with and without traces; with `EXTENDED=1`, 1,665,276
 inputs, all identical. Of the 1,665,276, 46,035 parse (30,461 of the 139,792); the load-time
 checks refuse 4,489 of them, the checks and the restrictions together 22,186.

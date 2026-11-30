@@ -2632,8 +2632,8 @@ fn stepping_through_statements_with_otherwise() {
 
 // ---- load-time refusals (spec v0.37.0) ---------------------------------------------------------
 
-/// The load-time checks of spec v0.37.0 at the prompt: an input that breaks one is refused as a
-/// runtime error before any of it runs, and the session goes on.
+/// The load-time checks of spec v0.37.0 (and v0.39.0's `on stop`) at the prompt: an input that
+/// breaks one is refused as a runtime error before any of it runs, and the session goes on.
 #[test]
 fn load_time_refusals_at_the_prompt() {
     Case {
@@ -2653,6 +2653,13 @@ fn load_time_refusals_at_the_prompt() {
             "end\n",
             "PRINT(1) on error do end\n",
             "on error do end on error do end\n",
+            "on stop do\n",
+            "end\n",
+            "function f() do\n",
+            "    on stop do\n",
+            "    end\n",
+            "    PRINT(1)\n",
+            "end\n",
             "\"ok\"\n",
         ),
         stdout: concat!(
@@ -2661,9 +2668,11 @@ fn load_time_refusals_at_the_prompt() {
             "Runtime error: Runtime Error at line 1:16: 'break' must be inside a loop\n",
             "Runtime error: Runtime Error at line 2:5: The value of 'return' must start on the same line\n",
             "Runtime error: Runtime Error at line 2:5: 'on error' must come right after the imports\n",
-            "Runtime error: Runtime Error at line 1:4: Expected 'error' after 'on'\n",
+            "Runtime error: Runtime Error at line 1:4: Expected 'error' or 'stop' after 'on'\n",
             "Runtime error: Runtime Error at line 1:10: 'on error' must come right after the imports\n",
             "Runtime error: Runtime Error at line 1:17: A script can have only one 'on error'\n",
+            "Runtime error: Runtime Error at line 1:1: 'on stop' must come at the end of a function\n",
+            "Runtime error: Runtime Error at line 2:5: 'on stop' must come at the end of a function\n",
             "ok\n",
         ),
         ..Case::EMPTY
@@ -3141,4 +3150,48 @@ fn list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line() {
         ..Case::EMPTY
     }
     .check("list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line");
+}
+
+/// Spec v0.39.0: code evaluated at a worker's `debug>` prompt that runs into the stop of that
+/// worker — here one it asked for itself — ends the break at once, as the jar's console is left by
+/// the stop: the worker's `on stop` block runs, the run goes on, and the rest of the input goes to
+/// the prompt after the run (`:c` is no command there).
+#[test]
+fn a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break() {
+    Case {
+        files: &[("w.tee", concat!(
+            "function w() do\n",
+            "    i = 0\n",
+            "    loop i < 3 do\n",
+            "        i = i + 1\n",
+            "        debug\n",
+            "        PRINT(\"iter\", i)\n",
+            "    end\n",
+            "    on stop do\n",
+            "        PRINT(\"on stop i =\", i)\n",
+            "        return i\n",
+            "    end\n",
+            "end\n",
+            "multi r do\n",
+            "    thread w: w()\n",
+            "end\n",
+            "PRINT(r.w.status, r.w.value)\n",
+        ))],
+        args: &["-i", "{DIR}/w.tee"],
+        stdin: concat!(
+            "STOP_THREAD(\"w\")\n",
+            "loop j in [1, 2] do PRINT(\"eval\", j) end\n",
+            "PRINT(\"after\")\n",
+            ":c\n",
+        ),
+        stdout: concat!(
+            "debug at line 5:9 in worker 1 (w)\n",
+            "on stop i = 1\n",
+            "stopped 1\n",
+            "after\n",
+        ),
+        stderr: "propertee2: syntax error at 1:1 - extraneous input ':' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'on', '::', ID, INTEGER, STRING}\n",
+        ..Case::EMPTY
+    }
+    .check("a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break");
 }

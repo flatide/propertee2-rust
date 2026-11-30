@@ -373,14 +373,18 @@ export function pageTests(loadEngine) {
             }
             eq(page.ctx.highlightSyntax('import util.strings as s'), '<span class="syn-kw">import</span> util.strings <span class="syn-kw">as</span> s\n', 'an import line');
             eq(page.ctx.highlightSyntax('class = as_list'), 'class <span class="syn-op">=</span> as_list\n', 'only whole words');
-            // `error` means something only after `on` (a variable may be named so): not a keyword
+            // `error` and `stop` mean something only after `on` (a variable may be named so): no keywords
             eq(page.ctx.highlightSyntax('on error do'), '<span class="syn-kw">on</span> error <span class="syn-kw">do</span>\n', 'on error');
+            eq(page.ctx.highlightSyntax('on stop do'), '<span class="syn-kw">on</span> stop <span class="syn-kw">do</span>\n', 'on stop');
             eq(page.ctx.highlightSyntax('x = f() otherwise 0'), 'x <span class="syn-op">=</span> f() <span class="syn-kw">otherwise</span> <span class="syn-num">0</span>\n', 'otherwise');
-            // a chip per keyword: it inserts the keyword, or a phrase that starts with it (`on error do`)
+            // a chip per keyword: it inserts the keyword, or a phrase that starts with it (`on error do`);
+            // `on` has two, `on error` and `on stop` (spec v0.39.0)
             const html = fs.readFileSync(path.join(ROOT, 'web/playground/index.html'), 'utf8');
             const chips = [...html.matchAll(/<button class="ref-chip kw" onclick="insertText\('([a-z ]+)'\)">([a-z ]+)<\/button>/g)];
             assert(chips.every(([, text, label]) => text.startsWith(label)), chips.map(c => c[0]).join('\n'));
-            eq(chips.map(([, , label]) => label.split(' ')[0]).sort(), [...keywords].sort(), 'one keyword-bar chip per keyword');
+            const labels = chips.map(([, , label]) => label);
+            eq(labels.filter(l => l.startsWith('on ')), ['on error', 'on stop'], 'the two chips of on');
+            eq(labels.filter(l => !l.startsWith('on ')).concat('on').sort(), [...keywords].sort(), 'one keyword-bar chip per keyword');
         },
 
         'page: the function panel documents, and the editor highlights, the same built-ins, each one the engine knows': async () => {

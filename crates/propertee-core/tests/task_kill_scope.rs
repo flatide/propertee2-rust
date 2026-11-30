@@ -1,14 +1,16 @@
 //! What `SimpleTaskRunner::kill_task` stops — the kill every abort of a run applies to its running
-//! SHELL tasks. Like the jar's `killTask` (`destroyForcibly()`), it is a SIGKILL to the task's
-//! `/bin/sh` and nothing else: the shell runs nothing more, while a process it started itself
-//! runs to its end (the jar's `SimpleTaskRunner` gives the same three answers, 3 of 3 runs).
+//! SHELL tasks, and a `STOP_THREAD` to the SHELL of the thread it stops (spec v0.39.0). Like the
+//! jar's `killTask` (`destroyTree`, since spec v0.39.0), it is a SIGKILL to the task's `/bin/sh`
+//! and to what that shell started: the shell runs nothing more, and neither does a process it
+//! started itself (the jar's `SimpleTaskRunner` gives the same three answers, 3 of 3 runs; the
+//! 0.50.0 jar, which killed the shell alone, let that process run to its end).
 #![cfg(all(unix, feature = "shell"))]
 
 use propertee_core::task::{SimpleTaskRunner, TaskRequest, TaskRunner};
 use std::time::{Duration, Instant};
 
 #[test]
-fn a_kill_stops_the_shell_but_not_the_processes_it_started() {
+fn a_kill_stops_the_shell_and_the_processes_it_started() {
     let dir = std::env::temp_dir().join(format!("propertee-kill-scope-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -25,7 +27,7 @@ fn a_kill_stops_the_shell_but_not_the_processes_it_started() {
     }
     assert_eq!(runner.kill_task(&task.task_id), Ok(true));
     std::thread::sleep(Duration::from_millis(1_500));
-    assert!(dir.join("child").exists(), "the process the shell started ran to its end");
+    assert!(!dir.join("child").exists(), "the process the shell started was killed too");
     assert!(!dir.join("shell").exists(), "the killed shell ran nothing more");
     let done = runner.wait_for_completion(&task.task_id, 0).unwrap().unwrap();
     assert_eq!(done.exit_code, Some(137)); // 0x80 + SIGKILL, as in the jar

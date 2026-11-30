@@ -5,7 +5,8 @@
 [`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 2026-11-29에 반영했고, (b)는 같은 날
 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
-(g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이다.
+(g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이며, (i)는 그 뒤 스펙 v0.39.0을 따라간 갱신(릴리스 전)에서
+정한 것과 사람이 정할 것이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -354,7 +355,8 @@ kill한다 — jar는 막힌 호출을 interrupt하지 않고 기다리므로 �
 죽고, 복합 명령을 위해 셸이 띄운 프로세스는 끝까지 돈다(jar의 `SimpleTaskRunner.killTask`도 3회 모두 같다).
 프로세스 그룹 전체를 죽이려면 SHELL 자식을 새 그룹에 넣어야 하는데, 그러면 터미널의 foreground 그룹에서 빠져
 Ctrl-C가 닿지 않는다(CLI는 시그널을 전달할 수 없다, R-CLI-5). **결정:** jar의 범위를 유지하고 문서로 남긴다
-(`tests/task_kill_scope.rs`).
+(`tests/task_kill_scope.rs`). (spec v0.39.0: jar의 `killTask`가 `destroyTree`로 셸이 띄운 프로세스까지 죽이게
+되어, 같은 결정대로 jar의 범위를 따라 넓혔다 — (i)4.)
 
 ### 5. `rlimit.rs`의 `unsafe` 예외
 
@@ -694,3 +696,68 @@ Java의 `new SimpleTaskRunner(OutputStream live)`는 Rust에서 `SimpleTaskRunne
 바뀌었다); BUILD.md의 B 절은 "소스 zip 반입 빌드"에서 "실행 파일만 반입"으로 바뀌었다. floe처럼 크레이트를
 vendor하는 워크스페이스는 이 저장소에서 `cargo vendor`로 받은 5개를 복사한다(embedding.md). 그 5개는 예전
 `vendor/`와 바이트 단위로 같다.
+
+## (i) 스펙 v0.39.0을 따라간 갱신에서 정한 것 (2026-11-30, 릴리스 전)
+
+스펙 v0.39.0(`STOP_THREAD`, `KILL_THREAD`, `on stop`)은 ProperTee·propertee2-java·propertee-js 모두에서 아직
+커밋되지 않은 작업이다. 이 갱신은 2026-11-30의 그 작업 사본을 따른다.
+
+### 1. 기준
+
+- 스펙: ProperTee 작업 사본의 `LANGUAGE.md`(v0.39.0). `docs/LANGUAGE.md`는 그 byte 사본이다(SHA-256
+  `96b00e33…a8d`).
+- 동작: propertee2-java 작업 사본(0.50.0 `d5ac487` 위의 커밋하지 않은 변경 42개 파일, CHANGELOG `Unreleased`).
+  그 사본을 복사해 빌드한 jar가 기준이다. 그 jar로 fixture 9개(새 181–188과 바뀐 170)가 `.expected`와 같고, Java
+  자체 테스트도 모두 통과한다.
+- fixture: Java의 181–188과 170을 그대로 복사했다. propertee-js 작업 사본의 181–188과 170도 byte 단위로 같다.
+
+### 2. 릴리스 전이므로 [Unreleased]: 버전은 0.3.0, `dist/wasm/`은 다시 빌드한다
+
+Java가 아직 릴리스하지 않았으므로 crate 버전은 0.3.0 그대로 두고 CHANGELOG의 [Unreleased]에 적었다.
+`SPEC_VERSION`은 구현한 스펙인 `0.39.0`, `JAVA_BASELINE`은 마지막 Java 릴리스인 `0.50.0`이다.
+
+`dist/wasm/`은 이 소스로 다시 빌드했다. 이유는 두 가지다.
+- `cargo test -p propertee-wasm`이 `dist/wasm/propertee.wasm`으로 fixture 전부를 돌리므로, 엔진이 바뀌면 다시
+  빌드하지 않는 한 저장소의 테스트가 실패한다.
+- GitHub Pages가 플레이그라운드 페이지와 그 엔진을 함께 배포하므로, 새 참조 패널과 엔진이 짝이 맞아야 한다.
+
+그래서 엔진은 0.3.0이라고 보고하지만 spec v0.39.0을 안다. `dist/`의 네이티브 바이너리(macOS, musl)는 0.3.0
+그대로다.
+
+**사람이 정할 것:** 언제 0.4.0으로 릴리스할지다. Java가 v0.39.0을 릴리스할 때 함께 하는 것이 자연스럽다. 그때
+`JAVA_BASELINE`을 그 릴리스로 올리고, 그 릴리스가 이 작업 사본과 같은지 확인하고, `dist/` 전부를 다시 빌드한다.
+
+### 3. 스펙 사본 속 "Rust는 아직"이라는 문장
+
+ProperTee 작업 사본의 v0.39.0 변경 기록은 "the Rust runtime has not caught up yet"이라고 적고 있다. 이
+저장소의 `docs/LANGUAGE.md`는 스펙의 byte 사본이라 그 문장도 그대로다. **사람이 정할 것:** 스펙 쪽 문장을 고치면
+(Rust도 구현한다) 사본을 다시 복사한다.
+
+### 4. SHELL kill: 프로세스 트리를 읽고, `kill` 하나로 자손과 셸을 죽인다
+
+새 jar의 `killTask`는 `destroyTree`로 명령이 띄운 프로세스까지 죽인다. `SimpleTaskRunner`도 그렇게 바꿨다
+(R-CONC-2). std는 자기 자식에게만 신호를 보낼 수 있고 core는 `unsafe`를 금하므로, 다음처럼 한다.
+- 트리는 Linux에서 `/proc`, 그 밖에서는 `ps -A -o pid= -o ppid=`로 읽는다(macOS에서 10–30 ms).
+- 자손과 셸에게 `/bin/sh`의 `kill -9` 하나로, Java의 순서대로(자손 먼저) 신호를 보낸다. 그동안 러너는 셸을 거두지
+  않아 셸의 pid가 다른 프로세스의 것이 될 수 없다. 자손이 없으면 std로 셸만 죽인다.
+- 처음에는 셸을 먼저 죽이고 자손을 나중에 죽였다(셸이 자손이 죽은 몇 ms 사이에 명령의 나머지를 실행하지
+  않도록). 그러나 독립 리뷰가 짚었듯, 출력을 리다이렉트한 백그라운드 자손은 SHELL이 돌아온 뒤에도 잠깐 살아
+  있을 수 있었다. 한 번의 `kill`로 둘 다 피한다.
+- 프로세스 그룹으로 죽이는 방법은 쓰지 않는다. SHELL 자식이 터미널의 foreground 그룹에서 빠져 Ctrl-C가 닿지 않고
+  `/dev/tty`를 읽는 명령이 멈추기 때문이다.
+
+### 5. 호스트의 멈춤은 옮기고, 스레드 리스너는 옮기지 않는다
+
+스펙의 "From the host"(Java `Interpreter.stopThread`)는 `ThreadStopHandle`로 옮겼다. 이 항목은 처음 읽은 뒤(17:28)
+기준 작업 사본에 더해진 것이라, 처음 구현에서 빠졌다가 독립 리뷰가 찾았다. Java façade의 스레드 리스너
+(`ThreadState.STOPPED`, `ThreadObserver.stopped`)는 façade가 없어 옮기지 않았다(D5). 그래서 Rust 호스트는 스레드
+id를 디버거의 `thread_id`나 monitor의 thread information `id`로 안다. **사람이 정할 것:** Rust 호스트(예: floe)에
+스레드 표가 필요해지면 그때 관찰자 API를 더한다.
+
+### 6. 디버거와 스레드 멈춤
+
+디버거에서 평가한 코드가 그 스레드의 멈춤을 만나면(평가한 코드가 스스로 `STOP_THREAD`를 부른 경우 등), abort처럼
+보류했다가 핸들러가 돌아오면 다시 올린다(R-API-1). 그 사이 run이 중단되거나 핸들러가 quit하면 그쪽이 이긴다.
+`DebugFrame::unwinding`이 true가 되므로 CLI 콘솔은 그 자리에서 정지를 끝내고, 그래서 jar와 같은 기록이 나온다
+(독립 리뷰가 처음 구현의 차이를 찾았다: 남은 eval이 거부되고 `:q`가 멈춤에 가려졌다).
+

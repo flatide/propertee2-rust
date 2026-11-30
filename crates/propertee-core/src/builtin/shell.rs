@@ -10,22 +10,24 @@
 //!
 //! A monitored `multi` worker passes a [`ShellObserver`]: the same blocking call then waits in
 //! 100 ms slices and reports bounded (64 KiB) progress samples between them; without one it waits
-//! once until the process ends.
+//! once until the process ends. The interpreter also passes the calling fiber's [`StopArm`]: while
+//! the command runs, a `STOP_THREAD` or `KILL_THREAD` of the calling thread kills it through the
+//! runner's `kill_task` (spec v0.39.0, Java `Builtins.Interrupts`), and the thread ends when the
+//! call returns.
 //!
 //! `SHELL_CTX(cwd, [env], [timeout])` checks `cwd` through the platform and returns
 //! `{cwd, env?, timeout?}` as an ok Result; `SHELL` accepts that Result as its context.
 //!
 //! **Deviation from Java** (deliberate): when the run is aborted (a host abort, a session latch,
 //! a debugger quit from a `multi` worker), a task that is still running is killed through the
-//! runner's `kill_task` (`SimpleTaskRunner`: its `/bin/sh`; what that shell started for a
-//! compound command runs on). The jar never interrupts a blocked call on abort: its aborted run
-//! waits until the processes exit, and they complete. The output is the same; timing and side
-//! effects differ.
+//! runner's `kill_task` (`SimpleTaskRunner`: its `/bin/sh` and what that shell started). The jar
+//! never interrupts a blocked call on abort: its aborted run waits until the processes exit, and
+//! they complete. The output is the same; timing and side effects differ.
 
 use super::args::{arg, string};
 use super::jstring::java_to_string;
 use super::{Builtins, BuiltinsConfig, Kind, ShellObserver};
-use crate::coop::AbortHandle;
+use crate::coop::{AbortHandle, StopArm};
 use crate::task::{Task, TaskRequest, TaskRunner};
 use crate::value::format::display;
 use crate::value::{result, Obj, ObjRef, Value};
@@ -45,7 +47,7 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
         abort: std::sync::Mutex::new(config.abort.clone()),
     });
     let s = Arc::clone(&shell);
-    b.add_with("SHELL", Kind::Blocking, move |a| Ok(s.run(a, None)));
+    b.add_with("SHELL", Kind::Blocking, move |a| Ok(s.run(a, None, None)));
     b.shell = Some(shell); // after register(): registering "SHELL" retires any previous seam
 
     let platform = Arc::clone(&config.platform);
@@ -90,8 +92,9 @@ impl Shell {
         *self.abort.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = abort;
     }
 
-    /// Java `Shell.run(args, observer)`.
-    pub(crate) fn run(&self, args: &[Value], observer: Option<&dyn ShellObserver>) -> Value {
+    /// Java `Shell.run(args, observer)`; `stop` arms the kill of the command for the calling
+    /// thread's stop (spec v0.39.0).
+    pub(crate) fn run(&self, args: &[Value], observer: Option<&dyn ShellObserver>, stop: Option<&StopArm>) -> Value {
         if args.is_empty() {
             return result::error("SHELL() requires at least 1 argument");
         }
@@ -118,7 +121,7 @@ impl Shell {
         }
         // Rust design, a documented deviation: every abort of the run (a host abort, a session
         // latch, a debugger quit from a worker) kills the running task, so the wait below ends
-        // at once (`SimpleTaskRunner` kills the task's `/bin/sh` only). Java never interrupts on
+        // at once (`SimpleTaskRunner` kills the task's `/bin/sh` and what it started). Java never interrupts on
         // abort (no `Thread.interrupt()` in its core or CLI): an aborted jar run waits until its
         // SHELL processes exit, and they complete.
         let abort = self.abort.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
@@ -129,8 +132,18 @@ impl Shell {
                 let _ = runner.kill_task(&id);
             })
         });
+        // A thread stopped while its command runs gets on at once (spec v0.39.0, Java
+        // `interrupts.arm`): the command is killed, and the thread ends when this call returns.
+        let kill_on_stop = stop.map(|stop| {
+            let runner = Arc::clone(&self.runner);
+            let id = task.task_id.clone();
+            stop.arm(move || {
+                let _ = runner.kill_task(&id);
+            })
+        });
         // Once a task exists it is always released, whatever happens below.
         let r = self.finish(&task, observer);
+        drop(kill_on_stop);
         drop(kill_on_abort);
         self.runner.release_task(&task.task_id);
         r

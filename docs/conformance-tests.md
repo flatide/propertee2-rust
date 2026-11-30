@@ -1,11 +1,12 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.50.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.50.0, 그리고 그 뒤의 spec v0.39.0 작업)의 `docs/conformance-tests.md`를 이
+저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **175쌍** `.tee/.expected`다(31·79·104·155·156은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **183쌍** `.tee/.expected`다(31·79·104·155·156은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,17 +20,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 175개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 175개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 183개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 183개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 본다 — 목록 검사
-  `all_fixtures_listed`까지 모두 178개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  `all_fixtures_listed`까지 모두 186개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `on error` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 175개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 183개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -41,7 +42,16 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-11-29 14:33–14:41, 0.3.0의 마지막 코드; jar 0.50.0):
+현재 결과(2026-11-30, spec v0.39.0의 코드; 기준은 그 Java 작업 사본으로 빌드한 jar):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
+  `--test-threads=1`(45.1 s) 모두 186/186 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 이 소스로 다시 빌드한 `dist/wasm/propertee.wasm`으로
+  검사 366/366(1,830 run, 41 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`로 `.tee` 185개(fixture 183개와 모듈 2개) 모두 `SAME`
+  (`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0).
+
+0.3.0 때의 결과(2026-11-29 14:33–14:41, 0.3.0의 마지막 코드; jar 0.50.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(6.2 s)과
   `--test-threads=1`(25.1 s) 모두 178/178 통과.
@@ -364,7 +374,7 @@ Java `JsonParserTest`를 옮긴 `tests/value_json.rs`가 문구와 위치를 jar
 | `165_on_error_normal_end` | 정상 종료와 top level의 `otherwise return`은 핸들러를 실행하지 않음 |
 | `166_on_error_threads` | 워커의 에러는 항목으로 남고 핸들러를 실행하지 않음, `multi` 설정 단계의 에러는 실행함 |
 | `167_on_error_otherwise_block` | `otherwise` 블록 안의 에러가 핸들러를 실행함, 핸들러 안의 `otherwise`(best-effort 한 단계) |
-| `168_error_on_error_place` · `169_error_on_error_twice` · `170_error_on_error_name` | 로드 시점 거부: import 바로 뒤가 아닌 핸들러, 두 번째 핸들러, `error` 없는 `on` — 첫 문장 전에 |
+| `168_error_on_error_place` · `169_error_on_error_twice` · `170_error_on_error_name` | 로드 시점 거부: import 바로 뒤가 아닌 핸들러, 두 번째 핸들러, `error` 없는 `on` — 첫 문장 전에 (170의 메시지는 spec v0.39.0부터 `Expected 'error' or 'stop' after 'on'`) |
 | `171_error_monitor_interval` | 범위 밖 monitor 간격은 설정 단계와 워커 전에 실행을 멈추고, 핸들러가 실행됨 |
 | `172_otherwise` | 값·`continue`·`break`·`return`(값 있음/없음)·블록(이름 있음/없음) — 할당·`return`·식 문장 뒤에서; 정상적인 `false`·`0`·`""`·`[]`·`null`은 실패가 아님; fallback은 실패할 때만 계산; fallback Result는 한 겹만 벗김(`ERR("a") otherwise OK(OK(1))`), 이어 쓰기; 블록이 변수를 설정; 식 문장 뒤 블록은 그냥 끝남; 요소 대상의 자리는 fallback 뒤에 계산 |
 | `173_otherwise_threads` | 워커 항목에 `otherwise`; monitor에서 `"running"` 항목은 fallback, 끝난 항목은 thread information; monitor 본문의 `return`은 iteration만 끝냄; 설정 단계에서 바깥 루프의 `continue`는 모은 스레드를 시작하지 않고, 안쪽 루프의 `continue`는 설정 단계를 계속함 |
@@ -405,6 +415,50 @@ fixture를 더하지 않았다. 각각 Java `ShellTest`·`CliTest`와 `ReplTest`
 테스트를 옮긴 `tests/task_live.rs`, `crates/propertee-cli/tests/cli.rs`, `crates/propertee-cli/tests/repl.rs`,
 `tests/interp_debug_handler.rs`, `tests/interp_import.rs`가 검사하고, CLI 시나리오는 0.50.0 jar에 대고 돌려도
 (`PROPERTEE2_CMD`) 같다.
+
+## spec v0.39.0 스레드 멈추기: `STOP_THREAD`, `KILL_THREAD`, `on stop` (181-188)
+
+Java 쪽은 아직 릴리스 전이다: 기준은 2026-11-30의 `propertee2-java` 작업 사본(0.50.0 `d5ac487` 위의 커밋하지
+않은 변경, CHANGELOG `Unreleased`)이고, 그 사본으로 빌드한 jar가 fixture 181–188과 바뀐 170을 그대로 낸다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `181_stop_thread` | 실행 중인 스레드는 다음 멈춤 지점(`SLEEP`은 즉시)에서 `on stop` 블록을 거쳐 끝나고, 블록이 돌려준 값이 항목의 값(`status` `"stopped"`, `ok` false); `otherwise`는 멈춘 항목에 fallback; `limit` 아래 차례를 기다리던 스레드는 시작하지 않고 자리를 차지하지 않음(다음 대기 스레드가 들어옴); 정수 키는 그 숫자 이름의 스레드 |
+| `182_kill_thread` | `KILL_THREAD`는 블록 없이 끝내고, 실행 중인 블록도 끝냄(값 `{}`); 두 번째 `STOP_THREAD`는 아무것도 바꾸지 않음; 이미 끝난 스레드는 그대로 |
+| `183_on_stop_scope` | 블록은 멈춘 순간의 함수 scope에서 실행(그 함수가 부른 호출의 지역 변수는 없음); 평소처럼 부른 함수는 블록을 실행하지 않고, 흐름이 블록에 닿아도 아무 일도 없음; 블록 안의 에러는 `[THREAD ERROR]`로 보고되고 항목은 `"stopped"`, 값 `{}` |
+| `184_stop_nested_multi` | 자기 `multi` 블록에서 기다리는 스레드는 멈춤을 그 블록의 워커에 넘기고 그들이 끝난 뒤 끝남; 안쪽 watchdog은 마지막 iteration을 실행하고, 결과 변수는 설정되지 않음; 자기 자신을 멈춘 워커는 호출 직후에 끝남 |
+| `185_stop_from_monitor` | monitor가 자기 블록의 워커를 멈춤; capture는 멈춘 항목을 `"stopped"`로, thread information의 `state`도 `"stopped"`로 보여 줌 |
+| `186_error_stop_thread_arguments` | 블록에 없는 키, 정수가 아닌 숫자·객체 키, 키 없음은 워커의 런타임 에러; 모든 키를 먼저 확인하므로 잘못된 키가 하나라도 있으면 아무 스레드도 멈추지 않음; 메인 스레드의 `multi` 설정 단계에서는 런타임 에러 |
+| `187_error_on_stop_place` · `188_error_on_stop_twice` | 로드 시점 거부: 함수 본문 끝이 아닌 `on stop`, 함수에 두 번째 `on stop` |
+
+바뀐 기존 fixture는 `170_error_on_error_name` 하나다: `on` 뒤에 `error`도 `stop`도 아닌 단어가 오면 `Expected
+'error' or 'stop' after 'on'`(이전 `Expected 'error' after 'on'`). 그런 `on`은 자리를 따지지 않고 그 단어에서
+거부된다(이전에는 자리를 벗어난 `on foo`가 `on`에서 자리 에러로 보고됐다).
+
+Rust 쪽은 Java의 구조를 그대로 옮겼다. 스케줄러(`coop/stop.rs`, Java `Fiber.stopRequest`·`Scheduler.requestStop`)는
+파이버마다 요청된 가장 강한 멈춤과 이미 올린 멈춤을 두고, abort를 올리는 지점과 yield 뒤 바톤을 되찾는 순간에
+`Signal::ThreadStop`을 올린다: `Stop`은 한 번(블록이 돈다), 그 뒤의 `Kill`은 한 번 더(블록을 끝낸다). 잠든 파이버는
+바로 깨우고, 바톤 밖에서 기다리는 파이버는 그 호출이 걸어 둔 interrupt(`StopArm`, `SHELL`은 명령의 kill)만 실행한다.
+인터프리터(`interp/multi.rs`의 `MultiRun`, Java `MultiRun`)는 블록의 워커를 키로 찾고, 차례를 기다리는 워커는 그
+자리에서 끝내며, 실행 중인 워커가 돌리는 `multi` 블록의 워커에게 같은 종류의 멈춤을 넘긴다. 워커의 첫 스크립트
+호출이 그 스레드의 함수이고(`multi.rs`의 `WorkerSlot::claim_entry`, `call.rs`가 부른다), 그 호출이 `ThreadStop(Stop)`으로 끝나면 프레임이 남아 있는
+동안 `on stop` 블록을 돈다(`run_on_stop`, Java `runOnStop`). 호스트의 멈춤(스펙의 "From the host", Java
+`Interpreter.stopThread`)은 `ThreadStopHandle`(`Execution::thread_stop_handle`, `SessionEval::thread_stop_handle`)로
+옮겼다: 스레드 id로 끝나지 않은 워커를 찾고(Java `liveSlots`), 멈춤은 짧은 파이버로 바톤 위에서 한다
+(`coop::BatonHandle::run_on_baton`, Java `Scheduler.runOnBaton`). Java façade의 스레드 리스너(`ThreadState.STOPPED`,
+`ThreadObserver.stopped`)는 façade가 없어 옮기지 않았다 — 호스트는 스레드 id를 디버거의 `thread_id`나 monitor가
+보는 thread information의 `id`로 안다(워커는 run 안에서 1부터 차례로 번호가 붙고, 세션에서는 스니펫을 넘어 이어진다).
+
+fixture 밖은 Java `interp/StopThreadTest`(4개)와 `interpreter/FacadeTest`의 실행 전체 중단을 옮긴
+`tests/interp_stop_thread.rs`(멈춘 스레드의 `SHELL` 명령이 띄운 프로세스까지 죽음, 호스트 함수는 끝까지 기다린 뒤
+멈춤, import한 함수의 `on stop`, 로드 검사, 실행 전체의 중단은 `on stop`을 돌리지 않음; Rust의 비동기 외부 함수도
+같음; Java `FacadeTest.aHostStopsOrKillsOneWorker`를 옮긴 호스트의 멈춤; 디버거가 붙들고 있는 멈춤보다 quit과
+중단이 이김 — R-API-1), 스케줄러 규칙을 고정하는 `tests/coop_stop.rs`(잠든 파이버를 바로 깨움, `Stop`은 한 번·그 뒤의 `Kill`은 다시,
+끝난 파이버는 거절, yield 뒤 다음 문장 전에 멈춤, 바톤 밖의 대기는 돌아온 뒤 멈추고 걸어 둔 interrupt가 돎),
+`tests/parser_load_checks.rs`의 `extra_the_handlers_place_and_name`·`extra_on_stop_place`(jar의 `LoadChecks` 판정
+48건; 파서 말뭉치 `tricky`의 v39 입력과 함께 jar와 같음), CLI·REPL의 바뀐
+메시지와 `on stop` 거부(`crates/propertee-cli/tests/`)가 검사한다. `tests/task_kill_scope.rs`는 새 jar의 `killTask`
+(`destroyTree`)처럼 셸이 띄운 프로세스까지 죽는 것을 고정한다(R-CONC-2).
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -485,7 +539,7 @@ W4b와 W4b-2b에서 더한 그 밖의 회귀 테스트:
 |---|---|
 | `tests/value_cycles.rs` | 자기 자신을 담은 값(R-VAL-10): 모든 순회가 런타임 에러(빌트인과 값 API에서는 위치 없이, 스크립트에서는 그 호출이나 문장의 위치와 함께), `Debug`는 표시를 붙여 한 번만, 이후 `multi`는 스냅샷이 일반 컨테이너를 거쳐 그 값에 닿을 때만 실패; `SORT_BY`는 비교할 때만 키의 텍스트를 만들고, `CONTAINS`·`JOIN`은 컨테이너 원소를 배열의 잠금 밖에서 훑는다 |
 | `tests/coop_head_start.rs` | 워커의 빠른 blocking 빌트인(`ENV`, `FILE_EXISTS`)이 jar와 같은 곳에서 재개되고, 느린 작업은 형제를 먼저 돌린다(R-CONC-7; 빠른 경우는 통계적이라 몇 번의 빗나감을 허용하고, 기준에 못 미친 20회 묶음은 두 번까지 다시 돈다) |
-| `tests/task_kill_scope.rs` | `SimpleTaskRunner::kill_task`가 jar의 `killTask`처럼 작업의 `/bin/sh`만 죽인다(R-CONC-2) |
+| `tests/task_kill_scope.rs` | `SimpleTaskRunner::kill_task`가 jar의 `killTask`(spec v0.39.0부터 `destroyTree`)처럼 작업의 `/bin/sh`와 그 셸이 띄운 프로세스를 죽인다(R-CONC-2) |
 | `tests/interp_drop_shell.rs` | `Step::Done` 전의 `finish`, drop한 `Execution`·`SessionEval`이 중단으로 끝나고 SHELL 작업을 kill하며, 세션 latch는 건드리지 않는다(R-API-4) |
 | `tests/interp_block_on_stack.rs` | `Execution::block_on`이 엔진 전용 스레드에서 돌아, 2 MiB 스레드에서 불러도 깊은 재귀(호스트가 올린 깊이 상한, 단계마다 블록 40겹)가 위치가 붙은 깊이 에러로 끝난다 |
 | `tests/interp_debug_reentry.rs` | 정지 중에 `Session::set_debug_handler`를 핸들러 안이나 다른 스레드에서 불러도 jar처럼 동작한다(이전에는 멈춰 버렸다) |
@@ -669,7 +723,10 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   같다: 반쪽 `h`를 키로 넣은 `o`에서 `HAS_KEY(o, "?")`와 `GET(o, "?").ok`가 jar에서 false, Rust에서 true다(다른
   반쪽 `l`로 찾은 `HAS_KEY(o, l)`과 `GET(o, l)`도 그렇다). 없는 단계를 알리는 `GET`의 메시지도 에러 메시지라, `r
   = GET({}, h)`의 `GET() "?" does not exist`에서 `CONTAINS(r.value, h)`는 jar에서 true, Rust에서 false다(찍히는
-  출력과 `LEN`은 같다; jar 0.50.0으로 확인, 2026-11-29). jar로 확인(UTF-16 패키지와 이 문서, 2026-11-17;
+  출력과 `LEN`은 같다; jar 0.50.0으로 확인, 2026-11-29). 스레드의 키도 결과 객체의 키라 같다(spec v0.39.0):
+  반쪽 `h`를 키로 준 `STOP_THREAD(h)`는 키가 `"?"`인 스레드를 멈추고(jar는 `STOP_THREAD() no thread '?' in this
+  multi block` 에러), `STOP_THREAD("?")`는 반쪽을 키로 만든 스레드를 멈춘다(jar는 같은 에러; 2026-11-30 확인).
+  jar로 확인(UTF-16 패키지와 이 문서, 2026-11-17;
   `strings_parity::halves_as_object_keys_are_their_question_marks`,
   `a_half_in_an_error_message_is_its_question_mark`, `value_json`이 고정한다). 영향: 쌍의 반쪽을 키나 에러
   메시지로 쓰는 스크립트, 깨진 UTF-16을 키에 담은 JSON.
@@ -874,14 +931,19 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `DebugQuit`은 스케줄러에 중단 표시만 하므로, 중단된 jar run은 막힌 형제가 돌아오고 SHELL 프로세스가 끝날
   때까지 기다리며 프로세스는 끝까지 돈다. 출력은 같고 시간과 부수효과가 다르다(REPL로 확인: jar는 2.16 s 뒤
   SHELL이 쓴 파일이 남고, Rust는 0.38 s에 끝나며 파일이 없다; `a_worker_quit_kills_a_sibling_shell_and_ends_at_once`,
-  `an_abort_kills_the_shells_of_blocked_workers`가 고정). kill의 범위는 jar의 `killTask`(`destroyForcibly()`)와
-  같다: `SimpleTaskRunner::kill_task`는 그 작업의 `/bin/sh`에만 SIGKILL을 보낸다. 셸이 `exec`하는 단일 명령은
-  함께 죽지만(bash가 그렇게 하고 macOS의 `/bin/sh`도 그렇다), 복합 명령(`a; b`, 파이프라인, 백그라운드 작업)을
-  위해 셸이 띄운 프로세스는 신호를 받지 않아 중단 뒤에도 Rust run이 끝난 다음 혼자 끝까지 돈다(중단된 jar run은
-  그것들을 기다렸을 것이다). jar의 `SimpleTaskRunner.killTask`도 같은 프로세스를 멈춘다(3회 모두: 하위 셸은
-  끝까지 돌고, 죽은 셸은 더 실행하지 않고, 종료 코드 137). 프로세스 그룹 전체를 죽이면 SHELL 자식이 터미널의
-  foreground 프로세스 그룹에서 빠져 Ctrl-C가 닿지 않으므로 그렇게 하지 않는다(CLI는 시그널을 전달할 수 없다,
-  R-CLI-5; `tests/task_kill_scope.rs`가 고정). Java `Shell.run`의 `InterruptedException` 경로(`killTask` 뒤
+  `an_abort_kills_the_shells_of_blocked_workers`가 고정). kill의 범위는 jar의 `killTask`와 같다: spec v0.39.0의
+  jar부터 `destroyTree`로 작업의 `/bin/sh`와 그 아래 프로세스 트리 전체에 SIGKILL을 보내고(`sh -c "a; b"`는 `a`를
+  셸의 자식으로 돌리는데, 셸만 죽이면 그것이 살아남았다), `SimpleTaskRunner::kill_task`·`shutdown`도 그렇게 한다.
+  jar의 `SimpleTaskRunner.killTask`와 같은 답을 낸다(3회 모두: 하위 셸도, 죽은 셸도 더 실행하지 않고, 종료 코드
+  137; 0.50.0 jar는 셸만 죽여 하위 셸이 끝까지 돌았다). std는 자기 자식에게만 신호를 보낼 수 있으므로 트리를
+  읽고(Linux는 `/proc`, 그 밖은 `ps` — macOS에서 kill 한 번에 10–30 ms가 더 든다) 자손과 셸에게 `/bin/sh`의 `kill`
+  하나로 Java의 순서대로(자손 먼저) 신호를 보낸다. 그동안 러너는 셸을 거두지 않아 셸의 pid가 다른 프로세스의 것이
+  될 수 없다. 자손이 없으면 셸만 바로 죽인다. 읽은 뒤에 생겨난 프로세스, 트리를 떠난 프로세스(셸이 기다리지 않고
+  끝난 백그라운드 작업)는 Java처럼 닿지 않는다. 읽어 둔 자손의 pid는 Java와 달리 시작 시각을 확인하지 않고 신호를
+  받는다(Java `destroyForcibly`는 시작 시각이 같을 때만 신호를 보낸다; 몇 ms 사이에 pid가 다시 쓰일 일은 드물다). `/bin/ps`나 `/bin/sh`를 띄울 수 없으면 셸만 죽인다(0.50.0까지의 범위). 프로세스 그룹 전체를 죽이면 SHELL 자식이 터미널의 foreground 프로세스
+  그룹에서 빠져 Ctrl-C가 닿지 않으므로 그렇게 하지 않는다(CLI는 시그널을 전달할 수 없다, R-CLI-5;
+  `tests/task_kill_scope.rs`가 고정). 다른 스레드가 `STOP_THREAD`·`KILL_THREAD`로 멈춘 워커의 `SHELL` 명령도 같은
+  kill로 끝나는데(spec v0.39.0), 이것은 Java도 같다. Java `Shell.run`의 `InterruptedException` 경로(`killTask` 뒤
   `Result.error("interrupted")`)에 해당하는 것은 없다(blocking 호출에 취소 지점이 없다; jar도 interrupt하지
   않는다). 영향: 오래 걸리는 SHELL을 중단하는 호스트·REPL.
 - **R-CONC-3 `FILE_LINES` 읽기와 바톤.** 스트리밍 루프 밖에서 인터프리터가 직접 하는 `FILE_LINES` 읽기(멤버
@@ -1135,7 +1197,13 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   나가 그 정지 지점에서 run이 실패한다.
 - **R-API-1 평가 중의 중단.** `DebugFrame::eval`이 도는 동안 run이 중단되면 eval은 핸들러에
   `EvalError::Runtime("Run aborted")`를 돌려주고, 핸들러가 돌아온 뒤 중단이 run을 푼다. Java는 `AbortError`가
-  핸들러를 뚫고 나간다.
+  핸들러를 뚫고 나간다. spec v0.39.0부터 평가한 코드가 그 스레드의 멈춤(`STOP_THREAD`·`KILL_THREAD`, 그 코드가
+  스스로 부른 것도)을 만나도 같다: eval은 `Thread stopped`(`Thread killed`)를 돌려주고, 그 뒤의 eval도 실패하며,
+  핸들러가 돌아오면 멈춤이 이어진다 — 그 사이 run이 중단되면 중단이, 핸들러가 quit하면 quit이 이긴다(Java는
+  중단을 스레드의 멈춤보다 먼저 본다). `DebugFrame::unwinding`이 그때 true여서, CLI의 `debug>` 콘솔은 그 자리에서
+  정지를 끝낸다: jar의 콘솔이 멈춤의 예외로 빠져나가는 것과 같아, 남은 입력은 run 뒤의 프롬프트가 읽는다
+  (`crates/propertee-cli/tests/repl.rs`의 `a_stop_met_by_code_evaluated_at_the_debug_prompt_ends_the_break`가 jar와
+  같은 기록으로 고정).
 - **R-API-2 panic하는 호스트 코드.** 네이티브에서 panic한 외부 함수는 `Result.error(<panic 메시지>)`가 되고,
   `register_builtin`으로 등록한 호스트 빌트인의 panic은 그 호출 위치의 런타임 에러 `<panic 메시지>`라 스크립트의
   `on error`가 받는다(Java가 외부 함수와, 0.46.0부터 호스트 빌트인의 `RuntimeException`을 다루는 방식). 그 밖의

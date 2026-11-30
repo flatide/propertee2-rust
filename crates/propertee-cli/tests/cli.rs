@@ -2182,7 +2182,7 @@ fn load_refusal_on_without_error() {
         ))],
         args: &["s.tee"],
         code: 1,
-        stdout: "Runtime error: Runtime Error at line 1:4: Expected 'error' after 'on'\n",
+        stdout: "Runtime error: Runtime Error at line 1:4: Expected 'error' or 'stop' after 'on'\n",
         ..Case::EMPTY
     }
     .check("load_refusal_on_without_error");

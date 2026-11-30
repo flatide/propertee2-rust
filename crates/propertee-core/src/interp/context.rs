@@ -21,7 +21,7 @@
 //! stack and the scheduler/debugger state (see `Interp::call_user`).
 
 use super::modules::ModuleInstance;
-use super::multi::MultiBuilder;
+use super::multi::{MultiBuilder, MultiRun, WorkerSlot};
 use super::DebugCallSite;
 use crate::ast::Span;
 use crate::builtin::ShellObserver;
@@ -109,6 +109,12 @@ pub(crate) struct ExecContext {
     /// The run's entry source id (Java `Interpreter.entrySourceId`): errors in this source are
     /// rendered without a source id.
     pub(crate) entry_source_id: Arc<str>,
+    /// A worker's place in its `multi` block (spec v0.39.0, Java `slot`): its thread function's
+    /// `on stop` block and the value it returns, and the blocks the worker runs.
+    pub(crate) slot: Option<WorkerSlot>,
+    /// The block whose threads `STOP_THREAD`/`KILL_THREAD` name (Java `block`): a worker's own, a
+    /// monitor's; `None` on the main thread.
+    pub(crate) block: Option<Arc<MultiRun>>,
     /// Root contexts only: where the globals go back when the context is dropped.
     writeback: Option<Arc<Mutex<GlobalsStore>>>,
 }
@@ -138,6 +144,8 @@ impl ExecContext {
             set_trackers: Vec::new(),
             calls: 0,
             entry_source_id,
+            slot: None,
+            block: None,
             writeback: Some(Arc::clone(store)),
         }
     }
@@ -155,7 +163,9 @@ impl ExecContext {
         shell_observation: Option<Arc<dyn ShellObserver>>,
         entry_source_id: Arc<str>,
         depth: u32,
+        slot: WorkerSlot,
     ) -> ExecContext {
+        let block = Some(Arc::clone(slot.block()));
         let mut cx = ExecContext {
             coop,
             mode: Mode::Worker,
@@ -172,6 +182,8 @@ impl ExecContext {
             set_trackers: Vec::new(),
             calls: 0,
             entry_source_id,
+            slot: Some(slot),
+            block,
             writeback: None,
         };
         cx.module = module.map(|m| cx.module_ref(m));
@@ -180,7 +192,7 @@ impl ExecContext {
 
     /// Java `ExecContext.monitor(...)`: one watchdog iteration over the multi-entry snapshots
     /// (the caller pushes the iteration's base frame). `depth`, as for a worker: the call depth
-    /// of the `multi` block.
+    /// of the `multi` block; `block`: that block, whose workers the monitor can stop.
     pub(crate) fn monitor(
         coop: CoopHandle,
         root_snapshot: Arc<Obj>,
@@ -188,6 +200,7 @@ impl ExecContext {
         module: Option<Arc<ModuleInstance>>,
         entry_source_id: Arc<str>,
         depth: u32,
+        block: Arc<MultiRun>,
     ) -> ExecContext {
         let mut cx = ExecContext {
             coop,
@@ -205,6 +218,8 @@ impl ExecContext {
             set_trackers: Vec::new(),
             calls: 0,
             entry_source_id,
+            slot: None,
+            block: Some(block),
             writeback: None,
         };
         cx.module = module.map(|m| cx.module_ref(m));

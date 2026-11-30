@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wasm conformance harness: the 175 fixtures of crates/propertee-core/tests/fixtures run through
+// Wasm conformance harness: the 183 fixtures of crates/propertee-core/tests/fixtures run through
 // web/propertee.js + propertee.wasm in Node, compared byte for byte with `.expected` — the same
 // files and host injections as crates/propertee-core/tests/conformance.rs (`engine_for`), with
 // file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util.
@@ -103,6 +103,10 @@ const FIXTURE_LIST = [
     '175_error_return_same_line', '176_error_continue_in_function', '177_error_otherwise_set_in_call',
     // spec v0.38.0: HAS_KEY follows keys into nested data, and GET reads what may not be there
     '178_has_key_path', '179_get', '180_error_get_arguments',
+    // spec v0.39.0: STOP_THREAD, KILL_THREAD and on stop
+    '181_stop_thread', '182_kill_thread', '183_on_stop_scope', '184_stop_nested_multi',
+    '185_stop_from_monitor', '186_error_stop_thread_arguments', '187_error_on_stop_place',
+    '188_error_on_stop_twice',
 ];
 
 /** Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property. */
@@ -469,8 +473,8 @@ const SMOKE = {
         eq(again.ok, outcome.ok, 'second run behaves the same');
     },
 
-    'all 175 fixtures are listed': async () => {
-        eq(FIXTURE_LIST.length, 175, 'count');
+    'all 183 fixtures are listed': async () => {
+        eq(FIXTURE_LIST.length, 183, 'count');
         const onDisk = fs.readdirSync(FIXTURES).filter(f => f.endsWith('.tee')).map(f => f.slice(0, -4)).sort();
         eq(onDisk, [...FIXTURE_LIST].sort(), 'directory vs list');
         for (const name of FIXTURE_LIST) assert(fs.existsSync(path.join(FIXTURES, `${name}.expected`)), `${name}.expected`);

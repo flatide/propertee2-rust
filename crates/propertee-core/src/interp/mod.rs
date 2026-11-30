@@ -155,8 +155,8 @@
 //! - every abort of a run (a host abort, a session latch, an unfinished run finished early or
 //!   dropped, a debugger quit from a `multi` worker) kills its running `SHELL` tasks, where Java
 //!   never interrupts a blocked call and its aborted run waits for them; the kill is the jar's
-//!   `killTask` (with `SimpleTaskRunner`, a SIGKILL to the task's `/bin/sh` only: what that shell
-//!   started for a compound command runs to its end);
+//!   `killTask` (with `SimpleTaskRunner`, a SIGKILL to the task's `/bin/sh` and what it started —
+//!   Java `destroyTree`, spec v0.39.0's jar);
 //! - a debugger quit from a `multi` worker aborts the run the way a host abort does: siblings
 //!   blocked in host work end at once and running `SHELL` tasks are killed (Java's quit only
 //!   marks its scheduler aborted, so the run waits for those calls and the processes complete).
@@ -188,13 +188,14 @@ use self::core::{builtin_props, Config, External, Sinks};
 use self::modules::lock;
 use crate::builtin::{AsyncBuiltinFn, BuiltinFn, Builtins, BuiltinsConfig, Kind};
 use crate::coop::{AbortHandle, Clock, HostFuture, Run, Step};
-use crate::error::{EngineError, SyntaxError, TeeError};
+use crate::error::{EngineError, StopKind, SyntaxError, TeeError};
 use crate::host::PlatformProvider;
 use crate::module::ModuleResolver;
 use crate::task::TaskRunner;
 use crate::value::{Obj, Value};
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::fmt;
+use std::sync::{Arc, Mutex, Weak};
 
 /// One line of output (no trailing newline) — PRINT on the out sink; `[THREAD ERROR]`,
 /// `[MONITOR ERROR]` and loop-limit warnings on the err sink. The core never writes to the
@@ -215,9 +216,10 @@ pub type AsyncExternalFn = Arc<dyn Fn(Vec<Value>) -> HostFuture<Result<Value, St
 pub type FailureReporter = Arc<dyn Fn(&TeeError) + Send + Sync>;
 
 /// Names the interpreter dispatches itself, not through the builtin catalog: `PRINT`/`PRINTF`
-/// write to the output sink, `SLEEP` suspends, and `FAIL`/`UNWRAP` raise errors at the call
-/// site's position. Externals cannot replace them.
-pub const INTERPRETER_DISPATCHED_NAMES: [&str; 5] = ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP"];
+/// write to the output sink, `SLEEP` suspends, `FAIL`/`UNWRAP` raise errors at the call site's
+/// position, and `STOP_THREAD`/`KILL_THREAD` end threads of the caller's `multi` block (spec
+/// v0.39.0). Externals cannot replace them.
+pub const INTERPRETER_DISPATCHED_NAMES: [&str; 7] = ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD"];
 
 /// The default stack of the dedicated thread the blocking entry points run on (64 MiB).
 pub const DEFAULT_STACK_SIZE: usize = 64 * 1024 * 1024;
@@ -262,10 +264,49 @@ pub const DEFAULT_MAX_CALL_DEPTH: u32 = MAX_CALL_DEPTH;
 pub fn require_replaceable_name(name: &str) -> Result<(), String> {
     if INTERPRETER_DISPATCHED_NAMES.contains(&name) {
         return Err(format!(
-            "Cannot register an external function named '{name}': interpreter-dispatched names (PRINT, PRINTF, SLEEP, FAIL, UNWRAP) cannot be replaced"
+            "Cannot register an external function named '{name}': interpreter-dispatched names (PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD, KILL_THREAD) cannot be replaced"
         ));
     }
     Ok(())
+}
+
+/// Stops or kills one `multi` worker of a running run from outside it (spec v0.39.0, Java
+/// `Interpreter.stopThread`; TeeBox's thread table does this): the worker ends as the script's
+/// `STOP_THREAD` or `KILL_THREAD` would end it — one waiting for its turn under `limit` never
+/// starts, a running one ends at its next stop point, after its function's `on stop` block unless
+/// it is killed; its entry reads `"stopped"`. Taken from [`Execution::thread_stop_handle`] or
+/// [`SessionEval::thread_stop_handle`]; cheap to clone, callable from any thread, and it does not
+/// keep the run alive.
+///
+/// A worker is named by its thread id: the workers of a run (or of a session) are numbered 1, 2, …
+/// in the order their `multi` blocks announce them, each block's in spawn order (0 is the main
+/// thread). The same id is [`DebugFrame::thread_id`] at a break in the worker and `id` in the
+/// thread information a monitor sees (spec v0.21.0). There is no thread observer: Java's
+/// (`Interpreter.ThreadObserver`) serves the v1 façade, which is not ported.
+#[derive(Clone)]
+pub struct ThreadStopHandle {
+    interp: Weak<Interp>,
+    baton: crate::coop::BatonHandle,
+}
+
+impl ThreadStopHandle {
+    /// Stop (`StopKind::Stop`) or kill (`StopKind::Kill`) worker `thread_id`. The stop is carried
+    /// out on the run's baton by a short-lived fiber, so it lands between the run's steps (a run
+    /// driven by [`Execution::poll`] carries it out at its next poll). True when the request was
+    /// taken; false when no worker of that id has yet to end — an ended one, the main thread (0),
+    /// an unknown id — or the run is over. Stop the whole run with the abort handle.
+    pub fn stop_thread(&self, thread_id: i32, kind: StopKind) -> bool {
+        match self.interp.upgrade() {
+            Some(interp) => interp.host_stop_thread(&self.baton, thread_id, kind),
+            None => false,
+        }
+    }
+}
+
+impl fmt::Debug for ThreadStopHandle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ThreadStopHandle").finish_non_exhaustive()
+    }
 }
 
 /// What a completed run leaves for its host (Java `Engine.Outcome`).
@@ -503,7 +544,7 @@ impl Engine {
     ///     .unwrap();
     /// let src = "r = GREET(\"tee\")\nPRINT(r.ok, r.value)\nPRINT(GREET(1).value)";
     /// assert_eq!(engine.run(src, &Obj::new()).unwrap(), "true hello, tee\nGREET needs a name\n");
-    /// // the interpreter dispatches PRINT, PRINTF, SLEEP, FAIL and UNWRAP itself
+    /// // the interpreter dispatches PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD and KILL_THREAD itself
     /// assert!(engine.register_external("PRINT", |_| Ok(Value::Null)).is_err());
     /// ```
     pub fn register_external<F>(&mut self, name: &str, f: F) -> Result<&mut Self, String>
@@ -879,6 +920,12 @@ impl Execution {
         self.run.abort_handle()
     }
 
+    /// Stop or kill one `multi` worker of this run from any thread (spec v0.39.0):
+    /// [`ThreadStopHandle`].
+    pub fn thread_stop_handle(&self) -> ThreadStopHandle {
+        ThreadStopHandle { interp: Arc::downgrade(&self.interp), baton: self.run.baton_handle() }
+    }
+
     /// Bound the work of one [`Execution::poll`]: after about `steps` statements or loop
     /// iterations it returns `Step::Sleep(0)` ("poll again"), so an event loop stays responsive
     /// and can deliver an abort during a long computation. `0` (the default) = unlimited. The
@@ -913,8 +960,9 @@ impl Execution {
             Some(Err(Flow::DebugQuit)) => Err(EngineError::DebugQuit),
             // control flow never escapes the root (caught there)
             Some(Err(Flow::Return(_) | Flow::Break | Flow::Continue)) => Ok(None),
-            // aborted, or dropped before the root fiber finished
-            Some(Err(Flow::Abort)) | None => Err(EngineError::Aborted),
+            // aborted, or dropped before the root fiber finished; the main thread is never
+            // stopped (STOP_THREAD names workers only)
+            Some(Err(Flow::Abort | Flow::ThreadStop(_))) | None => Err(EngineError::Aborted),
         }
     }
 
@@ -1114,6 +1162,12 @@ impl SessionEval {
     /// the latching abort).
     pub fn abort_handle(&self) -> AbortHandle {
         self.exec.abort_handle()
+    }
+
+    /// Stop or kill one `multi` worker of this snippet from any thread (spec v0.39.0):
+    /// [`ThreadStopHandle`].
+    pub fn thread_stop_handle(&self) -> ThreadStopHandle {
+        self.exec.thread_stop_handle()
     }
 
     /// See [`Execution::set_poll_budget`].

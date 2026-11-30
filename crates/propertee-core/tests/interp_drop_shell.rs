@@ -1,8 +1,8 @@
 //! A run that ends before its fibers finish — `Execution::finish` before `Step::Done`, a dropped
 //! `Execution` or `SessionEval` — ends as aborted, and like every other abort it kills the `SHELL`
 //! tasks it is still waiting for (`AbortHandle::on_abort`; `SimpleTaskRunner` kills a task's
-//! `/bin/sh`, so the shell below never writes `done`, while processes it started, here the
-//! `sleep`, run to their end). The jar has no such API (`Coop.run` blocks until every fiber
+//! `/bin/sh` and, since spec v0.39.0's jar, what it started — here the `sleep` — so the shell
+//! below never writes `done`). The jar has no such API (`Coop.run` blocks until every fiber
 //! finishes). Only the run's own abort fires: a session's latch stays untouched and the session
 //! stays usable.
 #![cfg(all(unix, feature = "shell"))]

@@ -96,6 +96,10 @@ const FIXTURES: &[&str] = &[
     "175_error_return_same_line", "176_error_continue_in_function", "177_error_otherwise_set_in_call",
     // spec v0.38.0: HAS_KEY follows keys into nested data, and GET reads what may not be there
     "178_has_key_path", "179_get", "180_error_get_arguments",
+    // spec v0.39.0: STOP_THREAD, KILL_THREAD and on stop
+    "181_stop_thread", "182_kill_thread", "183_on_stop_scope", "184_stop_nested_multi",
+    "185_stop_from_monitor", "186_error_stop_thread_arguments", "187_error_on_stop_place",
+    "188_error_on_stop_twice",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -449,11 +453,15 @@ fixture_tests! {
     f175_error_return_same_line => "175_error_return_same_line", f176_error_continue_in_function => "176_error_continue_in_function",
     f177_error_otherwise_set_in_call => "177_error_otherwise_set_in_call", f178_has_key_path => "178_has_key_path",
     f179_get => "179_get", f180_error_get_arguments => "180_error_get_arguments",
+    f181_stop_thread => "181_stop_thread", f182_kill_thread => "182_kill_thread",
+    f183_on_stop_scope => "183_on_stop_scope", f184_stop_nested_multi => "184_stop_nested_multi",
+    f185_stop_from_monitor => "185_stop_from_monitor", f186_error_stop_thread_arguments => "186_error_stop_thread_arguments",
+    f187_error_on_stop_place => "187_error_on_stop_place", f188_error_on_stop_twice => "188_error_on_stop_twice",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 175);
+    assert_eq!(FIXTURES.len(), 183);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())
