@@ -5,12 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Implements the language specification v0.39.0 (was v0.38.0): stopping a thread. It follows the
-work in `propertee2-java` after Release 0.50.0, which is not released yet (its working tree of
-2026-11-30, under `Unreleased` in its CHANGELOG), and the ProperTee working tree of the same day.
-The conformance suite has the 183 fixtures of that work (was 175), all passing byte for byte
-natively and on wasm32. There is no grammar change. `dist/wasm/` is built from this source, so the
-playground runs the new engine (it still reports 0.3.0); the native binaries in `dist/` are 0.3.0's.
+## [0.4.0] - 2026-11-30
+
+Follows `propertee2-java` from Release 0.50.0 to Release 0.51.0 (HEAD `085809a`), implementing the
+language specification v0.39.0 (was v0.38.0; ProperTee `0334cf1`): stopping a thread. The
+conformance suite has the 183 fixtures of 0.51.0 (was 175), all passing byte for byte natively and
+on wasm32. There is no grammar change. `dist/` is rebuilt: the static Linux binary, the macOS
+binary and the wasm engine are 0.4.0, and the playground on GitHub Pages runs that engine. In
+`propertee-core` the public API changes in two places that break code outside this repository:
+`Signal` has a new variant, and `INTERPRETER_DISPATCHED_NAMES` holds seven names (below).
 
 ### Added
 
@@ -78,8 +81,8 @@ playground runs the new engine (it still reports 0.3.0); the native binaries in 
   The tree is read first (`/proc` on Linux, `ps` elsewhere), then one `kill` signals what the
   shell started and the shell, in Java's order, while the runner holds the shell unreaped
   (R-CONC-2).
-- `docs/LANGUAGE.md` is the byte copy of spec v0.39.0 (the ProperTee working tree of 2026-11-30).
-  `SPEC_VERSION` is `0.39.0`; `JAVA_BASELINE` stays `0.50.0`, the last Java release.
+- `docs/LANGUAGE.md` is the byte copy of spec v0.39.0 (ProperTee `0334cf1`).
+- The crates are 0.4.0; `SPEC_VERSION` is `0.39.0` and `JAVA_BASELINE` `0.51.0`.
 
 ### Fixed
 

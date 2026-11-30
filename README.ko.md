@@ -3,9 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.50.0(HEAD `d5ac487`)과 그 뒤의
-명세 v0.39.0 작업(아직 릴리스 전)을 옮긴 것으로, 언어 명세 **v0.39.0**을 구현한다
-([`docs/LANGUAGE.md`](docs/LANGUAGE.md)는 명세의 byte 사본).
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.51.0(HEAD `085809a`)을 옮긴
+것으로, 언어 명세 **v0.39.0**을 구현한다([`docs/LANGUAGE.md`](docs/LANGUAGE.md)는 명세의 byte 사본).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 정리했다.
@@ -28,10 +27,10 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**릴리스 전**(2026-11-30): 언어 명세 v0.39.0 — `STOP_THREAD`, `KILL_THREAD`와 `on stop` 블록으로 `multi` 블록의
-스레드를 끝낸다 — 을 Java 런타임의 Release 0.50.0 뒤 작업(아직 릴리스 전)을 따라 구현했다. crate는 아직 0.3.0이고
-`dist/wasm/`은 이 소스로 빌드했다([`CHANGELOG.md`](CHANGELOG.md); 정할 것은
-[`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (i)). 2026-11-30에 그 Java 작업으로 빌드한 jar와 비교했다:
+**0.4.0**(2026-11-30). propertee2-java를 Release 0.50.0에서 0.51.0까지(명세 v0.38.0에서 v0.39.0까지) 따라간
+판이다: `STOP_THREAD`, `KILL_THREAD`와 `on stop` 블록으로 `multi` 블록의 스레드를 끝내고, 호스트가 실행 밖에서
+워커 하나를 멈출 수 있다([`CHANGELOG.md`](CHANGELOG.md)). 2026-11-30에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의
+0.51.0 jar와 비교해 측정했다:
 
 - **Conformance:** fixture 183/183이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 186개, 5회
   반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,830 run에서 검사 366/366) 모두이고, CLI로도 release
@@ -48,37 +47,16 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
   중단이 그보다 앞선다; 스펙에 늦게 더해진 호스트의 워커 멈춤을 넣었다(`ThreadStopHandle`); kill한 명령의
   프로세스는 이제 `kill` 하나로 신호를 받고 jar의 순서대로 셸이 마지막이다; 짝 없는 surrogate 스레드 키는 문서에
   적었다(R-VAL-5).
-
-**0.3.0**(2026-11-29). propertee2-java를 Release 0.47.0에서 0.50.0까지(명세 v0.37.0에서 v0.38.0까지) 따라간
-판이다: `HAS_KEY(obj, key, ...)`가 여러 키를 따라 중첩된 데이터 안으로 들어가고, `GET(obj, key, ...)`이 없을 수도
-있는 값을 Result로 읽는다(명세 v0.38.0, Java 0.50.0). 디버거 콘솔에서는 `:list`로 멈춘 줄 주변의 소스를 볼 수
-있고(Java 0.49.0), `--show-shell`을 주면 `SHELL` 명령이 찍는 것이 실행 중에 보인다(Java 0.48.0;
-[`CHANGELOG.md`](CHANGELOG.md)). 2026-11-29에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.50.0 jar와 비교해
-측정했다:
-
-- **Conformance:** fixture 175/175가 byte 단위로 일치한다. 네이티브와 Node 위의 wasm32 모두, 실시간 시계와
-  가상 시계에서(네이티브는 `tests/conformance.rs`의 테스트 178개, wasm32는 fixture마다 3회 반복한 검사
-  350/350을 1,050 run에서). CLI로도 release 바이너리가 모든 fixture에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`:
-  모듈 파일 2개를 포함한 스크립트 177/177).
-- **파서:** 0.47.0 이후 문법은 바뀌지 않았다. fixture 파일 177개(새 fixture 셋 포함)에서 이 런타임의 파서는
-  jar의 ANTLR 파서로 만들어 저장해 둔 트리·위치·로드 시점 판정·결정 기록과 같은 것을 내고
-  (`tests/parser_fixtures.rs`), 0.50.0 jar도 저장해 둔 기준을 byte 단위로 그대로 다시 낸다. 0.2.0 때의 말뭉치 비교
-  (입력 139,792개, 확장 말뭉치 포함 1,665,276개; [`tools/ast/`](tools/ast/README.md))는 다시 돌리지 않았다.
-- **테스트:** 워크스페이스 테스트 1,525개(문서 테스트 18개 포함)가 통과한다(`cargo test
-  --workspace`; 4개는 ignore — 차등 도구의 도우미 셋과 JDK·jar가 필요한 테스트 하나). CLI·REPL·디버거 콘솔
-  시나리오는 0.50.0 jar 자체에 대고 돌려도(`PROPERTEE2_CMD`) 통과한다.
-- **jar와의 차등 테스트**(이번 갱신, stdout·stderr·종료 코드 비교): 중첩된 객체·배열·Result·JSON 데이터·`FILE_LINES`
-  배열에 `HAS_KEY`와 `GET`을 177,106번 부르는 생성 프로그램 8,000개(7,763개가 같고, 나머지 237개는 워커가
-  `FILE_LINES` 배열을 읽을 때의 `[THREAD ERROR]` 줄 순서만 다르다 — R-CONC-3), 같은 8,000개를 wasm 빌드로(네이티브와
-  모두 같다), 컨테이너 22종에 대한 호출 10,912번; 멈춘 곳 7,540군데에서 `:list`를 쓴 REPL 세션 710개(707개가 같고,
-  3개는 문서에 적은 디버거 차이 R-DBG-1); 스크립트 35개를 모드 7가지로 돌린 `--show-shell` 245회와 함께 도는 명령
-  셋; 그리고 바뀐 코드를 Java 코드와 한 줄씩 대조하고 `HAS_KEY`·`GET` 호출 11,200번, `--show-shell` 약 20회, REPL
-  세션 14개를 더 돌린 독립 검토. 이번 갱신의 결함인 차이는 없었고, 검증이 찾은 예전부터의 차이 둘은 이제 문서에
-  있다(R-HOST-7, R-DBG-1).
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
-  3.9 MB 대 66 MB다. macOS 바이너리는 약 3.9 MB(strip하면 3.3 MB), 정적 musl 빌드는 약 4.7 MB다(둘 다
-  `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.89 MB(`gzip -9` 647 KB).
+  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB다(둘 다
+  `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.91 MB(`gzip -9` 652 KB).
+
+0.3.0은 propertee2-java를 0.47.0에서 0.50.0까지(명세 v0.37.0에서 v0.38.0까지) 따라간 판이었다:
+`HAS_KEY(obj, key, ...)`가 여러 키를 따라 중첩된 데이터 안으로 들어가고, `GET(obj, key, ...)`이 없을 수도 있는 값을
+Result로 읽으며, 디버거 콘솔의 `:list`(Java 0.49.0)와 `--show-shell`(Java 0.48.0)이 생겼다. 그때 0.50.0 jar와
+fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르는 생성 프로그램 8,000개, 멈춘 곳 7,540군데에서
+`:list`를 쓴 REPL 세션 710개, `--show-shell` 245회, 독립 검토로 검증했다.
 
 0.2.0은 propertee2-java를 0.35.0에서 0.47.0까지(명세 v0.26.0에서 v0.37.0까지) 따라간 판이었다: `on error`와
 `otherwise`, 모든 런타임 에러의 위치, ±9,007,199,254,740,991까지의 정수, 유한한 소수, 자릿수 반올림,
@@ -94,7 +72,8 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 플레이그라운드는 macOS의 Chrome 154에서 확인했지만, 사람이 아니라 그 갱신을 이끈 에이전트(Claude)가 브라우저
 자동화로 했다: 모든 샘플, `on error` 핸들러와 그 안에서의 Stop, 1부터 세는 열, 디버거, 영어·한국어 도움말, 넓은
 문자의 줄 맞춤, 메인 스레드와 전용 워커의 스택 예산. 0.3.0에서 플레이그라운드는 함수 설명과 강조할 빌트인
-목록(`HAS_KEY`, `GET`)만 바뀌었고, 이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+목록(`HAS_KEY`, `GET`)만, 0.4.0에서는 같은 곳(`STOP_THREAD`, `KILL_THREAD`)과 키워드 바(`on stop`)만 바뀌었고,
+이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -153,7 +132,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
-| `-v`, `--version` | `propertee2 0.3.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.4.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이

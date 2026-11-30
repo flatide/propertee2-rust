@@ -4,9 +4,8 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.50.0 (HEAD `d5ac487`) and its work since on spec v0.39.0 (not released yet), implementing
-the language specification **v0.39.0** ([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of
-the spec). Values (including which
+Release 0.51.0 (HEAD `085809a`), implementing the language specification **v0.39.0**
+([`docs/LANGUAGE.md`](docs/LANGUAGE.md) is a byte copy of the spec). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
 formatting are byte-for-byte those of the Java runtime; the few deliberate differences are listed
 in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이).
@@ -30,12 +29,11 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Unreleased** (2026-11-30): the language specification v0.39.0 — `STOP_THREAD`, `KILL_THREAD`
-and the `on stop` block end threads of a `multi` block — after the Java runtime's work since
-Release 0.50.0, which is not released yet. The crates are still 0.3.0, and `dist/wasm/` is built
-from this source ([`CHANGELOG.md`](CHANGELOG.md); what is left to decide is in
-[`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (i)). Checked on 2026-11-30 against a jar
-built from that Java work:
+Version **0.4.0** (2026-11-30), which follows propertee2-java from Release 0.50.0 to 0.51.0
+(specification v0.38.0 to v0.39.0): `STOP_THREAD`, `KILL_THREAD` and the `on stop` block end
+threads of a `multi` block, and a host can stop one worker from outside the run
+([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.51.0 jar on OpenJDK
+25.0.4.1 (Homebrew), on 2026-11-30:
 
 - **Conformance:** 183/183 fixtures byte-exact natively (the 186 tests of `tests/conformance.rs`,
   5 repetitions, in parallel and on one thread) and on wasm32 (366/366 checks in 1,830 runs, real
@@ -56,46 +54,20 @@ built from that Java work:
   an abort wins over it; the host's stop of one worker, which the spec added late, is in
   (`ThreadStopHandle`); a killed command's processes now get the signal in one `kill`, the shell
   last as in the jar; and the lone-surrogate thread keys are documented (R-VAL-5).
-
-Version **0.3.0** (2026-11-29), which follows propertee2-java from Release 0.47.0 to 0.50.0
-(specification v0.37.0 to v0.38.0): `HAS_KEY(obj, key, ...)` follows several keys into nested
-data and `GET(obj, key, ...)` reads what may not be there as a Result (spec v0.38.0, Java 0.50.0),
-the debugger console lists the source around the paused line with `:list` (Java 0.49.0), and
-`--show-shell` shows what `SHELL` commands print while they run (Java 0.48.0;
-[`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.50.0 jar on OpenJDK
-25.0.4.1 (Homebrew), on 2026-11-29:
-
-- **Conformance:** 175/175 fixtures byte-exact, natively and on wasm32 under Node, under the real
-  clock and a virtual clock (natively the 178 tests of `tests/conformance.rs`; on wasm32 350/350
-  checks in 1,050 runs, 3 repetitions each), and through the CLI the release binary prints what
-  the jar prints for every fixture (`tools/diff-run.sh`: 177/177 scripts, the two
-  module files included).
-- **Parser:** no grammar change since 0.47.0. For all 177 fixture files (the three new fixtures
-  included) this runtime's parser gives the trees, positions, load-time verdicts and decision
-  traces stored from the jar's ANTLR parser (`tests/parser_fixtures.rs`), and the 0.50.0 jar
-  reproduces the stored references byte for byte; the corpus run of 0.2.0 (139,792 inputs,
-  1,665,276 with the extended corpus; [`tools/ast/`](tools/ast/README.md)) was not repeated.
-- **Tests:** 1,525 tests pass in the workspace, 18 of them doctests (`cargo test --workspace`; 4
-  more are ignored: three helpers of the differential tools and one test that needs a JDK and the
-  jar). The CLI, REPL and debugger-console scenarios also pass against the 0.50.0 jar itself
-  (`PROPERTEE2_CMD`).
-- **Differential testing against the jar** for this update, comparing stdout, stderr and exit
-  codes: 8,000 generated programs making 177,106 `HAS_KEY` and `GET` calls over nested objects,
-  arrays, Results, JSON data and `FILE_LINES` arrays (7,763 identical; the other 237 differ only
-  in the order of the `[THREAD ERROR]` lines of workers reading a `FILE_LINES` array, R-CONC-3),
-  the same 8,000 through the wasm build (identical to the native binary), and 10,912 calls over
-  22 kinds of container; 710 REPL sessions with `:list` at 7,540 stops (707 identical, 3 a
-  documented debugger difference, R-DBG-1); `--show-shell` in 245 runs (35 scripts in 7 modes)
-  and with three commands running together; and an independent review that read the change
-  against the Java code line by line and ran 11,200 more `HAS_KEY` and `GET` calls, about 20
-  `--show-shell` runs and 14 REPL sessions. No difference was a defect of this update; two older
-  differences the validation found are now documented (R-HOST-7, R-DBG-1).
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
-  of 3.9 MB against 66 MB; the macOS binary is about 3.9 MB (3.3 MB stripped), the static musl build
-  about 4.7 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.89 MB, 647 KB
+  of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl build
+  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.91 MB, 652 KB
   with `gzip -9`.
+
+Release 0.3.0 followed propertee2-java from 0.47.0 to 0.50.0 (specification v0.37.0 to v0.38.0):
+`HAS_KEY(obj, key, ...)` follows several keys into nested data and `GET(obj, key, ...)` reads what
+may not be there as a Result, the debugger console lists the source around the paused line with
+`:list` (Java 0.49.0), and `--show-shell` shows what `SHELL` commands print while they run (Java
+0.48.0). It was checked against the 0.50.0 jar: 175/175 fixtures natively and on wasm32, 8,000
+generated programs making 177,106 `HAS_KEY` and `GET` calls, 710 REPL sessions with `:list` at
+7,540 stops and `--show-shell` in 245 runs, and an independent review.
 
 Release 0.2.0 followed propertee2-java from 0.35.0 to 0.47.0 (specification v0.26.0 to v0.37.0:
 `on error` and `otherwise`, positions on every runtime error, integers up to
@@ -117,8 +89,9 @@ by Claude, the agent that led that update, through browser automation — not by
 sample, an `on error` handler and Stop inside it, columns counted from 1, the debugger, the help
 in English and Korean, wide characters lining up, and the stack budgets on the main thread and in
 a dedicated worker. The 0.3.0 playground changes only in its function reference and the
-highlighter's list of built-ins (`HAS_KEY`, `GET`), checked by the Node page harness, not in a
-browser. See
+highlighter's list of built-ins (`HAS_KEY`, `GET`), and the 0.4.0 one in the same places
+(`STOP_THREAD`, `KILL_THREAD`) and its keyword bar (`on stop`), checked by the Node page harness,
+not in a browser. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -178,7 +151,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.3.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.4.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

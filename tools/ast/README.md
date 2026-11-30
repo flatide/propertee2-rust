@@ -1,7 +1,7 @@
 # tools/ast — parser diff against the reference ANTLR parser
 
 The Rust parser (`crates/propertee-core/src/parser/`) must parse exactly like the ANTLR 4.9.3
-parser inside `propertee2.jar` (propertee2-java 0.50.0 and its unreleased spec v0.39.0 work — the grammar has not changed since 0.47.0, spec v0.37.0): the same tree for every
+parser inside `propertee2.jar` (propertee2-java 0.51.0, spec v0.39.0 — the grammar has not changed since 0.47.0, spec v0.37.0): the same tree for every
 valid input and, for every invalid input, the same FIRST syntax error — position, EOF flag and
 message. What happens to a parsed script at load rides along: the load-time checks of spec v0.37.0
 (and v0.39.0: `on stop`, and the word after `on`)
@@ -81,7 +81,8 @@ token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construc
 
 With the Release 0.50.0 jar (2026-11-29) only the stored fixture references were regenerated: the
 174 of 0.47.0 came out byte for byte the same, and the three new fixtures were added. With the jar
-of spec v0.39.0 (built from the `propertee2-java` working tree of 2026-11-30) all four stored
+of spec v0.39.0 (built from the `propertee2-java` working tree of 2026-11-30, whose code Release
+0.51.0 is; the Release 0.51.0 jar reproduces every stored fixture reference) all four stored
 bundles and every fixture reference were regenerated: of the fixtures only `170_error_on_error_name`
 changed (the new message), the eight new ones were added; `tricky` gained the `on stop` inputs, and
 there and in `programs` the verdicts on `on <word>` changed (the new message, at the word); and the

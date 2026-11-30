@@ -1,12 +1,12 @@
 # M9 결정 사항과 남은 확인
 
 0.1.0 릴리스(후보 2026-10-19, W4b 반영 2026-10-20), 0.2.0(propertee2-java 0.47.0을 따라간 갱신, 2026-11-18),
-0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
+0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29), 0.4.0(propertee2-java 0.51.0을 따라간 갱신,
+2026-11-30)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
 [`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 2026-11-29에 반영했고, (b)는 같은 날
 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
-(g)는 0.2.0에서, (h)는 0.3.0에서 정한 것의 기록이며, (i)는 그 뒤 스펙 v0.39.0을 따라간 갱신(릴리스 전)에서
-정한 것과 사람이 정할 것이다.
+(g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서 정한 것의 기록이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -697,41 +697,36 @@ Java의 `new SimpleTaskRunner(OutputStream live)`는 Rust에서 `SimpleTaskRunne
 vendor하는 워크스페이스는 이 저장소에서 `cargo vendor`로 받은 5개를 복사한다(embedding.md). 그 5개는 예전
 `vendor/`와 바이트 단위로 같다.
 
-## (i) 스펙 v0.39.0을 따라간 갱신에서 정한 것 (2026-11-30, 릴리스 전)
+## (i) 0.4.0에서 정한 것 (2026-11-30)
 
-스펙 v0.39.0(`STOP_THREAD`, `KILL_THREAD`, `on stop`)은 ProperTee·propertee2-java·propertee-js 모두에서 아직
-커밋되지 않은 작업이다. 이 갱신은 2026-11-30의 그 작업 사본을 따른다.
+스펙 v0.39.0(`STOP_THREAD`, `KILL_THREAD`, `on stop`)을 구현할 때 ProperTee·propertee2-java·propertee-js 모두
+아직 커밋 전이었다. 그래서 구현은 2026-11-30의 그 작업 사본을 따랐고, 그날 저녁 Java가 Release 0.51.0
+(`085809a`)으로, 스펙이 `0334cf1`로 커밋된 뒤 릴리스했다.
 
 ### 1. 기준
 
-- 스펙: ProperTee 작업 사본의 `LANGUAGE.md`(v0.39.0). `docs/LANGUAGE.md`는 그 byte 사본이다(SHA-256
-  `96b00e33…a8d`).
-- 동작: propertee2-java 작업 사본(0.50.0 `d5ac487` 위의 커밋하지 않은 변경 42개 파일, CHANGELOG `Unreleased`).
-  그 사본을 복사해 빌드한 jar가 기준이다. 그 jar로 fixture 9개(새 181–188과 바뀐 170)가 `.expected`와 같고, Java
-  자체 테스트도 모두 통과한다.
+- 스펙: ProperTee 작업 사본의 `LANGUAGE.md`(v0.39.0). `docs/LANGUAGE.md`는 그 byte 사본이고(SHA-256
+  `96b00e33…a8d`), 커밋된 `0334cf1`의 `LANGUAGE.md`도 이와 byte 단위로 같다.
+- 동작: propertee2-java 작업 사본(0.50.0 `d5ac487` 위의 커밋하지 않은 변경 42개 파일). 그 사본을 복사해 빌드한
+  jar로 구현하고 검증했다. 그 jar로 fixture 9개(새 181–188과 바뀐 170)가 `.expected`와 같고, Java 자체 테스트도
+  모두 통과한다. Release 0.51.0은 그 사본과 코드·테스트가 같고 버전 표기(`build.gradle`, CHANGELOG, README,
+  CLAUDE.md)만 다르다. 마지막 게이트는 0.51.0 jar로 돌렸다.
 - fixture: Java의 181–188과 170을 그대로 복사했다. propertee-js 작업 사본의 181–188과 170도 byte 단위로 같다.
 
-### 2. 릴리스 전이므로 [Unreleased]: 버전은 0.3.0, `dist/wasm/`은 다시 빌드한다
+### 2. 버전 0.4.0: Java 0.51.0과 함께 릴리스한다
 
-Java가 아직 릴리스하지 않았으므로 crate 버전은 0.3.0 그대로 두고 CHANGELOG의 [Unreleased]에 적었다.
-`SPEC_VERSION`은 구현한 스펙인 `0.39.0`, `JAVA_BASELINE`은 마지막 Java 릴리스인 `0.50.0`이다.
-
-`dist/wasm/`은 이 소스로 다시 빌드했다. 이유는 두 가지다.
-- `cargo test -p propertee-wasm`이 `dist/wasm/propertee.wasm`으로 fixture 전부를 돌리므로, 엔진이 바뀌면 다시
-  빌드하지 않는 한 저장소의 테스트가 실패한다.
-- GitHub Pages가 플레이그라운드 페이지와 그 엔진을 함께 배포하므로, 새 참조 패널과 엔진이 짝이 맞아야 한다.
-
-그래서 엔진은 0.3.0이라고 보고하지만 spec v0.39.0을 안다. `dist/`의 네이티브 바이너리(macOS, musl)는 0.3.0
-그대로다.
-
-**사람이 정할 것:** 언제 0.4.0으로 릴리스할지다. Java가 v0.39.0을 릴리스할 때 함께 하는 것이 자연스럽다. 그때
-`JAVA_BASELINE`을 그 릴리스로 올리고, 그 릴리스가 이 작업 사본과 같은지 확인하고, `dist/` 전부를 다시 빌드한다.
+Java가 릴리스하기 전까지는 crate를 0.3.0으로 두고 CHANGELOG의 [Unreleased]에 적었다(커밋 `322acd4`). 그때도
+`dist/wasm/`은 다시 빌드했다. `cargo test -p propertee-wasm`이 `dist/wasm/propertee.wasm`으로 fixture 전부를
+돌리므로 엔진이 바뀌면 다시 빌드해야 저장소의 테스트가 통과하고, GitHub Pages는 페이지와 그 엔진을 함께
+배포하기 때문이다. Java가 0.51.0을 릴리스한 뒤 사용자 요청으로 0.4.0을 릴리스했다. 세 crate는 0.4.0이고,
+`SPEC_VERSION`은 `0.39.0`, `JAVA_BASELINE`은 `0.51.0`이다. `dist/` 전부(정적 Linux, macOS, wasm)를 다시 빌드했다.
+`Signal`에 변형이 늘고 `INTERPRETER_DISPATCHED_NAMES`의 길이가 바뀌어 공개 API가 깨지므로 0.3.x가 아니다.
 
 ### 3. 스펙 사본 속 "Rust는 아직"이라는 문장
 
-ProperTee 작업 사본의 v0.39.0 변경 기록은 "the Rust runtime has not caught up yet"이라고 적고 있다. 이
+커밋된 스펙(`0334cf1`)의 v0.39.0 변경 기록은 "the Rust runtime has not caught up yet"이라고 적고 있다. 이
 저장소의 `docs/LANGUAGE.md`는 스펙의 byte 사본이라 그 문장도 그대로다. **사람이 정할 것:** 스펙 쪽 문장을 고치면
-(Rust도 구현한다) 사본을 다시 복사한다.
+(Rust도 구현한다, 0.4.0) 사본을 다시 복사한다.
 
 ### 4. SHELL kill: 프로세스 트리를 읽고, `kill` 하나로 자손과 셸을 죽인다
 

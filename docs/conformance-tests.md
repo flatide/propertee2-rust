@@ -1,7 +1,6 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.50.0, 그리고 그 뒤의 spec v0.39.0 작업)의 `docs/conformance-tests.md`를 이
-저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.51.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
@@ -42,14 +41,15 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-11-30, spec v0.39.0의 코드; 기준은 그 Java 작업 사본으로 빌드한 jar):
+현재 결과(2026-11-30, 0.4.0; jar 0.51.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
   `--test-threads=1`(45.1 s) 모두 186/186 통과.
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 이 소스로 다시 빌드한 `dist/wasm/propertee.wasm`으로
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.4.0)으로
   검사 366/366(1,830 run, 41 s), `--smoke` 81/81.
-- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`로 `.tee` 185개(fixture 183개와 모듈 2개) 모두 `SAME`
-  (`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0).
+- CLI: `tools/diff-run.sh`가 jar 0.51.0과 release `propertee2` 0.4.0으로 `.tee` 185개(fixture 183개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). 배포용 `dist/propertee2-macos-arm64`로도 185개 모두
+  `SAME`이다.
 
 0.3.0 때의 결과(2026-11-29 14:33–14:41, 0.3.0의 마지막 코드; jar 0.50.0):
 
@@ -418,8 +418,8 @@ fixture를 더하지 않았다. 각각 Java `ShellTest`·`CliTest`와 `ReplTest`
 
 ## spec v0.39.0 스레드 멈추기: `STOP_THREAD`, `KILL_THREAD`, `on stop` (181-188)
 
-Java 쪽은 아직 릴리스 전이다: 기준은 2026-11-30의 `propertee2-java` 작업 사본(0.50.0 `d5ac487` 위의 커밋하지
-않은 변경, CHANGELOG `Unreleased`)이고, 그 사본으로 빌드한 jar가 fixture 181–188과 바뀐 170을 그대로 낸다.
+Java 0.51.0(`085809a`)의 묶음이다. 구현은 릴리스 전의 작업 사본(코드와 테스트가 0.51.0과 같다)을 보고 했고,
+0.51.0 jar가 fixture 181–188과 바뀐 170을 그대로 낸다.
 
 | fixture | 검증 내용 |
 |---|---|
