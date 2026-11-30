@@ -1,4 +1,4 @@
-Third-party notices for propertee-rust 0.4.0
+Third-party notices for propertee-rust 0.5.0
 ============================================
 
 These are the license notices of the code in the build outputs of
@@ -9,7 +9,7 @@ propertee.js is propertee-rust's own code). Both scripts copy this file next to
 their outputs. The license files of each component follow verbatim; a text that
 appears more than once is given once and referred to.
 
-  1. propertee-rust 0.4.0 (BSD-3-Clause), every output
+  1. propertee-rust 0.5.0 (BSD-3-Clause), every output
   2. The crates from crates.io, every output:
        aho-corasick 1.1.4 (Unlicense OR MIT)
        memchr 2.8.3 (Unlicense OR MIT)

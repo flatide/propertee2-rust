@@ -28,30 +28,37 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.4.0**(2026-11-30). propertee2-java를 Release 0.50.0에서 0.51.0까지(명세 v0.38.0에서 v0.39.0까지) 따라간
-판이다: `STOP_THREAD`, `KILL_THREAD`와 `on stop` 블록으로 `multi` 블록의 스레드를 끝내고, 호스트가 실행 밖에서
-워커 하나를 멈출 수 있다([`CHANGELOG.md`](CHANGELOG.md)). 2026-11-30에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의
-0.51.0 jar와 비교해 측정했다:
+**0.5.0**(2026-12-01). propertee2-java를 Release 0.51.0에서 0.52.0까지(명세 v0.39.0에서 v0.40.0까지) 따라간
+판이다: `onerror`와 `onstop`이 각각 한 단어가 되고 뒤에 쓴 이름이 에러나 멈춤을 받으며, `STOP_THREAD`와
+`KILL_THREAD`가 키 하나나 키 배열, 그리고 멈춤의 메시지가 되는 이유를 받는다([`CHANGELOG.md`](CHANGELOG.md)).
+아직 `on error`나 `on stop`으로 쓴 스크립트는 고쳐야 하고, `STOP_THREAD`·`KILL_THREAD`에 키 여러 개를 따로따로
+넘긴 호출도 고쳐야 한다: 키가 둘이면 이제 두 번째가 에러 없이 이유가 되고, 셋 이상이면 에러다. 2026-12-01에
+macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.52.0 jar와 비교해 측정했다:
 
-- **Conformance:** fixture 183/183이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 186개, 5회
-  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,830 run에서 검사 366/366) 모두이고, CLI로도 release
-  바이너리가 스크립트 185개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`).
-- **파서와 로드 시점 검사:** 말뭉치 156,597개 입력(새 `on stop` 입력 포함)의 트리·위치·로드 시점 판정·결정 기록이
-  jar와 같다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,551개가 통과한다(doctest 18개 포함, 4개는 제외). CLI·REPL·디버거 콘솔
+- **Conformance:** fixture 184/184가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 187개, 5회
+  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,840 run에서 검사 368/368) 모두이고, CLI로도 release
+  바이너리가 스크립트 186개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
+  같다).
+- **파서와 로드 시점 검사:** 말뭉치 160,639개 입력(새 `onerror`·`onstop` 입력 포함)의 트리·위치·로드 시점
+  판정·결정 기록이 jar와 같다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,555개가 통과한다(doctest 18개 포함, 4개는 제외). CLI·REPL·디버거 콘솔
   시나리오(246개)는 jar에 대고 돌려도 통과한다.
-- **jar와의 차등 실행:** 생성한 프로그램 245개(실행 중·대기 중·끝난·중첩된 스레드의 멈춤, 워커와 monitor에서,
-  값을 돌려주고 실패하고 기다리고 다른 스레드를 멈추는 `on stop` 블록, 로드 시점 거부), 경계 사례 스크립트 10개,
-  실제 `SHELL` 프로세스(명령과 그것이 띄운 프로세스가 둘 다에서 죽는다), REPL·디버거 기록 6개에서 차이가 없다.
-  Java 코드와 줄 단위로 대조하고 스크립트 약 40개를 더 돌린 독립 리뷰가 fixture 밖의 네 가지를 찾았다. 셋은
-  고쳤고 하나는 문서에 적었다: 디버거에서 평가한 코드가 만난 멈춤이 이제 jar처럼 그 자리에서 정지를 끝내고, quit과
-  중단이 그보다 앞선다; 스펙에 늦게 더해진 호스트의 워커 멈춤을 넣었다(`ThreadStopHandle`); kill한 명령의
-  프로세스는 이제 `kill` 하나로 신호를 받고 jar의 순서대로 셸이 마지막이다; 짝 없는 surrogate 스레드 키는 문서에
-  적었다(R-VAL-5).
+- **jar와의 차등 실행:** 생성한 프로그램 902개(온갖 키·이유와 잘못된 인자의 멈춤 호출; 워커와 monitor에서 실행
+  중·자는 중·시작 전·끝난·중첩된 스레드와 자기 자신의 멈춤; 값을 돌려주고 실패하고 kill되는 `onstop` 블록; 온갖
+  이름의 `onerror` 핸들러; 새 단어 주변의 로드 시점 거부와 구문 에러; 모듈; `--result-only`)에서 차이가 없다 —
+  899개가 같고, 3개는 jar 자신의 실행끼리 달랐다(잠이 같은 순간에 끝나는 작업들). Java 코드와 대조하고
+  스크립트·파서 입력·REPL·디버거 세션·플레이그라운드 샘플 191개를 더 비교한 독립 리뷰도 차이를 찾지 못했고, 리뷰가
+  `CHANGELOG.md`와 `docs/conformance-tests.md`에서 찾은 틀린 문장 넷은 고쳤다.
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
   3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB다(둘 다
-  `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.91 MB(`gzip -9` 652 KB).
+  `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.91 MB(`gzip -9` 653 KB).
+
+0.4.0은 propertee2-java를 0.50.0에서 0.51.0까지(명세 v0.38.0에서 v0.39.0까지) 따라간 판이었다: `STOP_THREAD`,
+`KILL_THREAD`와 `on stop` 블록으로 `multi` 블록의 스레드를 끝내고, 호스트가 실행 밖에서 워커 하나를 멈출 수
+있다. 그때 0.51.0 jar와 fixture 183/183(네이티브와 wasm32), 생성 프로그램 245개, 경계 사례 스크립트 10개, 실제
+`SHELL` 프로세스, REPL·디버거 기록 6개, 그리고 fixture 밖의 네 가지를 찾은 독립 리뷰(셋은 고치고 하나는 문서에
+적음)로 검증했다.
 
 0.3.0은 propertee2-java를 0.47.0에서 0.50.0까지(명세 v0.37.0에서 v0.38.0까지) 따라간 판이었다:
 `HAS_KEY(obj, key, ...)`가 여러 키를 따라 중첩된 데이터 안으로 들어가고, `GET(obj, key, ...)`이 없을 수도 있는 값을
@@ -74,7 +81,10 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 자동화로 했다: 모든 샘플, `on error` 핸들러와 그 안에서의 Stop, 1부터 세는 열, 디버거, 영어·한국어 도움말, 넓은
 문자의 줄 맞춤, 메인 스레드와 전용 워커의 스택 예산. 0.3.0에서 플레이그라운드는 함수 설명과 강조할 빌트인
 목록(`HAS_KEY`, `GET`)만, 0.4.0에서는 같은 곳(`STOP_THREAD`, `KILL_THREAD`)과 키워드 바(`on stop`)만 바뀌었고,
-이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. 0.5.0에서는 레이아웃(출력이 편집기 아래로, 함수 패널이
+오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
+Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
+요청 없음) — 역시 사람이 한 것은 아니다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -133,7 +143,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
-| `-v`, `--version` | `propertee2 0.4.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.5.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이

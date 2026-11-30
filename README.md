@@ -30,37 +30,46 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-Version **0.4.0** (2026-11-30), which follows propertee2-java from Release 0.50.0 to 0.51.0
-(specification v0.38.0 to v0.39.0): `STOP_THREAD`, `KILL_THREAD` and the `on stop` block end
-threads of a `multi` block, and a host can stop one worker from outside the run
-([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.51.0 jar on OpenJDK
-25.0.4.1 (Homebrew), on 2026-11-30:
+Version **0.5.0** (2026-12-01), which follows propertee2-java from Release 0.51.0 to 0.52.0
+(specification v0.39.0 to v0.40.0): `onerror` and `onstop` are one word each, with an optional
+name that receives the error or the stop, and `STOP_THREAD` and `KILL_THREAD` take one key or an
+array of keys and a reason that becomes the stop's message ([`CHANGELOG.md`](CHANGELOG.md)).
+Scripts that still write `on error` or `on stop` must be rewritten, and so must calls that pass
+several keys to `STOP_THREAD` or `KILL_THREAD` as separate arguments: with two, the second is now
+the reason, with no error; with more, the call fails. Measured on macOS arm64 against the 0.52.0
+jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-01:
 
-- **Conformance:** 183/183 fixtures byte-exact natively (the 186 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (366/366 checks in 1,830 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 185
-  scripts (`tools/diff-run.sh`).
+- **Conformance:** 184/184 fixtures byte-exact natively (the 187 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (368/368 checks in 1,840 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 186
+  scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
 - **Parser and load-time checks:** the trees, positions, load-time verdicts and decision traces
-  of 156,597 corpus inputs, the new `on stop` inputs included, are the jar's
+  of 160,639 corpus inputs, the new `onerror` and `onstop` inputs included, are the jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,551 tests pass in the workspace, 18 of them doctests (4 more are ignored); the
+- **Tests:** 1,555 tests pass in the workspace, 18 of them doctests (4 more are ignored); the
   CLI, REPL and debugger-console scenarios (246) also pass against the jar.
-- **Differential testing against the jar:** 245 generated programs (stops of running, waiting,
-  ended and nested threads, from workers and monitors, `on stop` blocks that return, fail, wait
-  and stop others, load-time refusals), ten edge-case scripts, real `SHELL` processes (the
-  command and what it started are killed in both) and six REPL and debugger transcripts: no
-  difference. An independent review that read the change against the Java code and ran about 40
-  more scripts found four things outside the fixtures; three are fixed and one is documented: a
-  stop met by code evaluated at a debugger break now ends the break as in the jar, and a quit or
-  an abort wins over it; the host's stop of one worker, which the spec added late, is in
-  (`ThreadStopHandle`); a killed command's processes now get the signal in one `kill`, the shell
-  last as in the jar; and the lone-surrogate thread keys are documented (R-VAL-5).
+- **Differential testing against the jar:** 902 generated programs (stop calls with every kind of
+  key and reason and every bad argument; stops of running, sleeping, unstarted, ended, nested and
+  self-stopping threads from workers and monitors; `onstop` blocks that return, fail and are
+  killed; `onerror` handlers under every kind of name; load-time refusals and syntax errors around
+  the new words; modules; `--result-only`): no difference — 899 the same, and 3 whose jar runs
+  disagree with each other (jobs whose sleeps end at the same moment). An independent review that
+  read the change against the Java code and compared 191 more scripts, parser probes, REPL and
+  debugger sessions and playground samples found no difference either; the four wrong statements
+  it found in `CHANGELOG.md` and `docs/conformance-tests.md` are corrected.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl build
-  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.91 MB, 652 KB
+  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.91 MB, 653 KB
   with `gzip -9`.
+
+Release 0.4.0 followed propertee2-java from 0.50.0 to 0.51.0 (specification v0.38.0 to v0.39.0):
+`STOP_THREAD`, `KILL_THREAD` and the `on stop` block end threads of a `multi` block, and a host
+can stop one worker from outside the run. It was checked against the 0.51.0 jar: 183/183 fixtures
+natively and on wasm32, 245 generated programs, ten edge-case scripts, real `SHELL` processes,
+six REPL and debugger transcripts, and an independent review that found four things outside the
+fixtures (three fixed, one documented).
 
 Release 0.3.0 followed propertee2-java from 0.47.0 to 0.50.0 (specification v0.37.0 to v0.38.0):
 `HAS_KEY(obj, key, ...)` follows several keys into nested data and `GET(obj, key, ...)` reads what
@@ -92,7 +101,11 @@ in English and Korean, wide characters lining up, and the stack budgets on the m
 a dedicated worker. The 0.3.0 playground changes only in its function reference and the
 highlighter's list of built-ins (`HAS_KEY`, `GET`), and the 0.4.0 one in the same places
 (`STOP_THREAD`, `KILL_THREAD`) and its keyword bar (`on stop`), checked by the Node page harness,
-not in a browser. See
+not in a browser. The 0.5.0 one changes its layout (the output under the editor, the function
+panel down the right side), its keyword bar and colors (`onerror`, `onstop`), samples 24 and 26
+and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 154 on macOS through
+browser automation (both samples run, the keywords colored, the reference in English and Korean,
+no failed request), again not a person. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -152,7 +165,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.4.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.5.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

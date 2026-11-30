@@ -5,8 +5,23 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows propertee2-java Release 0.52.0 (`088ac7d`) and its fixture 190 of `a23a476`, specification
-v0.40.0 (ProperTee `e2eb419`).
+## [0.5.0] - 2026-12-01
+
+Follows `propertee2-java` from Release 0.51.0 to Release 0.52.0 (`088ac7d`, with fixture 190 as
+`a23a476` extends it, a change to the test only), implementing the language specification v0.40.0
+(was v0.39.0; ProperTee `d15ce18`, and `e2eb419`, which corrects what its `onstop` section says a
+stopped entry holds): `onerror` and `onstop` are one word each, with a name that receives what
+happened, and `STOP_THREAD` and `KILL_THREAD` stop several threads in one call and take a reason.
+The conformance suite has the 184 fixtures of 0.52.0 (was 183), all passing byte for byte natively
+and on wasm32. The grammar changes, and the parser follows it. `dist/` is rebuilt: the static
+Linux binary, the macOS binary and the wasm engine are 0.5.0, and the playground on GitHub Pages
+runs that engine. Scripts that write `on error` or `on stop` are syntax errors now and must be
+rewritten (`onerror`, `onstop`), and a `STOP_THREAD` or `KILL_THREAD` call that passes two keys as
+separate arguments now takes the second for a reason, with no error (three or more are an error):
+such keys go in an array.
+In `propertee-core` the public API changes in a way that breaks
+code outside this repository: `ast::ErrorHandler` is now `ast::Handler`, and `ast::StmtKind` has a
+new variant (below).
 
 ### Added
 
@@ -24,19 +39,24 @@ v0.40.0 (ProperTee `e2eb419`).
   optional name that receives what happened — `onerror failure do` binds the error (`message`,
   `line`, `column`, `source`) as a global just before the handler runs, `onstop how do` binds
   `{message}` as a local of the function as the block starts. `on`, `error` and `stop` are
-  ordinary names, so `on error do`, `on stop do` and `on` before any other word are syntax errors
-  now, and the runtime no longer sets `_ERROR`. `STOP_THREAD(keys, [reason])` and
-  `KILL_THREAD(keys, [reason])` take one key or an array of keys, stopped in one call, and a
-  reason, written as `PRINT` writes it; new errors `… requires a thread key or an array of keys`
-  (no key), `… requires at least one thread key` (an empty array) and `… takes at most 2
-  arguments`. Every stop has a message — the reason, else `Stopped by thread 'k'`,
-  `Stopped by the monitor`, `Stopped by the host`, or `Stopped because thread 'k' was stopped` for
-  the workers of a block a stopped thread waits at — and a stopped entry's value is what the
-  `onstop` block returned, else that message (it was `{}`). The load-time refusals read
+  ordinary names, so `on error do`, `on stop do` — `on` and a word before `do` — are syntax errors
+  now (`on` alone is a variable), and the runtime no longer sets `_ERROR`.
+  `STOP_THREAD(keys, [reason])` and `KILL_THREAD(keys, [reason])` take one key or an array of keys,
+  stopped in one call, and a reason, written as `PRINT` writes it. They took several keys as
+  separate arguments before, so `STOP_THREAD("a", "b")` now stops `a` with the reason `"b"`, and a
+  third argument is an error (`… takes at most 2 arguments`). A call without a key now reads
+  `… requires a thread key or an array of keys`; `… requires at least one thread key`, which named
+  that case, now names an empty array. Every stop has a message — the reason, else
+  `Stopped by thread 'k'`, `Stopped by the monitor`, `Stopped by the host`, or
+  `Stopped because thread 'k' was stopped` for the workers of a block a stopped thread waits at —
+  and a stopped entry's value is what the `onstop` block returned or, when it returned nothing or
+  `{}`, that message (it was `{}`). The load-time refusals read
   `'onerror' must come right after the imports`, `A script can have only one 'onerror'`,
   `'onstop' must come at the end of a function` and `A function can have only one 'onstop'`;
   `Expected 'error' or 'stop' after 'on'` is gone. Fixture 170 was removed and 189–190 added (184
-  in all); the others changed only in how they write the handlers and in the stopped values.
+  in all). Of the others, the handlers are written the new way, 181–183 and 186 pass several keys
+  as an array, 186 gained an empty array, a bad key in an array and a third argument, and the
+  expected stopped values, load-time messages and argument errors follow the new rules.
   Fixture 190 also pins that a `KILL_THREAD` ending a running `onstop` block, with a reason of its
   own, and an error in the block both leave the entry the message of the `STOP_THREAD` the block
   ran for (Java `a23a476`; the spec's `onstop` section, which had kept `{}` from v0.39.0, says so
@@ -47,8 +67,11 @@ v0.40.0 (ProperTee `e2eb419`).
   state), with the new `stopHandler` rule and the optional names written after it. The parser
   corpus (`tools/ast`) gained the v0.40.0 inputs, and its stored references come from the 0.52.0
   jar.
-- `SPEC_VERSION` is `0.40.0` and `JAVA_BASELINE` `0.52.0`; the CLI's `--help` speaks of an
-  `onerror` handler.
+- **Breaking (`propertee-core`):** `ast::ErrorHandler` is now `ast::Handler`, whose `name` is an
+  `Option<Ident>` (the name after the keyword, if one is written), and `ast::StmtKind::OnStop` is
+  new: in 0.4.0 an `on stop` block was an `OnError` statement whose name was `stop`.
+- The crates are 0.5.0; `SPEC_VERSION` is `0.40.0` and `JAVA_BASELINE` `0.52.0`; the CLI's
+  `--help` speaks of an `onerror` handler. `THIRD-PARTY-NOTICES` names 0.5.0.
 - The playground: its keyword bar offers `onerror` and `onstop` (inserting `onerror failure do` and
   `onstop how do`, as the propertee-js playground does), the editor colors both as keywords and
   `on` as a name, sample 24 writes its handler `onerror failure do`, and the function panel

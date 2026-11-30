@@ -2,11 +2,11 @@
 
 0.1.0 릴리스(후보 2026-10-19, W4b 반영 2026-10-20), 0.2.0(propertee2-java 0.47.0을 따라간 갱신, 2026-11-18),
 0.3.0(propertee2-java 0.50.0을 따라간 갱신, 2026-11-29), 0.4.0(propertee2-java 0.51.0을 따라간 갱신,
-2026-11-30)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
+2026-11-30), 0.5.0(propertee2-java 0.52.0을 따라간 갱신, 2026-12-01)에서 사람이 정하거나 직접 확인해야 하는 것을 모았다. 근거는
 [`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 2026-11-29에 반영했고, (b)는 같은 날
 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
-(g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서 정한 것의 기록이다.
+(g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0에서 정한 것의 기록이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -760,7 +760,7 @@ id를 디버거의 `thread_id`나 monitor의 thread information `id`로 안다. 
 (독립 리뷰가 처음 구현의 차이를 찾았다: 남은 eval이 거부되고 `:q`가 멈춤에 가려졌다).
 
 
-## (j) 스펙 v0.40.0에서 정한 것 (2026-12-01)
+## (j) 0.5.0에서 정한 것 (2026-12-01)
 
 사용자 요청("스펙 업데이트 되었으니 확인해줘")으로 스펙 v0.40.0 — 한 단어 `onerror`·`onstop`, 이름이 일어난 일을
 받음, `STOP_THREAD(keys, [reason])` — 을 옮겼다.
@@ -771,7 +771,7 @@ id를 디버거의 `thread_id`나 monitor의 thread information `id`로 안다. 
 동안 셋 다 커밋되었고(ProperTee `d15ce18`, Java Release 0.52.0 `088ac7d`, JS `b3820bf`), 스냅숏과 다시 비교해 스펙
 diff·Java의 core·CLI 소스·문법·fixture가 같음을 확인했다(Java 커밋에만 있는 것은 버전과 `dist/` jar). 그래서 최종
 기준은 Release 0.52.0 jar(`dist/propertee2-0.52.0.jar`의 사본)다. `SPEC_VERSION`은 0.40.0, `JAVA_BASELINE`은
-0.52.0으로 올렸고 crate 버전(0.4.0)은 릴리스 때 정한다.
+0.52.0으로 올렸다. crate 버전은 처음에 0.4.0으로 두었다(6).
 
 ### 2. 파서: 생성 파서끼리 맞대어 번호를 옮긴다
 
@@ -786,8 +786,8 @@ diff·Java의 core·CLI 소스·문법·fixture가 같음을 확인했다(Java �
 
 ### 3. 스펙 문장과 Java가 다른 곳: Java를 따른다
 
-스펙 "Stopping a Thread"의 "Ending it" 문단은 `KILL_THREAD`가 끝낸 `onstop` 블록과 에러로 끝난 블록 뒤의 값을 아직
-`{}`라고 적는다. 그러나 Java 0.52.0은 그 두 경우 `stopValue`를 비우고 `stoppedValue`가 멈춤의 메시지를 주며, fixture
+스펙 "Stopping a Thread"의 "Ending it" 문단은 `KILL_THREAD`가 끝낸 `onstop` 블록과 에러로 끝난 블록 뒤의 값을
+v0.39.0 그대로 `{}`라고 적었다. 그러나 Java 0.52.0은 그 두 경우 `stopValue`를 비우고 `stoppedValue`가 멈춤의 메시지를 주며, fixture
 182(`c stopped Stopped by thread 'boss'`)·183(`stopped Stopped by thread 's'`)의 기대 출력도 그렇다. 바이트 일치가
 기준이므로 Java를 따랐다. 알린 뒤 사용자가 스펙의 "What it can do"·"Ending it" 문단(영문·한국어, `grammar/` 사본)을
 메시지로 고쳤다(2026-12-01): `return`이 없거나 `return {}`이면, `KILL_THREAD`가 블록을 끝내면(블록이 실행되던
@@ -809,3 +809,26 @@ jar에 대고 돌려서. 이제 문법 에러가 된 경우(`on foo do`, `on` �
 propertee-js 플레이그라운드와 같게 했다(`onerror failure do`, `onstop how do`; `STOP_THREAD(keys, [reason])`).
 샘플 24는 `onerror failure do`로, 샘플 26은 배열 키와 이유, `how.message`, 이유 없이 끝낸 스레드의 기본 메시지를
 보이도록 다시 썼다(둘 다 0.52.0 jar와 출력이 같다).
+
+### 6. 버전 0.5.0
+
+처음에는 crate를 0.4.0으로 두고 CHANGELOG의 [Unreleased]에 적은 채 사용자 요청으로 푸시했다(커밋 `5b48320`;
+`dist/wasm/`만 다시 빌드했고, GitHub Pages가 그 엔진을 배포했다). 이어서 사용자 요청으로 0.5.0을 릴리스했다. 세
+crate는 0.5.0이고 `dist/` 전부(정적 Linux, macOS, wasm)를 다시 빌드했다. `on error`·`on stop`으로 쓴 스크립트가
+구문 에러가 되고, `ast::ErrorHandler`가 `ast::Handler`(이름은 `Option`)로 바뀌며 `ast::StmtKind`에 `OnStop`이
+늘어 공개 API가 깨지므로 0.4.x가 아니다.
+
+### 7. 릴리스 전 검증과 남은 것
+
+0.52.0 jar에 대고 독립 리뷰(Java 코드와 대조하고 스크립트·파서 입력·REPL·디버거 세션·플레이그라운드 샘플 191개를
+비교)와 생성 프로그램 902개의 차등 실행을 돌렸다. 동작 차이는 없었다(jar 자신의 실행끼리 다른 3개는 판정하지
+않음). 리뷰가 찾은 틀린 문장 넷 — CHANGELOG의 셋(`on` 뒤의 단어, 새 에러로 적은 옛 메시지, fixture가 바뀐 범위)과
+`conformance-tests.md` v0.40.0 절의 항목 값 — 은 고쳤다. 이때 CHANGELOG와 README에 0.4.0의
+`STOP_THREAD("a", "b")`(키 둘)가 이제 에러 없이 `a`를 이유 `"b"`로 멈춘다는 것도 적었다. 남은 것:
+
+- 플레이그라운드의 `KILL_THREAD` 설명은 항목 값을 "멈춤의 메시지 — 이유, 또는 누가 멈췄는지"라고만 적어, 이미
+  멈춘 스레드를 kill하면 처음 메시지가 남는다는 것(fixture 190)을 말하지 않는다. `STOP_THREAD`의 실패 목록에는
+  인자 없는 호출이 빠져 있다. 영문은 propertee-js 플레이그라운드와 같은 글이라, 고친다면 둘을 함께 고친다.
+- 스펙은 자기 자신을 멈춘 워커가 "다음 멈춤 지점 — 호출 바로 뒤"에 끝난다고 적는다. 그러나 `return
+  STOP_THREAD("me")`는 문장 끝의 멈춤 지점보다 먼저 함수를 떠나, 항목이 `done`, 값 `{}`가 된다. Java와 Rust가
+  같으므로 고칠 것은 스펙의 문장이다(정할 일).

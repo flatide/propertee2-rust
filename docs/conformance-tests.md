@@ -41,14 +41,15 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-01, 스펙 v0.40.0을 옮긴 작업 트리; jar 0.52.0):
+현재 결과(2026-12-01, 0.5.0; jar 0.52.0):
 
-- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(약 10 s)과
-  `--test-threads=1`(약 46 s) 모두 187/187 통과.
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 그 트리의 `dist/wasm/propertee.wasm`으로
-  검사 368/368(1,840 run, 42 s), `--smoke` 81/81.
-- CLI: `tools/diff-run.sh`가 jar 0.52.0과 그 트리의 release `propertee2`로 `.tee` 186개(fixture 184개와 모듈 2개)
-  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0).
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.1 s)과
+  `--test-threads=1`(46.6 s) 모두 187/187 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.5.0)으로
+  검사 368/368(1,840 run, 43 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.52.0과 release `propertee2` 0.5.0으로 `.tee` 186개(fixture 184개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). 배포용 `dist/propertee2-macos-arm64`로도 186개 모두
+  `SAME`이다.
 
 0.4.0 때의 결과(2026-11-30, 0.4.0; jar 0.51.0):
 
@@ -512,7 +513,8 @@ Rust 쪽:
   키 종류 → 없는 키); 이유는 `PRINT`처럼 표시한 글이고, 없으면 `Stopped by thread 'k'`·`Stopped by the monitor`,
   호스트의 멈춤은 `Stopped by the host`다. 메시지는 슬롯에 처음 것만 남고(Java `stopMessage`), 중첩 블록의
   워커에는 이유가, 없으면 `Stopped because thread 'k' was stopped`가 간다. 항목의 값은 Java `stoppedValue`대로
-  블록이 돌려준 값이 비어 있지 않으면 그 값, 아니면 메시지다.
+  블록이 돌려준 값이고, 블록이 값을 돌려주지 않았거나 빈 객체 `{}`를 돌려주었으면 메시지다(`return ""`·`return []`은
+  그 값 그대로; Java는 빈 map만 본다).
 - **검사.** fixture 밖은 Java `OnErrorTest`의 새 테스트 두 개와 바뀐 기대값(`tests/interp_on_error.rs`,
   `tests/interp_stop_thread.rs` — 호스트의 멈춤은 `Stopped by the host`), 0.52.0 jar의 판정으로 다시 채운
   `tests/parser_load_checks.rs`(97건)·`tests/parser_errors.rs`, 0.52.0 jar에 대고 돌린 CLI·REPL 시나리오
