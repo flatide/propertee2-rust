@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows `propertee2-java` after Release 0.52.0: `634443f` (not released yet) makes the end of a
+thread's function, and of its `onstop` block, a stop point — a rule of spec v0.40.0 stated after
+the release (ProperTee `284d0c7`). The conformance suite has its 185 fixtures (was 184), all
+passing byte for byte natively and on wasm32. `dist/wasm/` is built from this source, so the
+playground runs the new engine (it still reports 0.5.0); the native binaries in `dist/` are 0.5.0's.
+
+### Changed
+
+- **The end of a thread's function is a stop point** (Java `634443f`). A stop a thread asked for
+  itself in its last statement or in its `return` was lost, because the function returned before
+  the next stop point: `return STOP_THREAD("me", "giving up")`,
+  `x = f() otherwise return STOP_THREAD("me", "no input")`, a `return` in a block after a condition
+  that called it, or returning what a called function's `STOP_THREAD` returned ended `"done"`,
+  `ok` true, with the reason lost and no `onstop` block, and `thread a: STOP_THREAD("a")` ended
+  `"done"`. Now the thread ends stopped: what the function returned is dropped, and with
+  `STOP_THREAD` its `onstop` block runs in the scope the `return` left. The end of the `onstop`
+  block is a stop point too: a block that kills its own thread in its `return`
+  (`return [KILL_THREAD("me"), 5]`) no longer leaves that value, and the entry holds the STOP's
+  message. An error later in the statement that asked for the stop still ends the thread in that
+  error, and stops from other threads, the monitor or the host were never lost. Fixture
+  `191_stop_thread_at_return` (185 in all).
+- The playground's reference says more about stopping threads, in English and in Korean: a thread
+  already stopped keeps its first stop's message — `KILL_THREAD` on a thread whose `onstop` block
+  runs ends the block, and the entry's value is the message of the `STOP_THREAD` the block ran
+  for, not the kill's reason — and a thread that has ended is left as it is; `STOP_THREAD`'s
+  failures now include a call without a key and are listed in the order they are checked, every
+  key before any thread is stopped. The English text was the propertee-js playground's.
+
 ## [0.5.0] - 2026-12-01
 
 Follows `propertee2-java` from Release 0.51.0 to Release 0.52.0 (`088ac7d`, with fixture 190 as

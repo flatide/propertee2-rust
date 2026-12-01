@@ -4,7 +4,8 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.52.0 (HEAD `088ac7d`), implementing the language specification **v0.40.0** (the
+Release 0.52.0 (HEAD `088ac7d`) and the change after it that makes the end of a thread's function a
+stop point (`634443f`, not released yet), implementing the language specification **v0.40.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output

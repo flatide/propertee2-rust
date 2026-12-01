@@ -1,11 +1,11 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.52.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.52.0과 그 뒤의 `634443f`)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **184쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **185쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,17 +19,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 184개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 184개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 185개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 185개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 본다 — 목록 검사
-  `all_fixtures_listed`까지 모두 187개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  `all_fixtures_listed`까지 모두 188개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 184개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 185개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -41,7 +41,16 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-01, 0.5.0; jar 0.52.0):
+현재 결과(2026-12-01, Java `634443f`를 따른 작업 트리; 그 커밋으로 빌드한 jar):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.0 s)과
+  `--test-threads=1`(45.8 s) 모두 188/188 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 그 트리의 `dist/wasm/propertee.wasm`으로
+  검사 370/370(1,850 run, 42 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 그 jar와 그 트리의 release `propertee2`로 `.tee` 187개(fixture 185개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0).
+
+0.5.0 때의 결과(2026-12-01, 0.5.0; jar 0.52.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.1 s)과
   `--test-threads=1`(46.6 s) 모두 187/187 통과.
@@ -471,15 +480,17 @@ fixture 밖은 Java `interp/StopThreadTest`(4개)와 `interpreter/FacadeTest`의
 메시지와 `on stop` 거부(`crates/propertee-cli/tests/`)가 검사한다. `tests/task_kill_scope.rs`는 새 jar의 `killTask`
 (`destroyTree`)처럼 셸이 띄운 프로세스까지 죽는 것을 고정한다(R-CONC-2).
 
-## spec v0.40.0 한 단어 `onerror`·`onstop`, 이름이 일어난 일을 받음, `STOP_THREAD(keys, [reason])` (189-190, 그리고 170 삭제)
+## spec v0.40.0 한 단어 `onerror`·`onstop`, 이름이 일어난 일을 받음, `STOP_THREAD(keys, [reason])` (189-191, 그리고 170 삭제)
 
 Java 0.52.0(`088ac7d`)의 묶음이다. 구현은 릴리스 전의 작업 사본을 보고 했고, 그 사본의 코드·문법·fixture는
-0.52.0과 같다(커밋을 다시 비교했다). fixture 190은 그 뒤 Java `a23a476`(런타임 변경 없음)에서 넓어졌다.
+0.52.0과 같다(커밋을 다시 비교했다). fixture 190은 그 뒤 Java `a23a476`(런타임 변경 없음)에서 넓어졌고, 191은
+릴리스 뒤의 Java `634443f`(스레드 함수와 `onstop` 블록이 끝나는 곳도 멈춤 지점, 아직 릴리스 전)에서 더해졌다.
 
 | fixture | 검증 내용 |
 |---|---|
 | `189_handler_names` | `onerror 이름`이 에러(`message`·`line`)를 받고 핸들러가 부른 함수에 넘길 수 있음; 런타임은 `_ERROR`를 설정하지 않음(스크립트의 변수 그대로); `on`·`error`·`stop`·`config.on`은 평범한 이름; `onstop 이름`의 `message`는 `Stopped by the monitor`; 이름 없는 `onstop`도 실행됨 |
 | `190_stop_thread_reason` | 키 배열 하나로 여러 스레드를 멈춤(실행 중·중첩 블록에서 기다리는 중·`limit` 아래 기다리는 중); 이유가 `onstop` 이름의 `message`이고, 블록이 값을 돌려주지 않은 항목(블록 없는 함수, 시작 전에 멈춘 스레드, kill된 스레드)의 값이며, 중첩 블록의 워커에도 그대로 전해짐; 문자열이 아닌 이유(`404`)는 `PRINT`가 쓰는 대로; `otherwise`의 `err.message`가 그 이유; 실행 중인 `onstop` 블록을 다른 이유의 `KILL_THREAD`가 끝내도, 블록 안의 에러로 끝나도 항목 값은 블록이 실행되던 `STOP_THREAD`의 메시지 |
+| `191_stop_thread_at_return` | 스레드 함수가 끝나는 곳도 멈춤 지점: 마지막 문장이나 `return`에서 스스로 요청한 멈춤(`return STOP_THREAD(...)`, `otherwise return STOP_THREAD(...)`, `if` 안의 `return`, 부른 함수가 돌려준 `STOP_THREAD`, `return KILL_THREAD(...)`)이 `stopped`로 끝나고 돌려준 값은 버려짐; `onstop` 블록은 `return`이 남긴 scope에서 실행; 내장 함수를 스레드 함수로 띄운 `thread a: STOP_THREAD("a", ...)`도 같음; `onstop` 블록이 끝나는 곳도 멈춤 지점이라 블록이 `return [KILL_THREAD(...), 5]`로 스스로 KILL하면 돌려준 값은 버려지고 STOP의 메시지가 남음; 멈춤을 요청한 문장에서 이어서 난 에러(`[STOP_THREAD(...), 1 / 0]`)는 그 에러로 끝남 |
 
 `170_error_on_error_name`(`on` 뒤의 다른 단어)은 삭제했다: 이제 파서의 문법 에러이고,
 `tests/interp_on_error.rs`의 `the_two_word_forms_are_syntax_errors`(Java `OnErrorTest.theTwoWordFormsAreSyntaxErrors`)가
@@ -494,6 +505,15 @@ Java 0.52.0(`088ac7d`)의 묶음이다. 구현은 릴리스 전의 작업 사본
 처음에 `{}`라고 적었다가 이렇게 고쳐졌고(ProperTee `e2eb419`), Java `a23a476`이 190에 그 경우 — 이유 `"first"`의
 `STOP_THREAD` 뒤에 이유 `"second"`의 `KILL_THREAD`가 끝낸 블록, 0으로 나눈 블록 — 를 더해 모든 런타임에 고정했다
 (둘 다 `stopped first`). 이 런타임은 처음 받은 메시지를 지키므로 그대로 같다.
+
+191은 릴리스 뒤에 정한 규칙이다(ProperTee `284d0c7`, Java `634443f`, propertee-js `661c3f0`). Java는 멈춤을 문장을
+끝낸 뒤(`exec(s); coop.yield_()`)와 루프 반복·대기에서만 보았으므로, 스레드가 스스로 요청한 멈춤이 다음 멈춤
+지점보다 먼저 함수를 떠나면 사라졌다: `return STOP_THREAD("me", "giving up")`, `otherwise return STOP_THREAD(...)`,
+조건에서 멈춘 뒤 블록의 `return`, 멈춤을 돌려준 함수를 `return`한 경우가 `"done"`(`ok` true, 이유도 `onstop`
+블록도 없음)으로 끝났고, `thread a: STOP_THREAD("a")`도 `"done"`이었다(0.5.0의 Rust도 같았다). 이제 스레드 함수의
+끝(Java `Scheduler.stopPoint()`)과 내장 함수 스레드 호출의 끝, `onstop` 블록의 끝도 멈춤 지점이다. 다른 스레드·
+monitor·호스트의 멈춤은 차례를 넘겨받은 직후 보므로 원래 사라지지 않았다. 멈춤을 요청한 문장에서 이어 난 에러는
+그 에러로 끝난다.
 
 Rust 쪽:
 
@@ -521,6 +541,11 @@ Rust 쪽:
   (`PROPERTEE2_CMD`; 위치가 밀린 한 줄 입력과, 이름이 된 `on`·이어쓰기를 여는 `onerror`를 새로 고정)가 본다.
   파서 말뭉치(`tools/ast`)에는 v40 입력 — v37·v39 입력 가운데 핸들러가 있는 것의 새 표기(이름 없음·있음) 200개와
   새 입력 92개, 모든 키워드를 핸들러 이름 자리에 둔 입력 — 을 더했고, 무작위 생성기는 같은 난수로 새 표기를 낸다.
+- **멈춤 지점 (Java `634443f`).** `CoopHandle::stop_point`(Java `Scheduler.stopPoint()`: 중단 검사 없이 이 fiber의
+  멈춤만 본다)를 세 곳에서 부른다: `call_user`에서 스레드 함수의 본문이나 `return` 뒤, 프레임을 내리기 전(그래서
+  `onstop` 블록이 `return`이 남긴 scope에서 실행되고 돌려준 값은 버려진다); `run_on_stop`에서 블록의 본문이나
+  `return` 뒤(블록이 스스로 요청한 `KILL_THREAD`가 블록을 끝내고, 돌려준 값은 버려진다); 워커에서 `invoke_named`
+  뒤(내장 함수가 스레드 함수인 경우).
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 

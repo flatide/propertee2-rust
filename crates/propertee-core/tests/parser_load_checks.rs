@@ -132,7 +132,7 @@ fn fixtures_refused_at_load() {
             }
         }
     }
-    assert_eq!(others, 186 - refused.len());
+    assert_eq!(others, 187 - refused.len());
 }
 
 /// `break` and `continue` act on a loop around them in the same function body: an `if` and a

@@ -827,8 +827,28 @@ crate는 0.5.0이고 `dist/` 전부(정적 Linux, macOS, wasm)를 다시 빌드�
 `STOP_THREAD("a", "b")`(키 둘)가 이제 에러 없이 `a`를 이유 `"b"`로 멈춘다는 것도 적었다. 남은 것:
 
 - 플레이그라운드의 `KILL_THREAD` 설명은 항목 값을 "멈춤의 메시지 — 이유, 또는 누가 멈췄는지"라고만 적어, 이미
-  멈춘 스레드를 kill하면 처음 메시지가 남는다는 것(fixture 190)을 말하지 않는다. `STOP_THREAD`의 실패 목록에는
-  인자 없는 호출이 빠져 있다. 영문은 propertee-js 플레이그라운드와 같은 글이라, 고친다면 둘을 함께 고친다.
+  멈춘 스레드를 kill하면 처음 메시지가 남는다는 것(fixture 190)을 말하지 않았고, `STOP_THREAD`의 실패 목록에는
+  인자 없는 호출이 빠져 있었다. 사용자 요청으로 Rust 플레이그라운드의 영문·한국어 설명에 더했다(2026-12-01, 0.5.0
+  뒤): 이미 멈춘 스레드는 처음 메시지를 지키고 끝난 스레드는 그대로라는 것, 인자 없는 호출과 검사 순서(키를 모두
+  검사한 뒤에야 멈춘다). 그 영문은 propertee-js 플레이그라운드와 같던 글이라, 이제 JS 쪽이 옛 글이다.
 - 스펙은 자기 자신을 멈춘 워커가 "다음 멈춤 지점 — 호출 바로 뒤"에 끝난다고 적는다. 그러나 `return
-  STOP_THREAD("me")`는 문장 끝의 멈춤 지점보다 먼저 함수를 떠나, 항목이 `done`, 값 `{}`가 된다. Java와 Rust가
-  같으므로 고칠 것은 스펙의 문장이다(정할 일).
+  STOP_THREAD("me")`는 문장 끝의 멈춤 지점보다 먼저 함수를 떠나, 항목이 `done`, 값 `{}`가 된다(Java와 Rust가
+  같다). 사용자 요청으로 검토한 결론(2026-12-01): 스펙 문장이 아니라 동작을 고치는 쪽을 권한다. Java는 멈춤을 문장을
+  끝낸 뒤(`exec(s); coop.yield_()`)와 루프 반복·대기에서만 보므로, 스스로 멈춘 뒤 다음 문장 끝보다 먼저 스레드 함수를 떠나면 멈춤이
+  사라진다 — `return STOP_THREAD("me", r)`, `x = f() otherwise return STOP_THREAD("me", r)`(성공 `done`으로
+  끝나 `otherwise`도 성공으로 본다), 조건에서 멈춘 뒤 블록의 `return`, `return helper()`(헬퍼가 멈춤을 돌려줄 때),
+  `thread a: STOP_THREAD("a")`. 다른 스레드·monitor·호스트의 멈춤은 차례를 넘겨받은 직후 보므로 사라지지 않는다.
+  같은 의도가 문장 배치에 따라 `stopped`와 `done`으로 갈리고, 구현체끼리도 이미 어긋난다: 조건 뒤 `return`은 Java
+  `done 5`, JS `stopped r`; `thread a: STOP_THREAD("a")`는 Java `done {}`, JS `Unknown function 'STOP_THREAD'`.
+  제안: 워커의 스레드 호출이 끝나는 곳도 멈춤 지점으로 보아, 멈춤이 남아 있으면 돌려준 값은 버리고(스펙이 호스트
+  호출에 이미 쓰는 원칙) `onstop` 블록을 `return`한 때의 scope에서 실행한 뒤 `stopped`로 끝낸다. 기존 fixture는
+  이 경우를 쓰지 않아 그대로다. 정할 것: `onstop` 블록 안에서 스스로 KILL한 뒤의 `return`(지금 `[ {}, 5 ]` 같은
+  값)도 같은 원칙으로 메시지로 할지, 스스로 멈춘 뒤 같은 문장의 에러는 지금처럼 에러로 둘지. 고친다면 스펙과
+  Java(기준)가 먼저이고 Rust(`call.rs` `call_user`, `multi.rs` 워커 끝)와 JS가 따른다.
+  **결정(2026-12-01):** 사용자가 이 규칙을 스펙 v0.40.0에 더하고(ProperTee `284d0c7`, "릴리스 뒤에 정함") Java
+  `634443f`·propertee-js `661c3f0`에 fixture 191과 함께 넣었다(커밋만, 푸시 전). 정할 것 둘은 이렇게 정해졌다:
+  `onstop` 블록의 끝도 멈춤 지점이라 블록이 스스로 요청한 KILL 뒤의 `return` 값은 버려지고 STOP의 메시지가
+  남으며, 같은 문장에서 이어 난 에러는 에러로 끝난다. Rust는 Java를 그대로 따랐다: `CoopHandle::stop_point`(Java
+  `Scheduler.stopPoint()`)를 `call_user`(스레드 함수의 본문·`return` 뒤, 프레임을 내리기 전), `run_on_stop`(블록의
+  본문·`return` 뒤), 워커의 `invoke_named` 뒤에서 부른다. fixture 191이 네이티브·wasm에서 통과하고, 0.5.0 때
+  `done`이던 자기 멈춤 스크립트들이 `634443f` jar와 같다.

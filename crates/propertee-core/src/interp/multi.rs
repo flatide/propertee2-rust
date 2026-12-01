@@ -625,6 +625,10 @@ impl MultiRun {
             Ok(()) => self.interp.invoke_named(&mut cx, &p.func_name, p.args, &p.call_span).await,
             Err(e) => Err(e.into()),
         };
+        // Java `stopPoint()` after `invokeNamed` (spec v0.40.0, Java `634443f`): a built-in as the
+        // thread's function — `thread a: STOP_THREAD("a")` — ends stopped too, and what it
+        // returned is dropped (a script function's end is one already: `call_user`)
+        let r = r.and_then(|v| cx.coop.stop_point().map(|()| v).map_err(Flow::from));
         match r {
             // the returned value itself (Java `Result.ok(r)`): it may be shared with the
             // snapshot, a built-in property or another entry

@@ -105,6 +105,8 @@ const FIXTURES: &[&str] = &[
     "189_handler_names",
     // spec v0.40.0: STOP_THREAD/KILL_THREAD take a key or an array of keys, and a reason
     "190_stop_thread_reason",
+    // spec v0.40.0: the end of a thread's function is a stop point (Java 634443f)
+    "191_stop_thread_at_return",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -463,11 +465,12 @@ fixture_tests! {
     f185_stop_from_monitor => "185_stop_from_monitor", f186_error_stop_thread_arguments => "186_error_stop_thread_arguments",
     f187_error_on_stop_place => "187_error_on_stop_place", f188_error_on_stop_twice => "188_error_on_stop_twice",
     f189_handler_names => "189_handler_names", f190_stop_thread_reason => "190_stop_thread_reason",
+    f191_stop_thread_at_return => "191_stop_thread_at_return",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 184);
+    assert_eq!(FIXTURES.len(), 185);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

@@ -9953,28 +9953,40 @@ end
 x = null > f(-null, -null, not [1, 2] or true.x)
 x = f() otherwise (1 - [1..3]) % null.1
 otherwise
-@@ presoup00004 333
-// Test map extension functions
+@@ presoup00004 1040
+// Test string matching functions
 
-obj = {"a": 1, "b": 2, "c": 3}
+// CONTAINS
+PRINT(CONTAINS("hello world", "world"))
+PRINT(CONTAINS("hello world", "xyz"))
+PRINT(CONTAINS("", ""))
+PRINT(CONTAINS("abc", ""))
 
-// VALUES
-vals = VALUES(obj)
-PRINT(vals)
+// STARTS_WITH
+PRINT(STARTS_WITH("hello world", "hello"))
+PRINT(STARTS_WITH("hello world", "world"))
+PRINT(STARTS_WITH("", ""))
 
-// ENTRIES
-entries = ENTRIES(obj)
-loop e in entries do
-    PRINT(e.key, e.value)
-end
+// ENDS_WITH
+PRINT(ENDS_WITH("hello world", "world"))
+PRINT(ENDS_WITH("hello world", "hello"))
+PRINT(ENDS_WITH("file.csv", ".csv"))
 
-// MERGE
-m1 = {"x": 1, "y": 2}
-m2 = {"y": 99, "z": 3}
-merged = MERGE(m1, m2)
-PRINT(merged)
-// originals unchanged
-PRINT(m1)
+// MATCHES (with proper \d escape now)
+PRINT(MATCHES("error: timeout at line 5", "error.*timeout"))
+PRINT(MATCHES("info: all ok", "error.*timeout"))
+PRINT(MATCHES("report_20240101.csv", "^report_\\d{8}\\.csv$"))
+PRINT(MATCHES("abc123", "^[a-z]+\\d+$"))
+
+// REGEX_FIND (spec v0.29.0: a match object — the whole match in .match, group N in .groups.N)
+parts = REGEX_FIND("status=200 time=45ms", "status=(\\d+)")
+PRINT(parts.match)
+PRINT(parts.groups.1)
+
+noMatch = REGEX_FIND("hello world", "xyz(\\d+)")
+PRINT(noMatch == {})
+
+date = REGEX_FIND("2024-01-15", "(\\d{4})-(\\d{2})-(\\d{2})"
 =
 +
 {
@@ -10033,10 +10045,9 @@ b
 on
 thread
 as
-@@ presoup00008 109
-// Test: LEN on a non-collection is an error (spec v0.7.0 #7)
-PRINT(LEN("hello"))
-PRINT
+@@ presoup00008 94
+// Test: single-argument RANDOM was removed (spec v0.7.0 #5)
+r = RANDOM(
 debug
 $
 limit
@@ -10052,11 +10063,10 @@ end
 otherwise return
 f()
 not null otherwise and limit , . infinite x then then "s" 2 .. : elseif : ::
-@@ presoup00010 210
-// Test: SLICE(arr, start, count) — third argument is a count (spec v0.7.0 #6)
-data = [10, 20, 30, 40, 50]
-
-PRINT(SLICE(data,
+@@ presoup00010 152
+// Test: loop condition must be boolean (spec v0.7.0 #1)
+i = 0
+loop i
 * infinite < * * } . break } thread infinite "s" [ else if return : limit loop not
 @@ presoup00011 320
 // spec v0.31.0: FORMAT(format, values...) fills {} and {pattern} placeholders in order
@@ -10104,10 +10114,12 @@ m
 -
 and
 thread
-@@ presoup00013 105
-// Test: null in a condition is a runtime error (spec v0.8.0 #4 + v0.7.0 #1)
-x = null
-if x * * null end .
+@@ presoup00013 161
+// Test: JSON null round-trips losslessly (spec v0.8.0 #4)
+src = "{\"a\":null,\"b\":{},\"c\":[1,null]}"
+res = JSON_PARSE(src)
+PRINT(res.ok)
+PRINT( * * null end .
 @@ presoup00014 480
 loop v in m::h(1) do
 function fn(p, q) do
@@ -10183,14 +10195,14 @@ y.z = 2.5 != null otherwise continue
 return
 a.$k = f([1..3], f(([1..3])."k", (1 - 1), [1, 2]))
 ] 1 ) or 2 on if end and multi :: x and } thread :
-@@ presoup00019 159
-// Test: explicit key that matches auto-generated key causes error
-function worker() do
+@@ presoup00019 150
+// Test: Duplicate key via dynamic + static is a runtime error
+function dummy() do
     return 1
 end
 
+key = "dup"
 multi result do
-    thread $ do
 or
 function
 }
@@ -10198,11 +10210,10 @@ $
 ,
 }
 *
-@@ presoup00020 280
-// Test: Built-in properties (passed via -p flag)
-// This test requires: node pt.js -p '{"width":100,"height":200,"name":"test"}' test/34_builtin_properties.pt
-// The run_tests.sh runner handles this via a special case.
-PRINT(width
+@@ presoup00020 149
+// Test: Complex expression evaluation
+// Operator precedence and associativity
+PRINT(2 + 3 * 4 - 1)
 and error multi otherwise continue error + : x -
 @@ presoup00021 92
 import lib.util as m
@@ -10264,21 +10275,18 @@ not
 limit
 }
 x
-@@ presoup00023 322
-// Test: Complex expression evaluation
-// Operator precedence and associativity
-PRINT(2 + 3 * 4 - 1)
-PRINT((2 + 3) * (4 - 1))
-PRINT(100 / 10 / 2)
-PRINT(10 % 3 + 1)
+@@ presoup00023 179
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
 
-// Nested function calls
-PRINT(MAX(MIN(10, 20), MIN(30, 5)))
-PRINT(ABS(MIN(-3, -7)))
+function dummy() do
+    SLEEP(50)
+    return
+end
 
-// Boolean expressions
-PRINT(true or false and false)
-PRINT((true
+multi do
+    thread : dummy()
+monitor
 , ] 
 
 @@ presoup00024 21
@@ -10342,27 +10350,62 @@ onerror e do
 end
 PRINT("start")
 config = UNWRAP(ERR("no such file"), "config read") + function ] loop on } then
-@@ presoup00027 210
-// Test: Dynamic thread key with # prefix works (no naming restrictions)
-function dummy() do
-    return 1
+@@ presoup00027 766
+// Test: Dynamic thread keys — $var and $(expr) syntax
+function worker(name) do
+    return name + " done"
 end
 
-key = "#custom"
-multi result do
-    thread $::key: dummy()
+// Test 1: $var key
+key1 = "alpha"
+multi r1 do
+    thread $::key1: worker("A")
 end
-PRINT(
+PRINT("var key:", r1.alpha.value)
+
+// Test 2: $(expr) key
+prefix = "beta"
+multi r2 do
+    thread $(::prefix + "_key"): worker("B")
+end
+PRINT("expr key:", r2.beta_key.value)
+
+// Test 3: Dynamic keys in loop
+names = ["x", "y", "z"]
+multi r3 do
+    loop name in ::names do
+        thread $name: worker(name)
+    end
+end
+PRINT("x:", r3.x.value)
+PRINT("y:", r3.y.value)
+PRINT("z:", r3.z.value)
+PRINT("len:", LEN(r3))
+
+// Test 4: Mixed static + dynamic
+dynKey = "dyn"
+multi r4 do
+    thread stat: worker("S")
+    thread $::dynKey: worker("D")
+end
 in return . f on = onstop 2 x
-@@ presoup00028 205
-// Test: Duplicate key via dynamic + static is a runtime error
-function dummy() do
-    return 1
+@@ presoup00028 360
+// Test: Thread spawn key types — auto-coerce to string
+function dummy(x) do
+    return x * 10
 end
 
-key = "dup"
+key = 42
 multi result do
-    thread dup: if return infinite , then multi or + : 1 on onerror x = do )
+    thread $::key: dummy(1)
+    thread $(true): dummy(2)
+    thread 99: dummy(3)
+    thread "named": dummy(4)
+end
+
+PRINT(result."42".value)
+PRINT(result."true".value)
+PRINT if return infinite , then multi or + : 1 on onerror x = do )
 @@ presoup00029 191
 function fn(p, q) do
 x = [1, 2]
@@ -10378,21 +10421,29 @@ monitor
 null
 {
 b
-@@ presoup00030 252
-// Test: Sequential multi blocks
-function addOne(n) do
-    return n + 1
-end
+@@ presoup00030 456
+// Test: String escape sequences
 
-multi r1 do
-    thread a: addOne(10)
-end
+// Basic strings (no escapes)
+PRINT("hello")
+PRINT("with spaces")
+PRINT("")
+PRINT("123")
 
-PRINT(r1.a.value)
+// Escape: quote and backslash
+PRINT("she said \"hi\"")
+PRINT("back\\slash")
 
-multi r2 do
-    thread b: addOne(::r1.a.value)
-end monitor + 2 elseif and thread "s" / otherwise onstop elseif a %
+// Escape: newline and tab
+PRINT("line1\nline2")
+PRINT("col1\tcol2")
+
+// Unrecognized escape — preserved as-is
+PRINT("\d")
+
+// Object key with escape
+obj = {"key\twith\ttab": 42}
+PRINT(obj monitor + 2 elseif and thread "s" / otherwise onstop elseif a %
 @@ presoup00031 605
 // spec v0.39.0: KILL_THREAD ends a thread without its `onstop` block, and ends a block that runs;
 // a second STOP_THREAD changes nothing, and a thread that has ended is left as it is
@@ -10428,21 +10479,14 @@ b
 +
 then
 (
-@@ presoup00032 286
-// Test: Thread spawn key types — auto-coerce to string
-function dummy(x) do
-    return x * 10
+@@ presoup00032 173
+// Test: Dynamic thread key with # prefix works (no naming restrictions)
+function dummy() do
+    return 1
 end
 
-key = 42
-multi result do
-    thread $::key: dummy(1)
-    thread $(true): dummy(2)
-    thread 99: dummy(3)
-    thread "named": dummy(4)
-end
-
-PRINT(result. ==
+key = "#custom"
+multi result do ==
 if
 <
 break
@@ -10451,26 +10495,26 @@ continue
 )
 $
 ]
-@@ presoup00033 320
-// Test: Monitor can read thread result status during execution
+@@ presoup00033 331
+// Test: Thread result status field
+// Results have {status, ok, value} format
 
-function fast() do
-    return "done!"
+function worker() do
+    return 42
 end
 
-function slow() do
-    SLEEP(250)
-    return "finished"
+function failing() do
+    ::badvar = 1
+    return 0
 end
 
 multi result do
-    thread a: fast()
-    thread b: slow()
-monitor 100
-    PRINT(result.b.status)
+    thread good: worker()
+    thread bad: failing()
 end
 
-PRINT(result.a. a on otherwise otherwise thread .
+PRINT(result.good.status)
+PRINT(result.good.ok) a on otherwise otherwise thread .
 @@ presoup00034 208
 // spec v0.26.0: FILE_LINES is not a Result — a file that cannot be read is a runtime error at the call
 PRINT("before")
@@ -10730,9 +10774,9 @@ f(m::h(1).$(1)) + ::g + [1..3] - b
 otherwise "s" otherwise return true."k" * ([1, 2])
 otherwise return
 not [1..3] ) % then != then function continue if
-@@ presoup00052 74
-// Test: Accessing undefined variable should error
-PRINT *
+@@ presoup00052 79
+// Test: Type error - adding boolean + boolean should error
+x *
 "k"
 "s"
 not
@@ -10794,12 +10838,9 @@ or
 ::
 error
 1
-@@ presoup00058 164
-// Test: Loop without 'infinite' should error after max iterations (1000)
-i = 0
-loop true do
-    i = i + 1
-end $ not , continue in . > , on f import x , + = 2 :: ..
+@@ presoup00058 119
+// Test: Logical AND with non-boolean should error
+PRINT(1 and 2) $ not , continue in . > , on f import x , + = 2 :: ..
 @@ presoup00059 291
 function fn(p, q) do
 loop v in "s" do
@@ -10927,9 +10968,15 @@ end
 
 if x > 100 then
     PRINT 2 - onstop not infinite do : limit
-@@ presoup00065 76
-// 63_range_step_zero.pt
-a = [1
+@@ presoup00065 124
+// 62_range_array.pt
+a = [1..5]
+PRINT(a)
+
+b = [1..6, 2]
+PRINT(b)
+
+c = [10..5, 1
 <
 on
 in
@@ -11296,31 +11343,14 @@ b
 return
 do
 loop
-@@ presoup00085 310
-PRINT("module top level must not run")
+@@ presoup00085 68
+PRINT("old top level must not run")
 
-function init(n) do
-    ::n = n
-end
-
-function bump() do
-    ::n = ::n + 1
-    return helper()
-end
-
-function helper() do
-    return ::n
-end
-
-function read() do
-    return ::n
-end
-
-function touch(a) do
-    a. )
-elseif
-break
-limit
+function version() do
+otherwise
+@@ presoup00086 161
+// Test: ignored function produces runtime error
+x = SHELL("echo hello"
 -
 /
 otherwise
@@ -11328,191 +11358,393 @@ monitor
 )
 otherwise
 continue
-@@ presoup00086 133
-// Test: ignored function produces runtime error
-x = SHELL multi } function > .. and , :: [ >= != < loop else + elseif elseif == + in
-@@ presoup00087 234
-// Test: :: read in function inside multi block (reads from global snapshot)
-x = 100
-y = "hello"
-
-function readGlobals() do
-    return TO_STRING(::x) + " " + ::y
-end
-
-multi res do
-    thread r: readGlobals()
-end
-
-PRINT(res.r.value) !=
-@@ presoup00088 130
-onerror failure do
-x = [1..3]
-return f(b != 2.5, f(), m::h(1)).1
-end
-
-debug in b ) 1 else $ error [ f as continue loop otherwise ,
-@@ presoup00089 51
-
-+ 
- .. != and .. + x infinite b then - "s" >= true
-@@ presoup00090 197
-onerror failure do
-a.$k = true
-loop k, v in f(b) + -a - 1 + (2.5) infinite do
-x = f(m::h(1), (a), (a.x))
-y.z = f(null)
-end
-break
-end
- * ] then return * * ( f and if . loop ( 2 b infinite import a <
-@@ presoup00091 93
-// Test: Loop without 'infinite' should error after max iterations (1000)
-i =
-multi
-or
-return
-@@ presoup00092 620
-if f(f("s", 1) != m::h(1) + "s", b % b == 2.5 <= [1..3]) then
-
-elseif (f(b)) then
-return
-loop k, v in not [1, 2].$(1) > (f(f(), 2.5)) infinite do
-x = f(f(f(1), a * f(f())), m::h(1), [1..3])
-a.$k = f().$::v
-end
+::
+error
 else
-2.5 otherwise --{"k": 1} % f(not ::g, null)
+multi
+}
+function
+>
+..
+and
+,
+::
+[
+@@ presoup00087 600
+// spec v0.20.0: _ARGS — the positional invocation arguments (everything after the
+// script on the CLI) as a string array. Harness-injected here as alpha, beta, 42.
+PRINT(LEN(_ARGS))
+PRINT(_ARGS.1)
+PRINT(_ARGS.2, _ARGS.3)
+
+// arguments are strings — data entry into numbers is explicit (nominal identity)
+PRINT(TYPE_OF(_ARGS.3))
+PRINT(TO_NUMBER(_ARGS.3) + 1)
+
+loop a in _ARGS do
+    PRINT("-", a)
 end
-loop v in m::h(1) > m::h(1) do
-(2.5 % "s" < 1) or f({"k": 1}).$(1)
-::g = (m::h(1))
-otherwise continue
-x = (-"s" >= "s" == [1..3]) or f()
+
+// visible in workers like any global, via the :: snapshot
+function nth(i) do
+    return ::_ARGS.$i
+end
+multi r do
+    thread w: nth(2)
+end
+PRINT("worker:", r.w.value and 1 else + elseif elseif
+@@ presoup00088 287
+// Test: Thread purity - assignments in thread create local vars, not global writes.
+// Inside a function in multi, x = 999 creates a local variable.
+// The global 'x' remains unchanged after the multi block.
+x = 10
+
+function localWriter( 
+ - + b multi 2 = continue loop 
+ * 007 ) ) in ,
+@@ presoup00089 166
+// spec v0.17.0: an empty search string is a runtime error (every boundary would "match")
+PRINT
+== + limit debug otherwise debug in b ) 1 else $ error [ f as continue
+@@ presoup00090 68
+on error do
+return f(([1..3].$(1)))
+end on
+2
+x
+infinite
+b
+then
+-
+"s"
+@@ presoup00091 185
+onerror failure do
+::g = [1..3]
+end
+if f() then
+
+elseif (f()) then
+
+else
+
 end
 multi r limit 2 do
 thread k: f(1)
 thread : g()
 monitor 10
-continue
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-y.z = f()
+return [1..3]
 end
-x = --null / 1 % f([1..3], "s", b)
-end ] true / 1 on 2 else * = a end not ( :
+::g = {"k": 1}
+: "k" return * :
+@@ presoup00092 54
+a.$k = f((-m::h(1) < (a)), null, [1, 2].$v) f and if .
 @@ presoup00093 573
+// Test: monitor is a watchdog thread — fresh locals per iteration, loops and
+// function calls usable in the body, captured result snapshot readable
+function quick(n) do
+    return n * 2
+end
+
+function fmt(done, total) do
+    return "done=" + TO_STRING(done) + "/" + TO_STRING(total)
+end
+
+multi result do
+    thread a: quick(3)
+    thread b: quick(4)
+monitor 40
+    done = 0
+    loop key, val in result do
+        if val.status == "done" then
+            done = done + 1
+        end
+    end
+    PRINT(fmt(done, LEN(result))) ..
+error
+thread
+else
+.
+x
+otherwise
+"s"
+=
+multi
+@@ presoup00094 163
+// Test: Variable types and basic assignment
+x = 10
+PRINT(x)
+
+y = 3.14
+PRINT(y)
+
+s = "hello"
+PRINT(s)
+
+b = true
+PRINT(
+import end true return f then :: + and limit
+@@ presoup00095 194
 import lib.util as m
 onerror do
-if (f(1, [1, 2], b == [1..3])) then
-::g = f((m::h(1) and m::h(1).$v), "s")
-y.z = {"k": 1} == ::g % ("s") * f([1..3], 2.5, {"k": 1}) and f([1..3] < "s" % [1..3])
-y.z = f()
-elseif b then
-::g = f(1.x + f(m::h(1), b, [1, 2]) == true, 1, [1..3].$v) otherwise (f("s", null) - a)
-else
-y.z = [1..3] * true and 2.5 * {"k": 1} < ([1..3]) + 1
+return "s"
+loop (f(b)) do
+x = not {"k": 1} + f() <= ::g == a == [1..3].$(1)
+::g = "s" > f(f(f(), f()), "s", a).1
 end
-if null then
-a.$k = ::g.x
-a.$k = {"k": 1} or [1..3]
-otherwise err do
-
 end
-elseif "s" % ::g >= b == ::g."k" then
-y.z = null
-x = a
-else
-y.z = {"k": 1}
-end
-x = a > true otherwise break
-end
- "s" function limit
-@@ presoup00094 79
+continue . >= ) * b return "s" as : :: if
+@@ presoup00096 192
 onerror failure do
+loop v in f({"k": 1}) do
+a.$k = {"k": 1} <= 2.5
+::g = (f())
+end
+a.$k = (true) otherwise return f()
+end
+y.z = f() ..
+do
+in
+end
+2
+"s"
+{
+then
++
+:
+)
+%
+[
+infinite
+/
+1
+on
+2
+else
+*
+@@ presoup00097 63
 
+not
+(
+:
+infinite
+return
+or
+elseif
+onstop
+-
+==
+1
+monitor
+then
+]
+@@ presoup00098 173
+import lib.util as m
+onerror do
+function fn(p, q) do
+
+return {"k": 1}
+end
 end
 
-return otherwise ) error function and : and false x in
-@@ presoup00095 122
+monitor ] infinite function x } function ) otherwise return "s" > not otherwise as do . loop }
+@@ presoup00099 981
+// spec v0.31.0: ALIGN_LEFT/ALIGN_RIGHT/ALIGN_CENTER(value, width) pad the value as PRINT shows it
+// with spaces to `width` columns; centering puts an odd space on the right
+PRINT("[" + ALIGN_LEFT("ab", 6) + "] [" + ALIGN_RIGHT("ab", 6) + "] [" + ALIGN_CENTER("ab", 6) + "] [" + ALIGN_CENTER("ab", 7) + "]")
+
+// any value, as PRINT shows it; longer text is not cut; a whole decimal width
+PRINT("[" + ALIGN_RIGHT(42, 5) + "] [" + ALIGN_LEFT(true, 6) + "] [" + ALIGN_LEFT([1, "a"], 12) + "] [" + ALIGN_RIGHT({}, 4) + "]")
+PRINT("[" + ALIGN_LEFT("long text", 3) + "] [" + ALIGN_RIGHT("x", 0) + "] [" + ALIGN_CENTER("", 3) + "] [" + ALIGN_LEFT("a", 2.0) + "]")
+
+// columns: a Hangul syllable, a Han character, kana, a fullwidth letter and most emoji take two
+PRINT("[" + ALIGN_LEFT("사과", 6) + "] [" + ALIGN_RIGHT("漢字", 6) + "] [" + ALIGN_LEFT("カナ", 6) + "] [" + ALIGN_LEFT("ＡＢ", 6) + "] [" + ALIGN_LEFT("😀", 4)
+( loop function [ 2 , limit 
+ , % >= < otherwise * and
+@@ presoup00100 50
+ , 0 multi and * end then f == monitor < : + error
+@@ presoup00101 143
 // Test: Basic thread execution and interleaving
 function worker(id) do
-    PRINT("start "
-: "s" debug on end and [ * .. {
-@@ presoup00096 529
-import lib.util as m
+    PRINT("start " + TO_STRING(id))
+    PRINT("end " + TO_STRING(id))
+,
+@@ presoup00102 122
+x = (::g) or not b != f(1 or f(), ([1..3]), m::h(1)).$::v else
+<
+in
+}
+-
+and
+]
+limit
+=
+or
+}
+=
+return
+..
+infinite
+if
+"s"
+"s"
+@@ presoup00103 87
+// Test: If/else branching
+x = 10
+
+if x > 5 then
+    PRINT("x > 5")
+end
+
+if
+else + then
+@@ presoup00104 100
+// Test: thread outside multi block is a runtime error
+function worker() ) return = - on loop return
+@@ presoup00105 292
+// spec v0.37.0: an error in the handler ends it and is reported as [HANDLER ERROR]; the run
+// fails with the first error, and the handler is not entered again
+onerror e do
+    PRINT("handler starts:", e.message)
+    PRINT(e.missing)
+    PRINT("never" x
+in
+onerror
+/
+:
+:
+"s"
+debug
+on
+end
+and
+@@ presoup00106 426
 onerror failure do
-return m::h(1) - not 1
 multi r limit 2 do
 thread k: f(1)
 thread : g()
 monitor 10
-x = true
-otherwise f()
-x = null
+::g = f((f(::g < {"k": 1})), (-"s"))
+::g = f(a, b != (::g), 1 / true and 1 > 1) > ::g % -1 - not null <= 2.5 otherwise f([1..3], [1..3] == a == [1, 2])
 end
-f(f(("s" and b)), true) otherwise return
-end
-f() >= ::g >= m::h(1) != b + f() otherwise err do
-if f(f(a)."k", 2.5) then
-
-elseif 2.5."k" - -"s"."k" then
-
-else
-y.z = a == a
-otherwise f() != not true - a
-otherwise break
-y.z = f() >= f() + f(f(a >= [1..3], 1 / 2.5), f(a / m::h(1)))
-end
-::g = not null and a."k"."k"
+a.$k = not (::g >= f() >= [1, 2])
 otherwise return
-f([1..3] / [1, 2], 2.5 * a, a.$v)
 end
-:: ==
-@@ presoup00097 212
-import util.file as file
-import util.file.1 as old
+loop k, v in a - b + (2.5) infinite do
 
-file::init(4)
-PRINT(file::bump())
-PRINT(old::version())
+end
+x = (f() == 1 - a.$(1))
+x else function . $ : "k" not elseif loop 
+ loop then : infinite :: ..
+@@ presoup00107 1282
+// spec v0.31.0: ALIGN_LEFT/ALIGN_RIGHT/ALIGN_CENTER(value, width) pad the value as PRINT shows it
+// with spaces to `width` columns; centering puts an odd space on the right
+PRINT("[" + ALIGN_LEFT("ab", 6) + "] [" + ALIGN_RIGHT("ab", 6) + "] [" + ALIGN_CENTER("ab", 6) + "] [" + ALIGN_CENTER("ab", 7) + "]")
 
-a = [1, 2]
-b = file::touch(a)
-b.2 = 8
-PRINT(a)
-PRINT(b)
+// any value, as PRINT shows it; longer text is not cut; a whole decimal width
+PRINT("[" + ALIGN_RIGHT(42, 5) + "] [" + ALIGN_LEFT(true, 6) + "] [" + ALIGN_LEFT([1, "a"], 12) + "] [" + ALIGN_RIGHT({}, 4) + "]")
+PRINT("[" + ALIGN_LEFT("long text", 3) + "] [" + ALIGN_RIGHT("x", 0) + "] [" + ALIGN_CENTER("", 3) + "] [" + ALIGN_LEFT("a", 2.0) + "]")
 
+// columns: a Hangul syllable, a Han character, kana, a fullwidth letter and most emoji take two
+PRINT("[" + ALIGN_LEFT("사과", 6) + "] [" + ALIGN_RIGHT("漢字", 6) + "] [" + ALIGN_LEFT("カナ", 6) + "] [" + ALIGN_LEFT("ＡＢ", 6) + "] [" + ALIGN_LEFT("😀", 4) + "]")
+PRINT(LEN("사과"), LEN(ALIGN_LEFT("사과", 6)), LEN("😀"), LEN(ALIGN_LEFT("😀", 4)))
+
+// a combining accent, and the vowel and final consonant of a decomposed Hangul syllable, take none
+PRINT("[" + ALIGN_LEFT("é", 3) + "] [" + ALIGN_LEFT("한", 4) + "]", LEN("é"), LEN("한")
+$ - not or . . then == elseif + then = 1 :: "s" -
+@@ presoup00108 939
+// spec v0.37.0: a worker's entry is a Result, so `otherwise` reads it. In a monitor it reads the
+// captured entry as UNWRAP does: a running entry gives the fallback, a finished one its thread
+// information. A `return` in a monitor body ends that iteration, as in a function.
+function work(n) do
+    SLEEP(30)
+    return n * 10
+end
+function fails() do
+    return 1 / 0
+end
 multi r do
-    thread read: file::read( elseif
-@@ presoup00098 112
-// Test: ignored function produces runtime error
-x = SHELL("echo hello"
-..
-error
-a
-as
-)
-infinite
-f
-error
-f
-and
-
-
-@@ presoup00099 101
-::g
-f } else if error then if , return error error not infinite 007 null { monitor elseif onerror and
-@@ presoup00100 145
-onerror failure do
-
+    thread a: work(4)
+    thread b: fails()
+monitor 10
+    info = r.a otherwise return {}
+    PRINT("finished:", info.key, info.functionName, info.state, info.returnValue)
 end
-f({"k": 1} % f(a), -true > m::h(1), --"s") != ((true)) >= 2.5.1 + {"k": 1}
-::g = f((true), [1..3].$v, ((m::h(1).x))) or
--
-@@ presoup00101 402
+n = r.a otherwise 0
+m = r.b otherwise -1
+PRINT(n, m)
+
+// break and continue in a setup act on their loop: one around the block leaves the setup, and
+// the threads it collected do not start; one inside the setup leaves it running
+loop i in [1, 2, 3] do
+    multi s do
+        if ::i == 2 then
+            continue
+        end
+        loop j in [1, 2] do
+            if j == 1
+(
+@@ presoup00109 422
+// spec v0.19.0: limit 1 runs the workers sequentially, in spawn order —
+// each worker finishes completely before the next is admitted.
+
+function tick(n) do
+    PRINT("run", n)
+    SLEEP(50)
+    return n * 10
+end
+
+multi r limit 1 do
+    loop n in [1..4] do
+        thread $("t" + TO_STRING(n)): tick(n)
+    end
+end
+
+loop key, v in r do
+    PRINT(key, "=", v.value
+do - 007 limit elseif - :: == do - b elseif else return
+@@ presoup00110 3
+ as
+@@ presoup00111 293
+// Test: a nested member write rooted at a global (::g.x) is a global write —
+// banned in the monitor watchdog (and workers) alike; the global is untouched
+g = {"x": 1}
+
+function dummy() do
+    SLEEP(50)
+    return
+end
+
+multi do
+    thread : dummy()
+monitor 10
+    ::g.x
+monitor b } monitor
+@@ presoup00112 475
+-not f() + {"k": 1}.1
+otherwise err do
+y.z = ((f(::g, [1, 2]) == a."k"))
+loop k, v in [1..3].$(1) infinite do
+::g = (({"k": 1} != {"k": 1} > "s" / 2.5))
+y.z = [1, 2] != not ::g.x.$(1)
+otherwise break
+a.$k = f()
+end
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+x = {"k": 1} otherwise break
+::g = ((1.$v)) or -a + {"k": 1}.$v otherwise (f()."k").1
+end
+end
+return [1..3] / 2.5 > true != (f())
+::g = 2.5 % (m::h(1)."k") % f() otherwise break
+do != and 
+ : 2 [ - ( or
+@@ presoup00113 117
+// Test: Basic thread execution and interleaving
+function worker(id return PRINT otherwise : a in - = * } x do if not
+@@ presoup00114 1149
 // Test string matching functions
 
 // CONTAINS
@@ -11528,117 +11760,28 @@ PRINT(STARTS_WITH("", ""))
 
 // ENDS_WITH
 PRINT(ENDS_WITH("hello world", "world"))
-"k" multi limit thread loop infinite ] + a
-@@ presoup00102 409
-// spec v0.20.0: _ARGS — the positional invocation arguments (everything after the
-// script on the CLI) as a string array. Harness-injected here as alpha, beta, 42.
-PRINT(LEN(_ARGS))
-PRINT(_ARGS.1)
-PRINT(_ARGS.2, _ARGS.3)
+PRINT(ENDS_WITH("hello world", "hello"))
+PRINT(ENDS_WITH("file.csv", ".csv"))
 
-// arguments are strings — data entry into numbers is explicit (nominal identity)
-PRINT(TYPE_OF(_ARGS.3))
-PRINT(TO_NUMBER(_ARGS.3) + 1)
+// MATCHES (with proper \d escape now)
+PRINT(MATCHES("error: timeout at line 5", "error.*timeout"))
+PRINT(MATCHES("info: all ok", "error.*timeout"))
+PRINT(MATCHES("report_20240101.csv", "^report_\\d{8}\\.csv$"))
+PRINT(MATCHES("abc123", "^[a-z]+\\d+$"))
 
-loop a in _ARGS do
-    PRINT("-",
-= continue
-@@ presoup00103 391
-// spec v0.37.0: what `otherwise` refuses, each caught as its thread's error Result
-function notResult() do
-    return TO_NUMBER("5") otherwise 0
-end
-function plainObject() do
-    plain = {"status": "error", "ok": false, "value": "x"}
-    return plain otherwise 0
-end
-function notTry() do
-    cfg = ERR("no such file")
-    return cfg.enabled otherwise false
-end
-function failedFallback "k" b
-@@ presoup00104 1160
-// spec v0.37.0: `otherwise` ends a statement and says what to use or do when the Result on its
-// left failed: a value, continue, break, return, or a block
-a = ERR("missing") otherwise 5
-b = OK(3) otherwise 5
-PRINT(a, b)
+// REGEX_FIND (spec v0.29.0: a match object — the whole match in .match, group N in .groups.N)
+parts = REGEX_FIND("status=200 time=45ms", "status=(\\d+)")
+PRINT(parts.match)
+PRINT(parts.groups.1)
 
-// a normal false, 0, "", [] or null is not a failure
-f1 = OK(false) otherwise "failed"
-f2 = OK(0) otherwise "failed"
-f3 = OK("") otherwise "failed"
-f4 = OK([]) otherwise "failed"
-f5 = OK(null) otherwise "failed"
-PRINT(f1, f2, "[" + f3 + "]", f4, f5)
+noMatch = REGEX_FIND("hello world", "xyz(\\d+)")
+PRINT(noMatch == {})
 
-// the fallback is computed only on failure
-function noisy(v) do
-    PRINT("computing", v)
-    return v
-end
-c1 = OK(1) otherwise noisy(2)
-c2 = ERR(1) otherwise noisy(3)
-PRINT(c1, c2)
-
-// a Result as the fallback is unwrapped, one level, and fallbacks chain
-d1 = ERR("a") otherwise OK("b")
-d2 = ERR("a") otherwise ERR("b") otherwise "c"
-d3 = ERR("a") otherwise OK(OK(1))
-PRINT(d1, d2, d3, IS_RESULT(d3))
-
-// continue, break, and a block that names the failure: a global at the top level
-loop item in [OK(1), ERR("bad"), OK(3), ERR({"status": 404}), OK(5), OK(6)] do
-    v = item otherwise err do
-        PRINT("skipped:", TYPE_OF(err.message), err.value) :: . { * function infinite b ..
-@@ presoup00105 482
-// spec v0.21.0: monitor captures project each worker value to thread information.
-function shell_worker() do
-    return SHELL("not-executed-by-core-only-host")
-end
-
-multi result do
-    thread job: shell_worker()
-monitor 1000
-    info = result.job.value
-    PRINT(IS_RESULT(result.job))
-    PRINT(UNWRAP(result.job).key)
-    PRINT(info.id)
-    PRINT(info.key)
-    PRINT(info.functionName)
-    PRINT(info.state)
-    PRINT(info.returnValue.ok)
-elseif break multi + - not { .. and ( or
-@@ presoup00106 117
-// Test: Basic thread execution and interleaving
-function worker(id return PRINT otherwise : a in - = * } x do if not
-@@ presoup00107 432
-// Test map extension functions
-
-obj = {"a": 1, "b": 2, "c": 3}
-
-// VALUES
-vals = VALUES(obj)
-PRINT(vals)
-
-// ENTRIES
-entries = ENTRIES(obj)
-loop e in entries do
-    PRINT(e.key, e.value)
-end
-
-// MERGE
-m1 = {"x": 1, "y": 2}
-m2 = {"y": 99, "z": 3}
-merged = MERGE(m1, m2)
-PRINT(merged)
-// originals unchanged
-PRINT(m1)
-PRINT(m2)
-
-// REMOVE_KEY
-reduced = REMOVE_KEY(obj, "b")
-PRINT(reduced
+date = REGEX_FIND("2024-01-15", "(\\d{4})-(\\d{2})-(\\d{2})")
+PRINT(date.match)
+PRINT(date.groups.1)
+PRINT(date.groups.2)
+PRINT(date.groups.
 in
 monitor
 =
@@ -11652,7 +11795,7 @@ end
 ..
 monitor
 elseif
-@@ presoup00108 219
+@@ presoup00115 219
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -11663,30 +11806,17 @@ end
 y.z = f()
 y.z = f()
 multi x multi and monitor - continue
-@@ presoup00109 471
-// Test HAS_KEY built-in function
+@@ presoup00116 151
+// Test: thread outside multi block is a runtime error
+function worker() do
+    return and 1 = infinite x if in { 2 f != $ break + error limit return 
 
-// Basic object key check
-obj = {"name": "Alice", "age": 30, "active": true}
-
-PRINT(HAS_KEY(obj, "name"))
-PRINT(HAS_KEY(obj, "age"))
-PRINT(HAS_KEY(obj, "active"))
-PRINT(HAS_KEY(obj, "missing"))
-PRINT(HAS_KEY(obj, "NAME"))
-
-// Empty object
-empty = {}
-PRINT(HAS_KEY(empty, "anything"))
-
-// Nested object - only checks top-level keys
-nested = {"outer": {"inner": 42}}
-PRINT( and 1 = infinite x if in { 2 f != $ break + error limit return 
-
-@@ presoup00110 119
-// Test: non-boolean elseif condition is a runtime error (spec v0.9.0 #3 + v0.7.0 #1)
-x = .. x do != "s" x then .. loop
-@@ presoup00111 302
+@@ presoup00117 133
+// Test: elseif chains (spec v0.9.0 #3)
+function grade(score) do
+    if score >= 90 then
+        return .. x do != "s" x then .. loop
+@@ presoup00118 302
 // spec v0.37.0: a `return` value starts on the `return` line. Line breaks do not end statements,
 // so this bare `return` would take the next line as its value: refused at load.
 function load(f) do
@@ -11707,11 +11837,11 @@ x
 .
 ::
 as
-@@ presoup00112 34
+@@ presoup00119 34
 [1, 2].1 - {"k": 1} % [1..3]
 end
 x
-@@ presoup00113 149
+@@ presoup00120 149
 onerror failure do
 
 end
@@ -11732,7 +11862,7 @@ otherwise
 ..
 m
 -
-@@ presoup00114 461
+@@ presoup00121 461
 // spec v0.37.0: a `multi` block checks its monitor interval before its setup and before its first
 // worker starts, as it does `limit`, so no worker is alive when the handler starts
 onerror e do
@@ -11748,7 +11878,7 @@ multi r do
 monitor 9007199254740992
     PRINT("never")
 return , end "s" PRINT ) else
-@@ presoup00115 188
+@@ presoup00122 188
 x = f(b, ::g <= null and m::h(1) + not f(2.5, 2.5, "s"), f(-2.5, true, "s") - ::g)
 return -true - [1, 2].$(1)
 [
@@ -11770,7 +11900,7 @@ null
 ==
 a
 otherwise
-@@ presoup00116 1250
+@@ presoup00123 1250
 // spec v0.39.0: STOP_THREAD ends threads of the block. A running one ends at its next stop point
 // (a SLEEP at once), after its function's `onstop` block, whose name tells who stopped it; what
 // the block returns is the entry's value, and the entry reads "stopped" with ok false.
@@ -11812,41 +11942,10 @@ function step(n) do
     if n == 1 then
         STOP_THREAD([3,
 loop 1 otherwise + multi x ] "s" , - continue $ error not , 0 * loop loop a
-@@ presoup00117 740
-// Test: elseif chains (spec v0.9.0 #3)
-function grade(score) do
-    if score >= 90 then
-        return "A"
-    elseif score >= 80 then
-        return "B"
-    elseif score >= 70 then
-        return "C"
-    else
-        return "F"
-    end
-end
-
-loop s in [95, 85, 75, 65] do
-    PRINT(s, "->", grade(s))
-end
-
-// first match wins; later conditions are not evaluated (side effect proves it)
-function check(label, result) do
-    PRINT("eval:", label)
-    return result
-end
-
-if check("first", false) then
-    PRINT("branch: first")
-elseif check("second", true) then
-    PRINT("branch: second")
-elseif check("third", true) then
-    PRINT("branch: third")
-end
-
-// elseif without else — no branch taken
-x = 5
-if x import
+@@ presoup00124 168
+// Test: member access on null is a runtime error (spec v0.8.0 #4)
+obj = JSON_PARSE("{\"user\":null}").value
+PRINT(HAS_KEY(obj, "user" import
 >=
 2
 then
@@ -11854,12 +11953,12 @@ null
 ==
 or
 error
-@@ presoup00118 26
+@@ presoup00125 26
 
 - - . on == and + < 
  
  .
-@@ presoup00119 388
+@@ presoup00126 388
 // Test: Scope rules - local vs global
 x = "global"
 
@@ -11884,47 +11983,38 @@ function outer() do
     a = 10
     function inner
 on thread break not thread * otherwise end
-@@ presoup00120 377
-// Test: Dynamic spawning via loop in multi block
-function square(n) do
-    return n * n
+@@ presoup00127 355
+// Test: Multi result collection — named access, LEN(), iteration
+function double(n) do
+    return n * 2
+end
+
+function triple(n) do
+    return n * 3
 end
 
 multi result do
-    i = 1
-    loop i <= 3 infinite do
-        thread : square(i)
-        i = i + 1
-    end
+    thread d: double(5)
+    thread t: triple(5)
 end
 
-// Access results by positional index (auto-keyed as #1, #2, #3)
-PRINT("#1:", result."#1".value)
-PRINT("#2:", result."#2".value)
-PRINT("#3:", result."#3".value)
-PRINT(
+// Named access
+PRINT("d:", result.d.value)
+PRINT("t:", result.t.value)
+
+// LEN on result collection
+PRINT("len:", LEN(result)
 
  .
-@@ presoup00121 577
-// Test: and/or short-circuit left to right (spec v0.7.0 #2)
-
-function trace(v) do
-    PRINT("evaluated")
-    return v
-end
-
-// Left side decides: right side is NOT evaluated (no "evaluated" printed)
-PRINT(false and trace(true))
-PRINT(true or trace(false))
-
-// Left side does not decide: right side runs
-PRINT(true and trace(true))
-PRINT(false or trace(false))
-
-// The presence-guard idiom now works
-obj = {"a": 1}
-if HAS_KEY(obj, "missing") and obj.missing == 1 then
-    PRINT("FAIL absent guard")
+@@ presoup00128 310
+// Test: reserved _PROPS exposes all inputs as one object,
+// while individual keys stay directly accessible (props {a:40, b:2}).
+PRINT(a)
+PRINT(b)
+PRINT(_PROPS.a)
+PRINT(_PROPS.b)
+PRINT(LEN(KEYS(_PROPS)))
+PRINT(HAS_KEY(_PROPS, "b"
 not
 $
 onerror
@@ -11944,40 +12034,23 @@ infinite
 =
 function
 ==
-@@ presoup00122 604
-// Test: and/or short-circuit left to right (spec v0.7.0 #2)
-
-function trace(v) do
-    PRINT("evaluated")
-    return v
-end
-
-// Left side decides: right side is NOT evaluated (no "evaluated" printed)
-PRINT(false and trace(true))
-PRINT(true or trace(false))
-
-// Left side does not decide: right side runs
-PRINT(true and trace(true))
-PRINT(false or trace(false))
-
-// The presence-guard idiom now works
-obj = {"a": 1}
-if HAS_KEY(obj, "missing") and obj.missing == 1 then
-    PRINT("FAIL absent guard")
-else
-    PRINT("PASS absent guard")
-end
-
-if HAS_KEY(obj, "a") and obj.a == 1 then
-    PRINT
+@@ presoup00129 246
+// Test: reserved _PROPS exposes all inputs as one object,
+// while individual keys stay directly accessible (props {a:40, b:2}).
+PRINT(a)
+PRINT(b)
+PRINT(_PROPS.a)
+PRINT(_PROPS.b)
+PRINT(LEN(KEYS(_PROPS)))
+PRINT(HAS_KEY(_PROPS, "b")
 {
 if
 multi
 $
 =
-@@ presoup00123 43
+@@ presoup00130 43
 ::g = not f() on multi + infinite break { =
-@@ presoup00124 55
+@@ presoup00131 55
 ::g = f(not m::h(1))
 {
 loop
@@ -11989,7 +12062,7 @@ or
 not
 <
 ::
-@@ presoup00125 258
+@@ presoup00132 258
 return f(f() > [1, 2], a) <= "s"
 y.z = a
 if 2.5 then
@@ -12010,7 +12083,7 @@ end
 ,
 limit
 2
-@@ presoup00126 1908
+@@ presoup00133 1908
 // spec v0.31.0: ALIGN_LEFT/ALIGN_RIGHT/ALIGN_CENTER(value, width) pad the value as PRINT shows it
 // with spaces to `width` columns; centering puts an odd space on the right
 PRINT("[" + ALIGN_LEFT("ab", 6) + "] [" + ALIGN_RIGHT("ab", 6) + "] [" + ALIGN_CENTER("ab", 6) + "] [" + ALIGN_CENTER("ab", 7) + "]")
@@ -12035,7 +12108,7 @@ PRINT("[" + ALIGN_LEFT("が", 4) + "] [" + ALIGN_LEFT("葛󠄀", 4) + "] [" +
 loop row in [["사과", 3, 1500], ["배", 12, 25000], ["apple", 100, 1234567]] do
     PRINT(ALIGN_LEFT(row.1, 6), ALIGN_RIGHT
 and * f otherwise x thread monitor import [ then multi then as [ monitor loop -
-@@ presoup00127 234
+@@ presoup00134 234
 (f(true, f(), 2.5).1 + (-::g))
 function fn(p, q) do
 x = f(f(-null + ::g), [1..3] or b >= m::h(1))
@@ -12058,7 +12131,7 @@ otherwise
 otherwise
 return
 otherwise
-@@ presoup00128 226
+@@ presoup00135 226
 // Test: If/else branching
 x = 10
 
@@ -12075,7 +12148,7 @@ if x == 10 then
 else
     PRINT(
 loop .. ) $ onstop break m end or onerror multi <
-@@ presoup00129 435
+@@ presoup00136 435
 onerror failure do
 y.z = true otherwise [1, 2]
 loop k, v in 2.5 infinite do
@@ -12106,7 +12179,7 @@ a
 elseif
 break
 <=
-@@ presoup00130 354
+@@ presoup00137 354
 import lib.util as m
 onerror do
 
@@ -12121,7 +12194,7 @@ elseif
 error
 else
 end
-@@ presoup00131 744
+@@ presoup00138 744
 // spec v0.39.0: STOP_THREAD ends threads of the block. A running one ends at its next stop point
 // (a SLEEP at once), after its function's `onstop` block, whose name tells who stopped it; what
 // the block returns is the entry's value, and the entry reads "stopped" with ok false.
@@ -12151,7 +12224,7 @@ multi result do
 end
 PRINT(result.
 and } or * * thread return , thread m import then not $ error infinite ..
-@@ presoup00132 655
+@@ presoup00139 655
 debug
 if a then
 2.5 otherwise err do
@@ -12184,31 +12257,62 @@ y.z = 1
 end
 end
 y.z = "s" != (m::h(1)) >= (1 * m::h(1)) and f() 1 limit error 0 multi
-@@ presoup00133 126
+@@ presoup00140 148
+// Test HAS_KEY built-in function
+
+// Basic object key check
+obj = {"name": "Alice", "age": 30, "active": true}
+
+PRINT(HAS_KEY [ ] 
+ :: and x elseif
+@@ presoup00141 444
 // Test: Multi result collection — named access, LEN(), iteration
 function double(n) do
-    return n * [ ] 
- :: and x elseif
-@@ presoup00134 136
-// Test: Dynamic spawning via loop in multi block
-function square(n) do
-    return n * n
+    return n * 2
+end
+
+function triple(n) do
+    return n * 3
 end
 
 multi result do
-    i = 1 error
-b
-limit
-do
-@@ presoup00135 202
-loop (null) * f([1, 2]) < a do
-a.$k = b
-otherwise {"k": 1} otherwise break
-debug
-function fn(p, q) do
-x = f()
-return f()
+    thread d: double(5)
+    thread t: triple(5)
 end
+
+// Named access
+PRINT("d:", result.d.value)
+PRINT("t:", result.t.value)
+
+// LEN on result collection
+PRINT("len:", LEN(result))
+
+// Iterate over results
+loop key, val in result do
+    PRINT 1 >= not do function thread b
+@@ presoup00142 432
+import lib.util as m
+onerror do
+function fn(p, q) do
+
+return null
+end
+end
+if f((-::g)) then
+
+elseif m::h(1) then
+
+else
+function fn(p, q) do
+y.z = 1
+otherwise return [1, 2]
+y.z = (null == m::h(1) + f() * b) otherwise do
+a.$k = f()
+a.$k = not m::h(1) or (null) != 2.5 == not [1..3]."k"
+end
+return true <= not m::h(1).$(1)
+end
+::g = 1
 end
 multi r limit 2 do
 thread k: f(1)
@@ -12216,69 +12320,72 @@ thread : g()
 monitor 10
 
 end
-infinite )
-@@ presoup00136 176
-::g = a
-::g = f((b.$::v) - b % b.1)
-otherwise a
-::g = null == 2.5 - {"k": 1} + 2.5 * (2.5) or [1, 2]
-return = + continue - return .. , else end } null < . not elseif .. * error
-@@ presoup00137 214
-// spec v0.37.0: a worker's error stays its entry and does not run the handler; an error in a
-// `multi` setup does
-onerror e do
-    PRINT("handler:", e.message)
-end
-function bad
-continue
-otherwise
-"s"
 then
 ,
 multi
-@@ presoup00138 488
-if [1..3].$(1) < -(null) then
-
-elseif {"k": 1} * f() then
-a.$k = f() and (null) / {"k": 1}.1
+!=
+end
+if
+!=
+monitor
+@@ presoup00143 44
+a = [0..0.0000000001, 0.0000000002]
+import [
+@@ presoup00144 620
+onerror failure do
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+a.$k = null
+x = f((not {"k": 1})).1
 otherwise continue
+end
 ::g = {"k": 1}
 loop null do
 x = [1, 2]
 y.z = f(f(not 1."k", 2.5, f(f(a, {"k": 1}), "s"."k", [1..3])), f(), a <= 1 + null * m::h(1) != [1..3] - b and f())
 end
-else
+end
 x = a
 function fn(p, q) do
-x = f()
-return f() and [1, 2].$(1)
-end
-break
-end
-loop (null >= 2.5.x) do
-return
-end
-loop v in true do
-1.1 * (a >= 2.5) * f().1 otherwise return null.$::v otherwise break
-end ( on . not :
-@@ presoup00139 173
-import lib.util as m
-onerror do
-continue
-continue
-end
-loop v in m::h(1) >= ::g.$(1).$::v do
+if f() then
+x = {"k": 1}
+x = [1, 2]
+elseif [1, 2] then
+::g = (a)
+else
+x = ("s" or 2.5 >= f(2.5, true, ::g).$v)
+y.z = f(true, true, 2.5.$(1) * b) + 1
+x = [1, 2] otherwise e do
 
 end
 end
-break
-else
-.
-infinite
-and
-,
--
-in
+return f()
+end
+x = (-null) - m::h(1) or true < (f()) != b + - , == ] if { and do or function ] null :: = else b
+@@ presoup00145 277
+// LIST_DIR / LIST_DIR_NAMES name patterns (spec v0.27.0); LIST_DIR_NAMES entry types (spec v0.28.0)
+// Uses ::testDir injected as builtin property
+
+dir = ::testDir + "/in"
+MKDIR(dir + "/sub") continue in monitor . 2 thread f and else limit thread end break else . infinite and
+@@ presoup00146 369
+// spec v0.10.0: FAIL inside a multi worker fails only that thread
+function work(n) do
+    if n == 2 then
+        FAIL("worker " + TO_STRING(n) + " aborted")
+    end
+    return n * 10
+end
+
+multi r do
+    thread a: work(1)
+    thread b: work(2)
+end
+
+PRINT("a:", r.a.ok, r.a.value)
+PRINT("b:", r.b.
 b
 b
 limit
@@ -12288,177 +12395,77 @@ infinite
 thread
 multi
 =
-@@ presoup00140 237
-// Test: null in a condition is a runtime error (spec v0.8.0 #4 + v0.7.0 #1)
-x = null
-if x == null then
-    PRINT("explicit comparison works")
-end
-if x then
-    PRINT("unreachable")
-otherwise
-monitor
-if
-end
-do
-thread
-false
->=
-elseif
+,
+onstop
+.
+then
+break
+infinite
+[
+@@ presoup00147 202
+// Test: SLICE(arr, start, count) — third argument is a count (spec v0.7.0 #6)
+data = [10, 20, 30, 40, 50]
+
+PRINT(SLICE(data, 2, 3))
+PRINT(SLICE(data, 2, 4))
+PRINT(SLICE(data, 4 elseif
 ..
 -
-@@ presoup00141 531
-onerror failure do
-continue
-if {"k": 1} >= [1, 2] != ({"k": 1})."k" then
-x = ("s")
-x = m::h(1)
-elseif m::h(1) and 1.1 < f((m::h(1))) then
-
-else
-
-end
-a.$k = 2.5.$(1)
-end
-::g = a
-x = not (f(-m::h(1)))
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-x = b > [1, 2]
-if 2.5 + null and m::h(1) < b and ::g then
-
-elseif a.$::v * f() then
-
-else
-x = [1..3] and b.$v / {"k": 1} == f(-[1, 2] % "s", a)
-y.z = ((f())).$v
-y.z = ([1, 2] < "s")."k" - ::g * null / [1, 2] != ([1, 2])
-otherwise return f(not b)
-end
-end limit "k" on 0 multi
-@@ presoup00142 809
-// spec v0.39.0: KILL_THREAD ends a thread without its `onstop` block, and ends a block that runs;
-// a second STOP_THREAD changes nothing, and a thread that has ended is left as it is
-function worker(name) do
-    n = 0
-    loop true infinite do
-        n = n + 1
-        SLEEP(200)
+limit
+do
+>
+@@ presoup00148 362
+// Test: Recursive functions
+function factorial(n) do
+    if n <= 1 then
+        return 1
     end
-    onstop do
-        PRINT(name, "cleans up after", n)
-        SLEEP(400)
-        PRINT(name, "done cleaning")
+    return n * factorial(n - 1)
+end
+
+PRINT(factorial(0))
+PRINT(factorial(1))
+PRINT(factorial(5))
+PRINT(factorial(10))
+
+// Fibonacci
+function fib(n) do
+    if n <= 1 then
         return n
     end
+    return fib(n - 1) + fib(n - 2)
 end
-function boss() do
-    SLEEP(300)
-    KILL_THREAD("a")
-    STOP_THREAD(["b", "c"])
-    SLEEP(200)
-    STOP_THREAD("b")
-    KILL_THREAD("c")
-    KILL_THREAD("a")
-    return "boss done"
-end
-multi r do
-    thread a: worker("a")
-    thread b: worker("b")
-    thread c: worker("c")
-    thread boss: boss()
-end b [ otherwise 2 + 2 not , >= 0 - infinite == if } and continue ( < false
-@@ presoup00143 95
+
+PRINT(fib(0))
+PRINT(fib / end
+@@ presoup00149 118
+::g = null
+a.$k = (([1..3].x))
+function fn(p, q) do
+-m::h(1)
+return m::h(1) and 1.1 < f((m::h(1)))
+end monitor monitor
+@@ presoup00150 236
+// spec v0.26.0: FILE_LINES is not a Result — a file that cannot be read is a runtime error at the call
+PRINT("before")
+lines = FILE_LINES("/no/such/dir/users.csv")
+PRINT("never"
+] a .. a then infinite monitor ] else if } continue x :
+@@ presoup00151 109
 import lib.util as m
-onerror failure do
-return a
-end
- else if - as a and otherwise 0 not return
-@@ presoup00144 591
-// Test: Functions containing loops and flow control
-function sumArray(arr) do
-    total = 0
-    loop v in arr do
-        total = total + v
-    end
-    return total
-end
-
-PRINT(sumArray([1, 2, 3, 4, 5]))
-
-// Function with early return in loop
-function findFirst(arr, target) do
-    loop v in arr do
-        if v == target then
-            return v
-        end
-    end
-    return
-end
-
-PRINT(findFirst([10, 20, 30], 20))
-PRINT(findFirst([10, 20, 30], 99))
-
-// Function that builds an array
-function range(n) do
-    result = [
-
- = m - false 1 continue a elseif [ . > thread else - function ( ( {
-@@ presoup00145 190
-// spec v0.37.0: `break` and `continue` act on a loop in the same function body, never on the
-// caller's: refused at load
-function skip = "k" == [ + error onstop 
- otherwise "k" + a multi }
-@@ presoup00146 136
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
+onerror do
 
 end
-a.$k = f() < f()
-x = (true)
-or if ( and elseif otherwise monitor multi or
-@@ presoup00147 261
-// spec v0.10.0: UNWRAP unwraps ok Results and escalates error Results
-function fetch(id) do
-    if id == 1 then
-        return OK({"name": "alice"})
-    end
-    return ERR("no such user: " + TO_STRING(id))
-end
 
-user = UNWRAP(fetch(1))
-PRINT("name:", user $
--
-1
-@@ presoup00148 325
-// Test map extension functions
-
-obj = {"a": 1, "b": 2, "c": 3}
-
-// VALUES
-vals = VALUES(obj)
-PRINT(vals)
-
-// ENTRIES
-entries = ENTRIES(obj)
-loop e in entries do
-    PRINT(e.key, e.value)
-end
-
-// MERGE
-m1 = {"x": 1, "y": 2}
-m2 = {"y": 99, "z": 3}
-merged = MERGE(m1, m2)
-PRINT(merged)
-// originals unchanged
-PRINT(m1)
-PRINT(
-+
-@@ presoup00149 286
+a otherwise "s" = "s" limit in b multi as limit otherwise } limit x a (
+@@ presoup00152 265
+// Test: Built-in properties (passed via -p flag)
+// This test requires: node pt.js -p '{"width":100,"height":200,"name":"test"}' test/34_builtin_properties.pt
+// The run_tests.sh runner handles this via a special case.
+PRINT(width)
+PRINT(height)
+PRINT(name limit ]
+@@ presoup00153 254
 // Test: each watchdog iteration is a fresh scope — locals do not carry over
 function slow() do
     SLEEP(250)
@@ -12468,9 +12475,100 @@ end
 multi r do
     thread a: slow()
 monitor 100
-    if r.a.status == "running" then
-        note = "mid" thread infinite * ( == import function and 1 x onerror
-@@ presoup00150 539
+    if r continue 2 otherwise b function - 1 break .. or $ or elseif infinite =
+@@ presoup00154 130
+loop v in f(::g.x) do
+y.z = f(f(a, null)) / a != (f("s", true, a) <= [1, 2])
+loop v in 2.5 do
+
+end
+break
+end
+debug
+{"k": 1} if
+a
+(
+@@ presoup00155 83
+break thread error break or if ( and elseif otherwise monitor multi or return not $
+@@ presoup00156 215
+// Test KEYS() built-in function
+
+// Basic object keys
+obj = {"a": 1, "b": 2, "c": 3}
+k = KEYS(obj)
+PRINT(k)
+PRINT(LEN(k))
+
+// Empty object
+empty = {}
+PRINT(KEYS(empty))
+PRINT
+PRINT
+$
+then
+return
+break
+*
+true
+thread
+@@ presoup00157 350
+function fn(p, q) do
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+::g = b
+a.$k = [1, 2]
+otherwise do
+::g = true
+::g = f(f() <= f(null), f(::g, [1, 2], f("s" / a, [1..3] and {"k": 1}, 1 and 1)))
+x = f(f([1..3], f(null, [1..3]), a).1) otherwise return true or b + not ::g
+end
+a.$k = null
+end
+return f("s" % null > f(m::h(1)))
+end
+:: loop -
+@@ presoup00158 127
+loop v in f([1, 2] > true or m::h(1), ::g) do
+
+end
+a.$k = true or [1..3] and "s" >= (::g == [1..3] and true)
+break b a >= false
+@@ presoup00159 289
+// Test: Built-in properties (passed via -p flag)
+// This test requires: node pt.js -p '{"width":100,"height":200,"name":"test"}' test/34_builtin_properties.pt
+// The run_tests.sh runner handles this via a special case.
+PRINT(width)
+PRINT(height)
+PRINT(name) 
+ f on if loop monitor on = or
+@@ presoup00160 93
+// Test: :: write in multi block is an error (thread purity)
+x = 10
+
+function
+thread
+function
+@@ presoup00161 125
+// Test: Property access on empty object should error
+x
+false { * continue [ * multi - x ] infinite } multi f { x = + * error
+@@ presoup00162 36
+break
+::g = f(not f())
+.. limit or 
+
+@@ presoup00163 84
+// Test: Logical AND with non-boolean should error
+PRINT( ]
+debug
+a
+loop
+(
+limit
+007
+@@ presoup00164 505
 // spec v0.14.0: nominal (provenance-based) identity — the overflow rule applies only to
 // integer-lineage arithmetic; a decimal (incl. whole decimals and / results) never overflows.
 // Spec v0.33.0 moved the range to ±9,007,199,254,740,991.
@@ -12479,118 +12577,7 @@ PRINT((10 / 2) * 9007199254740991)
 PRINT(UNWRAP(JSON_PARSE("2.0")) * 9007199254740991)
 PRINT(2 + 3.0)
 PRINT(SUM(9007199254740991, 9007199254740991.0))
-PRINT(TYPE_OF(1.5 + 1.5))
-PRINT(3 == 1.5 + 1 not
-and
-false
-continue
-null
-)
-monitor
-
-
-=
-then
-as
-loop
-<
-1
-import
-]
-@@ presoup00151 346
-// Test: Value-in loops (for-each)
-items = [10, 20, 30]
-loop v in items do
-    PRINT(v)
-end
-
-PRINT("---")
-
-// String iteration characters
-// (strings aren't iterable directly, use CHARS)
-chars = CHARS("ABC")
-loop c in chars do
-    PRINT(c)
-end
-
-PRINT("---")
-
-// Empty array loop
-empty = []
-loop v in empty do
-    PRINT("should not print")
-end
-007
-@@ presoup00152 138
-// Test: member access on null is a runtime error (spec v0.8.0 #4)
-obj = JSON_PARSE("{\"user\":null}") ] 2 then x thread "k" thread + true
-@@ presoup00153 145
-onerror failure do
-y.z = true
-end
-y.z = true
-otherwise err do
-return (((1)))
-return ({"k": 1}) < null.$(1) < f() * f()
-x = b
-end
-thread
-break
-$
-,
-@@ presoup00154 312
-import lib.util as m
-onerror do
-
-end
-function fn(p, q) do
-return (not f([1..3], {"k": 1}))
-loop k, v in null infinite do
-y.z = [1..3] otherwise continue
-a.$k = f(([1..3] != f() < {"k": 1} + null))
-end
-a.$k = m::h(1)
-return null."k"
-end
-([1..3]) :
-as
-or
-thread
-..
-{
-*
-continue
-[
-*
-multi
--
-x
-]
-infinite
-}
-multi
-f
-{
-@@ presoup00155 260
-onerror failure do
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-
-end
-end
-function fn(p, q) do
-break
-return true + b != "s".1 or f([1..3], ::g) % m::h(1) / "s"
-end *
-end
-(
-limit
-007
-then
-otherwise
-multi
+PRINT(TYPE_OF(1.5
 otherwise
 ,
 as
@@ -12602,14 +12589,14 @@ then
 onerror
 import
 }
-@@ presoup00156 225
-// Test: LEN on a non-collection is an error (spec v0.7.0 #7)
-PRINT(LEN("hello"))
-PRINT(LEN([1, 2, 3]))
-PRINT(LEN({"a": 1, "b": 2}))
-PRINT(LEN(42 if 1 else 
- if on m if continue $ infinite then * a } function PRINT monitor >=
-@@ presoup00157 145
+-
+f
+a
+as
+[
+{
+$
+@@ presoup00165 174
 // Test: LEN() on objects/maps
 obj = { "a": 1, "b": 2, "c": 3 }
 PRINT(LEN(obj))
@@ -12617,112 +12604,77 @@ PRINT(LEN(obj))
 empty = {}
 PRINT(LEN(empty))
 
-nested = { "x": { "y": 1 + != then
-@@ presoup00158 460
-// spec v0.36.0: SUM, MAX and MIN take arrays, as a spreadsheet's MIN(A1:A10) takes a range — each
-// argument is a number or an array of numbers
-prices = [12.5, 3, 7.25, 3]
-PRINT(MIN(prices), MAX(prices), SUM(prices))
-PRINT(MIN(prices, 1), MAX(0, prices, [20]), SUM(prices, [], 0.25))
-PRINT(SUM([]), SUM(), MIN([5]), MAX(-1, []))
-PRINT(TYPE_OF(SUM([1, 2])), SUM([1, 2.5]), SUM([9007199254740990, 1]), MAX([1, 2])
+nested = { "x": { "y": 1 }, "z": [
+continue $ infinite then * a
+@@ presoup00166 532
+// spec v0.37.0: `onerror` runs once a runtime error has been reported, as top-level code. It
+// sees the globals as the error left them, and can call functions defined below the failed line.
+onerror e do
+    PRINT("handler:", e.message)
+    PRINT("at", e.line, e.column, e.source)
+    PRINT("done before the error:", done)
+    report("from the handler")
+    return {"failed": true}
+end
+
+done = 0
+PRINT("start")
+loop i in [1, 2, 3] do
+    if i == 3 then monitor
+>=
+<=
+thread
+continue
+..
+otherwise
+limit
+(
+}
+..
 then
 function
 )
 return
+@@ presoup00167 261
+import lib.util as m
+onerror failure do
+::g = f()
+2.5 + f(::g + null, 2.5 % [1, 2], ("s")) + (null)
+end
 continue
-}
-{
-/
-do
+continue
+return (-f()."k")
+otherwise return f() >= ::g + [1..3] otherwise return 2.5 or -{"k": 1} otherwise break 1 ] elseif infinite if .. infinite
+@@ presoup00168 80
+ not
+end
+loop
+error
 2
-f
-@@ presoup00159 195
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-f([1, 2] / (f("s")), (1 or ::g) + {"k": 1}, [1..3]) otherwise e do
-
-end
-end 
- not error x = otherwise "s" ] or * in in elseif limit 2 f 
-
-@@ presoup00160 116
-import lib.util as m
-onerror do
-::g = m::h(1)
-return
-end
-return
-::g = [1, 2] infinite if .. infinite monitor $ a "s"
-@@ presoup00161 226
-// Test: each watchdog iteration is a fresh scope — locals do not carry over
-function slow() do
-    SLEEP(250)
-    return 1
-end
-
-multi r do
-    thread a: slow()
-monitor 100
-    if r.a.status == $ do infinite ] ) :: elseif or
-@@ presoup00162 120
-import lib.util as m
-onerror do
-
-end
-break
-x = [1, 2].$v
-monitor == == [ ) do do 
- = otherwise else * < break . function
-@@ presoup00163 338
-// Test: If/else branching
-x = 10
-
-if x > 5 then
-    PRINT("x > 5")
-end
-
-if x > 100 then
-    PRINT("should not print")
-end
-
-if x == 10 then
-    PRINT("x is 10")
+do
+infinite
+]
+)
+::
+elseif
+or
+and
 else
-    PRINT("x is not 10")
-end
+true
 
-if x == 20 then
-    PRINT("wrong")
-else
-    PRINT("correct branch")
-end
 
-// Nested if
-y = 3
-if y > 0 then
-    if y < 10 then
-        PRINT
-2 (
-@@ presoup00164 480
-// spec v0.14.0: naming a blocked function rejects the whole script at load — before any
-// statement runs — even when the call is reached only via a thread spawn (this supersedes the
-// v0.13.0 worker-containment behavior). The leading PRINT never produces output.
-PRINT("before")
-function fine() do
-    return 7
-end
-function blocked_fn() do
-    return 1
-end
-multi r do
-    thread a: fine()
-    thread b: blocked_fn( :: error 
+"k"
+:
+
+
+multi
+@@ presoup00169 132
+y.z = [1, 2].$v - f(m::h(1), [1, 2].x, f()).x
+continue
+a.$k = (f()) > "s" :: error 
  and end = false [ x not * { 
  not a on if end -
-@@ presoup00165 605
+@@ presoup00170 605
 import lib.util as m
 onerror do
 loop v in true != m::h(1) % [1..3] < b * true and f({"k": 1}, true, f()) do
@@ -12746,16 +12698,16 @@ end
 
 or . 
  - == .. ) true > . else break "k" error x then false
-@@ presoup00166 173
+@@ presoup00171 173
 return f()
 loop f() > f("s", 2.5) do
 x = f() / (b or 1)
 b otherwise f(null, f(1, "s", null).$v, a or {"k": 1} <= f(m::h(1), [1, 2]))
 x = [1, 2]
 end return :: <= and function
-@@ presoup00167 47
+@@ presoup00172 47
 return 1 == f() < {"k": 1}.$v , == loop a } , <
-@@ presoup00168 909
+@@ presoup00173 909
 // spec v0.26.0: FILE_LINES — a file's lines as an ordinary array, read as it is used.
 // Uses ::testDir injected as a builtin property (like 85_file_io).
 p = ::testDir + "/users.csv"
@@ -12781,7 +12733,7 @@ PRINT(lines == UNWRAP(READ_LINES(p)), lines == [], IS_RESULT(lines))
 PRINT(SLICE(lines, 2, 2), JOIN(SORT(lines), "|"), CONTAINS(lines, "Bob,25"))
 PRINT(lines)
 + ) , ] "s" ( ] in [ return { = { ,
-@@ presoup00169 482
+@@ presoup00174 482
 import lib.util as m
 onerror do
 2.5
@@ -12809,26 +12761,22 @@ f(::g and a.$(1) == [1..3] == {"k": 1} <= [1, 2] / 2.5, 1)
 y.z = b
 x = f()
 infinite end ) :: { : do thread multi in "s" return * 2 { PRINT ) then if
-@@ presoup00170 240
-// Test: Thread spawn key types — auto-coerce to string
-function dummy(x) do
-    return x * 10
+@@ presoup00175 144
+// Test: Dynamic thread key with # prefix works (no naming restrictions)
+function dummy() do
+    return 1
 end
 
-key = 42
-multi result do
-    thread $::key: dummy(1)
-    thread $(true): dummy(2)
-    thread 99: dummy(3)
-    thread "named": dummy(4 $
+key = "#custom"
+multi result $
 in
-@@ presoup00171 210
+@@ presoup00176 210
 // spec v0.20.0: _ARGS — the positional invocation arguments (everything after the
 // script on the CLI) as a string array. Harness-injected here as alpha, beta, 42.
 PRINT(LEN(_ARGS))
 PRINT(_ARGS.1)
 return ::
-@@ presoup00172 215
+@@ presoup00177 215
 // Test: Recursive functions
 function factorial(n) do
     if n <= 1 then
@@ -12838,7 +12786,7 @@ function factorial(n) do
 end
 
 PRINT( break limit null 1 2 > ) otherwise f not and a infinite not = : end a ] 2
-@@ presoup00173 53
+@@ presoup00178 53
 b
 [
 return
@@ -12851,7 +12799,7 @@ otherwise
 otherwise
 limit
 (
-@@ presoup00174 116
+@@ presoup00179 116
 import lib.util as m
 onerror do
 
@@ -12859,7 +12807,7 @@ end
 a.$k = ::g
 return {"k": 1}.$::v
 if and then "s" + + :: or monitor 1 continue if
-@@ presoup00175 521
+@@ presoup00180 521
 // spec v0.39.0: STOP_THREAD and KILL_THREAD errors. Every key is checked before any thread is
 // touched, so oneBadKey stops nothing. Outside a worker or a monitor — here a multi setup on the
 // main thread — they are a runtime error. Spec v0.40.0: one key or an array of keys, then an
@@ -12872,11 +12820,11 @@ function noThread() do
     STOP_THREAD("zzz")
 end
 function decimalKey() do multi in otherwise .. <= 1 [ == : "s" 1 } multi .. $ elseif and
-@@ presoup00176 205
-// Test: Complex expression evaluation
-// Operator precedence and associativity
-PRINT(2 + 3 * 4 - 1)
-PRINT((2 +
+@@ presoup00181 188
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
+
+function
 in
 (
 b
@@ -12897,7 +12845,264 @@ otherwise
 monitor
 limit
 otherwise
-@@ presoup00177 351
+@@ presoup00182 316
+// Test: Built-in properties (passed via -p flag)
+// This test requires: node pt.js -p '{"width":100,"height":200,"name":"test"}' test/34_builtin_properties.pt
+// The run_tests.sh runner handles this via a special case.
+PRINT(width)
+PRINT(height)
+PRINT(name)
+total = width + height
+PRINT
+as f do f - thread { limit [
+@@ presoup00183 545
+// spec v0.18.0: READ_JSON_FILE — read + JSON-parse a file in one call, Result-wrapped.
+// Uses ::testDir injected as builtin property (like 85_file_io).
+
+// object file -> parsed object in res.value
+WRITE_FILE(::testDir + "/config.json", "{\"name\": \"tee\", \"port\": 8080, \"active\": true, \"tags\": [\"a\", \"b\"], \"extra\": null}\n")
+res = READ_JSON_FILE(::testDir + "/config.json")
+PRINT(res.ok)
+PRINT(res.value.name)
+PRINT(res.value.port)
+PRINT(res.value.active)
+PRINT(res.value.tags.2)
+PRINT(res elseif infinite . return otherwise in
+@@ presoup00184 230
+// spec v0.10.0: FAIL raises a runtime error at the call site
+function check(res) do
+    if not res.ok then
+        FAIL("check failed: " + res.value)
+    end
+    return res.value
+end
+
+PRINT("value:", check(OK("fine"))
+
+
+otherwise
+@@ presoup00185 765
+// spec v0.39.0: the `onstop` block runs in its function's scope as the stop left it, and a call
+// the function was in has ended. A function called the ordinary way never runs its block, and
+// reaching the block in the function's flow does nothing. An error in the block is reported as
+// a worker's error; the entry stays "stopped", with the value {}.
+function inner(x) do
+    deep = "a local of inner"
+    SLEEP(1000)
+    return x
+end
+function plain() do
+    x = 1
+    onstop do
+        PRINT("never: plain() is called the ordinary way")
+    end
+end
+function waiter(label) do
+    before = "assigned before the stop"
+    got = inner(label)
+    onstop do
+        PRINT(label, "sees:", before)
+        plain()
+        return "value from " +
+thread limit multi .. {
+@@ presoup00186 293
+// Test: Nested loops
+// Nested condition loops
+i = 0
+loop i < 3 do
+    j = 0
+    loop j < 3 do
+        PRINT(TO_STRING(i) + "," + TO_STRING(j))
+        j = j + 1
+    end
+    i = i + 1
+end
+
+PRINT("---")
+
+// Nested value loops
+rows = ["A", 2 < . import } == then not [ . thread otherwise import
+@@ presoup00187 189
+onerror failure do
+::g = (([1, 2].$::v) == 2.5)
+end
+y.z = ::g
+a.$k = f(f()) otherwise continue
+null otherwise continue ( or in multi then [ thread } do ( m monitor do "s" monitor a ( + .. x
+@@ presoup00188 158
+x = (f(({"k": 1})))
+loop v in b do
+
+end
+::g = f() and not 2.5 and 1 - a != 1 != f(true, a).$v
+f else limit on * loop function and 2 on function break return {
+@@ presoup00189 78
+loop k, v in ([1..3]) infinite do
+
+end
+return null *
+2
+f
+b
+)
+onstop
+debug
+2
+in
+@@ presoup00190 347
+// spec v0.30.0: PRINTF(format, values...) prints one line, PRINT(FORMAT(format, values...));
+// the placeholders are spec v0.31.0's
+PRINTF("합계: {#,##0}원", 1234567)
+PRINTF("평균 {0.00}점", 3.456)
+PRINTF("{0.0}", TRUNC(3.48, 1))
+PRINTF("no placeholders")
+
+// it returns {}
+r = PRINTF("{} + {} = {}", 1, 2, 1 + 007
+if
+-
+..
+else
+in
+return
+..
+@@ presoup00191 270
+if 2.5 then
+y.z = f(f([1, 2] or 2.5, a, f([1..3], null, true)) or [1, 2]."k")
+function fn(p, q) do
+x = (({"k": 1})) otherwise continue
+::g = f()
+otherwise break
+return "s" > [1, 2]
+end
+elseif [1, 2] then
+
+else
+y.z = b
+::g = -{"k": 1}
+b
+end < ( { ] else == loop return ::
+@@ presoup00192 343
+// spec v0.30.0: PRINTF(format, values...) prints one line, PRINT(FORMAT(format, values...));
+// the placeholders are spec v0.31.0's
+PRINTF("합계: {#,##0}원", 1234567)
+PRINTF("평균 {0.00}점", 3.456)
+PRINTF("{0.0}", TRUNC(3.48, 1))
+PRINTF("no placeholders")
+
+// it returns {}
+r = PRINTF("{} + {} = {}", 1, 2, 1 + 2)
+PRINT(r, TYPE_OF(
+then
+@@ presoup00193 104
+a.$k = not ::g * (true).$::v <= (not f()) <= null
+break not a function , :: b then 1 a .. continue { "s"
+@@ presoup00194 185
+break
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+f(f(f(), f(), (f())) <= (b) and {"k": 1} * 1)
+otherwise do
+a.$k = "s" < f()
+x = "s"
+end
+end
+or loop return f - then 2 and
+@@ presoup00195 425
+onerror failure do
+y.z = not f() % [1..3]
+loop ::g do
+a.$k = [1, 2] % true < not null.$v < (1)
+y.z = (2.5.1)."k"
+end
+end
+b <= [1..3]
+loop k, v in a != null infinite do
+a.$k = a
+loop v in {"k": 1} do
+y.z = f()
+y.z = [1, 2] >= ::g.1.x.1
+x = "s" otherwise ([1..3] <= f() or b)
+end
+end
+a.$k = true.$::v otherwise return (::g.$(1)) infinite function function return = = null ) .. and : :: [ otherwise function f otherwise function
+@@ presoup00196 171
+// spec v0.12.0: all-uppercase function names are reserved for built-ins/host
+PRINT("before")
+function LEN(x) otherwise f in "s" 0 function in b break + 2 ( error 1 return
+@@ presoup00197 446
+// Test: Complex expression evaluation
+// Operator precedence and associativity
+PRINT(2 + 3 * 4 - 1)
+PRINT((2 + 3) * (4 - 1))
+PRINT(100 / 10 / 2)
+PRINT(10 % 3 + 1)
+
+// Nested function calls
+PRINT(MAX(MIN(10, 20), MIN(30, 5)))
+PRINT(ABS(MIN(-3, -7)))
+
+// Boolean expressions
+PRINT(true or false and false)
+PRINT((true or false) and false)
+
+// Comparison chains (via 'and')
+x = 15
+PRINT(x > 10 and
+::
+"s"
+onerror
+
+
+multi
+f
+{
+-
+else
+[
+>
+2
+<
+do
+limit
+@@ presoup00198 93
+import lib.util as m
+onerror failure do
+
+end
+ 007 [ ) b or loop : b monitor infinite continue
+@@ presoup00199 710
+// spec v0.29.0: REGEX_FIND returns its first match as a match object {match, position, groups, named}:
+// position is 1-based, groups.N is group N, and named holds the named groups by name in pattern order
+s = "date: 2024-01-15, 2025-02-16"
+m = REGEX_FIND(s, "(?<year>[0-9]{4})-(?<month>[0-9]{2})-([0-9]{2})")
+PRINT(m)
+PRINT(m.match, m.position)
+PRINT(m.groups.1, m.groups.3, m.named.year, m.named.month)
+PRINT(LEN(m.groups), KEYS(m.named), KEYS(m))
+PRINT(SUBSTRING(s, m.position, LEN(m.match)) == m.match)
+
+// a group that took no part in the match is {} in groups and in named
+o = REGEX_FIND("b", "(?<a>a)?(b)")
+PRINT(o)
+PRINT(o.groups.1 ::
+monitor
+return
+x
+function
+limit
+do
+or
+1
+[
+limit
+..
+return
+*
+thread
+@@ presoup00200 331
 // Test: Object with various key types and dynamic access
 obj = {
     "name": "test",
@@ -12914,1021 +13119,552 @@ k = "name"
 PRINT(obj.$k)
 
 // Dynamic key via expression
-keys = [
-as f do f - thread { limit [ . + elseif infinite . return otherwise
-@@ presoup00178 482
-// Test: Functions containing loops and flow control
-function sumArray(arr) do
-    total = 0
-    loop v in arr do
-        total = total + v
-    end
-    return total
-end
-
-PRINT(sumArray([1, 2, 3, 4, 5]))
-
-// Function with early return in loop
-function findFirst(arr, target) do
-    loop v in arr do
-        if v == target then
-            return v
-        end
-    end
-    return
-end
-
-PRINT(findFirst([10, 20, 30], 20)) infinite
-b
-"k"
-otherwise
-=
-*
-limit
-:
-continue
-loop
-..
-{
-%
-,
-on
-2
-@@ presoup00179 763
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-
-end
-if m::h(1) / f([1..3], f(), m::h(1)) % f(true == {"k": 1}) then
-::g = ::g
-y.z = f(1, ::g, (2.5.x) and a) otherwise err do
-x = 2.5
-x = ::g != f((null) + f(), -(m::h(1))) otherwise e do
-y.z = {"k": 1} + (m::h(1)) + -f().$(1)
-y.z = ({"k": 1})
-a.$k = b
-end
-::g = f() and not 2.5 and 1 - a != 1 != f(true, a).$v
-end
-::g = (::g + b) <= a.x >= a.$v and f()
-elseif f(([1..3] == b), f()) then
-
-else
-::g = 1
-x = a
-x = b == 2.5 < f("s", null, {"k": 1}) != 2.5.$(1)
-end
-function fn(p, q) do
-a.$k = true
-::g = 1 otherwise 1
-y.z = f(f() + 2.5 or f([1..3], null, true), [1, 2]."k", {"k": 1}) or a <= [1, 2] and f() otherwise return
-return f(b)
-end
-end
-and
-0
-@@ presoup00180 140
-// Test: non-boolean elseif condition is a runtime error (spec v0.9.0 #3 + v0.7.0 #1)
-x = 5
-if x == 1 then
-    PRINT("one")
-elseif
-return do
-@@ presoup00181 291
-import lib.util as m
-onerror failure do
-y.z = 2.5
-otherwise do
-
-end
-break
-end
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-return
-end
-a.$k = f()
-not -[1, 2] otherwise f((m::h(1) == [1..3]), "s", 2.5) otherwise onerror return null null - { / :: and and } [ == function m continue
-@@ presoup00182 282
-// Test: each watchdog iteration is a fresh scope — locals do not carry over
-function slow() do
-    SLEEP(250)
-    return 1
-end
-
-multi r do
-    thread a: slow()
-monitor 100
-    if r.a.status == "running" then
-        note = "mid"
-        PRINT("set " +
-
- == == .. f } in do loop $
-@@ presoup00183 252
-::g = f(b) != ({"k": 1}).$(1)
-y.z = ([1, 2])
-::g = ((-[1..3] != [1..3])) otherwise return f(a * null) otherwise err do
-y.z = [1..3]
-otherwise break
-::g = "s"."k"
-end
-x limit multi f b * do end otherwise false true < monitor in null 1 otherwise function
-@@ presoup00184 42
-break
-limit ) % end , x - - "k" monitor ==
-@@ presoup00185 587
-// Test: break and continue in loops
-// Break out of condition loop
-i = 0
-loop true infinite do
-    if i == 3 then
-        break
-    end
-    PRINT(i)
-    i = i + 1
-end
-PRINT("after break:", i)
-
-PRINT("---")
-
-// Continue in value loop
-items = [1, 2, 3, 4, 5]
-loop v in items do
-    if v == 3 then
-        continue
-    end
-    PRINT(v)
-end
-
-PRINT("---")
-
-// Break in value loop
-loop v in items do
-    if v == 4 then
-        break
-    end
-    PRINT(v)
-end
-
-PRINT("---")
-
-// Break in key-value loop
-obj = { "a": 1, "b": 2, "c": 3 }
-loop k, v in obj
-error elseif , [ * "s" 
- otherwise $ false
-@@ presoup00186 21
- + : a not end else :
-@@ presoup00187 224
-debug
-if (::g) then
-
-elseif f().1 + ([1, 2]) then
-
-else
-x = (b) otherwise a != [1..3] <= f([1, 2] and [1..3]) otherwise true - b - a < (f())
-end *
-)
-otherwise
-function
-f
-otherwise
-function
-x
-function
-PRINT
-otherwise
-f
-in
-"s"
-@@ presoup00188 74
-PRINT("old top level must not run")
-
-function version(
-b
-break
-+
-2
-(
-error
-@@ presoup00189 206
-// spec v0.39.0: a function can have only one `onstop`
-function f() do
-    PRINT("work")
-    onstop do
-        PRINT("first")
-    end
-    onstop do
-        PRINT("second")
-    end
-continue or :: "s" onerror
-@@ presoup00190 107
-x = 2.5 <= f(([1, 2]), (2.5)) / m::h(1)
-continue
-* :: do :: monitor return x function limit do or 1 [ limit
-@@ presoup00191 1202
-// spec v0.36.0: numbers are always finite. A decimal result too large to represent is an error, as
-// an integer one outside the range is and division by zero always was — there is no Infinity or NaN.
-big = TO_NUMBER("1.7976931348623157e308")
-PRINT(big, -big, big * 1, big / 1, big - big, big + 0.5, TO_NUMBER("1e308") + TO_NUMBER("1e307"))
-
-function add(a, b) do
-    return a + b
-end
-
-function subtract(a, b) do
-    return a - b
-end
-
-function times(a, b) do
-    return a * b
-end
-
-function divide(a, b) do
-    return a / b
-end
-
-function sumOf(list) do
-    return SUM(list)
-end
-
-function ceilAt(n, digits) do
-    return CEIL(n, digits)
-end
-
-function floorAt(n, digits) do
-    return FLOOR(n, digits)
-end
-
-function sleepFor(ms) do
-    SLEEP(ms)
-    return ms
-end
-
-multi r do
-    thread plus: add(::big, ::big)
-    thread minus: subtract(-::big, ::big)
-    thread timesTen: times(::big, 10)
-    thread divided: divide(::big, 0.5)
-    thread sum: sumOf([::big, ::big])
-    thread ceil: ceilAt(::big, -308)
-    thread floor: floorAt(-::big, -308)
-    thread fine: divide(::big, 2)
-    thread sleepNegative: sleepFor(-5)
-    thread sleepText: sleepFor("5")
-end
-
-loop k, v in r do
-    PRINT(k, v.ok
-and end
-@@ presoup00192 167
-// Test: Key-value loops
-// Array: keys are 1-based indices
-arr = ["a", "b", "c"]
-monitor 
- otherwise x infinite * thread - elseif if end , 1 : limit if [ != otherwise
-@@ presoup00193 62
-on error do
-
-end
-+ or : < 2 + - 
- ] . x return { == < 2 / .. 
-
-@@ presoup00194 237
-function fn(p, q) do
-::g = ::g
-if "s" then
-
-elseif {"k": 1} then
-y.z = f() * true - "s"
-otherwise continue
-::g = -(f() + b > b)
-y.z = f(-true <= 2.5.$::v)
-else
-
-end
-return f([1, 2] <= "s" - -m::h(1), f(), "s" / true)
-end ) monitor elseif
-@@ presoup00195 459
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
+keys = ["name" ::
 1
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-::g = true
-end
-end
-if true and a.$::v != 2.5 and m::h(1) then
-null
-elseif 1 != f(f() == f(), not ::g, f() >= [1, 2]) then
-loop ::g / {"k": 1} or {"k": 1}.$v do
-
-end
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-x = ((a)).$v.1
-::g = (f() * a) == "s" - f({"k": 1}, 2.5).$::v
-end
-else
-
-end .. b $ 1 == end [ ) continue monitor ] not
-@@ presoup00196 557
-// spec v0.18.0: READ_JSON_FILE — read + JSON-parse a file in one call, Result-wrapped.
-// Uses ::testDir injected as builtin property (like 85_file_io).
-
-// object file -> parsed object in res.value
-WRITE_FILE(::testDir + "/config.json", "{\"name\": \"tee\", \"port\": 8080, \"active\": true, \"tags\": [\"a\", \"b\"], \"extra\": null}\n")
-res = READ_JSON_FILE(::testDir + "/config.json")
-PRINT(res.ok)
-PRINT(res.value.name)
-PRINT(res.value.port)
-PRINT(res.value.active)
-PRINT(res.value.tags.2)
-PRINT(res.value ==
-=
-limit
-monitor
-x
-function
-==
 onerror
-..
-@@ presoup00197 144
-// Test: Dynamic thread key with # prefix works (no naming restrictions)
-function dummy() do onerror otherwise $ 1 , on :: x = = * function x in
-@@ presoup00198 305
-// Test: Complex expression evaluation
-// Operator precedence and associativity
-PRINT(2 + 3 * 4 - 1)
-PRINT((2 + 3) * (4 - 1))
-PRINT(100 / 10 / 2)
-PRINT(10 % 3 + 1)
+and
 
-// Nested function calls
-PRINT(MAX(MIN(10, 20), MIN(30, 5)))
-PRINT(ABS(MIN(-3, - 2
-}
-null
-loop
-do
-or
-2
-,
-,
+
+otherwise
+x
+infinite
+*
+@@ presoup00201 337
+onerror failure do
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+a.$k = -f((b % [1..3])) otherwise continue
+end
+end
+loop k, v in a <= [1..3] * a * ({"k": 1}) infinite do
+
+end
+f(b, [1, 2], (not b)) * [1, 2]
+return -f() and "s" == {"k": 1} otherwise continue
+thread if continue $ limit 2 ) :: otherwise not < [ [ monitor $ in a
+@@ presoup00202 466
+y.z = true
+otherwise err do
+loop f() do
+
+end
+loop b == f(a) > f([1..3], a) do
+y.z = f()
+otherwise return f(1 and ::g, m::h(1) != f(), m::h(1).x)
+y.z = -not f((m::h(1)), ([1..3]))
+end
+function fn(p, q) do
+
+return f(f({"k": 1}, true, true) - ("s"), 1, f())
+end
+end
+::g = not [1, 2].x
+otherwise f(f().$v, 2.5, [1..3] and [1, 2]) > ("s") % "s" otherwise m::h(1)
+y.z = m::h(1).x otherwise (a + f()) >= b
+otherwise if = % x = = * function x in :: ) multi if error infinite
+@@ presoup00203 796
+// spec v0.36.0: SUM, MAX and MIN take arrays, as a spreadsheet's MIN(A1:A10) takes a range — each
+// argument is a number or an array of numbers
+prices = [12.5, 3, 7.25, 3]
+PRINT(MIN(prices), MAX(prices), SUM(prices))
+PRINT(MIN(prices, 1), MAX(0, prices, [20]), SUM(prices, [], 0.25))
+PRINT(SUM([]), SUM(), MIN([5]), MAX(-1, []))
+PRINT(TYPE_OF(SUM([1, 2])), SUM([1, 2.5]), SUM([9007199254740990, 1]), MAX([1, 2]) + 1)
+
+// the least value among the ones that pass a test: collect them, then MIN
+items = [{"name": "a", "price": 5, "stock": 0}, {"name": "b", "price": 8, "stock": 3}, {"name": "c", "price": 6, "stock": 1}]
+inStock = []
+loop item in items do
+    if item.stock > 0 then
+        inStock = PUSH(inStock, item.price)
+    end
+end
+PRINT(MIN(inStock), SORT_BY(items, "price").1
 multi
-then
-limit
+]
+b
+@@ presoup00204 988
+// spec v0.40.0: STOP_THREAD and KILL_THREAD take one key or an array of keys, and a reason. The
+// reason is the stop's message: it is what the `onstop` block's name holds, and the entry's value
+// when no block gives one — a killed thread, one stopped before it started, a function without
+// `onstop`. It reaches the threads of a multi block a stopped thread waits at. A reason that is
+// not a string is written as PRINT writes it. A KILL_THREAD that ends a running `onstop` block,
+// with a reason of its own, and an error in the block both leave the entry the message of the
+// STOP_THREAD the block ran for.
+function work(name) do
+    SLEEP(5000)
+    onstop how do
+        PRINT(name, "-", how.message)
+    end
+end
+function inner() do
+    multi r2 do
+        thread deep: work("deep")
+    end
+end
+function wait() do
+    SLEEP(5000)
+end
+function failing() do
+    SLEEP(100)
+    STOP_THREAD(["a",
 infinite
 else
 on
-@@ presoup00199 1230
-import lib.util as m
-onerror do
-if f() < [1..3] < [1, 2] < f() then
-a.$k = [1..3] - m::h(1).1 >= b and b.x and f(f() / null >= 2.5 == 2.5, [1..3])
-x = f() + [1..3] - (m::h(1)) otherwise err do
-x = [1..3]."k"
-y.z = b
+multi
+in
+monitor
+return
+in
+.
+if
+"s"
+{
+loop
+or
+or
+a
+else
+onstop
+loop
+@@ presoup00205 255
+onerror failure do
+if {"k": 1} then
+x = [1..3].$::v
+a.$k = f(f(1 == (m::h(1)), a, m::h(1) + ::g - [1, 2]))
+elseif f(f(-[1..3], [1..3] != true, f("s"))) then
 a.$k = "s" + (1) * (a)."k" otherwise a == b
+else
+::g = [1, 2]
+y.z = 2.5
+otherwise break
 end
-::g = -2.5 >= [1, 2]
-otherwise continue
-elseif {"k": 1}.1 then
-y.z = 2.5 / b or [1..3].x * [1, 2] - true / a.$v
+end
+ ,
+@@ presoup00206 1644
+import lib.util as m
+onerror failure do
+loop k, v in ::g infinite do
+::g = b / [1..3].x * [1, 2] - true / a.$v
 a.$k = f(f(), null.1, ::g).x.x otherwise return f(f(b))
 otherwise return a < ::g and null otherwise return
-else
+end
 x = not true
 end
-function fn(p, q) do
-::g = 1 otherwise f(2.5, f([1..3], a, true), [1..3]) >= ({"k": 1}).x
-a.$k = f()
-x = f(2.5, not true.1, -not "s" or [1..3])
-return "s"
+debug
+if [1, 2] then
+y.z = f((({"k": 1}.$::v)), (a), (f().x >= f(1, true, 2.5)))
+on e do
+y.z = -not a or -2.5 / 2.5
 end
-y.z = f() <= {"k": 1} >= f() != -true > not true.x + f(f(), "s")
+if f() <= {"k": 1} >= f() > -true then
+x = not 1."k".x.1 otherwise err do
+x = f([1..3] + m::h(1) == {"k": 1} <= [1, 2] >= ::g, not f() > 1 != true)
+x = f((null))
+y.z = true otherwise return
+::g == 2.5 > m::h(1)
 end
-[1..3] otherwise (1)
-loop v in not m::h(1) do
-(not true > a >= null) otherwise e do
-
-end
-if null or true > a and a - null then
-
-elseif true then
-
-else
-y.z = ::g + f() == true and 2.5 or f({"k": 1}, 2.5, 2.5).1 % -true.$::v == f({"k": 1}, true)
-::g = (true)
-a.$k = f(true, "s", 1) / [1, 2] and ::g."k".x
-end
-function fn(p, q) do
-x = true
+elseif ::g.$v.1 != {"k": 1} then
+::g = [1..3]
+otherwise (not b) - true
 y.z = (b)
 x = not (f()) otherwise 1 >= a and b + b.x otherwise continue
-return (f([1..3] <= 1))
-end
-end
-x = 1
-1 limit infinite function != PRINT return if , , b
-@@ presoup00200 81
-// Test: Loop without 'infinite' should error after max iterations (1000)
-i = 0
-{
-@@ presoup00201 224
-// Test: LEN() on objects/maps
-obj = { "a": 1, "b": 2, "c": 3 }
-PRINT(LEN(obj))
-
-empty = {}
-PRINT(LEN(empty))
-
-nested = { "x": { "y": 1 }, "z": [1, 2] } otherwise a / elseif >= limit end 
- break 007 continue elseif - monitor
-@@ presoup00202 243
-onerror failure do
-a.$k = 1
-end
-a.$k = ::g otherwise f(m::h(1))
-break
-loop -f(null, (m::h(1))) do
-loop v in f({"k": 1}, f("s".x), f(b)) do
-y.z = "s".$(1)
-y.z = f()
-y.z = "s" or {"k": 1}
-end
-end
-:
-007
 else
-if
-then
-"s"
-"s"
-loop
-{
-import
-in
-2
-x
-b
-@@ presoup00203 576
-onerror failure do
-function fn(p, q) do
-x = {"k": 1}
-::g = ("s")
-a.$k = -f().$::v
-return {"k": 1} / [1..3] or [1, 2] == [1..3] / f(m::h(1), null, 2.5) * {"k": 1}.1
+
 end
-if (true % true.1) then
-a.$k = -"s" + [1..3] / {"k": 1} or m::h(1) != "s" < b % true
-elseif ::g.1 == (f() + {"k": 1}) then
+elseif m::h(1) or b <= 1 * b.1 and "s".$::v then
+if f().$v > a != true then
+a.$k = (-b - [1..3]) % [1, 2]
+otherwise break
+elseif f(f()) then
+y.z = f(2.5.1, f(b) * -null * ::g, [1..3])
+a.$k = m::h(1)
+else
+y.z = [1..3].$::v otherwise m::h(1) otherwise continue
+::g = (f({"k": 1}, true or "s" != a."k"))
+end
+else
+function fn(p, q) do
+a.$k = --1 > m::h(1) or null.$(1)
+return b
+end
+end
+if f(::g) % ({"k": 1}) and true >= (b) then
+a.$k = null and b
+x = 2.5
+elseif ::g then
+f(-f() - f(-a, true, f()), f())
+::g = f(f()).$::v > f(2.5, {"k": 1}) + (f())."k"
+1
+else
+loop (a) > ::g == m::h(1)."k" do
+y.z = (true).$v
+y.z = a otherwise continue
+end
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+y.z = "s"."k" != ::g - true == 2.5."k" and (a).$::v
 x = ::g
 otherwise f(b, true, true) * 1 and [1..3] / (m::h(1))
-else
-y.z = (-::g)
-a.$k = true
-otherwise return
-x = f(1 or null or f() * m::h(1))
 end
-y.z = f(f(b > ::g == (m::h(1)), true))
+on error do
+a.$k = (::g)
 end
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-y.z = true
-end } { x if x or < true x
-@@ presoup00204 82
-x = ({"k": 1}).$(1)."k" / f(b and a.x, m::h(1) and ::g and null.x, b)
-0 infinite :
-@@ presoup00205 214
-// Test 80: SHELL in multi/thread consistently reports missing host runner
-expected = "SHELL() requires a host-provided TaskRunner in this environment"
-
-function run(name) do
-    return SHELL("echo " +
-,
-then
-error
-@@ presoup00206 172
-// spec v0.17.0: an empty search string is a runtime error (every boundary would "match")
-PRINT("before")
-PRINT(
-multi + multi f end if a * ) ( ( f } - else continue and as
-@@ presoup00207 100
-// Test: String built-in functions
-PRINT(
-and
-
-
-loop
-and
-/
-{
-then
-infinite
-otherwise
-:
-do
-b
-+
-do
-<
--
-@@ presoup00208 278
-// spec v0.37.0: a `return` value starts on the `return` line. Line breaks do not end statements,
-// so this bare `return` would take the next line as its value: refused at load.
-function load(f) do
-    lines = READ_LINES(f) otherwise return
-    process( < or do . do { continue
-@@ presoup00209 182
-break
-function fn(p, q) do
-
-return f(not m::h(1).$(1), f(true) <= [1, 2] > "s", true)
-end
-x = {"k": 1} != f(f(), -[1..3]).$::v :: . return and import limit 1 otherwise thread < = and
-@@ presoup00210 250
-// spec v0.30.0: ROUND/FLOOR/CEIL/TRUNC(n, [digits]) round the digits PRINT shows
-PRINT(ROUND(3.48, 1), FLOOR(3.48, 1), CEIL(3.48, 1), TRUNC(3.48, 1))
-PRINT(ROUND(-3.48, 1), FLOOR(-3. 1
-x
-error
-
-
-or
-not
-,
-:
-a
-:
-limit
-otherwise
-.
-continue
-<
-)
-infinite
-@@ presoup00211 663
-function fn(p, q) do
-1 != true > 1 > "s" and f(a) > true + [1..3]
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-a.$k = (m::h(1))
-a.$k = f()
-::g = -1 > f(({"k": 1}), [1..3] == {"k": 1}, f()) == -f(f() == "s", true)
-end
-loop ({"k": 1}) or 2.5 and ::g do
-
-end
-return "s" != f(f(), true, null) > null
-end
-function fn(p, q) do
-if null then
-a.$k = ({"k": 1}) or 1."k" > m::h(1).$::v == "s" % 2.5 - 1 * f()
-elseif m::h(1).$v != [1, 2] * 2.5 <= {"k": 1} >= a and true * a then
-::g = not f(null).$v
-a.$k = not (f(true)) / ::g % [1..3].$v
-else
-a.$k = -b."k"
-end
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-
-end
-return -[1, 2].x
-end multi error not
-@@ presoup00212 402
-// Test: String built-in functions
-PRINT(LEN("hello"))
-PRINT(LEN(""))
-
-PRINT(UPPERCASE("hello"))
-PRINT(LOWERCASE("HELLO"))
-PRINT(TRIM("  hi  "))
-
-// SUBSTRING (1-based start)
-PRINT(SUBSTRING("abcdef", 1, 3))
-PRINT(SUBSTRING("abcdef", 4))
-
-// SPLIT and JOIN
-parts = SPLIT("a,b,c", ",")
-PRINT(parts)
-PRINT(LEN(parts))
-PRINT(JOIN(parts, "-"))
-
-// CHARS
-PRINT(CHARS("xyz"))
-
-// Type conversion
-PRINT
-elseif
-@@ presoup00213 482
-// spec v0.39.0: a monitor ends workers of its block; its capture shows a stopped entry as
-// "stopped", and the thread information's state says so too
-function w(n) do
-    SLEEP(n * 300)
-    return n
-end
-multi r limit 1 do
-    thread a: w(1)
-    thread b: w(2)
-    thread c: w(3)
-monitor 100
-    if r.a.status == "done" and r.c.status == "running" then
-        STOP_THREAD("c")
-        PRINT(
-elseif
+end and
+}
 multi
-.
-thread
-:
-]
 ==
-thread
-
-
-{
-infinite
-debug
-on
+::
+error
+else
+}
+]
+end
+return
+then
+else
+end
+"s"
 *
-otherwise
-2
-a
-onstop
-limit
 b
-@@ presoup00214 81
-// Test: Scope rules - local vs global
-x = "global"
-
-function readX() *
-elseif
-==
-@@ presoup00215 209
-// Test: JSON null round-trips losslessly (spec v0.8.0 #4)
-src = "{\"a\":null,\"b\":{},\"c\":[1,null]}"
-res = JSON_PARSE(src)
-PRINT(res.ok)
-PRINT(res.value.a == null)
-PRINT(res.value.b == {
-. "s" or [ thread $
-@@ presoup00216 489
-return a
-if not 2.5 + b == "s" * a then
-multi r limit 2 do
-thread k: f(1)
-thread : g()
-monitor 10
-x = ::g otherwise e do
-
-end
-y.z = {"k": 1} * true
-end
-elseif f(::g, 1.$(1) - not null) then
-y.z = f(f(::g, f(f(), f(m::h(1), {"k": 1}, "s"))), "s" and [1, 2] - {"k": 1} < [1..3] or [1..3])
-else
-::g = -[1..3].$(1) < b or f(m::h(1).x."k", true)
-end
-return f(true)
-otherwise (true).$v != "s" > a < null != ::g
-monitor
-<
-x
-.
-in
-on
-=
-{
-in
-[
-on
-infinite
--
-+
-return
-elseif
-and
-otherwise
-.
-otherwise
-@@ presoup00217 1034
-// spec v0.36.0: numbers are always finite. A decimal result too large to represent is an error, as
-// an integer one outside the range is and division by zero always was — there is no Infinity or NaN.
-big = TO_NUMBER("1.7976931348623157e308")
-PRINT(big, -big, big * 1, big / 1, big - big, big + 0.5, TO_NUMBER("1e308") + TO_NUMBER("1e307"))
-
-function add(a, b) do
-    return a + b
-end
-
-function subtract(a, b) do
-    return a - b
-end
-
-function times(a, b) do
-    return a * b
-end
-
-function divide(a, b) do
-    return a / b
-end
-
-function sumOf(list) do
-    return SUM(list)
-end
-
-function ceilAt(n, digits) do
-    return CEIL(n, digits)
-end
-
-function floorAt(n, digits) do
-    return FLOOR(n, digits)
-end
-
-function sleepFor(ms) do
-    SLEEP(ms)
-    return ms
-end
-
-multi r do
-    thread plus: add(::big, ::big)
-    thread minus: subtract(-::big, ::big)
-    thread timesTen: times(::big, 10)
-    thread divided: divide(::big, 0.5)
-    thread sum: sumOf([::big, ::big])
-    thread ceil: ceilAt(::big, -
-infinite
-+
-$
-otherwise
-limit
->=
-f
-@@ presoup00218 94
-PRINT("old top level must not run")
-
-function version() do
-1 otherwise thread loop - otherwise
-@@ presoup00219 866
-// spec v0.19.0: multi ... limit K — at most K workers run concurrently.
-// 4 jobs on 2 slots: 1 and 2 admitted at multi start; 3 admitted only when a
-// slot frees (end 2), then 4 (end 3). Without the limit, all four "start"
-// lines would print together before any "end".
-
-function job(n, ms) do
-    PRINT("start", n)
-    SLEEP(ms)
-    PRINT("end", n)
-    return n
-end
-
-multi result limit 2 do
-    thread a: job(1, 500)
-    thread b: job(2, 200)
-    thread c: job(3, 200)
-    thread d: job(4, 200)
-end
-PRINT(result.a.value, result.b.value, result.c.value, result.d.value)
-
-// limit is an expression (evaluated once at multi entry), and limit >= spawn
-// count behaves exactly like no limit — both workers start together
-k = 10
-multi r2 limit k do
-    thread x: job(5, 100)
-    thread y: job(6, 200)
-end
-PRINT(r2.x.value, r2.y.
-= if limit return then continue f
-@@ presoup00220 526
-// 1: Variable assignment isolation
-a = {"x": 1, "y": 2}
-b = a
-b.x = 99
-PRINT(a.x)
-PRINT(b.x)
-
-// 2: Nested mutation isolation
-c = {"nested": {"val": 10}}
-d = c
-d.nested.val = 42
-PRINT(c.nested.val)
-PRINT(d.nested.val)
-
-// 3: Function parameter isolation
-function modify(obj) do
-    obj.x = 999
-    return obj.x
-end
-orig = {"x": 1}
-result = modify(orig)
-PRINT(orig.x)
-PRINT(result)
-
-// 4: Array isolation
-arr1 = [10, 20, 30]
-arr2 = arr1
-arr2.1 = 99
-PRINT(arr1 on :: or continue elseif $ a then / break 1 f ( thread } , then do
-@@ presoup00221 252
-// spec v0.39.0: `onstop` is the last statement of a function body — anywhere else the script is
-// refused at load
-function f() do
-    onstop do
-        PRINT("cleanup")
-    end
-    PRINT("work")
-end
-PRINT in
-not
-::
-+
-and
-limit
-then
-*
-false
-]
 thread
-@@ presoup00222 426
-// Test: break and continue in loops
-// Break out of condition loop
-i = 0
-loop true infinite do
-    if i == 3 then
-        break
-    end
-    PRINT(i)
-    i = i + 1
+@@ presoup00207 232
+onerror failure do
+::g = f(f(true, [1, 2]), f()) and ([1..3])
+return 1
+return true - a otherwise return b < not [1, 2]
 end
-PRINT("after break:", i)
-
-PRINT("---")
-
-// Continue in value loop
-items = [1, 2, 3, 4, 5]
-loop v in items do
-    if v == 3 then
-        continue
-    end
-    PRINT(v)
-end
-
-PRINT("---")
-
-// Break in value loop
-loop v in
-otherwise
-x
-return
-1
-*
-::
+return a otherwise [1, 2] != null >= 1 <= a
+y.z = (null != ::g).$::v.$(1)
+) else < * monitor elseif b 1 and +
+@@ presoup00208 185
+::g = -2.5.x otherwise f(not ::g, m::h(1), ::g) * {"k": 1}
+otherwise f([1, 2], ::g != {"k": 1}, 1)
+x = m::h(1) otherwise ({"k": 1}) + null > true * f("s" or null, m::h(1).$v)
+- continue
+@@ presoup00209 163
+y.z = not f((a.$(1))) otherwise break
+not (f() and [1, 2]) != true <= a <= f({"k": 1}, "s")
+loop
+in
+else
+infinite
+a
 :
-..
-=
-PRINT
-.
-@@ presoup00223 268
-import lib.util as m
-onerror do
-x = 1.x
-end
-f() and 2.5.1 / not 1 % 1 * null + ::g
-otherwise return (true)."k" otherwise return m::h(1) otherwise continue
-if f() - f(({"k": 1})) then
-
-elseif 2.5 then
-y.z = ("s")
-else
-1
-[1, 2] / [1, 2]
-end
-return b
-< 1 then b on return
-@@ presoup00224 76
-loop k, v in f(f(), [1, 2] or [1, 2], a.1).1 infinite do
-
-end ::
-=
-onerror
-]
-@@ presoup00225 599
-// spec v0.39.0: STOP_THREAD ends threads of the block. A running one ends at its next stop point
-// (a SLEEP at once), after its function's `onstop` block, whose name tells who stopped it; what
-// the block returns is the entry's value, and the entry reads "stopped" with ok false.
-function counter() do
-    i = 0
-    loop true infinite do
-        i = i + 1
-        SLEEP(200)
-    end
-    onstop s do
-        PRINT("counted", i, "-", s.message)
-        return i
-    end
-end
-
-function job() do
-    SLEEP(700)
-    STOP_THREAD("c" end
+function
+:
+null
+infinite
+}
+infinite
+*
 not
-0
-then
-..
-then
-otherwise
-thread
-do
 )
-do
+a
+@@ presoup00210 180
+on e do
+on error do
+y.z = [1, 2]."k"
+y.z = null.1
+end
 break
-==
+end
+function fn(p, q) do
+return
+return (m::h(1))
+end x } 1 [ infinite ( infinite 
+ onerror function import return < then
+@@ presoup00211 219
+// spec v0.20.0: with no invocation arguments _ARGS is the empty array — present
+// and iterable, never absent (no implicit null).
+PRINT(TYPE_OF(_ARGS))
+PRINT(LEN(_ARGS))
+count = 0
+loop a in _ARGS do
+    count
+multi ]
+@@ presoup00212 172
+// Test: Basic thread execution and interleaving
+function worker(id) do
+    PRINT("start " + TO_STRING(id))
+    PRINT("end " + TO_STRING(id thread [ x continue continue not
+@@ presoup00213 143
+return b
+loop k, v in f() infinite do
+f((2.5."k"), (f()), -f(true, null)) * true
+::g = b."k"
+end
+otherwise } } [ return . if ] 2 f end then } [
+@@ presoup00214 730
+onerror failure do
+loop [1..3] do
+y.z = ({"k": 1})
+end
+if ::g then
+::g = "s"."k".1
+y.z = 1
+elseif -f().$v then
+::g = f()
+x = [1, 2] otherwise continue
+else
+x = "s" - not [1, 2].1 * null
+x = not -([1..3]) or [1, 2] and "s"
+::g = f(null, ("s" - "s").1, -b.$(1).x) otherwise break
+end
+if ("s") then
+y.z = f(f([1..3] <= [1, 2], (f()))."k", 1)
+a.$k = f(2.5 <= true) / ({"k": 1}.1).$(1)
+elseif f(-b == f(), 2.5, 1) then
+x = {"k": 1}
+x = -f() / true
+::g = a <= [1..3]
+else
+a.$k = [1, 2] + a % 2.5 == [1..3] != 2.5 > {"k": 1}.x otherwise err do
+y.z = true
+end
+end
+end
+{"k": 1}.$::v - -1 < f(f(::g, f("s", f())), f(true != [1..3], [1..3] - null, ([1, 2])))
+(f(b) < f(::g, m::h(1)).$::v)
+return null monitor continue $ f x not x otherwise )
+@@ presoup00215 40
+ * + = = .. function limit PRINT PRINT (
+@@ presoup00216 96
+// Test: ignored function produces runtime error
+x = SHELL("echo hello")
+:
+2
+or
+function
+do
+<=
+*
+@@ presoup00217 473
+// spec v0.30.0: PRINTF(format, values...) prints one line, PRINT(FORMAT(format, values...));
+// the placeholders are spec v0.31.0's
+PRINTF("합계: {#,##0}원", 1234567)
+PRINTF("평균 {0.00}점", 3.456)
+PRINTF("{0.0}", TRUNC(3.48, 1))
+PRINTF("no placeholders")
+
+// it returns {}
+r = PRINTF("{} + {} = {}", 1, 2, 1 + 2)
+PRINT(r, TYPE_OF(r))
+
+// PRINTF(f, ...) prints what PRINT(FORMAT(f, ...)) prints
+PRINT(FORMAT("{000}|{0.0%}|", 1,
+= { in [ on infinite - + return elseif
+@@ presoup00218 236
+// spec v0.24.0: an empty SPLIT delimiter is a runtime error (the case was unspecified and the
+// runtimes diverged); CHARS is how a string splits into characters
+PRINT(CHARS("abc"))
+PRINT(SPLIT("abc", "" otherwise import end , infinite
+@@ presoup00219 154
+onerror failure do
+::g = f(f({"k": 1} > f(null)), b)
+function fn(p, q) do
+a.$k = f()
+return -1 * ::g <= f([1, 2], "s", 1)
+end
+end
+
+multi
+"s"
+-
 otherwise
-and
-@@ presoup00226 167
-// Test: Multi with threads that don't capture results
-function sideEffect(msg) do
-    PRINT(msg)
+x
+@@ presoup00220 269
+// spec v0.14.0: load rejection scans the whole tree — a blocked construct in a branch that
+// would never execute still refuses the run, so the reachable PRINT below never prints.
+PRINT("reachable")
+if false then
+    x = SHELL("never runs")
+end
+- : continue infinite
+@@ presoup00221 174
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
+
+function dummy() do
+    SLEEP(50)
     return
 end
 
 multi do
-    thread : sideEffect(
-*
-on
-error
-x
-on
-$
-+
-@@ presoup00227 29
+    thread : dummy() ( thread
+@@ presoup00222 405
+onerror failure do
+if 1 / f("s" < [1..3]) then
+y.z = null.$(1) == (f().$(1) or a)
+::g = f()."k" != [1, 2] and 1 == ([1, 2]).$(1) otherwise do
 
-multi
-x
-,
-or
-(
+end
+elseif (1.x) then
+a.$k = 2.5."k"
+::g = f()
+else
+a.$k = 1 != f() % not null.$::v
+end
+end
+if ::g.x + true.$v >= (true)."k" then
+a.$k = null < [1, 2] <= m::h(1)
+f()
+elseif f() then
+return
+debug
+else
+x = m::h(1)
+end elseif * 1 then b on return 
+ f limit 
+ :: ( x
+@@ presoup00223 32
+ 2 :: = onerror ] function debug
+@@ presoup00224 190
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
+
+function dummy() do
+    SLEEP(50)
+    return
+end
+
+multi do
+    thread : dummy()
+monitor 10
+    ::g = 2 f
+@@ presoup00225 183
+// Test: Duplicate -> key in multi block is a runtime error
+function dummy() do
+    return 1
+end
+
+multi result do
+    thread dup: and
+otherwise
+thread
+do
+)
+do
+break
+==
+otherwise
+and
+}
+@@ presoup00226 494
+// spec v0.38.0: what the arguments of HAS_KEY and GET are is not data. A wrong one is a runtime
+// error whatever the data holds — each caught here as its thread's error Result
+function textNotParsed() do
+    return GET("{\"enabled\": true}", "enabled") otherwise false
+end
+function numberAsObject() do
+    return HAS_KEY(5, "k")
+end
+function nullAsObject() do
+    return HAS_KEY(null, "k")
+end
+function booleanKey() do
+    return HAS_KEY({"true": 1}, multi
+[
+infinite
++
+*
+then
+continue
+else
+@@ presoup00227 282
+// Test 80: SHELL in multi/thread consistently reports missing host runner
+expected = "SHELL() requires a host-provided TaskRunner in this environment"
+
+function run(name) do
+    return SHELL("echo " + name)
+end
+
+multi result do
+    thread a: run(
+( * ) + monitor 
+ thread { error 2
+@@ presoup00228 23
+
+$ limit , $ error or a
+@@ presoup00229 141
+// Test: explicit key that matches auto-generated key causes error
+function worker() do
+a * : infinite continue * ] do and + if 1 on else a <
+@@ presoup00230 164
+// Test: Type error - adding boolean + boolean should error
+x = true
+y = false
+PRINT( limit
+infinite
+/
+else
 *
 )
-+
+then
+*
+or
+return
+break
+break
 monitor
-@@ presoup00228 314
-::g = (b)
-x = (true."k") != 1
-loop [1, 2] * {"k": 1} <= f() >= null != [1, 2] do
-x = not not true.$v / [1, 2]
-loop v in m::h(1) > f(m::h(1)).$::v do
-::g = f(f()) otherwise f(-{"k": 1} <= 2.5 <= true, (b < [1, 2]), -not [1, 2])
-x = true
-x = ::g.$v otherwise do
-y.z = 2.5
-a.$k = [1..3]
-end
-end
-end <
-]
-infinite
-PRINT
-@@ presoup00229 245
-// LIST_DIR / LIST_DIR_NAMES name patterns (spec v0.27.0); LIST_DIR_NAMES entry types (spec v0.28.0)
-// Uses ::testDir injected as builtin property
-
-dir = ::testDir + "/in"
-MKDIR(dir + "/sub"
-. ] :: thread 2 return $ do ( ] "s" limit return != )
-@@ presoup00230 507
+a
+limit
+::
+loop
+@@ presoup00231 114
+import lib.util as m
 onerror failure do
+a.$k = f()
 on e do
-::g = f(m::h(1), f(), "s")
-::g = 1."k"
+
 end
-function fn(p, q) do
-y.z = "s" and b.x
-x = f(f(-f().x, a, [1..3] != 1 >= [1..3] <= [1..3]), (m::h(1) + 2.5) < not null)
-return f((2.5) % 1, [1, 2])
+::g = ::g.$v - null
 end
+debug
+break or infinite do
+@@ presoup00232 695
+// spec v0.38.0: what the arguments of HAS_KEY and GET are is not data. A wrong one is a runtime
+// error whatever the data holds — each caught here as its thread's error Result
+function textNotParsed() do
+    return GET("{\"enabled\": true}", "enabled") otherwise false
 end
+function numberAsObject() do
+    return HAS_KEY(5, "k")
+end
+function nullAsObject() do
+    return HAS_KEY(null, "k")
+end
+function booleanKey() do
+    return HAS_KEY({"true": 1}, true)
+end
+function fractionKey() do
+    return GET({"1.5": 1}, 1.5) otherwise 0
+end
+function wrongKeyAfterAMissingOne() do
+    return GET({}, "missing", null) otherwise 0
+end
+function arrayKey() do
+    return
+, not . : b 1 : < multi multi 1
+@@ presoup00233 135
+// Test SORT, SORT_DESC, SORT_BY, SORT_BY_DESC, REVERSE
+
+// SORT numbers
+nums = [3, error $ { { < multi > otherwise . function * 2 ( !=
+@@ presoup00234 617
+import lib.util as m
+onerror do
+
+end
+if --a > f() then
+f([1..3]) != (::g)
+elseif (a) then
+-f([1, 2] % a, 1).x
+else
 x = {"k": 1} < not f() > a otherwise f(-([1..3])) otherwise e do
 x = 1.1 otherwise err do
 a.$k = not (::g) >= null * null
@@ -13938,43 +13674,52 @@ x = null otherwise 2.5
 end
 continue
 x = f(b, "s", a) otherwise a * f() otherwise continue
-null
-continue
-in
-as
-return
-limit
-)
-{
-+
-:
-monitor
-@@ presoup00231 302
-onerror failure do
-
 end
-a.$k = (f()) <= f(1, [1, 2])."k".$v
-loop f(f() != null and f(::g), 1 + b <= [1..3], ([1, 2])) do
-y.z = {"k": 1} % f(f(m::h(1)) % f() > a, b - {"k": 1} + "s")
-loop k, v in f(f(), f(a.$::v, 2.5, null), f(f())) infinite do
-
-end
-end
-x = {"k": 1}
-- / elseif and b thread multi a :: [
-@@ presoup00232 232
-// spec v0.37.0: the handler runs only after an error. A top-level `return`, an `otherwise
-// return` included, ends the run as a success.
+function fn(p, q) do
+return f(true) and a and m::h(1) or -true.1
+"s"
+otherwise {"k": 1}.$::v != f([1, 2], f(), b) and (a) otherwise ([1, 2])
+return f(1 % null) <= -m::h(1) % "s"
+end and multi infinite ) ( "s" return infinite and onerror else "k" do then : ] end < }
+@@ presoup00235 90
+import lib.util as m
 onerror do
-    PRINT("the handler does not run")
+
 end
-PRINT("start" limit
-if
+
+limit otherwise 1 elseif and b thread multi a :: [ m
+@@ presoup00236 40
+break debug debug import otherwise , = >
+@@ presoup00237 243
+// Test map extension functions
+
+obj = {"a": 1, "b": 2, "c": 3}
+
+// VALUES
+vals = VALUES(obj)
+PRINT(vals)
+
+// ENTRIES
+entries = ENTRIES(obj)
+loop e in entries do
+    PRINT(e.key, e.value)
+end
+
+// MERGE
+m1 = {"x": 1, "y": 2}
+m2
++
+..
 otherwise
-do
-then
-@@ presoup00233 48
-return
+*
+@@ presoup00238 38
+ or :: otherwise . else function break
+@@ presoup00239 235
+// Test: monitor is a watchdog thread — fresh locals per iteration, loops and
+// function calls usable in the body, captured result snapshot readable
+function quick(n) do
+    return n * 2
+end
 else
 =
 onerror
@@ -13986,7 +13731,7 @@ $
 limit
 break
 loop
-@@ presoup00234 497
+@@ presoup00240 497
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -14009,7 +13754,7 @@ monitor 10
 debug
 end
 function a f = * ) [ otherwise onstop == :: monitor % = or break multi
-@@ presoup00235 275
+@@ presoup00241 275
 -b * ::g == m::h(1).$(1) otherwise continue
 if 2.5 then
 function fn(p, q) do
@@ -14036,10 +13781,10 @@ a
 continue
 =
 or
-@@ presoup00236 69
+@@ presoup00242 69
 break
 . in if : end monitor break end $ break 2 function break } or a
-@@ presoup00237 270
+@@ presoup00243 270
 // spec v0.37.0: a `return` value starts on the `return` line. Line breaks do not end statements,
 // so this bare `return` would take the next line as its value: refused at load.
 function load(f) do
@@ -14049,16 +13794,52 @@ in
 on
 in
 <
-@@ presoup00238 106
-// Test: Error when reading global without :: inside function
+@@ presoup00244 749
+// Test: :: global variable prefix
+// At top level, x and ::x both work
 x = 10
+PRINT(x)
+PRINT(::x)
 
-function badRead() do
+// :: can read globals inside functions
+function getGlobal() do
+    return ::x
+end
+PRINT(getGlobal())
+
+// :: can write globals inside functions
+function setGlobal(val) do
+    ::x = val
+end
+setGlobal(42)
+PRINT(x)
+
+// Plain variable inside function is local-only (no shadowing confusion)
+function localOnly() do
+    x = "local"
+    return x
+end
+PRINT(localOnly())
+PRINT(x)
+
+// :: works with property chains
+obj = {"name": "hello", "nested": {"val": 99}}
+function readProp() do
+    return ::obj.name
+end
+PRINT(readProp())
+
+// :: write to global property chain
+function writeProp() do
+    ::obj.name = "updated"
+end
+writeProp()
+PRINT(obj.
 =
 )
 return
 007
-@@ presoup00239 767
+@@ presoup00245 767
 import lib.util as m
 onerror do
 loop k, v in "s" + ::g <= "s" * true == (a) infinite do
@@ -14105,7 +13886,7 @@ PRINT
 {
 ,
 error
-@@ presoup00240 132
+@@ presoup00246 132
 import lib.util as m
 onerror failure do
 a.$k = f()
@@ -14113,7 +13894,7 @@ a
 end
 y.z = f()
 a.$k = null else } return infinite thread ( multi ) "k" otherwise
-@@ presoup00241 177
+@@ presoup00247 177
 // Test: break and continue in loops
 // Break out of condition loop
 i = 0
@@ -14126,7 +13907,7 @@ loop true infinite do
 end
 PRINT(
 ==
-@@ presoup00242 196
+@@ presoup00248 196
 multi r limit 2 do
 thread k: f(1)
 thread : g()
@@ -14136,7 +13917,7 @@ a.$k = 1
 return 1.$v
 end
 then thread on otherwise , function null $ not = or ] 1 end b function ) b
-@@ presoup00243 316
+@@ presoup00249 316
 return
 loop k, v in b != (1) < f() infinite do
 
@@ -14147,14 +13928,14 @@ a.$k = (f(f(), f(true, null, [1..3])))."k" otherwise 1
 a.$k = a and f() * f(a."k", "s" - [1..3] < "s", f(1 * [1..3], 1 < {"k": 1}))
 end
 end continue x } elseif < $ - .. == 2 b * * end == debug continue end 1 [
-@@ presoup00244 10
+@@ presoup00250 10
  do
 :
 b
 ::
-@@ presoup00245 95
-// Test: LEN() on objects/maps
-obj = { {
+@@ presoup00251 131
+// Test: Duplicate -> key in multi block is a runtime error
+function dummy {
 elseif
 monitor
 +
@@ -14169,12 +13950,12 @@ function
 on
 end
 }
-@@ presoup00246 50
+@@ presoup00252 50
 on error do
 
 end
 y.z = not [1..3] <= f().$v b = if
-@@ presoup00247 133
+@@ presoup00253 133
 loop f().$::v do
 multi r limit 2 do
 thread k: f(1)
@@ -14188,119 +13969,47 @@ end
 end
 x = f() otherwise break infinite 
 
-@@ presoup00248 191
-// Test: Result pattern for external built-in functions
-// External functions return {ok: true/false, value: ...}
+@@ presoup00254 79
+// Test: Sequential multi blocks
+function addOne(n) do
+    return < 1 otherwise
+@@ presoup00255 337
+// Test SORT error cases
 
-// Success case
-res = GET_BALANCE("alice")
-PRINT(res.ok)
-PRINT < 1 otherwise
-@@ presoup00249 483
-// 1: Variable assignment isolation
-a = {"x": 1, "y": 2}
-b = a
-b.x = 99
-PRINT(a.x)
-PRINT(b.x)
-
-// 2: Nested mutation isolation
-c = {"nested": {"val": 10}}
-d = c
-d.nested.val = 42
-PRINT(c.nested.val)
-PRINT(d.nested.val)
-
-// 3: Function parameter isolation
-function modify(obj) do
-    obj.x = 999
-    return obj.x
+// Mixed types
+function testMixed() do
+    return SORT([1, "two", 3])
 end
-orig = {"x": 1}
-result = modify(orig)
-PRINT(orig.x)
-PRINT(result)
 
-// 4: Array isolation
-arr1 = [10, 20, 30]
-arr2 = arr1 
+multi r1 do
+    thread : testMixed()
+end
+PRINT(r1."#1".ok)
+PRINT(r1."#1".value)
+
+// Non-array
+function testNonArray() do
+    return SORT("hello")
+end
+
+multi r2 do
+    thread : testNonArray( 
  x or > thread [ elseif 2 continue $ else 
  
 
-@@ presoup00250 1805
-// Test 72: SHELL and SHELL_CTX require a host-provided TaskRunner in core-only mode
+@@ presoup00256 365
+// Test 1: Basic async call
+result = SLOW_FETCH("test")
+PRINT(result.ok, result.value)
 
-expected = "SHELL() requires a host-provided TaskRunner in this environment"
+// Test 2: Async with error
+result2 = SLOW_FETCH("error")
+PRINT(result2.ok, result2.value)
 
-// 1. One-off command should fail clearly
-r = SHELL("echo hello")
-if r.ok == false and r.value == expected then
-    PRINT("PASS one-off unsupported")
-else
-    PRINT("FAIL one-off")
-end
-
-// 2. Pipe command should fail clearly
-r = SHELL("echo 'c b a' | tr ' ' '\n' | sort")
-if r.ok == false and r.value == expected then
-    PRINT("PASS pipe unsupported")
-else
-    PRINT("FAIL pipe")
-end
-
-// 3. Explicit shell failure still reports unsupported runner first
-r = SHELL("exit 1")
-if r.ok == false and r.value == expected then
-    PRINT("PASS unsupported exit")
-else
-    PRINT("FAIL unsupported exit")
-end
-
-// 4. Context creation still works, execution still fails
-ctx = SHELL_CTX("/")
-if ctx.ok == true then
-    r = SHELL(ctx, "pwd")
-    if r.ok == false and r.value == expected then
-        PRINT("PASS cwd unsupported")
-    else
-        PRINT("FAIL cwd cmd")
-    end
-else
-    PRINT("FAIL ctx")
-end
-
-// 5. Context with env vars still validates and fails on execute
-ctx = SHELL_CTX("/", {"PT_TEST_VAR": "yes"})
-if ctx.ok == true then
-    r = SHELL(ctx, "echo $PT_TEST_VAR")
-    if r.ok == false and r.value == expected then
-        PRINT("PASS env unsupported")
-    else
-        PRINT("FAIL env cmd")
-    end
-else
-    PRINT("FAIL ctx env")
-end
-
-// 6. Invalid cwd
-ctx = SHELL_CTX("/nonexistent_xyz_dir_12345")
-if ctx.ok == false then
-    PRINT("PASS invalid cwd")
-else
-    PRINT("FAIL invalid cwd")
-end
-
-// 7. Parallel SHELL in multi block
-function shellA() do
-    return SHELL("echo thread_a")
-end
-
-function shellB() do
-    return SHELL("echo thread_b")
-end
-
-multi result do
-    thread a otherwise
+// Test 3: Multiple sequential async calls
+r1 = SLOW_COMPUTE(5)
+r2 = SLOW_COMPUTE(10)
+PRINT(r1.ok, r1.value, r2.ok, r2.value) otherwise
 and
 end
 monitor
@@ -14312,16 +14021,9 @@ then
 ]
 }
 break
-@@ presoup00251 265
-// Test: elseif chains (spec v0.9.0 #3)
-function grade(score) do
-    if score >= 90 then
-        return "A"
-    elseif score >= 80 then
-        return "B"
-    elseif score >= 70 then
-        return "C"
-    else error
+@@ presoup00257 139
+// Test: member access on null is a runtime error (spec v0.8.0 #4)
+obj = JSON_PARSE( error
 and
 ,
 +
@@ -14333,7 +14035,7 @@ monitor
 a
 continue
 ,
-@@ presoup00252 1256
+@@ presoup00258 1256
 // spec v0.31.0: FORMAT and PRINTF fail loudly on a bad format, a count mismatch, or a value that
 // is not a number under a pattern
 function notAString() do
@@ -14402,7 +14104,7 @@ end
 
 loop key, v in r do
     PRINT(key, v.ok, v != .. 2 ) ::
-@@ presoup00253 81
+@@ presoup00259 81
 ::g = (1)
 )
 import
@@ -14417,18 +14119,19 @@ f
 infinite
 >=
 end
-@@ presoup00254 141
+@@ presoup00260 141
 // spec v0.10.0: UNWRAP rejects values that are not genuine Results
 forged = {"status": "done", "ok":
 error multi . - in : end ] . - "s" else
-@@ presoup00255 239
-// Test 80: SHELL in multi/thread consistently reports missing host runner
+@@ presoup00261 299
+// Test 78: SHELL context/options parsing still works without a host TaskRunner
 expected = "SHELL() requires a host-provided TaskRunner in this environment"
 
-function run(name) do
-    return
+// 1. SHELL_CTX with timeout (3rd arg)
+ctx = SHELL_CTX("/", {}, 5000)
+if ctx.ok == true
 otherwise multi : { :: otherwise return .. 1 not then
-@@ presoup00256 255
+@@ presoup00262 255
 import lib.util as m
 onerror do
 f(null, (::g).$(1), 2.5.$::v != ({"k": 1}) - -a)
@@ -14441,9 +14144,9 @@ monitor 10
 end
 return f() >= -1 <= b
 [1, 2].$v if : not multi . function not loop ( else thread x end
-@@ presoup00257 71
+@@ presoup00263 71
 return -[1..3] % (2.5) != a "s" - return on + ( then error then do loop
-@@ presoup00258 600
+@@ presoup00264 600
 // spec v0.25.0: TO_NUMBER reads exactly a decimal numeral — an optional sign, ASCII digits with an
 // optional fraction (".5" and "5." included), an optional exponent — ignoring the six TRIM
 // whitespace characters around it. Any other text fails, and so does a numeral too large to
@@ -14458,13 +14161,13 @@ end
 
 // decimal numerals
 loop s in ["42", "+5", "-5", "007", "-0", "3.14", ".5", "5." + if infinite } loop != in .. 2
-@@ presoup00259 131
+@@ presoup00265 131
 ((b) != a > b)
 loop 1 != ([1..3]) / 1 == 1 do
 
 end
 ::g = (not ::g) monitor a thread end % .. .. otherwise monitor , end break break
-@@ presoup00260 750
+@@ presoup00266 750
 // spec v0.40.0: STOP_THREAD and KILL_THREAD take one key or an array of keys, and a reason. The
 // reason is the stop's message: it is what the `onstop` block's name holds, and the entry's value
 // when no block gives one — a killed thread, one stopped before it started, a function without
@@ -14477,7 +14180,7 @@ function work(name) do
     onstop how do
         PRINT(name, "-", how and 
  thread "s" } infinite 2 limit == $ elseif
-@@ presoup00261 130
+@@ presoup00267 130
 // Test: Variable types and basic assignment
 x = 10
 PRINT(x)
@@ -14487,7 +14190,7 @@ PRINT(y)
 
 s = 
  [ multi + true "s" "s" and 1 end do monitor
-@@ presoup00262 217
+@@ presoup00268 217
 // Test: If/else branching
 x = 10
 
@@ -14504,30 +14207,17 @@ if x == 10 then
 else
     PRINT("x is not 10")
 ) ] if break infinite . if
-@@ presoup00263 694
-// Test string matching functions
+@@ presoup00269 307
+// Test 80: SHELL in multi/thread consistently reports missing host runner
+expected = "SHELL() requires a host-provided TaskRunner in this environment"
 
-// CONTAINS
-PRINT(CONTAINS("hello world", "world"))
-PRINT(CONTAINS("hello world", "xyz"))
-PRINT(CONTAINS("", ""))
-PRINT(CONTAINS("abc", ""))
+function run(name) do
+    return SHELL("echo " + name)
+end
 
-// STARTS_WITH
-PRINT(STARTS_WITH("hello world", "hello"))
-PRINT(STARTS_WITH("hello world", "world"))
-PRINT(STARTS_WITH("", ""))
-
-// ENDS_WITH
-PRINT(ENDS_WITH("hello world", "world"))
-PRINT(ENDS_WITH("hello world", "hello"))
-PRINT(ENDS_WITH("file.csv", ".csv"))
-
-// MATCHES (with proper \d escape now)
-PRINT(MATCHES("error: timeout at line 5", "error.*timeout"))
-PRINT(MATCHES("info: all ok", "error.*timeout"))
-PRINT(MATCHES("report_20240101.csv", "^report_\\d{8}\\.csv$"))
-PRINT
+multi result do
+    thread a: run("first")
+    thread b:
 *
 onstop
 ::
@@ -14538,7 +14228,7 @@ function
 ..
 ,
 else
-@@ presoup00264 413
+@@ presoup00270 413
 // spec v0.37.0: an error inside an `otherwise` block runs the handler, and `otherwise` works in
 // the handler, so one step there can be best-effort
 onerror e do
@@ -14551,21 +14241,50 @@ config = ERR(
 [ multi infinite end thread multi loop if loop debug if 
  monitor and if > in 
  } and
-@@ presoup00265 213
-// Test: non-boolean elseif condition is a runtime error (spec v0.9.0 #3 + v0.7.0 #1)
+@@ presoup00271 792
+// Test: elseif chains (spec v0.9.0 #3)
+function grade(score) do
+    if score >= 90 then
+        return "A"
+    elseif score >= 80 then
+        return "B"
+    elseif score >= 70 then
+        return "C"
+    else
+        return "F"
+    end
+end
+
+loop s in [95, 85, 75, 65] do
+    PRINT(s, "->", grade(s))
+end
+
+// first match wins; later conditions are not evaluated (side effect proves it)
+function check(label, result) do
+    PRINT("eval:", label)
+    return result
+end
+
+if check("first", false) then
+    PRINT("branch: first")
+elseif check("second", true) then
+    PRINT("branch: second")
+elseif check("third", true) then
+    PRINT("branch: third")
+end
+
+// elseif without else — no branch taken
 x = 5
-if x == 1 then
-    PRINT("one")
-elseif x then monitor function . if [ end > 
+if x == 1 then monitor function . if [ end > 
  007 ) 
  multi thread limit . error function
-@@ presoup00266 286
+@@ presoup00272 286
 // spec v0.37.0: a `multi` block checks its monitor interval before its setup and before its first
 // worker starts, as it does `limit`, so no worker is alive when the handler starts
 onerror e do
     PRINT("handler:", e
 PRINT or 0 else f multi b limit error * error [ a multi 1 elseif :
-@@ presoup00267 233
+@@ presoup00273 233
 import lib.util as m
 onerror do
 y.z = ::g - ::g and a
@@ -14578,9 +14297,9 @@ end
 a.$k = m::h(1) - m::h(1).1 != f(2.5, not [1..3]) / [1, 2] <= f([1, 2]) - f(f(1, f()), (a), (a))
 
  a 007 , ) = 2 b 2 + ==
-@@ presoup00268 2
+@@ presoup00274 2
  -
-@@ presoup00269 110
+@@ presoup00275 110
 a.$k = ::g >= [1, 2] + not null."k"
 loop
 }
@@ -14601,7 +14320,7 @@ PRINT
 )
 $
 loop
-@@ presoup00270 730
+@@ presoup00276 730
 // spec v0.35.0: the loop-limit error suggests 'loop ... infinite do' for every loop — a condition
 // loop, a loop over an array or object, and one over keys and values — in both runtimes
 function overCondition() do
@@ -14641,7 +14360,7 @@ end
 multi r do
     thread b 
  = limit "s" = infinite then
-@@ presoup00271 579
+@@ presoup00277 579
 on Error do
 if ((2.5.x)) then
 
@@ -14681,7 +14400,7 @@ error
 continue
 .
 continue
-@@ presoup00272 67
+@@ presoup00278 67
 on e do
 
 end
@@ -14691,7 +14410,7 @@ as
 +
 [
 <
-@@ presoup00273 140
+@@ presoup00279 140
 onerror failure do
 f(a + f(f(), true, [1, 2] / null))
 end
@@ -14715,7 +14434,7 @@ then
 
 
 $
-@@ presoup00274 98
+@@ presoup00280 98
 f() / m::h(1) >= 1 and a otherwise b in
 :
 [
@@ -14736,32 +14455,23 @@ and
 2
 1
 in
-@@ presoup00275 431
-// Test: Functions containing loops and flow control
-function sumArray(arr) do
-    total = 0
-    loop v in arr do
-        total = total + v
-    end
-    return total
-end
+@@ presoup00281 248
+// Test: Object with various key types and dynamic access
+obj = {
+    "name": "test",
+    "special-key": "special",
+    1: "first"
+}
 
-PRINT(sumArray([1, 2, 3, 4, 5]))
+PRINT(obj.name)
+PRINT(obj."special-key")
+PRINT(obj."1")
 
-// Function with early return in loop
-function findFirst(arr, target) do
-    loop v in arr do
-        if v == target then
-            return v
-        end
-    end
-    return
-end
-
-PRINT(findFirst([10, 20, 30], 20))
-PRINT(
+// Dynamic key via variable
+k = "name"
+PRINT(obj.$
 a else
-@@ presoup00276 266
+@@ presoup00282 266
 // spec v0.19.0: limit 1 runs the workers sequentially, in spawn order —
 // each worker finishes completely before the next is admitted.
 
@@ -14769,7 +14479,7 @@ function tick(n) do
     PRINT("run", n)
     SLEEP(50)
     return n * , * break onstop or = = infinite else * $ not otherwise [
-@@ presoup00277 261
+@@ presoup00283 261
 y.z = [1..3]
 loop k, v in (null * 2.5."k") infinite do
 multi r limit 2 do
@@ -14784,7 +14494,7 @@ y.z = {"k": 1} == f()
 end
 end
 : m = = end ) otherwise ) x }
-@@ presoup00278 68
+@@ presoup00284 68
 
 debug
 <
@@ -14804,7 +14514,7 @@ break
 [
 not
 -
-@@ presoup00279 136
+@@ presoup00285 136
 loop f() do
 ::g = f(a, 1)
 otherwise err do
@@ -14813,7 +14523,7 @@ end
 end
 ::g = f()
 error 1 ] 2
-@@ presoup00280 413
+@@ presoup00286 413
 // spec v0.30.0: the math built-ins check their arguments the same way in every runtime
 function sumText() do
     return SUM("a", 1)
@@ -14837,7 +14547,7 @@ end
 
 function floorBoolean(
 } return :: == on limit on else 1 ) or - + < thread return > < ..
-@@ presoup00281 1579
+@@ presoup00287 1579
 // spec v0.30.0: ROUND/FLOOR/CEIL/TRUNC(n, [digits]) round the digits PRINT shows
 PRINT(ROUND(3.48, 1), FLOOR(3.48, 1), CEIL(3.48, 1), TRUNC(3.48, 1))
 PRINT(ROUND(-3.48, 1), FLOOR(-3.48, 1), CEIL(-3.48, 1), TRUNC(-3.48, 1))
@@ -14872,7 +14582,7 @@ PRINT(ROUND(big, 2), FLOOR(big, -308), CEIL(-big, -308))
 PRINT(TRUNC(-0.001, 2), CEIL(-0.001, 2), ROUND(-0.004, 2)
 debug then return 
  on [ or >= b . $ on x 2 $ ::
-@@ presoup00282 107
+@@ presoup00288 107
 import lib.util as m
 onerror do
 
@@ -14891,7 +14601,7 @@ infinite
 x
 null
 infinite
-@@ presoup00283 772
+@@ presoup00289 772
 // spec v0.37.0: `onerror` runs once a runtime error has been reported, as top-level code. It
 // sees the globals as the error left them, and can call functions defined below the failed line.
 onerror e do
@@ -14918,7 +14628,7 @@ function report(text) do
 end
 function report(text) do
     PRINT("report:" f break < , else x elseif limit
-@@ presoup00284 274
+@@ presoup00290 274
 // spec v0.30.0: PRINTF(format, values...) prints one line, PRINT(FORMAT(format, values...));
 // the placeholders are spec v0.31.0's
 PRINTF("합계: {#,##0}원", 1234567)
@@ -14938,11 +14648,11 @@ multi
 end
 do
 function
-@@ presoup00285 86
-// Test: Calling undefined function should error
-bogus(
+@@ presoup00291 100
+// Test: Accessing undefined variable should error
+PRINT(nonexistent)
 b in infinite : return ( break
-@@ presoup00286 754
+@@ presoup00292 754
 onerror failure do
 a.$k = (f(1 < b == m::h(1), f(true + f()), true and [1..3] > ([1..3]))) otherwise err do
 y.z = (f(m::h(1), 2.5 / [1..3] and 2.5, (null)))
@@ -14978,7 +14688,7 @@ end
 return f(f(), "s", ::g)
 end
 end 2 break or [ loop and thread true $ not ) <
-@@ presoup00287 269
+@@ presoup00293 269
 // spec v0.39.0: `onstop` is the last statement of a function body — anywhere else the script is
 // refused at load
 function f() do
@@ -14991,7 +14701,7 @@ PRINT(
 ] x PRINT < 
  ] } 2 
  007 if ] elseif + return monitor if .
-@@ presoup00288 1127
+@@ presoup00294 1127
 // spec v0.39.0: the `onstop` block runs in its function's scope as the stop left it, and a call
 // the function was in has ended. A function called the ordinary way never runs its block, and
 // reaching the block in the function's flow does nothing. An error in the block is reported as
@@ -15052,7 +14762,7 @@ then
 limit
 then
 function
-@@ presoup00289 188
+@@ presoup00295 188
 import lib.util as m
 onerror do
 function fn(p, q) do
@@ -15062,7 +14772,7 @@ return -b
 end
 end
 (f(([1..3]) == 2.5 * true, f().x, [1, 2] <= 2.5 > true.1)) do infinite false
-@@ presoup00290 430
+@@ presoup00296 430
 // spec v0.36.0: numbers are always finite. A decimal result too large to represent is an error, as
 // an integer one outside the range is and division by zero always was — there is no Infinity or NaN.
 big = TO_NUMBER("1.7976931348623157e308")
@@ -15074,9 +14784,9 @@ end
 
 function subtract(a,
 on 1 otherwise in in
-@@ presoup00291 40
+@@ presoup00297 40
  "s" ( error if error a . == if do break
-@@ presoup00292 1316
+@@ presoup00298 1316
 // spec v0.39.0: STOP_THREAD ends threads of the block. A running one ends at its next stop point
 // (a SLEEP at once), after its function's `onstop` block, whose name tells who stopped it; what
 // the block returns is the entry's value, and the entry reads "stopped" with ok false.
@@ -15129,7 +14839,7 @@ on
 if
 a
 b
-@@ presoup00293 119
+@@ presoup00299 119
 // spec v0.10.0: genuine-Result brand — creation, propagation, JSON boundary
 r {
 if
@@ -15143,22 +14853,17 @@ otherwise
 or
 x
 in
-@@ presoup00294 6
+@@ presoup00300 6
 
 "s" (
-@@ presoup00295 313
-// Test: Thread spawn key types — auto-coerce to string
-function dummy(x) do
-    return x * 10
+@@ presoup00301 212
+// Test: Dynamic thread key with # prefix works (no naming restrictions)
+function dummy() do
+    return 1
 end
 
-key = 42
-multi result do
-    thread $::key: dummy(1)
-    thread $(true): dummy(2)
-    thread 99: dummy(3)
-    thread "named": dummy(4)
-end -
+key = "#custom"
+multi result -
 {
 continue
 (
@@ -15178,7 +14883,7 @@ function
 
 a
 break
-@@ presoup00296 341
+@@ presoup00302 341
 ::g = (m::h(1))
 continue
 function fn(p, q) do
@@ -15197,19 +14902,21 @@ return f([1, 2] - {"k": 1}, [1, 2]) == -f(1)
 end
 + 
  . PRINT elseif 007 ] { + [ f [ + infinite - if else m (
-@@ presoup00297 113
-// Test: LEN() on objects/maps
-obj = { "a": 1, "b": 2, "c": 3 }
-PRINT(LEN(obj))
+@@ presoup00303 150
+// Test: Duplicate -> key in multi block is a runtime error
+function dummy() do
+    return 1
+end
 
-empty = {} .
+multi result do
+    thread dup .
 a
 "k"
 ==
 /
 b
 thread
-@@ presoup00298 903
+@@ presoup00304 903
 // spec v0.37.0: a worker's entry is a Result, so `otherwise` reads it. In a monitor it reads the
 // captured entry as UNWRAP does: a running entry gives the fallback, a finished one its thread
 // information. A `return` in a monitor body ends that iteration, as in a function.
@@ -15234,12 +14941,12 @@ PRINT(n, m)
 // break and continue in a setup act on their loop: one around the block leaves the setup, and
 // the threads it collected do not start; one inside the setup leaves it running
 loop i in [1, 2, function else in infinite loop and a ( monitor : f continue end otherwise on % elseif loop 2 /
-@@ presoup00299 124
+@@ presoup00305 124
 // spec v0.26.0: FILE_LINES is not a Result — a file that cannot be read is a runtime error at the call
 PRINT( not
 break
 $
-@@ presoup00300 318
+@@ presoup00306 318
 // Test: Recursive functions
 function factorial(n) do
     if n <= 1 then
@@ -15257,7 +14964,7 @@ PRINT(factorial(10))
 function fib(n) do
     if n
 ( else or monitor - ) otherwise == "s" ( [ - and , * end + m
-@@ presoup00301 269
+@@ presoup00307 269
 // spec v0.10.0: genuine-Result brand — creation, propagation, JSON boundary
 r = OK(7)
 PRINT("type:", TYPE_OF(r), "is_result:", IS_RESULT(r))
@@ -15282,12 +14989,12 @@ x
 otherwise
 .
 ]
-@@ presoup00302 16
+@@ presoup00308 16
 
 otherwise
 :
 "s"
-@@ presoup00303 51
+@@ presoup00309 51
  thread
 if
 .
@@ -15302,9 +15009,16 @@ b
 *
 end
 x
-@@ presoup00304 149
-// Test: Dynamic thread key with # prefix works (no naming restrictions)
-function dummy(
+@@ presoup00310 235
+// Test: Dynamic thread keys — $var and $(expr) syntax
+function worker(name) do
+    return name + " done"
+end
+
+// Test 1: $var key
+key1 = "alpha"
+multi r1 do
+    thread $::
 and
 ..
 .
@@ -15322,11 +15036,11 @@ continue
 =
 return
 =
-@@ presoup00305 103
-// Test: non-boolean elseif condition is a runtime error (spec v0.9.0 #3 + v0.7.0 #1)
-x
+@@ presoup00311 64
+// Test: elseif chains (spec v0.9.0 #3)
+function
 and "s" ) { ) 2
-@@ presoup00306 309
+@@ presoup00312 309
 // Test: the worker/watchdog global snapshot is taken at multi ENTRY — a ::
 // write in the setup phase updates the real globals (visible after the block)
 // but is not visible to the threads, nor to the monitor watchdog
@@ -15334,237 +15048,170 @@ g = 1
 
 function readg(
 limit == then continue == } else otherwise error : ] not == : *
-@@ presoup00307 177
-// Test: single-argument RANDOM was removed (spec v0.7.0 #5)
-r = RANDOM(1, 10)
-if r >= 1 and r <= 10 then
-    PRINT("PASS two-arg bounds")
-end
+@@ presoup00313 271
+// Test: SLICE(arr, start, count) — third argument is a count (spec v0.7.0 #6)
+data = [10, 20, 30, 40, 50]
 
-x = RANDOM(10)
-as 
- infinite true
-@@ presoup00308 322
-// spec v0.37.0: the handler runs only after an error. A top-level `return`, an `otherwise
-// return` included, ends the run as a success.
-onerror do
-    PRINT("the handler does not run")
-end
-PRINT("start")
-x = ERR("missing") otherwise return "ended early" thread
-continue
-1
-if
-otherwise
-if
->=
-}
-and
-a
-<
-continue
-..
-null
-$
-@@ presoup00309 51
-y.z = m::h(1).x.$v
--
-1
-not
-then
-,
-:
-return
-2
-f
-b
-if
-@@ presoup00310 213
-// Test HAS_KEY built-in function
-
-// Basic object key check
-obj = {"name": "Alice", "age": 30, "active": true}
-
-PRINT(HAS_KEY(obj, "name"))
-PRINT(HAS_KEY(obj, "age"))
-PRINT(HAS_KEY(obj, "active"))
-PRINT monitor .
-@@ presoup00311 183
+PRINT(SLICE(data, 2, 3))
+PRINT(SLICE(data, 2, 4))
+PRINT(SLICE(data, 4, 10))
+PRINT(SLICE(data, 1, 0 
+ infinite true limit ) 1 thread continue 1 if otherwise if >=
+@@ presoup00314 320
 function fn(p, q) do
-m::h(1)."k"."k"
-break
-continue
-return b <= f([1..3], ::g, ::g).1
+on error do
+::g = m::h(1) * b.$::v and null
 end
-return f({"k": 1}."k", (true)) > 1 <= 2.5 % [1..3]
-do
-monitor
-else
-$
-in
-1
-==
-<
-.
+return m::h(1)
+end
+a.$k = f(b >= {"k": 1}, "s" / f(a / null, 2.5 > ::g, a or m::h(1)), [1..3] * f(m::h(1) * {"k": 1}, a.1, "s" - m::h(1)))
+y.z = f(::g) / f() otherwise do
+x = f() otherwise [1, 2] < (1).x
+::g = b
+end
 and
-}
-f
--
-do
-@@ presoup00312 114
-// Test: LEN on a non-collection is an error (spec v0.7.0 #7)
-PRINT(LEN("hello"))
-PRINT(LEN([1, 2, 3]))
-PRINT or
-*
-@@ presoup00313 54
-// Test: hidden keyword produces runtime error
-x
-break
-@@ presoup00314 45
- thread in thread else * break limit if 1 [ *
-@@ presoup00315 82
-import lib.util as m
-onerror do
+on
+{
 
-end
-x = -(f([1..3] * 2.5, 1.$::v))
-. .. a ] error
-@@ presoup00316 370
-if f((1) % f(), a, [1, 2]) then
-a.$k = (not b."k".$(1))
-y.z = true + f(1, 2.5, 2.5) < [1..3] == m::h(1) <= [1, 2]
-null
-elseif f() then
 
-else
-
-end
-if null then
-
-elseif [1..3] <= "s" == [1, 2] * ((true)) then
-break
-return
-break
-else
-a.$k = f() or f(1) otherwise f([1..3], (true).$::v)
-end .
-not
-import
-.
-==
-error
-loop
-error
-multi
-PRINT
-monitor
-,
-in
-if
-else
-!=
 elseif
-break
-@@ presoup00317 424
-((::g % ::g)) or (true) != m::h(1) / true >= ::g
-multi r limit 2 do
-thread k: f(1)
-thread : g()
+}
+debug
+otherwise
+@@ presoup00315 325
+// spec v0.19.0: the limit must be a positive integer — 0 is an error, not
+// "unlimited". The limit is evaluated at multi entry, so the error fires
+// before the setup block runs.
+
+function f() do
+    return 1
+end
+
+PRINT("before")
+multi r limit
+otherwise [ thread loop not otherwise or < otherwise continue in : "s" [ a if
+@@ presoup00316 162
+::g = f(-[1, 2])
+function fn(p, q) do
+
+return (f())
+end
+return a % null and [1, 2] / [1..3] * 2.5 + (a)
+thread else * break limit if 1 [ * break 1 ) in loop not $
+@@ presoup00317 73
+a.$k = f() otherwise break
+break b otherwise return not a f == } . = else
+@@ presoup00318 205
+// Test: Comparisons and logical operators
+PRINT(10 == 10)
+PRINT(10 == 20)
+PRINT(10 != 20)
+PRINT(10 != 10)
+PRINT(10 > 5)
+PRINT(10 > 20)
+PRINT(10 < 20)
+PRINT(10 < =
+in
+::
+x
+end
+infinite
+<
+or
+or
+infinite
+=
+,
+@@ presoup00319 53
+
+== .. :: monitor break elseif == * do PRINT or PRINT
+@@ presoup00320 273
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
+
+function dummy() do
+    SLEEP(50)
+    return
+end
+
+multi do
+    thread : dummy()
 monitor 10
-x = 2.5
-if (f()) then
-a.$k = f()
-elseif -{"k": 1}.$::v then
+    ::g = 2
+import f : function = return = onstop infinite import and or = :: a and and > return
+@@ presoup00321 213
+a.$k = [1..3] otherwise true <= m::h(1) + [1, 2] <= {"k": 1}.1 otherwise e do
+y.z = f(([1..3]).1.1, f(([1, 2] == "s"), true < ({"k": 1})))
+::g = true
+end
+continue elseif loop >= end monitor 
+ elseif = <= + ( multi
+@@ presoup00322 412
+// Test: Monitor can read thread result status during execution
+
+function fast() do
+    return "done!"
+end
+
+function slow() do
+    SLEEP(250)
+    return "finished"
+end
+
+multi result do
+    thread a: fast()
+    thread b: slow()
+monitor 100
+    PRINT(result.b.status)
+end
+
+PRINT(result.a.status)
+PRINT(result.a.value)
+PRINT(result.b.status)
+PRINT(result.
+, null a onerror return continue multi } limit } error loop
+@@ presoup00323 459
+// spec v0.18.0: READ_JSON_FILE — read + JSON-parse a file in one call, Result-wrapped.
+// Uses ::testDir injected as builtin property (like 85_file_io).
+
+// object file -> parsed object in res.value
+WRITE_FILE(::testDir + "/config.json", "{\"name\": \"tee\", \"port\": 8080, \"active\": true, \"tags\": [\"a\", \"b\"], \"extra\": null}\n")
+res = READ_JSON_FILE(::testDir + "/config.json"
+- = multi - and [ $ 1 not == elseif break ] in x elseif return break
+@@ presoup00324 422
+onerror failure do
+loop (-2.5) do
+a.$k = f(-f()) <= f({"k": 1}.$::v)
 y.z = {"k": 1}
 x = f(::g - f(f(::g), b.$(1), "s"), null)
-else
+end
+end
 a.$k = (::g)
 y.z = f() otherwise do
 
 end
-a.$k = (f(::g, a <= -::g, f(m::h(1), m::h(1), m::h(1)).$::v))
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+continue
+::g = -f() - 1 / not m::h(1) < m::h(1)
+multi r limit 2 do
+thread k: f(1)
+thread : g()
+monitor 10
+
 end
-loop v in b * "s" do
-::g = 2.5
-end
+end $ otherwise otherwise or 007 .. % f [ ] f monitor or break loop "s" } else
+@@ presoup00325 163
+// Test: Duplicate -> key in multi block is a runtime error
+function dummy() do
+    return 1
 end
 
-
-.
-or
-otherwise
-+
-*
-monitor
-otherwise
-)
-2
-and
-::
-@@ presoup00318 977
-// spec v0.35.0: the loop-limit error suggests 'loop ... infinite do' for every loop — a condition
-// loop, a loop over an array or object, and one over keys and values — in both runtimes
-function overCondition() do
-    i = 0
-    loop i < 2000 do
-        i = i + 1
-    end
-    return i
-end
-
-function overValues(items) do
-    n = 0
-    loop v in items do
-        n = n + 1
-    end
-    return n
-end
-
-function overKeysAndValues(collection) do
-    n = 0
-    loop k, v in collection do
-        n = n + 1
-    end
-    return n
-end
-
-items = []
-table = {}
-i = 0
-loop i < 1001 infinite do
-    i = i + 1
-    items = PUSH(items, i)
-    key = "k" + TO_STRING(i)
-    table.$key = i
-end
-
-multi r do
-    thread condition: overCondition()
-    thread values: overValues(::items)
-    thread keysAndValues: overKeysAndValues(::table)
-    thread indexesAndValues: overKeysAndValues(::items)
-    thread justEnough: overValues(SLICE(::items, 1, 1000))
-end
-
-loop k,
-end
-[
-)
-1
-+
-return
-on
-null
-else
-@@ presoup00319 75
- $ otherwise otherwise or 007 .. % f [ ] f monitor or break loop "s" } else
-@@ presoup00320 127
-// Test: LEN() on objects/maps
-obj = { "a": 1, "b": 2, "c": 3 }
-PRINT(LEN(
+multi result
 * otherwise ] :: == thread ) ] import do thread loop
-@@ presoup00321 268
+@@ presoup00326 268
 // spec v0.24.0: an empty SPLIT delimiter is a runtime error (the case was unspecified and the
 // runtimes diverged); CHARS is how a string splits into characters
 PRINT(CHARS("abc"))
@@ -15586,7 +15233,7 @@ then
 infinite
 +
 +
-@@ presoup00322 65
+@@ presoup00327 65
 return ::g
 break false
 function
@@ -15599,12 +15246,12 @@ multi
 "s"
 =
 ::
-@@ presoup00323 186
+@@ presoup00328 186
 // spec v0.26.0: FILE_LINES is not a Result — a file that cannot be read is a runtime error at the call
 PRINT("before")
 lines = FILE_LINES("/no/such/dir/users.csv")
 PRINT( - 0 in PRINT
-@@ presoup00324 170
+@@ presoup00329 170
 // spec v0.10.0: UNWRAP unwraps ok Results and escalates error Results
 function fetch(id) do
     if id == 1 then
@@ -15615,7 +15262,7 @@ false
 break
 {
 a
-@@ presoup00325 294
+@@ presoup00330 294
 // spec v0.19.0: the limit must be a positive integer — 0 is an error, not
 // "unlimited". The limit is evaluated at multi entry, so the error fires
 // before the setup block runs.
@@ -15633,28 +15280,50 @@ return
 -
 ,
 elseif
-@@ presoup00326 452
-// Test 80: SHELL in multi/thread consistently reports missing host runner
+@@ presoup00331 1054
+// Test 78: SHELL context/options parsing still works without a host TaskRunner
 expected = "SHELL() requires a host-provided TaskRunner in this environment"
 
-function run(name) do
+// 1. SHELL_CTX with timeout (3rd arg)
+ctx = SHELL_CTX("/", {}, 5000)
+if ctx.ok == true then
+    r = SHELL(ctx, "echo ctx_timeout")
+    if r.ok == false and r.value == expected then
+        PRINT("PASS ctx timeout unsupported")
+    else
+        PRINT("FAIL ctx timeout")
+    end
+else
+    PRINT("FAIL ctx timeout setup")
+end
+
+// 2. SHELL with options map (command, {timeout: ms})
+r = SHELL("echo options_timeout", {"timeout": 5000})
+if r.ok == false and r.value == expected then
+    PRINT("PASS options unsupported")
+else
+    PRINT("FAIL options")
+end
+
+// 3. SHELL in multi/thread (replaces START_TASK + WAIT_TASK pattern)
+function worker(name) do
     return SHELL("echo " + name)
 end
 
 multi result do
-    thread a: run("first")
-    thread b: run("second")
+    thread alpha: worker("alpha")
+    thread beta: worker("beta")
 end
 
-aOk = result.a.ok == true and result.a.value.ok == false
-bOk = result.b.ok == true and result.b.value.ok == false function ] f PRINT [ + 
+if result.alpha.ok == true and result.beta.ok == true and
+   result.alpha. function ] f PRINT [ + 
  :: infinite == $ error *
-@@ presoup00327 35
+@@ presoup00332 35
 break
 ::g = {"k": 1}
 debug
 continue
-@@ presoup00328 210
+@@ presoup00333 210
 import lib.util as m
 onerror do
 a.$k = f()
@@ -15669,20 +15338,17 @@ monitor 10
 
 end
 loop :: break PRINT { and import true thread b
-@@ presoup00329 345
-// Test: Complex expression evaluation
-// Operator precedence and associativity
-PRINT(2 + 3 * 4 - 1)
-PRINT((2 + 3) * (4 - 1))
-PRINT(100 / 10 / 2)
-PRINT(10 % 3 + 1)
+@@ presoup00334 222
+// Test: the monitor watchdog cannot write to globals (same purity as threads)
+g = 1
 
-// Nested function calls
-PRINT(MAX(MIN(10, 20), MIN(30, 5)))
-PRINT(ABS(MIN(-3, -7)))
+function dummy() do
+    SLEEP(50)
+    return
+end
 
-// Boolean expressions
-PRINT(true or
+multi do
+    thread : dummy(
 -
 <
 return
@@ -15701,33 +15367,43 @@ monitor
 ::
 PRINT
 end
-@@ presoup00330 106
+@@ presoup00335 106
 onerror failure do
 
 end
 loop b do
 x = (f(::g, null) or [1..3]) or not f(not m::h(1), m::h(1))
 end loop not
-@@ presoup00331 353
-// Test 80: SHELL in multi/thread consistently reports missing host runner
+@@ presoup00336 735
+// Test 78: SHELL context/options parsing still works without a host TaskRunner
 expected = "SHELL() requires a host-provided TaskRunner in this environment"
 
-function run(name) do
-    return SHELL("echo " + name)
+// 1. SHELL_CTX with timeout (3rd arg)
+ctx = SHELL_CTX("/", {}, 5000)
+if ctx.ok == true then
+    r = SHELL(ctx, "echo ctx_timeout")
+    if r.ok == false and r.value == expected then
+        PRINT("PASS ctx timeout unsupported")
+    else
+        PRINT("FAIL ctx timeout")
+    end
+else
+    PRINT("FAIL ctx timeout setup")
 end
 
-multi result do
-    thread a: run("first")
-    thread b: run("second")
+// 2. SHELL with options map (command, {timeout: ms})
+r = SHELL("echo options_timeout", {"timeout": 5000})
+if r.ok == false and r.value == expected then
+    PRINT("PASS options unsupported")
+else
+    PRINT("FAIL options")
 end
-
-aOk = result.a.ok == true and result.
 on
 $
 onstop
 import
 monitor
-@@ presoup00332 460
+@@ presoup00337 460
 onerror failure do
 y.z = f(::g, [1, 2] % 2.5, f()).1 / f() > f(1."k", [1, 2])
 function fn(p, q) do
@@ -15747,31 +15423,43 @@ return 1 <= f() + [1, 2] - -m::h(1)
 end
 x = a * f(b)
 - onstop or break then onerror return thread limit f in . break :: ::
-@@ presoup00333 143
-// Test 64: RANDOM, MILTIME, DATE, TIME functions
-
-// RANDOM() - no args: float between 0.0 and 1.0
-r = RANDOM()
-if r >= 0
+@@ presoup00338 47
+// 63_range_step_zero.pt
+a
 != b end on 1 elseif
-@@ presoup00334 218
-// Test: Duplicate -> key in multi block is a runtime error
+@@ presoup00339 561
+// Test: Mixed named and unnamed threads, auto-key behavior
+function identity(x) do
+    return x
+end
+
+multi result do
+    thread named: identity(10)
+    thread : identity(20)
+    thread also_named: identity(30)
+    thread : identity(40)
+end
+
+// Named access
+PRINT("named:", result.named.value)
+PRINT("also_named:", result.also_named.value)
+
+// Unnamed threads get auto-key by position (counting only unnamed)
+PRINT("pos1:", result."#1".value)
+PRINT("pos2:", result."#2".value)
+
+// LEN
+PRINT("len:", LEN a end else ( monitor continue infinite == < , : ] continue
+@@ presoup00340 241
+// Test: Duplicate key via dynamic + static is a runtime error
 function dummy() do
     return 1
 end
 
+key = "dup"
 multi result do
     thread dup: dummy()
-    thread dup: dummy a end else ( monitor continue infinite == < , : ] continue
-@@ presoup00335 242
-// Test: explicit key that matches auto-generated key causes error
-function worker() do
-    return 1
-end
-
-multi result do
-    thread $("#1"): worker()
-    thread : worker(
+    thread $::key
 >=
 and
 (
@@ -15792,7 +15480,7 @@ f
 ==
 b
 limit
-@@ presoup00336 320
+@@ presoup00341 320
 import lib.util as m
 onerror failure do
 1
@@ -15811,7 +15499,7 @@ return [1, 2]
 end
 end
 debug { monitor limit do limit == limit and : limit :: { {
-@@ presoup00337 245
+@@ presoup00342 245
 loop k, v in ([1, 2]) <= f(m::h(1), f() * b) infinite do
 x = m::h(1)
 function fn(p, q) do
@@ -15830,15 +15518,15 @@ infinite
 on
 monitor
 $
-@@ presoup00338 4
+@@ presoup00343 4
 
 "s"
-@@ presoup00339 127
+@@ presoup00344 127
 // spec v0.12.0: all-uppercase function names are reserved for built-ins/host
 PRINT("before")
 function LEN(x)
 else , function :
-@@ presoup00340 332
+@@ presoup00345 332
 // Test: Threads returning different types
 function retNum() do
     return 42
@@ -15867,7 +15555,7 @@ in
 $
 debug
 .
-@@ presoup00341 220
+@@ presoup00346 220
 // spec v0.13.0, v0.33.0: integer-producing builtins honor the range (no clamping)
 PRINT("before")
 PRINT(FLOOR(10000000000000000.7) monitor
@@ -15887,798 +15575,649 @@ elseif
 loop
 thread
 ..
-@@ presoup00342 67
+@@ presoup00347 67
 y.z = m::h(1) != -[1, 2].$v != [1, 2] b
 ]
 limit
 otherwise
 ==
 thread
-@@ presoup00343 577
-// Test: String escape sequences
-
-// Basic strings (no escapes)
-PRINT("hello")
-PRINT("with spaces")
-PRINT("")
-PRINT("123")
-
-// Escape: quote and backslash
-PRINT("she said \"hi\"")
-PRINT("back\\slash")
-
-// Escape: newline and tab
-PRINT("line1\nline2")
-PRINT("col1\tcol2")
-
-// Unrecognized escape — preserved as-is
-PRINT("\d")
-
-// Object key with escape
-obj = {"key\twith\ttab": 42}
-PRINT(obj."key\twith\ttab")
-
-// LEN verifies single character after escape
-PRINT(LEN("\\"))
-PRINT(LEN("\""))
-PRINT(LEN("\n"))
-PRINT(LEN("\t"))
-PRINT(LEN("\r" monitor m $ f 
- do error ) import on
-@@ presoup00344 743
-// spec v0.35.0: the loop-limit error suggests 'loop ... infinite do' for every loop — a condition
-// loop, a loop over an array or object, and one over keys and values — in both runtimes
-function overCondition() do
-    i = 0
-    loop i < 2000 do
-        i = i + 1
-    end
-    return i
-end
-
-function overValues(items) do
-    n = 0
-    loop v in items do
-        n = n + 1
-    end
-    return n
-end
-
-function overKeysAndValues(collection) do
-    n = 0
-    loop k, v in collection do
-        n = n + 1
-    end
-    return n
-end
-
-items = []
-table = {}
-i = 0
-loop i < 1001 infinite do
-    i = i + 1
-    items = PUSH(items, i)
-    key = "k" + TO_STRING(i)
-    table.$key = i
-end
-
-multi r do
-    thread condition: overCondition()
-    thread ] loop
-@@ presoup00345 116
-onerror failure do
-continue
-return
-end
-::g = not ::g
-return "s" and null.1.$v if : in b elseif 1 otherwise - = - = :
-@@ presoup00346 315
-// spec v0.39.0: a monitor ends workers of its block; its capture shows a stopped entry as
-// "stopped", and the thread information's state says so too
-function w(n) do
-    SLEEP(n * 300)
-    return n
-end
-multi r limit 1 do
-    thread a: w(1)
-    thread b x ) = : thread if ( > then } + b % / $ continue true ) then
-@@ presoup00347 1057
-// spec v0.38.0: what the arguments of HAS_KEY and GET are is not data. A wrong one is a runtime
-// error whatever the data holds — each caught here as its thread's error Result
-function textNotParsed() do
-    return GET("{\"enabled\": true}", "enabled") otherwise false
-end
-function numberAsObject() do
-    return HAS_KEY(5, "k")
-end
-function nullAsObject() do
-    return HAS_KEY(null, "k")
-end
-function booleanKey() do
-    return HAS_KEY({"true": 1}, true)
-end
-function fractionKey() do
-    return GET({"1.5": 1}, 1.5) otherwise 0
-end
-function wrongKeyAfterAMissingOne() do
-    return GET({}, "missing", null) otherwise 0
-end
-function arrayKey() do
-    return HAS_KEY({}, ["a", "b"])
-end
-function noKey() do
-    return GET({"a": 1}) otherwise 0
-end
-multi r do
-    thread textNotParsed: textNotParsed()
-    thread numberAsObject: numberAsObject()
-    thread nullAsObject: nullAsObject()
-    thread booleanKey: booleanKey()
-    thread fractionKey: fractionKey()
-    thread wrongKeyAfterAMissingOne: wrongKeyAfterAMissingOne()
-multi limit end on do x break
-@@ presoup00348 430
-if ([1, 2]) / (f()) / [1..3].$(1) then
-a.$k = (f(b) > m::h(1) + [1, 2]) or [1..3]
-otherwise not m::h(1)
-return
-x = {"k": 1} % f(null, f(f(), m::h(1), f()), [1, 2].$v) <= null and {"k": 1} / a
-elseif f((true).x) then
-
-else
-continue
-function fn(p, q) do
-::g = f((m::h(1)), ([1..3] % ::g >= 1 <= [1..3]), not b)
-::g = -[1..3] - {"k": 1}."k" or ([1, 2])
-return not [1..3] / "s".$::v
-end
-end
-::g = [1..3]
-or , function x otherwise loop
-@@ presoup00349 660
-// Test: Functions containing loops and flow control
-function sumArray(arr) do
-    total = 0
-    loop v in arr do
-        total = total + v
-    end
-    return total
-end
-
-PRINT(sumArray([1, 2, 3, 4, 5]))
-
-// Function with early return in loop
-function findFirst(arr, target) do
-    loop v in arr do
-        if v == target then
-            return v
-        end
-    end
-    return
-end
-
-PRINT(findFirst([10, 20, 30], 20))
-PRINT(findFirst([10, 20, 30], 99))
-
-// Function that builds an array
-function range(n) do
-    result = []
-    i = 0
-    loop i < n do
-        result = PUSH(result, i)
-        i = i + 1
-    end
+@@ presoup00348 314
+// Test: Multiple threads executing concurrently
+function work(id) do
+    result = id * id
     return result
 end
 
-PRINT(range(5
-limit elseif
-@@ ufuzz00000 18
-$_́中f(($if中א
-@@ ufuzz00001 2
-::
-@@ ufuzz00002 21
-é<%	+́x = ({́
-f(
-@@ ufuzz00003 26
-,} .
->\%!if .///*%::￿
-@@ ufuzz00004 39
-{)　>	/}中 otherwise }aé_ ﻿ {[
-@@ ufuzz00005 8
-<$[ ;/}@
-@@ ufuzz00006 53
-\ ́returnend>x = "x" otherwise 1.:%[‍😀-::́@
-@@ ufuzz00007 41
-%@)x = ‍﻿￿..　>);*/-f(onerror do(
-@@ ufuzz00008 52
- otherwise }	if
+multi result do
+    thread r1: work(1)
+    thread r2: work(2)
+    thread r3: work(3)
+    thread r4: work(4)
+    thread r5: work(5)
+end
+
+PRINT(result.r1.value)
+PRINT
+m $ f 
+ do error ) import on m 0 do
+@@ presoup00349 106
+// Test: Loop without 'infinite' should error after max iterations (1000)
+i = 0
+loop
+- [ debug > 2 } a % .
+@@ ufuzz00000 22
+>􏿿*a%( otherwise  
+@@ ufuzz00001 15
+
+_;;"x"#}<"x" 
+@@ ufuzz00002 14
+1￿1${:/*)\"a
+@@ ufuzz00003 18
+\"::﻿return){//}
+@@ ufuzz00004 56
+😀 ,/*f(onerror do+x = # end;😀..*/-f(\　f( a*/
+@@ ufuzz00005 40
+/*!}@‍<f(*/"\)<) 中 "x":
+(_*a{"-
+@@ ufuzz00006 10
+-b￿*￾b
+@@ ufuzz00007 19
+ //﻿>😀‍;[
+@@ ufuzz00008 31
+;b́ // ..$中 :>@"1/*%
+@@ ufuzz00009 13
+_{{]..  "\=
+@@ ufuzz00010 1
+,
+@@ ufuzz00011 73
+א$😀return é
+́*/􏿿[@) x = [  otherwise if(return return" @{
+@@ ufuzz00012 6
+$ é
+@@ ufuzz00013 40
+)-😀"x"/*
+á@/*中éendf( +)
+*:)
+@@ ufuzz00014 7
+x = _..
+@@ ufuzz00015 53
+#　中😀@@"x"::*/- 
+onerror do> #b(:)
+..}//
+@@ ufuzz00016 57
+﻿"x"}!..􏿿*́\"中́return//onerror do )if/-\אifend
+@@ ufuzz00017 27
+́	a%# otherwise אé￿[_
+@@ ufuzz00018 21
+
+%￿return>"]-x = 
+@@ ufuzz00019 72
+中_　 
+中:) otherwise return@:: ..￾
+	returnx = ‍/א "x"
+@@ ufuzz00020 7
+
+../*
+
+@@ ufuzz00021 38
+=<)>￾* (}*/return中􏿿,"x"	b$
+@@ ufuzz00022 9
+\􏿿 
+@@ ufuzz00023 45
+!/￾
+;é_$<	/*[!"\end中onerror do\"%￾
+@@ ufuzz00024 22
+　‍$::[end,　x = 
+@@ ufuzz00025 30
+x =  otherwise //)%b*/$_́中
+@@ ufuzz00026 28
+($if中א1::￿é<%	+́x = (
+@@ ufuzz00027 4
+́
+
+@@ ufuzz00028 25
+return,} .
+>\%!if .//
+@@ ufuzz00029 52
+/*%::￿{)　>	/}中 otherwise }aé_ ﻿ {[<$[ 
+@@ ufuzz00030 4
+/}@\
+@@ ufuzz00031 62
+ ́returnend>x = "x" otherwise 1.:%[‍😀-::́@%@)x = ‍
+@@ ufuzz00032 39
+￿..　>);*/-f(onerror do( otherwise 
+@@ ufuzz00033 42
+}	if
 	中*{bé otherwise :/;中
  ￾\
-\
-@@ ufuzz00009 7
-é!\"]_
-@@ ufuzz00010 5
-1x = 
-@@ ufuzz00011 31
-;//　{..
-"x">f(*/+]́􏿿@b1,
-@@ ufuzz00012 17
-)"x"!if!+﻿{￿_
-@@ ufuzz00013 24
-‍￿ "x" 􏿿=:
->
-@@ ufuzz00014 37
+\+
+@@ ufuzz00034 46
+é!\"]_ 1x = ;//　{..
+"x">f(*/+]́􏿿@b1,//
+@@ ufuzz00035 34
+"x"!if!+﻿{￿_‍￿ "x" 􏿿
+@@ ufuzz00036 5
+:
+>
+@@ ufuzz00037 18
 ́=中+﻿
 a中>
+@@ ufuzz00038 21
 .>א!x = )
-b{+_:
-@@ ufuzz00015 21
-]//f(:>return*(::
-@@ ufuzz00016 24
--	>{ ,	//)if]/"\ !@*@
-@@ ufuzz00017 2
-
-
-@@ ufuzz00018 25
-😀!//\" = if{)f(/1,
-@@ ufuzz00019 30
-*"﻿́\/;\ otherwise <‍é"\
-@@ ufuzz00020 14
-́b*//*[-#
-
-@@ ufuzz00021 14
-a‍+"
-(􏿿
-@@ ufuzz00022 1
-{
-@@ ufuzz00023 10
-end//;　+
-@@ ufuzz00024 6
--}́é
-@@ ufuzz00025 61
-￿א😀= }[endend"\return!f(![@end/*return\"
-@-￾(￿
-@@ ufuzz00026 56
- :::😀a<f(.‍. otherwise b􏿿1\($aé= é/** } 
-@@ ufuzz00027 37
- -[)}@onerror do*/[ otherwise */,#(
-@@ ufuzz00028 66
- "x"﻿￿f(1// otherwise :return#"x"(<# otherwise -.א;"\
-@@ ufuzz00029 29
-; /::_/*￿ 　".中end"
-@@ ufuzz00030 8
-􏿿
--=
-@@ ufuzz00031 29
-￾%//,
-﻿￾　\*}　/￿
-@@ ufuzz00032 29
-/x = b//end"　\"￾ 	$])::
-@@ ufuzz00033 88
-"\x = x = :א\"/*中end﻿ otherwise  otherwise )א	_b!	.. otherwise éreturn/*﻿ \f(f(
-@@ ufuzz00034 65
-returnéend"x">)@f(/*\return﻿é{中end"onerror do)/‍aé
-@@ ufuzz00035 53
-#_)return$	中\\\􏿿́>////
-$#/* otherwise /*􏿿
-@@ ufuzz00036 17
-,￿́\"=return"\
-@@ ufuzz00037 65
- \"%-  otherwise 　%areturn,:\""x"onerror do::]\//] +
-@
-@@ ufuzz00038 55
-中bé　{,..\"￾　﻿ if\f(￾"é){﻿$x = */‍
-@@ ufuzz00039 4
-//::
-@@ ufuzz00040 6
-😀
-<
-@@ ufuzz00041 27
-/a"\ ‍$, //::::_ ("
-@@ ufuzz00042 23
-*[
+b{+_:́]
+@@ ufuzz00039 41
+//f(:>return*(::-	>{ ,	//)if]/"\ !@
+@@ ufuzz00040 39
+*@a
+😀!//\" = if{)f(/1,́*"﻿́
+@@ ufuzz00041 41
+\/;\ otherwise <‍é"\if́b*//*[-#
+	a
+@@ ufuzz00042 55
+‍+"
+(􏿿b{!end//;　+,-}́é￿א😀= }[endend
+@@ ufuzz00043 49
+"\return!f(![@end/*return\"
+@-￾(￿ :::😀a<
+@@ ufuzz00044 50
+f(.‍. otherwise b􏿿1\($aé= é/** } 
+ 
+@@ ufuzz00045 45
+-[)}@onerror do*/[ otherwise */,#( "x"﻿
+@@ ufuzz00046 43
+f(1// otherwise :return#"x"(<# otherwise -
+@@ ufuzz00047 5
+א
+@@ ufuzz00048 6
+"\
+;
+@@ ufuzz00049 20
+ /::_/*￿ 　".
+@@ ufuzz00050 40
+中end"!􏿿
+-=　￾%//,
+﻿￾　\*
+@@ ufuzz00051 37
+}　/￿￾/x = b//end"　\"￾ 	$]
+@@ ufuzz00052 74
+)::"\x = x = :א\"/*中end﻿ otherwise  otherwise )א	_b!	.. otherwise é
+@@ ufuzz00053 54
+return/*﻿ \f(f(returnéend"x">)@f(/*\return﻿é
+@@ ufuzz00054 52
+{中end"onerror do)/‍aé#_)return$	中\\\􏿿́
+@@ ufuzz00055 8
+////
+$
+@@ ufuzz00056 26
+/* otherwise /*􏿿$,￿́
+@@ ufuzz00057 44
+=return"\ \"%-  otherwise 　%areturn,:\"
+@@ ufuzz00058 44
+"x"onerror do::]\//] +
+@中bé　{,..
+@@ ufuzz00059 36
+￾　﻿ if\f(￾"é){﻿$x = */
+@@ ufuzz00060 22
+[//::.😀
+</a"\ ‍
+@@ ufuzz00061 49
+$, //::::_ ("onerror do*[
 ]﻿﻿,)-1
 )
-é\::
-@@ ufuzz00043 55
-/*‍　é  {￿(<.b/x = *[*/ <%onerror dof(￿!
-@@ ufuzz00044 8
-א　#a
-@@ ufuzz00045 13
-onerror do::%
-@@ ufuzz00046 14
-/%
-😀-‍ /
-@@ ufuzz00047 61
- .]"x"if$ otherwise %\ f(‍([￿onerror dof(-\"﻿.﻿
-@@ ufuzz00048 4
-\"/*
-@@ ufuzz00049 14
--{)￿ *￾
-@@ ufuzz00050 18
-/￾)*/$b#(@
-@@ ufuzz00051 57
-􏿿return
-end1/*"+%{  otherwise >. }+..\ otherwise 
-@@ ufuzz00052 9
-中return
-@@ ufuzz00053 13
-/]א😀;<b;
-@@ ufuzz00054 45
-中<"x">￾́﻿ א-:) //1{returnb"x"􏿿-
-@@ ufuzz00055 53
-b!$) é*/ otherwise #%if]é{/]%return>中﻿"\%
-@@ ufuzz00056 23
-]><‍😀]
-a﻿\*　b
-@@ ufuzz00057 4
- //
-@@ ufuzz00058 58
- ﻿f(return%b! *: -\")return
-:b$ ﻿end‍x = 	
-@@ ufuzz00059 40
-//  ]=//onerror doreturn../*//􏿿\￾.
-@@ ufuzz00060 15
-1􏿿\/*中\"(
-@@ ufuzz00061 23
-) /*).bif"x"﻿=1‍_>
-@@ ufuzz00062 42
-))return￿́　:􏿿 .#א1:: 1￾a😀
-@@ ufuzz00063 9
-	:é."[
-
-@@ ufuzz00064 35
-1 breturn[$1\"b"\:􏿿(/*<-﻿
-@@ ufuzz00065 48
+é\:
+@@ ufuzz00062 10
+/*‍　é
+@@ ufuzz00063 19
+ {￿(<.b/x = *[
+@@ ufuzz00064 25
+ <%onerror dof(￿!+א
+@@ ufuzz00065 60
+　#a{onerror do::%../%
+😀-‍ / .]"x"if$ otherwise %\
+@@ ufuzz00066 30
+f(‍([￿onerror dof(-\"﻿.
+@@ ufuzz00067 35
+﻿[\"/*	-{)￿ *￾￿/￾)
+@@ ufuzz00068 23
+*/$b#(@􏿿return
+end
+@@ ufuzz00069 2
+/*
+@@ ufuzz00070 18
++%{  otherwise >
+@@ ufuzz00071 53
+. }+..\ otherwise  中returnif/]א😀;<b;中<"x"
+@@ ufuzz00072 46
+>￾́﻿ א-:) //1{returnb"x"􏿿-b!$) é
+@@ ufuzz00073 22
+ otherwise #%if]é{
+@@ ufuzz00074 13
+]%return>中
+@@ ufuzz00075 24
+"\%﻿]><‍😀]
+a﻿\
+@@ ufuzz00076 36
+*　b. // ﻿f(return%b! *:
+@@ ufuzz00077 24
+-\")return
+:b$ ﻿end‍
+@@ ufuzz00078 50
+x = 	￾//  ]=//onerror doreturn../*//􏿿\￾.1
+@@ ufuzz00079 38
+􏿿\/*中\"(￾) /*).bif"x"﻿=1‍
+@@ ufuzz00080 45
+_>))return￿́　:􏿿 .#א1:: 1￾a😀\
+@@ ufuzz00081 12
+:é."[
+1 
+@@ ufuzz00082 6
+return
+@@ ufuzz00083 3
+$
+@@ ufuzz00084 19
+1\"b"\:􏿿(/*<-﻿
+@@ ufuzz00085 48
 )]$[
 \> #,	@!)*/\if@"x"!onerror do $􏿿"\-)
-@@ ufuzz00066 27
+@@ ufuzz00086 27
 1"\x = +/*/‍..,﻿\return
-@@ ufuzz00067 50
+@@ ufuzz00087 50
 *1‍😀中%￿"}[́　(אb"x"􏿿"\)
 @!éא [
-@@ ufuzz00068 18
+@@ ufuzz00088 18
 f(if*􏿿́￾>if>
-@@ ufuzz00069 53
+@@ ufuzz00089 53
 x = ́é<́[< 1 otherwise 中)$onerror do#*{ 	>
-@@ ufuzz00070 27
+@@ ufuzz00090 27
 ! 
 \"\￿א /*<_>( !
-@@ ufuzz00071 49
+@@ ufuzz00091 49
 :>=@f(
 中﻿)　)א /* if<return("x"/@￿# 
-@@ ufuzz00072 17
+@@ ufuzz00092 17
 
 
 ..!	]_]􏿿"
-@@ ufuzz00073 25
+@@ ufuzz00093 25
 }$, 
  >-,+%>\א//]@
-@@ ufuzz00074 12
+@@ ufuzz00094 12
 *é-_]+	 */>
-@@ ufuzz00075 4
+@@ ufuzz00095 4
  ;{
-@@ ufuzz00076 42
+@@ ufuzz00096 42
 end￾é\])#ififend.b
 ::b.."\  [
-@@ ufuzz00077 6
+@@ ufuzz00097 6
 _*end-
-@@ ufuzz00078 41
+@@ ufuzz00098 41
 )"\*‍中"\\ returnonerror doif<￾￿
-@@ ufuzz00079 19
+@@ ufuzz00099 19
 中é
 /*􏿿中*/a
-@@ ufuzz00080 28
+@@ ufuzz00100 28
  otherwise 1 #:})￾,..
-@@ ufuzz00081 2
+@@ ufuzz00101 2
 ..
-@@ ufuzz00082 15
+@@ ufuzz00102 15
 é@‍$*/￿	
-@@ ufuzz00083 51
+@@ ufuzz00103 51
 ::　=%/*
 //onerror do(end otherwise ￾,
 @*@]=
-@@ ufuzz00084 35
+@@ ufuzz00104 35
 ﻿)\"1!f(￿￿x = /*́,::}%  
-@@ ufuzz00085 2
+@@ ufuzz00105 2
 b
-@@ ufuzz00086 9
+@@ ufuzz00106 9
 ￾*﻿\
-@@ ufuzz00087 20
+@@ ufuzz00107 20
 "a]onerror do*@*@<
-@@ ufuzz00088 31
+@@ ufuzz00108 31
 x =   　
 /*"　b;*/
 ,‍_
-@@ ufuzz00089 20
+@@ ufuzz00109 20
 x = onerror dob􏿿
-@@ ufuzz00090 48
+@@ ufuzz00110 48
 　[́..😀
 #"中￾1$# 	{)b= ﻿￿*/ ￾*/
-@@ ufuzz00091 21
+@@ ufuzz00111 21
  otherwise 😀{/*_+
-@@ ufuzz00092 14
+@@ ufuzz00112 14
  +/*$ ‍1"
-@@ ufuzz00093 7
+@@ ufuzz00113 7
 ́)]/\"
-@@ ufuzz00094 32
+@@ ufuzz00114 32
 ,"x")-f( ￿{=x =  ; 中*_
-@@ ufuzz00095 57
+@@ ufuzz00115 57
 (+onerror doé otherwise )>􏿿 😀 */)+@￿/"x"::
-@@ ufuzz00096 38
+@@ ufuzz00116 38
 ::　　 \@{@a#"=if　"\\"< }.中a 
-@@ ufuzz00097 36
+@@ ufuzz00117 36
 　﻿.::b￾a-́/*] "\/*$=!/*f(
-@@ ufuzz00098 34
+@@ ufuzz00118 34
 -:*] ).=
 {́􏿿]..￾*;﻿ ,{
-@@ ufuzz00099 54
+@@ ufuzz00119 54
 　 !// otherwise 中\<_!#return\"a# otherwise "
-@@ ufuzz00100 22
+@@ ufuzz00120 22
 f(￾ +..endend./-
-@@ ufuzz00101 55
+@@ ufuzz00121 55
 */=́*/1 :: x = 　 ‍_...-*onerror doreturna
 ￾<́
-@@ ufuzz00102 62
+@@ ufuzz00122 62
 f(a!￾/*")x = ..,!\"]$"x"] return\[ééx =   otherwise <(
-@@ ufuzz00103 59
+@@ ufuzz00123 59
 a￿f(*/)]	x = *!/*́@
 ́=‍　中‍[/*onerror do= <b
-@@ ufuzz00104 39
+@@ ufuzz00124 39
 ;onerror doif	:　<%< \>\)  %["\]#
-@@ ufuzz00105 51
+@@ ufuzz00125 51
 #*/$-*<\"::return
 ::return1onerror doא﻿:=]‍}
-@@ ufuzz00106 13
+@@ ufuzz00126 13
 x = \f( //.*
-@@ ufuzz00107 29
+@@ ufuzz00127 29
 //($")*return_
 ́אx = x = 
-@@ ufuzz00108 30
+@@ ufuzz00128 30
 =[/:1>.return*/;#(‍f(‍́$
-@@ ufuzz00109 29
+@@ ufuzz00129 29
  f(￾/﻿
 ".
 {,😀"x"中[
-@@ ufuzz00110 21
+@@ ufuzz00130 21
 ->::,x = ("x = 􏿿%
-@@ ufuzz00111 6
+@@ ufuzz00131 6
 %..f(
-@@ ufuzz00112 22
+@@ ufuzz00132 22
 
 }$\"<//אif::אa￾!)
-@@ ufuzz00113 11
+@@ ufuzz00133 11
   */￿.
-@@ ufuzz00114 9
+@@ ufuzz00134 9
 ﻿!-"x"#
-@@ ufuzz00115 30
+@@ ufuzz00135 30
 _!‍	=
 # א<\￿﻿/*)_f(́
-@@ ufuzz00116 56
+@@ ufuzz00136 56
 @*-onerror do::(*(a >b<f( otherwise >.. ;end..[éf(
-@@ ufuzz00117 7
+@@ ufuzz00137 7
 　f(!@
-@@ ufuzz00118 6
+@@ ufuzz00138 6
 ;　].
-@@ ufuzz00119 27
+@@ ufuzz00139 27
 "\￿￿=￾́😀+return/ 
-@@ ufuzz00120 11
+@@ ufuzz00140 11
 /[%"1::: 
-@@ ufuzz00121 17
+@@ ufuzz00141 17
 x = +,　 if .\
-@@ ufuzz00122 49
+@@ ufuzz00142 49
 @$>::a)\ ]+é:,..,
 onerror dox = (.
 中́%
-@@ ufuzz00123 43
+@@ ufuzz00143 43
 1onerror do﻿if-f(# "\ f($ #<_{.) #end//
-@@ ufuzz00124 33
+@@ ufuzz00144 33
 ‍%.%//	*;.onerror do中(@;; 
-@@ ufuzz00125 63
+@@ ufuzz00145 63
 {,{}😀\end 😀%
 ́ if/\"*/onerror do(>😀return"\ +
-@@ ufuzz00126 1
+@@ ufuzz00146 1
 ,
-@@ ufuzz00127 52
+@@ ufuzz00147 52
 @"\ ‍}
 é	f(..*/ {x = )﻿- !"x"ifreturn[.é
-@@ ufuzz00128 3
+@@ ufuzz00148 3
 א"
-@@ ufuzz00129 36
+@@ ufuzz00149 36
 \"{\_,‍return  f(//..́　x = <$$
-@@ ufuzz00130 5
+@@ ufuzz00150 5
 中@{
-@@ ufuzz00131 22
+@@ ufuzz00151 22
 {onerror do="x"\" .
-@@ ufuzz00132 40
+@@ ufuzz00152 40
 ]+<breturn)\/*if
 :>/￿$中a"x"b}{:￿.
-@@ ufuzz00133 4
+@@ ufuzz00153 4
  }[
-@@ ufuzz00134 19
+@@ ufuzz00154 19
 ;  􏿿*()=//}-"\
-@@ ufuzz00135 13
+@@ ufuzz00155 13
 *{a*/﻿#x = 
-@@ ufuzz00136 20
+@@ ufuzz00156 20
 ,/ "\return"\/}
 (
-@@ ufuzz00137 41
+@@ ufuzz00157 41
 1..::"\　
 \+bé﻿"([!1 ]+f(1‍/
-@@ ufuzz00138 47
+@@ ufuzz00158 47
 end
 end￾$	:,%😀　\"	􏿿.._/*<*b:: ]#f(
-@@ ufuzz00139 10
+@@ ufuzz00159 10
 [+/_{@%:
-@@ ufuzz00140 8
+@@ ufuzz00160 8
 }﻿😀
-@@ ufuzz00141 33
+@@ ufuzz00161 33
 //) %1 א@%_[
 #\""x"א/*+=\"
-@@ ufuzz00142 23
+@@ ufuzz00162 23
 (if\"א中,￿*"\/x = 
-@@ ufuzz00143 12
+@@ ufuzz00163 12
 😀+ 　
-@@ ufuzz00144 65
+@@ ufuzz00164 65
 "\
  /*::;//"\/￿>"x"/*}<́onerror do-￾= otherwise 
-@@ ufuzz00145 51
+@@ ufuzz00165 51
 😀😀/*‍// end;..‍"\􏿿 ́￿if‍;
-@@ ufuzz00146 14
+@@ ufuzz00166 14
 @b //: x = a
-@@ ufuzz00147 50
+@@ ufuzz00167 50
 1:onerror do[􏿿א! otherwise )‍中}*/if*/é 
-@@ ufuzz00148 23
+@@ ufuzz00168 23
 *: !return*　﻿\"\
-@@ ufuzz00149 36
+@@ ufuzz00169 36
 )}%.. otherwise </::>#onerror do😀
-@@ ufuzz00150 39
+@@ ufuzz00170 39
  ﻿onerror doa*/x = }1..%中..\‍
-@@ ufuzz00151 46
+@@ ufuzz00171 46
 ..=
 ‍end　+/*%end@a"\[(if otherwise \".
 *)
-@@ ufuzz00152 16
+@@ ufuzz00172 16
 
 á😀/\""\
-@@ ufuzz00153 1
+@@ ufuzz00173 1
 =
-@@ ufuzz00154 72
+@@ ufuzz00174 72
 #f(中 end􏿿 
 , {􏿿endreturn　￿ 中*..￾1 otherwise if+!// 
-@@ ufuzz00155 28
+@@ ufuzz00175 28
 中a=　=　if￾ otherwise 
-@@ ufuzz00156 54
+@@ ufuzz00176 54
 // onerror do"\:#
 ‍😀>(onerror dox = a😀
 end<
-@@ ufuzz00157 1
+@@ ufuzz00177 1
  
-@@ ufuzz00158 30
+@@ ufuzz00178 30
 onerror do#  
 x = \"}"b
-@@ ufuzz00159 37
+@@ ufuzz00179 37
 ] ￿/*é ﻿  ‍ -.f({😀
-@@ ufuzz00160 3
+@@ ufuzz00180 3
 ;א
-@@ ufuzz00161 32
+@@ ufuzz00181 32
 😀]:@*//*[b//f()!<end+(b中-"\
-@@ ufuzz00162 49
+@@ ufuzz00182 49
 1.!>,é(")"x"￿{　],!"x"+x = return/*(>1
 *
-@@ ufuzz00163 22
+@@ ufuzz00183 22
 {
 =﻿//\",!\"/* 
-@@ ufuzz00164 42
+@@ ufuzz00184 42
 ́) ￾ =*/!..)}{ otherwise . otherwise 
-@@ ufuzz00165 42
+@@ ufuzz00185 42
 ]
 *"x"end/::if"*\";﻿﻿//﻿; {)-@
-@@ ufuzz00166 7
+@@ ufuzz00186 7
 ;́ f(a
-@@ ufuzz00167 59
+@@ ufuzz00187 59
 )$é...."x"-@"\+"@b@
 onerror do!/ *	 otherwise "\)] ;"\
-@@ ufuzz00168 12
+@@ ufuzz00188 12
 )#\return
 !
-@@ ufuzz00169 30
+@@ ufuzz00189 30
 \f( 	returnonerror do. 😀
-@@ ufuzz00170 17
+@@ ufuzz00190 17
 "\￿\"́::x = a
-@@ ufuzz00171 54
+@@ ufuzz00191 54
 ́￿f(‍>::, ́ "\returnend"x"\[@return)@􏿿]b+!
-@@ ufuzz00172 48
+@@ ufuzz00192 48
 %onerror do\;*"::
 end_,/*](a:: :# otherwise 
-@@ ufuzz00173 1
+@@ ufuzz00193 1
 
-@@ ufuzz00174 63
+@@ ufuzz00194 63
 x = ﻿[
 😀]‍!x = a*///￾中￿￿"\[end😀returń[<　
-@@ ufuzz00175 10
+@@ ufuzz00195 10
  ]"/*_@%-
-@@ ufuzz00176 8
+@@ ufuzz00196 8
 endend[
-@@ ufuzz00177 32
+@@ ufuzz00197 32
  😀
 =onerror do @\"!::).+)"\
-@@ ufuzz00178 71
+@@ ufuzz00198 71
 ::
 "﻿中"x"-..@a/*($return<﻿￾􏿿..- otherwise ] ﻿􏿿א=\"
-@@ ufuzz00179 25
+@@ ufuzz00199 25
 =*/
 [..:::  /*f(f(
-@@ ufuzz00180 46
+@@ ufuzz00200 46
 x = " otherwise 中]:..́%!א, */]x = "\%
-@@ ufuzz00181 1
+@@ ufuzz00201 1
 %
-@@ ufuzz00182 14
+@@ ufuzz00202 14
 )"x"
 ]א‍
-@@ ufuzz00183 50
+@@ ufuzz00203 50
 -￿..end😀f(1=onerror do￿++if{end
 *+\if;f(
-@@ ufuzz00184 10
+@@ ufuzz00204 10
 中
 x = ]
-@@ ufuzz00185 15
+@@ ufuzz00205 15
 a中　::return
-@@ ufuzz00186 52
+@@ ufuzz00206 52
 _if{x = $onerror doa ..　￾ /*‍%"\=\""x"))*/
-@@ ufuzz00187 7
+@@ ufuzz00207 7
 */ :{) 
-@@ ufuzz00188 12
+@@ ufuzz00208 12
 ..=.(/*"\
 
-@@ ufuzz00189 47
+@@ ufuzz00209 47
 中 otherwise _ otherwise "x">@😀x = b(return
-@@ ufuzz00190 1
+@@ ufuzz00210 1
 <
-@@ ufuzz00191 1
+@@ ufuzz00211 1
 :
-@@ ufuzz00192 28
+@@ ufuzz00212 28
 return!=é,#)	\"return> :#1
-@@ ufuzz00193 3
+@@ ufuzz00213 3
 * 
-@@ ufuzz00194 5
+@@ ufuzz00214 5
 
 x = 
-@@ ufuzz00195 34
+@@ ufuzz00215 34
 
 a􏿿} end "x"￿x = =%..\]1
-@@ ufuzz00196 15
+@@ ufuzz00216 15
 .onerror do*/ -
-@@ ufuzz00197 5
+@@ ufuzz00217 5
 x = _
-@@ ufuzz00198 12
+@@ ufuzz00218 12
 ]"x"=!/)]-
-@@ ufuzz00199 5
+@@ ufuzz00219 5
 $)‍
-@@ ufuzz00200 39
+@@ ufuzz00220 39
 א‍end#
 
 x = ﻿"\%(+!*/1*::\" ￾
-@@ ufuzz00201 26
+@@ ufuzz00221 26
 }+,/*+\1!=, otherwise  
-@@ ufuzz00202 2
+@@ ufuzz00222 2
 //
-@@ ufuzz00203 10
+@@ ufuzz00223 10
 b　😀%
-@@ ufuzz00204 33
+@@ ufuzz00224 33
 [é_"x"+"\_return::￾+*["end*/
-@@ ufuzz00205 29
+@@ ufuzz00225 29
 *(::*/　 }returnifif 􏿿
-@@ ufuzz00206 45
+@@ ufuzz00226 45
 -́!/*\")ifend́%a<#<.﻿‍_end{
 א
-@@ ufuzz00207 58
+@@ ufuzz00227 58
 "x" )\"́(	f(;"\""end)("́é\"😀́.end
  otherwise (￾
-@@ ufuzz00208 52
+@@ ufuzz00228 52
 ￿é	x = 中￿x = ;􏿿..􏿿$/if￿._if
 "/
 $ 
-@@ ufuzz00209 19
+@@ ufuzz00229 19
 ́-"x"‍: 1>	%f(+
-@@ ufuzz00210 17
+@@ ufuzz00230 17
 ifé́@_￿//<1)
-@@ ufuzz00211 54
+@@ ufuzz00231 54
 +́😀+}=<﻿>	　end"x"return￾\ end	}>*+
 
  1
-@@ ufuzz00212 32
+@@ ufuzz00232 32
 
 \ if.　. "x"￿é..*/́
-@@ ufuzz00213 54
+@@ ufuzz00233 54
 א 
 (return
 )/
  中
 é  otherwise .. 　x = ﻿..
-@@ ufuzz00214 34
+@@ ufuzz00234 34
 b>)􏿿!/+😀;..=\"/)﻿😀)
-@@ ufuzz00215 16
+@@ ufuzz00235 16
 f(=é́=*/　 
-@@ ufuzz00216 10
+@@ ufuzz00236 10
 ....￾‍
-@@ ufuzz00217 13
+@@ ufuzz00237 13
 中returnb￾
-@@ ufuzz00218 41
+@@ ufuzz00238 41
 */ >1f(\😀....>\"onerror doend: 　
-@@ ufuzz00219 1
+@@ ufuzz00239 1
 /
-@@ ufuzz00220 21
+@@ ufuzz00240 21
 (￿]‍x =  % +//
-@@ ufuzz00221 2
+@@ ufuzz00241 2
 :{
-@@ ufuzz00222 19
+@@ ufuzz00242 19
 onerror dob]/b-é
-@@ ufuzz00223 27
+@@ ufuzz00243 27
 //<*/return	!	a..-􏿿אé
-@@ ufuzz00224 64
+@@ ufuzz00244 64
 +,￾1$=$=	 otherwise  -onerror do😀a‍
 =*/"\́́$end"+
-@@ ufuzz00225 19
+@@ ufuzz00245 19
 é>( é😀<﻿*=
-@@ ufuzz00226 14
+@@ ufuzz00246 14
  ́f(-￾	
 
-@@ ufuzz00227 36
+@@ ufuzz00247 36
 /*..*"\:(中{[́ (%]="\	!_"\,́א(1(
-@@ ufuzz00228 22
+@@ ufuzz00248 22
  　 \"//b"x""\b￾ 
-@@ ufuzz00229 21
+@@ ufuzz00249 21
 􏿿./::-1,]􏿿)#,}
-@@ ufuzz00230 49
-<́ ! 
-!_/if otherwise "x"if.."	onerror do//+
-@@ ufuzz00231 10
-_"\\";}..
-@@ ufuzz00232 37
- 
-..﻿/)return onerror do#中/
-@@ ufuzz00233 46
-"אbonerror do)if=	😀/!a =%[[￿*/a#+>f(+
-@@ ufuzz00234 4
- 
-@@ ufuzz00235 64
-end(<￾!onerror do..b́中{́<- é[􏿿:: ..﻿-onerror do
- %$
-@@ ufuzz00236 16
-﻿end	{*#😀}a
-@@ ufuzz00237 69
-[ /*{)+return	􏿿return:if　+􏿿)onerror do_=́￾\x = :return1
-@@ ufuzz00238 13
-́ otherwise 
-@@ ufuzz00239 12
-..中}́=(+
-@@ ufuzz00240 36
-!) 　; 中onerror do$1if,(\<<if//
-@@ ufuzz00241 60
-1́;)中 otherwise ‍onerror do}\"returnx = (//\ /́.{"x"	
-@@ ufuzz00242 60
-$-*/􏿿._:　 otherwise א中/*)aא;;(*/1]. otherwise 
-@@ ufuzz00243 19
-:://#=
-"x"$*/　
-@@ ufuzz00244 44
-
-b*..*/*/ ::(=	 􏿿/😀return$￾é
-
-@@ ufuzz00245 11
-%	_-"\a
-@@ ufuzz00246 20
-　"x"😀﻿; ifé
-@@ ufuzz00247 24
-　/* b￾é 😀 
-@@ ufuzz00248 11
-+
-.// א"x"
-@@ ufuzz00249 55
-￾% ́￿ )[onerror do\;
-#‍/*)￿@1 +<􏿿*/// \"
 @@ uchar00250 9
 x = " " )
 @@ uchar00251 9

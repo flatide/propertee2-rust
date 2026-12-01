@@ -599,6 +599,15 @@ impl CoopHandle {
         self.poll_stop()
     }
 
+    /// Java `Scheduler.stopPoint()` (spec v0.40.0, stated after Release 0.52.0): a stop point the
+    /// interpreter places itself — the end of a worker's thread function and of its `onstop`
+    /// block. A stop asked for before it — the thread's own `STOP_THREAD` in its last statement or
+    /// in a `return` — is raised here instead of being lost when the function returns. No abort
+    /// check, unlike [`CoopHandle::checkpoint`].
+    pub fn stop_point(&self) -> Result<(), Signal> {
+        self.poll_stop()
+    }
+
     /// Java `pollStop`: raise a stop asked for this fiber and not raised yet (once a run has
     /// stopped any fiber; until then there is nothing to look at).
     fn poll_stop(&self) -> Result<(), Signal> {

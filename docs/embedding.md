@@ -16,8 +16,9 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.5.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.39.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.51.0`).
+  language specification it implements (`0.40.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.52.0`; the end of a thread's
+  function as a stop point follows Java's work after it, `634443f`, not released yet).
 
 ## Adding the dependency
 

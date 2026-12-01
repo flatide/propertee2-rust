@@ -223,15 +223,26 @@ impl Interp {
     /// context — fresh frames and the module's globals — while the setup builders, the call
     /// stack and the debugger state stay shared (Java `ExecContext.forModule`), and returns a
     /// copy. A worker's thread function stopped by another thread runs its `onstop` block before
-    /// the call ends (spec v0.39.0, boxed: [`Interp::run_on_stop`]). Boxed, the rest in
-    /// synchronous helpers: this is the recursion path's poll frame.
+    /// the call ends (spec v0.39.0, boxed: [`Interp::run_on_stop`]). The end of a thread function
+    /// is a stop point too (spec v0.40.0, Java `634443f`): a stop the thread asked for itself in
+    /// its last statement or in its `return` ends it as stopped, its `onstop` block running in the
+    /// scope the `return` left, and what it returned is dropped. Boxed, the rest in synchronous
+    /// helpers: this is the recursion path's poll frame.
     pub(crate) fn call_user<'a>(&'a self, cx: &'a mut ExecContext, f: Arc<UserFunction>, args: Vec<Value>, span: &'a Span) -> BoxFut<'a, Value> {
         Box::pin(async move {
             let saved = self.enter_call(cx, &f, args, span)?;
             let mut r = self.exec_block(cx, &f.def.body).await;
-            if let (true, Err(Flow::ThreadStop(kind))) = (saved.thread_function, &r) {
-                // before the call ends: the frame is still there
-                r = Box::pin(self.run_on_stop(cx, &f, *kind)).await;
+            if saved.thread_function {
+                // Java `stopPoint()` after the body or its `return`, before the frame is popped
+                if matches!(r, Ok(()) | Err(Flow::Return(_))) {
+                    if let Err(stop) = cx.coop.stop_point() {
+                        r = Err(stop.into());
+                    }
+                }
+                if let Err(Flow::ThreadStop(kind)) = &r {
+                    // before the call ends: the frame is still there
+                    r = Box::pin(self.run_on_stop(cx, &f, *kind)).await;
+                }
             }
             self.leave_call(cx, &f, saved, r)
         })
@@ -242,8 +253,10 @@ impl Interp {
     /// what it returns is the entry's value. `KILL_THREAD` runs no block, and ends one that runs;
     /// an error ends the block and is reported as a worker's (`[THREAD ERROR]`). Either way the
     /// block returned nothing, and the entry's value is the stop's message (spec v0.40.0). The
-    /// name after `onstop`, if any, is a local set as the block starts: `{message}`. The worker
-    /// then ends with the stop, unless the run was aborted meanwhile.
+    /// block's end is a stop point as well (Java `634443f`): a `KILL_THREAD` the block asked for
+    /// itself, in its last statement or in its `return`, ends it as killed, and what it returned
+    /// is dropped. The name after `onstop`, if any, is a local set as the block starts:
+    /// `{message}`. The worker then ends with the stop, unless the run was aborted meanwhile.
     async fn run_on_stop(&self, cx: &mut ExecContext, f: &UserFunction, kind: StopKind) -> R<()> {
         let stop = Err(Flow::ThreadStop(kind));
         let Some(handler) = f.on_stop().filter(|_| kind == StopKind::Stop) else {
@@ -257,8 +270,13 @@ impl Interp {
             put(cx.current_scope_mut(), &name.name, Value::object(info));
         }
         let value = match self.exec_block(cx, &handler.body).await {
-            Ok(()) => None,
-            Err(Flow::Return(v)) => Some(v),
+            // Java `stopPoint()` after the block's body or its `return`: a KILL_THREAD the block
+            // asked for itself raises here, and what the block returned is dropped
+            Ok(()) => {
+                let _killed = cx.coop.stop_point();
+                None
+            }
+            Err(Flow::Return(v)) => cx.coop.stop_point().ok().map(|()| v),
             // unreachable: a break or continue without a loop in the block is refused at load
             Err(Flow::Break | Flow::Continue) => None,
             // KILL_THREAD ended the block
