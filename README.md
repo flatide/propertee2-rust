@@ -31,7 +31,18 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-Version **0.5.0** (2026-12-01), which follows propertee2-java from Release 0.51.0 to 0.52.0
+Version **0.5.1** (2026-12-01) is 0.5.0 with a change propertee2-java made after Release 0.52.0
+(`634443f`, not released yet), a rule spec v0.40.0 states since (ProperTee `284d0c7`): the end of
+a thread's function, and of its `onstop` block, is a stop point. A thread that stops itself in its
+`return` — `return STOP_THREAD("me", "giving up")`, `otherwise return STOP_THREAD(...)` — now ends
+stopped, with its reason and its `onstop` block, where it ended `"done"`
+([`CHANGELOG.md`](CHANGELOG.md)). Checked against a jar built from that commit: 185/185 fixtures
+byte-exact natively and on wasm32 (370/370 checks in 1,850 runs), all 187 scripts through the CLI
+(the release binary and the macOS binary in `dist/`), the 246 CLI and REPL scenarios and 1,556
+tests; the 902 generated programs of the 0.5.0 check show no difference either (two monitor-timing
+races aside, whose outputs both runtimes give either way).
+
+Version 0.5.0 (2026-12-01), which follows propertee2-java from Release 0.51.0 to 0.52.0
 (specification v0.39.0 to v0.40.0): `onerror` and `onstop` are one word each, with an optional
 name that receives the error or the stop, and `STOP_THREAD` and `KILL_THREAD` take one key or an
 array of keys and a reason that becomes the stop's message ([`CHANGELOG.md`](CHANGELOG.md)).
@@ -106,7 +117,8 @@ not in a browser. The 0.5.0 one changes its layout (the output under the editor,
 panel down the right side), its keyword bar and colors (`onerror`, `onstop`), samples 24 and 26
 and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 154 on macOS through
 browser automation (both samples run, the keywords colored, the reference in English and Korean,
-no failed request), again not a person. See
+no failed request), again not a person; the 0.5.1 one changes only in that reference's text,
+checked by the Node page harness. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -166,7 +178,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.5.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.5.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

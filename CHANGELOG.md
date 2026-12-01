@@ -5,11 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
 Follows `propertee2-java` after Release 0.52.0: `634443f` (not released yet) makes the end of a
 thread's function, and of its `onstop` block, a stop point — a rule of spec v0.40.0 stated after
 the release (ProperTee `284d0c7`). The conformance suite has its 185 fixtures (was 184), all
-passing byte for byte natively and on wasm32. `dist/wasm/` is built from this source, so the
-playground runs the new engine (it still reports 0.5.0); the native binaries in `dist/` are 0.5.0's.
+passing byte for byte natively and on wasm32. `dist/` is rebuilt: the static Linux binary, the
+macOS binary and the wasm engine are 0.5.1, and the playground on GitHub Pages runs that engine.
+Nothing in the public API breaks; `coop::CoopHandle::stop_point` is new.
 
 ### Changed
 
@@ -32,6 +35,13 @@ playground runs the new engine (it still reports 0.5.0); the native binaries in 
   for, not the kill's reason — and a thread that has ended is left as it is; `STOP_THREAD`'s
   failures now include a call without a key and are listed in the order they are checked, every
   key before any thread is stopped. The English text was the propertee-js playground's.
+- The crates are 0.5.1; `SPEC_VERSION` stays `0.40.0` and `JAVA_BASELINE` `0.52.0`, the last
+  Java release. `THIRD-PARTY-NOTICES` names 0.5.1.
+
+### Fixed
+
+- `docs/embedding.md` still named `SPEC_VERSION` 0.39.0 and `JAVA_BASELINE` 0.51.0, and the READMEs
+  and `BUILD.md` counted 184 fixtures outside the dated measurements.
 
 ## [0.5.0] - 2026-12-01
 

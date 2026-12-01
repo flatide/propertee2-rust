@@ -28,7 +28,16 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.5.0**(2026-12-01). propertee2-java를 Release 0.51.0에서 0.52.0까지(명세 v0.39.0에서 v0.40.0까지) 따라간
+**0.5.1**(2026-12-01). 0.5.0에 propertee2-java가 Release 0.52.0 뒤에 한 변경(`634443f`, 아직 릴리스 전) — 그
+뒤로 스펙 v0.40.0이 적는 규칙(ProperTee `284d0c7`) — 을 더한 판이다: 스레드 함수의 끝과 `onstop` 블록의 끝도
+멈춤 지점이다. `return STOP_THREAD("me", "giving up")`, `otherwise return STOP_THREAD(...)`처럼 `return`에서
+스스로 멈춘 스레드가 이제 `"done"`이 아니라 이유와 `onstop` 블록과 함께 멈춘 것으로 끝난다
+([`CHANGELOG.md`](CHANGELOG.md)). 그 커밋으로 빌드한 jar와 비교했다: fixture 185/185가 네이티브와 wasm32에서
+byte 단위로 일치하고(1,850 run에서 검사 370/370), CLI로 스크립트 187개 전부(release 바이너리와 `dist/`의 macOS
+바이너리), CLI·REPL 시나리오 246개, 테스트 1,556개가 통과하며, 0.5.0 때의 생성 프로그램 902개에서도 차이가
+없다(두 런타임 모두 어느 쪽으로든 내는 monitor 타이밍 경합 둘은 빼고).
+
+0.5.0(2026-12-01)은 propertee2-java를 Release 0.51.0에서 0.52.0까지(명세 v0.39.0에서 v0.40.0까지) 따라간
 판이다: `onerror`와 `onstop`이 각각 한 단어가 되고 뒤에 쓴 이름이 에러나 멈춤을 받으며, `STOP_THREAD`와
 `KILL_THREAD`가 키 하나나 키 배열, 그리고 멈춤의 메시지가 되는 이유를 받는다([`CHANGELOG.md`](CHANGELOG.md)).
 아직 `on error`나 `on stop`으로 쓴 스크립트는 고쳐야 하고, `STOP_THREAD`·`KILL_THREAD`에 키 여러 개를 따로따로
@@ -84,7 +93,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. 0.5.0에서는 레이아웃(출력이 편집기 아래로, 함수 패널이
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
-요청 없음) — 역시 사람이 한 것은 아니다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만 바뀌었고, Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -143,7 +152,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
-| `-v`, `--version` | `propertee2 0.5.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.5.1 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이
