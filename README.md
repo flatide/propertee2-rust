@@ -30,50 +30,56 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-Version **0.5.1** (2026-12-01) is 0.5.0 with a change propertee2-java made after Release 0.52.0
-(`634443f`, not released yet), a rule spec v0.40.0 states since (ProperTee `284d0c7`): the end of
-a thread's function, and of its `onstop` block, is a stop point. A thread that stops itself in its
-`return` — `return STOP_THREAD("me", "giving up")`, `otherwise return STOP_THREAD(...)` — now ends
-stopped, with its reason and its `onstop` block, where it ended `"done"`
-([`CHANGELOG.md`](CHANGELOG.md)). Checked against a jar built from that commit: 185/185 fixtures
-byte-exact natively and on wasm32 (370/370 checks in 1,850 runs), all 187 scripts through the CLI
-(the release binary and the macOS binary in `dist/`), the 246 CLI and REPL scenarios and 1,556
-tests; the 902 generated programs of the 0.5.0 check show no difference either (two monitor-timing
-races aside, whose outputs both runtimes give either way).
+Version **0.6.0** (2026-12-05) follows propertee2-java from `634443f` (released since as 0.52.1)
+to Release 0.53.0 (specification v0.40.0 to v0.41.0): `null` is the empty object `{}`, written
+the way JSON writes it. `null == {}`, `TYPE_OF(null)` is `"object"`, whatever works on `{}` works
+on `null` with the same answer, and a member written into `null` makes an ordinary object in its
+place ([`CHANGELOG.md`](CHANGELOG.md)). Scripts that test `x == null` now match `{}` as well,
+`TYPE_OF(x) == "null"` is never true, and a loop over `null` or `LEN(null)` no longer stops the
+script; for a host, `Value::Null`'s type name is `"object"`. This build also adds
+`propertee2 --check`, which checks a script — its syntax, the load-time rules and its imports —
+without running it (the Java CLI has no such option). Measured on macOS arm64 against the 0.53.0
+jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-05:
 
-Version 0.5.0 (2026-12-01), which follows propertee2-java from Release 0.51.0 to 0.52.0
-(specification v0.39.0 to v0.40.0): `onerror` and `onstop` are one word each, with an optional
-name that receives the error or the stop, and `STOP_THREAD` and `KILL_THREAD` take one key or an
-array of keys and a reason that becomes the stop's message ([`CHANGELOG.md`](CHANGELOG.md)).
-Scripts that still write `on error` or `on stop` must be rewritten, and so must calls that pass
-several keys to `STOP_THREAD` or `KILL_THREAD` as separate arguments: with two, the second is now
-the reason, with no error; with more, the call fails. Measured on macOS arm64 against the 0.52.0
-jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-01:
-
-- **Conformance:** 184/184 fixtures byte-exact natively (the 187 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (368/368 checks in 1,840 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 186
+- **Conformance:** 189/189 fixtures byte-exact natively (the 192 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (378/378 checks in 1,890 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 191
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
-- **Parser and load-time checks:** the trees, positions, load-time verdicts and decision traces
-  of 160,639 corpus inputs, the new `onerror` and `onstop` inputs included, are the jar's
+- **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
+  references (the dumps of the 191 fixture scripts and the adversarial set) are the 0.53.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,555 tests pass in the workspace, 18 of them doctests (4 more are ignored); the
+- **Tests:** 1,579 tests pass in the workspace, 19 of them doctests (4 more are ignored); the
   CLI, REPL and debugger-console scenarios (246) also pass against the jar.
-- **Differential testing against the jar:** 902 generated programs (stop calls with every kind of
-  key and reason and every bad argument; stops of running, sleeping, unstarted, ended, nested and
-  self-stopping threads from workers and monitors; `onstop` blocks that return, fail and are
-  killed; `onerror` handlers under every kind of name; load-time refusals and syntax errors around
-  the new words; modules; `--result-only`): no difference — 899 the same, and 3 whose jar runs
-  disagree with each other (jobs whose sleeps end at the same moment). An independent review that
-  read the change against the Java code and compared 191 more scripts, parser probes, REPL and
-  debugger sessions and playground samples found no difference either; the four wrong statements
-  it found in `CHANGELOG.md` and `docs/conformance-tests.md` are corrected.
+- **Differential testing against the jar:** 700 generated programs about `null` (equality,
+  `CONTAINS`, the object built-ins, loops, chains of member writes into `null` through local
+  variables, globals, dynamic scope, object members and array elements; 6,317 threads): no
+  difference. The 902 generated programs of the 0.5.0 check: no difference but a monitor-timing
+  race the jar shows too. An independent review set every place Java takes a `Map` against the
+  Rust code and passed `null` to the built-ins in 1,052 calls: no difference in what scripts do;
+  the three things it found outside that (a DAP message whose body is `null`, the wasm engine's
+  messages about the host's JSON, two doc comments) are fixed. `--check` agrees with the run on
+  2,653 scripts, 756 of them broken copies of fixtures, and its 498 refusals among those are what
+  the jar prints when it runs them.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl build
-  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.91 MB, 653 KB
+  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.92 MB, 654 KB
   with `gzip -9`.
+
+Release 0.5.1 (2026-12-01) was 0.5.0 with a change propertee2-java made after Release 0.52.0
+(`634443f`, released since as 0.52.1), a rule spec v0.40.0 states: the end of a thread's
+function, and of its `onstop` block, is a stop point, so a thread that stops itself in its
+`return` ends stopped, with its reason and its `onstop` block. It was checked against a jar built
+from that commit: 185/185 fixtures natively and on wasm32, all 187 scripts through the CLI, 246
+CLI and REPL scenarios, 1,556 tests and the 902 generated programs of the 0.5.0 check.
+
+Release 0.5.0 (2026-12-01) followed propertee2-java from 0.51.0 to 0.52.0 (specification v0.39.0
+to v0.40.0): `onerror` and `onstop` are one word each, with an optional name that receives the
+error or the stop, and `STOP_THREAD` and `KILL_THREAD` take one key or an array of keys and a
+reason. It was checked against the 0.52.0 jar: 184/184 fixtures natively and on wasm32, the trees
+and load-time verdicts of 160,639 parser inputs, 902 generated programs (no difference), and an
+independent review.
 
 Release 0.4.0 followed propertee2-java from 0.50.0 to 0.51.0 (specification v0.38.0 to v0.39.0):
 `STOP_THREAD`, `KILL_THREAD` and the `on stop` block end threads of a `multi` block, and a host
@@ -116,8 +122,9 @@ not in a browser. The 0.5.0 one changes its layout (the output under the editor,
 panel down the right side), its keyword bar and colors (`onerror`, `onstop`), samples 24 and 26
 and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 154 on macOS through
 browser automation (both samples run, the keywords colored, the reference in English and Korean,
-no failed request), again not a person; the 0.5.1 one changes only in that reference's text,
-checked by the Node page harness. See
+no failed request), again not a person; the 0.5.1 one changes only in that reference's text, and
+the 0.6.0 one only in the `TYPE_OF` and `JSON_PARSE` reference, both checked by the Node page
+harness. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -178,7 +185,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.5.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.6.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

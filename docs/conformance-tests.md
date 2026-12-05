@@ -41,15 +41,15 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-05, 0.5.1 뒤의 작업 트리 — 스펙 v0.41.0; jar 0.53.0):
+현재 결과(2026-12-05, 0.6.0 — 스펙 v0.41.0; jar 0.53.0):
 
-- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.2 s)과
-  `--test-threads=1`(46.9 s) 모두 192/192 통과.
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
-  검사 378/378(1,890 run, 43 s), `--smoke` 81/81.
-- CLI: `tools/diff-run.sh`가 jar 0.53.0과 release `propertee2`(작업 트리)로 `.tee` 191개(fixture 189개와 모듈
-  2개) 모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). `dist/`의 네이티브 바이너리는 아직 0.5.1이라 새
-  fixture에서 다르다(릴리스 때 다시 빌드한다).
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.5 s)과
+  `--test-threads=1`(50.1 s) 모두 192/192 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.6.0)으로
+  검사 378/378(1,890 run, 44 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.53.0과 release `propertee2` 0.6.0으로 `.tee` 191개(fixture 189개와 모듈
+  2개) 모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). 배포용 `dist/propertee2-macos-arm64`로도 191개 모두
+  `SAME`이다.
 
 0.5.1 때의 결과(2026-12-01, 0.5.1; Java `634443f`로 빌드한 jar):
 
@@ -734,7 +734,7 @@ Java에 대응하는 단위 테스트가 없다.
 | `crates/propertee-cli/tests/repl.rs`의 `list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line` | 120줄 소스: 처음, 브레이크포인트 98·101 근처, 끝의 창 모두 번호가 세 자리 폭(소스 마지막 줄 번호의 폭, Java `printLines`) |
 | `crates/propertee-cli/tests/repl_loop.rs`의 `list_at_the_debug_prompt_over_a_fake_frame` | 가짜 프레임의 소스로 `:list`의 창·표시·`all`, 다른 소스(모듈)에서는 표시 없음, 빈 소스, 사용법 에러 — 프로세스 안에서, 위 시나리오와 같은 규칙 |
 
-0.5.1 뒤(작업 트리)에 더한, Java에 대응하는 것이 없는 `--check`(R-CLI-10)의 테스트:
+0.6.0에서 더한, Java에 대응하는 것이 없는 `--check`(R-CLI-10)의 테스트:
 
 | 파일 | 검증 내용 |
 |---|---|

@@ -5,11 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
 Follows `propertee2-java` from `634443f` (released since as 0.52.1, with no other change to the
 runtime) to Release 0.53.0 (`227e36d`), implementing the language specification v0.41.0 (was
 v0.40.0; ProperTee `00c5f54`): `null` is the empty object. The conformance suite has the 189
-fixtures of 0.53.0 (was 185), all passing byte for byte natively and on wasm32. `dist/wasm` is
-rebuilt; the native binaries in `dist/` are still 0.5.1. Scripts are affected as the spec's
+fixtures of 0.53.0 (was 185), all passing byte for byte natively and on wasm32. `dist/` is
+rebuilt: the static Linux binary, the macOS binary and the wasm engine are 0.6.0, and the
+playground on GitHub Pages runs that engine. The minor version goes up because the change breaks
+scripts and hosts alike (`Value::Null`'s type name is `"object"` now). Scripts are affected as the spec's
 migration note says: `x == null` is now true for `{}` as well, `TYPE_OF(x) == "null"` is never
 true, and a loop over `null` or `LEN` of it no longer stops the script with an error.
 
@@ -72,7 +76,8 @@ true, and a loop over `null` or `LEN` of it no longer stops the script with an e
   `TYPE_OF` of their arguments, and `null`'s is `"object"` now.
 - The playground's reference says `TYPE_OF(null)` is `"object"`, and that `JSON_PARSE` keeps JSON
   `null` as the empty object written `null`, in English and in Korean.
-- `SPEC_VERSION` is `0.41.0` and `JAVA_BASELINE` `0.53.0`; the crates stay 0.5.1 until a release.
+- The crates are 0.6.0; `SPEC_VERSION` is `0.41.0` and `JAVA_BASELINE` `0.53.0`.
+  `THIRD-PARTY-NOTICES` names 0.6.0.
 
 ## [0.5.1] - 2026-12-01
 
