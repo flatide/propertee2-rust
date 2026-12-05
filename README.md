@@ -167,13 +167,14 @@ $ propertee2 -p '{"width": 50}' props.tee
 100
 ```
 
-`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only] [script.tee] [args...]`
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]`
 
 | Option | Effect |
 |---|---|
 | `-p`, `--props <json>` | host-injected properties, a JSON object: `::name` and `_PROPS` in the script |
 | `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `onerror` handler returned |
 | `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode and the REPL |
+| `--check` | check the script without running it (this build's own option; the Java CLI has none): parse it, apply the load-time rules, and resolve and check its imports — what a run does before its first statement — then stop. Nothing is printed and the exit code is 0 when the script would run; otherwise the error the run would stop with goes to stderr, in the run's words, with exit code 1, and stdout stays empty. Errors only running finds (an unknown function, a type error) are not reported. Not with `-i` or `--result-only` |
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
@@ -187,8 +188,8 @@ Exit codes, as in the Java CLI (since its 0.46.0, spec v0.37.0):
 
 | Code | Meaning |
 |---|---|
-| 0 | the run completed |
-| 1 | the run failed or was refused: a runtime error (also one the script's `onerror` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
+| 0 | the run completed (under `--check`: the script would run) |
+| 1 | the run failed or was refused (under `--check`: it would be refused): a runtime error (also one the script's `onerror` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
 | 2 | bad usage (the message and the usage text go to stderr), also a `-p` value that is not a JSON object or holds a number too large to represent |
 
 A runtime error is reported as `Runtime error: Runtime Error at line L:C: <message>` on stdout (on

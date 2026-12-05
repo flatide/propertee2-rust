@@ -4,7 +4,7 @@
 //! | module                  | Java                                                    |
 //! |-------------------------|---------------------------------------------------------|
 //! | [`cli`], [`args`]       | `Main.main`, `usage`, `version`, `parseProps`           |
-//! | [`script`]              | `Main.run` (script mode, `--result-only`, `--show-shell`) |
+//! | [`script`]              | `Main.run` (script mode, `--result-only`, `--show-shell`; `--check`, Rust only) |
 //! | [`repl`]                | `Repl` (the `pt>` loop, `:load`/`:run`/`:debug`/`:list`)|
 //! | [`debug_console`]       | `Repl.debugSession` (the `debug>` console), `breakpointCommand`, `listCommand` |
 //! | [`dap`], [`dap_wire`]   | `Dap` (`--dap` server, framing)                         |

@@ -13,6 +13,22 @@ rebuilt; the native binaries in `dist/` are still 0.5.1. Scripts are affected as
 migration note says: `x == null` is now true for `{}` as well, `TYPE_OF(x) == "null"` is never
 true, and a loop over `null` or `LEN` of it no longer stops the script with an error.
 
+### Added
+
+- **`propertee2 --check script.tee`** checks a script without running it, an option of this build
+  alone (the Java CLI has none). It does what a run does before the script's first statement —
+  parse, the load-time rules, the imports resolved, parsed and checked — and stops there: nothing
+  is printed and the exit code is 0 when the script would run; otherwise the error the run would
+  stop with goes to stderr, in the run's own words (`propertee2: <file>: syntax error at …`,
+  `Runtime error: Runtime Error at line L:C: …`), with exit code 1, and stdout stays empty. Errors
+  only running finds (an unknown function, a type error, an all-uppercase function name in the
+  script itself) are not reported. `--module-root` resolves the imports as in a run, and `-p`
+  is still refused when it is not a JSON object; `-i` and `--result-only` do not go with it (bad
+  usage, exit code 2). The usage text gains its lines; that is the only difference from Java's.
+- **`Engine::check(source)`**, the same check for a host: `Ok(())` when a run would start,
+  otherwise the `EngineError` that run would be refused with. Nothing runs, no host function is
+  called, and no props are involved.
+
 ### Changed
 
 - **`null` is the empty object `{}`, written the way JSON writes it** (spec v0.41.0, breaking).

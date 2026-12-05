@@ -4,6 +4,9 @@
 //! error, whether an `onerror` handler ran or not, a syntax error, a refusal at load, a module
 //! error, or an input file that could not be read. A runtime error is still printed on stdout,
 //! where it always was (on stderr under `--result-only`); until Java 0.46.0 it exited 0.
+//!
+//! `--check` ([`check`], Rust only) goes as far as a run goes before the first statement, and
+//! stops there.
 
 use crate::console::Output;
 use crate::file_module_resolver::FileModuleResolver;
@@ -93,16 +96,65 @@ pub fn run(r: ScriptRun<'_>, out: &Output, err: &Output) -> i32 {
     code
 }
 
-fn execute(r: &ScriptRun<'_>, source: &str, runner: Arc<SimpleTaskRunner>, out: &Output, err: &Output) -> i32 {
-    let entry = java::absolute_normalized(Path::new(r.file));
-    let module_root: PathBuf = match r.module_root {
+/// `--check` (Rust only; Java has no such option): read the script and do what [`run`] does
+/// before its first statement — parse it, apply the load-time rules, resolve and check its
+/// imports ([`propertee_core::Engine::check`]) — and nothing more. Prints nothing and returns 0
+/// when the script would run; otherwise the line the run would stop with, in the run's words,
+/// goes to `err` (`out` stays empty, as under `--result-only`), and it returns 1.
+pub fn check(file: &str, module_root: Option<&str>, err: &Output) -> i32 {
+    let source = match read_script(file) {
+        Ok(s) => s,
+        Err(line) => {
+            err.println(&line);
+            return 1;
+        }
+    };
+    let (entry, resolver) = match entry_and_resolver(file, module_root) {
+        Ok(found) => found,
+        Err(line) => {
+            err.println(&line);
+            return 1;
+        }
+    };
+    // the run's engine, so the check sees what the run would; nothing runs, so its task runner
+    // is never asked for anything
+    let runner = Arc::new(SimpleTaskRunner::new());
+    let engine = wiring::engine(runner.clone(), Vec::new(), &entry.to_string_lossy(), Arc::new(resolver));
+    let code = match engine.check(&source) {
+        Ok(()) => 0,
+        Err(EngineError::Syntax(e)) => {
+            err.println(&format!("propertee2: {file}: {}", e.message));
+            1
+        }
+        Err(e) => {
+            // a load-time refusal or an import's error: the run's `Runtime error:` line
+            err.println(&format!("Runtime error: {e}"));
+            1
+        }
+    };
+    runner.shutdown();
+    code
+}
+
+/// The entry's absolute path and the module resolver of its run: `--module-root`, else the
+/// entry's directory. `Err` is the complete stderr line.
+fn entry_and_resolver(file: &str, module_root: Option<&str>) -> Result<(PathBuf, FileModuleResolver), String> {
+    let entry = java::absolute_normalized(Path::new(file));
+    let module_root: PathBuf = match module_root {
         Some(root) => PathBuf::from(root),
         None => java::parent_of(&entry),
     };
-    let resolver = match FileModuleResolver::new(&module_root) {
-        Ok(resolver) => resolver,
-        Err(message) => {
-            err.println(&format!("propertee2: {message}"));
+    match FileModuleResolver::new(&module_root) {
+        Ok(resolver) => Ok((entry, resolver)),
+        Err(message) => Err(format!("propertee2: {message}")),
+    }
+}
+
+fn execute(r: &ScriptRun<'_>, source: &str, runner: Arc<SimpleTaskRunner>, out: &Output, err: &Output) -> i32 {
+    let (entry, resolver) = match entry_and_resolver(r.file, r.module_root) {
+        Ok(found) => found,
+        Err(line) => {
+            err.println(&line);
             return 1;
         }
     };

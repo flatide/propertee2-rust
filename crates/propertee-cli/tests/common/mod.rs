@@ -92,6 +92,33 @@ pub fn command() -> Command {
     }
 }
 
+/// The usage text's lines for `--check`, the Rust build's own option (Java has none).
+pub const CHECK_USAGE_LINES: &str = concat!(
+    "  --check              check the script without running it: its syntax, the\n",
+    "                       load-time rules and its imports. Prints nothing when\n",
+    "                       it would run; else the error the run would stop at,\n",
+    "                       on stderr, with exit code 1\n",
+);
+
+/// The usage line `--check` follows in the usage text.
+const SHOW_SHELL_LAST_LINE: &str = "                       without it, and stdout is unchanged\n";
+
+/// Against the reference ([`is_reference`]), the jar's usage text in `text` made this build's:
+/// `--check` in the synopsis, and its lines after `--show-shell`'s. Otherwise `text` as it is.
+pub fn with_our_usage(text: &str) -> String {
+    if is_reference() {
+        with_our_usage_always(text)
+    } else {
+        text.to_string()
+    }
+}
+
+/// [`with_our_usage`] whatever the command under test.
+pub fn with_our_usage_always(text: &str) -> String {
+    text.replace("[-i | --result-only] [script.tee]", "[-i | --result-only | --check] [script.tee]")
+        .replace(SHOW_SHELL_LAST_LINE, &format!("{SHOW_SHELL_LAST_LINE}{CHECK_USAGE_LINES}"))
+}
+
 /// What a finished run left.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Run {
@@ -207,7 +234,8 @@ impl Case {
         std::fs::create_dir_all(&cwd).unwrap();
         let args: Vec<String> = self.args.iter().map(|a| dir.fill(a)).collect();
         let r = run(&cwd, &args, dir.fill(self.stdin).as_bytes());
-        let got = (r.code, dir.mask(&r.stdout), dir.mask(&r.stderr));
+        // the jar has no --check: its usage text is given this build's lines (`with_our_usage`)
+        let got = (r.code, with_our_usage(&dir.mask(&r.stdout)), with_our_usage(&dir.mask(&r.stderr)));
         let want = (self.code, self.stdout.to_string(), self.stderr.to_string());
         assert_eq!(got, want, "scenario {name}: (exit code, stdout, stderr) differ");
     }

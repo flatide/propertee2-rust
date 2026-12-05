@@ -5,11 +5,14 @@
 //! seen, `-p` parses its JSON immediately, `--dap` starts the server ignoring what follows, and
 //! the first non-option argument is the script — everything after it is `_ARGS` (option parsing
 //! stops there, like python).
+//!
+//! `--check` is the Rust build's own (Java has no such option): its lines are the only difference
+//! between [`USAGE`] and Java's usage text.
 
 use propertee_core::value::{format, json, Obj, Value};
 
-/// The usage text (Java `Main.usage`, printed with `println`).
-pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only] [script.tee] [args...]
+/// The usage text (Java `Main.usage`, printed with `println`, plus `--check`).
+pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]
 
   With no script file, starts an interactive REPL on stdin. In the REPL
   (and under -i) a `debug` statement pauses the run and opens a pdb-style
@@ -30,6 +33,10 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
   --show-shell         show what SHELL commands print, on stderr, while they
                        run, line by line. SHELL returns the same output as
                        without it, and stdout is unchanged
+  --check              check the script without running it: its syntax, the
+                       load-time rules and its imports. Prints nothing when
+                       it would run; else the error the run would stop at,
+                       on stderr, with exit code 1
 
   Exit codes: 0 the run completed, 1 it failed or was refused, 2 bad usage.
   --module-root <dir>  root used to resolve imported module paths (defaults
@@ -89,6 +96,9 @@ pub struct Options {
     pub result_only: bool,
     /// `--show-shell` (0.48.0): what SHELL commands print also goes to stderr while they run.
     pub show_shell: bool,
+    /// `--check` (Rust only): check the script — syntax, load-time rules, imports — without
+    /// running it.
+    pub check: bool,
     /// `--module-root <dir>`, as given.
     pub module_root: Option<String>,
     /// Arguments after the script (`_ARGS`).
@@ -102,7 +112,7 @@ impl Options {
     }
 }
 
-/// Java `Main.main`'s option loop and the `--result-only` check after it.
+/// Java `Main.main`'s option loop and the `--result-only` check after it (and `--check`'s, first).
 pub fn parse(args: &[String]) -> Invocation {
     let mut opts = Options::default();
     let mut i = 0;
@@ -129,6 +139,7 @@ pub fn parse(args: &[String]) -> Invocation {
             "-i" | "--interactive" => opts.interactive = true,
             "--result-only" => opts.result_only = true,
             "--show-shell" => opts.show_shell = true,
+            "--check" => opts.check = true,
             "--module-root" => {
                 if i + 1 >= args.len() {
                     return Invocation::Usage("missing directory after --module-root".to_string());
@@ -145,6 +156,9 @@ pub fn parse(args: &[String]) -> Invocation {
             }
         }
         i += 1;
+    }
+    if opts.check && (opts.file.is_none() || opts.interactive || opts.result_only) {
+        return Invocation::Usage("--check needs a script file and cannot be combined with -i or --result-only".to_string());
     }
     if opts.result_only && (opts.file.is_none() || opts.interactive) {
         return Invocation::Usage("--result-only needs a script file and cannot be combined with -i".to_string());
@@ -245,6 +259,26 @@ mod tests {
         let both = "--result-only needs a script file and cannot be combined with -i";
         assert_eq!(usage(&["--result-only"]), both);
         assert_eq!(usage(&["-i", "--result-only", "x.tee"]), both);
+    }
+
+    /// `--check` (Rust only) needs the script and runs nothing else: not with `-i`, not with
+    /// `--result-only`; after the script it is an argument like any other.
+    #[test]
+    fn check_needs_a_script_alone() {
+        let o = opts(&["--check", "--module-root", "m", "-p", "{}", "--show-shell", "s.tee", "a", "--check"]);
+        assert!(o.check && !o.is_repl() && o.file.as_deref() == Some("s.tee"));
+        assert_eq!(o.script_args, vec!["a", "--check"]);
+        assert!(!opts(&["s.tee", "--check"]).check);
+        let alone = "--check needs a script file and cannot be combined with -i or --result-only";
+        assert_eq!(usage(&["--check"]), alone);
+        assert_eq!(usage(&["--check", "-i", "s.tee"]), alone);
+        assert_eq!(usage(&["-i", "--check"]), alone);
+        assert_eq!(usage(&["--result-only", "--check", "s.tee"]), alone);
+        assert_eq!(usage(&["--check", "--result-only"]), alone);
+        // the options that act at once still win, and the usual usage errors come first
+        assert!(matches!(run(&["--check", "-h"]), Invocation::Help));
+        assert!(matches!(run(&["--check", "--dap"]), Invocation::Dap));
+        assert_eq!(usage(&["--check", "-p"]), "missing JSON object after -p");
     }
 
     /// Spec v0.35.0: a numeral too large to represent is refused, as JSON_PARSE refuses it — the

@@ -734,6 +734,12 @@ Java에 대응하는 단위 테스트가 없다.
 | `crates/propertee-cli/tests/repl.rs`의 `list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line` | 120줄 소스: 처음, 브레이크포인트 98·101 근처, 끝의 창 모두 번호가 세 자리 폭(소스 마지막 줄 번호의 폭, Java `printLines`) |
 | `crates/propertee-cli/tests/repl_loop.rs`의 `list_at_the_debug_prompt_over_a_fake_frame` | 가짜 프레임의 소스로 `:list`의 창·표시·`all`, 다른 소스(모듈)에서는 표시 없음, 빈 소스, 사용법 에러 — 프로세스 안에서, 위 시나리오와 같은 규칙 |
 
+0.5.1 뒤(작업 트리)에 더한, Java에 대응하는 것이 없는 `--check`(R-CLI-10)의 테스트:
+
+| 파일 | 검증 내용 |
+|---|---|
+| `tests/engine_check.rs` | `Engine::check`가 fixture 전부에서 `Engine::start`와 같은 판정(둘 다 통과, 또는 같은 에러로 거부)을 내고, 아무것도 실행하지 않으며(호스트 함수·스레드·루프), 실행해야만 드러나는 에러는 보지 않고, import의 에러(없는 모듈, 중복 별칭, 버전 표기, 모듈의 구문 에러·중첩 import·로드 시점 규칙·대문자 함수 이름·막힌 함수, resolver 없음)와 호스트 제한(죽은 가지 안의 것도)을 실행과 같은 문구로 낸다 |
+| `crates/propertee-cli/tests/check.rs` | `propertee2 --check`: 실행될 스크립트는 실행하지 않는다(`PRINT`·`SHELL`·파일 쓰기·스레드 없음, 스크립트 뒤의 인자·`-p`·`--show-shell`은 무관); 거부될 스크립트마다 stderr가 같은 스크립트를 실행했을 때 찍힌 것과 byte 단위로 같고 종료 코드 1, stdout은 비어 있다; 읽을 수 없는 스크립트와 모듈 루트, 기본 모듈 루트와 `--module-root`, 실행해야만 드러나는 에러, 사용법 에러 |
 
 ---
 
@@ -1447,6 +1453,15 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `propertee2: the result contains Infinity at result.2, which JSON cannot represent`). 핸들러 없이 끝까지 간
   run의 결과(최상위 `return x`)는 둘 다 그 거절 줄이다. 예: `onerror do` / `return 1<0 400개>.0` / `end` /
   `q = 1 / 0`(2026-11-17 jar로 확인; `crates/propertee-cli/src/script.rs`).
+- **R-CLI-10 `--check`.** Rust에만 있는 옵션이다(Java CLI에는 없다; 2026-12-05 사용자 요청). 실행이 첫 문장 전에
+  하는 일 — 스크립트 읽기, 파싱, 로드 시점 규칙, import를 찾아 파싱하고 검사하기 — 만 하고 멈춘다
+  (`Engine::check`). 실행될 스크립트면 아무것도 찍지 않고 종료 코드 0, 아니면 실행이 멈췄을 에러를 실행과 같은
+  문구로 stderr에 쓰고 종료 코드 1이다(실행은 런타임 에러 줄을 stdout에 쓰지만 `--check`는 `--result-only`처럼
+  stderr에 쓴다; stdout은 비어 있다). 실행해야만 드러나는 에러(없는 함수, 타입 에러, 스크립트 자신의 대문자
+  함수 이름)는 알리지 않는다. `-i`·`--result-only`와 함께 쓰면 사용법 에러(종료 코드 2). 사용법 텍스트에 이
+  옵션의 줄이 더해진 것이 Java 사용법과의 유일한 차이다: CLI 테스트를 jar에 대고 돌리면 `Case`가 jar의 사용법에
+  그 줄을 넣고 비교한다(`tests/common/mod.rs`의 `with_our_usage`), `cli::usage_text_is_javas_and_check`는 그 줄을
+  빼면 Java 문구가 됨을 확인한다.
 - **R-DAP-1 응답 순서.** `continue`·`next`·`stepIn`·`stepOut`의 응답은 언제나 스크립트를 재개하기 전에 보낸다.
   Java는 재개한 뒤 다른 스레드에서 응답하므로 다음 이벤트가 응답보다 먼저 올 수 있다. Rust는 Java가 낼 수
   있는 순서 중 가장 흔한 하나로 고정되어 대화 기록이 결정적이다.

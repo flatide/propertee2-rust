@@ -645,6 +645,34 @@ impl Engine {
             .collect())
     }
 
+    /// Check a script without running it (the CLI's `--check`; Java's `Engine` has no such
+    /// call): what [`Engine::start`] does before the first statement — parse, the load-time
+    /// rejection gate, and the imports, resolved, parsed and checked as a run's are. `Ok` when a
+    /// run would start; otherwise the error that run would be refused with: a syntax error as
+    /// [`EngineError::Syntax`], anything else as [`EngineError::Runtime`].
+    ///
+    /// Nothing runs: no statement, no host function, no module's top level (which never runs
+    /// anyway). Errors only running finds — an unknown function, an all-uppercase function
+    /// name, a type error — are not looked for, and no props are involved.
+    ///
+    /// ```
+    /// use propertee_core::{Engine, EngineError};
+    ///
+    /// let engine = Engine::new();
+    /// assert!(engine.check("PRINT(\"never printed\")").is_ok());
+    /// assert!(matches!(engine.check("x = (1 +"), Err(EngineError::Syntax(_))));
+    /// let refused = engine.check("function f() do\n    return\n        1\nend\n").unwrap_err();
+    /// assert_eq!(refused.to_string(), "Runtime Error at line 2:5: The value of 'return' must start on the same line");
+    /// ```
+    pub fn check(&self, source: &str) -> Result<(), EngineError> {
+        stack::on_big_stack(self.stack_size, || {
+            let program = crate::parser::parse(source, &self.source_id)?;
+            self.load_gate(&program)?;
+            modules::load(&program, self.module_resolver.as_ref(), &self.hidden, &self.ignored)?;
+            Ok(())
+        })
+    }
+
     /// Buffered conformance mode (Java `Engine.run(source, props, platform)`): both sinks merged
     /// in order into one string; a runtime error is appended as `Runtime error: <positioned>\n`
     /// — one the script's `onerror` handler followed was reported there before the handler ran.

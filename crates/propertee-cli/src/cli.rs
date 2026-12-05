@@ -2,7 +2,8 @@
 //! return the exit code (spec v0.37.0) — 0 the run completed (a REPL session ends so, whatever
 //! its inputs did); 1 it failed or was refused: a script runtime error (still printed on stdout,
 //! or on stderr under `--result-only`), a syntax error, a refusal at load, a module or
-//! module-root error, unreadable input, a DAP stream failure; 2 bad usage.
+//! module-root error, unreadable input, a DAP stream failure; 2 bad usage. `--check` (Rust only)
+//! keeps the meaning: 0 the script would run, 1 it would be refused or could not be read.
 
 use crate::args::{self, Invocation, Options};
 use crate::console::{self, Output};
@@ -41,6 +42,11 @@ pub fn main(argv: &[String], stack_bytes: usize) -> i32 {
                     1
                 }
             }
+        }
+        Invocation::Run(opts) if opts.check => {
+            // the parser makes sure a script was given, without -i or --result-only
+            let Some(file) = opts.file.as_deref() else { return 2 };
+            script::check(file, opts.module_root.as_deref(), &err)
         }
         Invocation::Run(opts) if opts.is_repl() => {
             let io = ReplIo {

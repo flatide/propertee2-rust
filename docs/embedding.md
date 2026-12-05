@@ -250,6 +250,13 @@ such as a refused property. `SyntaxError` counts its column from 1 in its messag
 field from 0); `SyntaxError::at_eof` tells an unfinished input (an unclosed block) from a wrong
 one, which is how a REPL decides to keep reading.
 
+`Engine::check(source)` (Rust only; what `propertee2 --check` calls) does what `start` does before
+the first statement — parse, the load-time gate with the engine's hidden keywords and ignored
+functions, the imports through its module resolver — and stops: `Ok(())` when a run would start,
+otherwise the same `Syntax` or `Runtime` error that run would be refused with. Nothing runs, no
+host function is called, and no props are involved; errors only running finds (an unknown
+function, a type error) are not looked for.
+
 ### Failures and the `onerror` handler
 
 A script may have one `onerror name do … end` handler, right after its imports (spec v0.37.0; one

@@ -2,6 +2,9 @@
 //! paths. Every expectation was captured from the Java reference (`propertee2.jar` 0.47.0) running
 //! the same scenario; `{DIR}` is the scenario's temp dir. Run them against the jar with
 //! `PROPERTEE2_CMD="java -jar …/propertee2.jar" cargo test -p propertee-cli --test cli -- --include-ignored`.
+//!
+//! The usage text below is this build's: Java's plus the `--check` lines (Rust only). Against the
+//! jar, [`Case`] gives the jar's usage text those lines before comparing ([`with_our_usage`]).
 
 mod common;
 use common::*;
@@ -9,7 +12,7 @@ use common::*;
 macro_rules! usage {
     () => {
         concat!(
-            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only] [script.tee] [args...]\n",
+            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]\n",
             "\n",
             "  With no script file, starts an interactive REPL on stdin. In the REPL\n",
             "  (and under -i) a `debug` statement pauses the run and opens a pdb-style\n",
@@ -30,6 +33,10 @@ macro_rules! usage {
             "  --show-shell         show what SHELL commands print, on stderr, while they\n",
             "                       run, line by line. SHELL returns the same output as\n",
             "                       without it, and stdout is unchanged\n",
+            "  --check              check the script without running it: its syntax, the\n",
+            "                       load-time rules and its imports. Prints nothing when\n",
+            "                       it would run; else the error the run would stop at,\n",
+            "                       on stderr, with exit code 1\n",
             "\n",
             "  Exit codes: 0 the run completed, 1 it failed or was refused, 2 bad usage.\n",
             "  --module-root <dir>  root used to resolve imported module paths (defaults\n",
@@ -42,9 +49,14 @@ macro_rules! usage {
     };
 }
 
+/// The usage text is Java's with the `--check` lines, and nothing else changed: taking them out
+/// again gives Java's text back.
 #[test]
-fn usage_text_is_javas() {
+fn usage_text_is_javas_and_check() {
     assert_eq!(propertee_cli::args::USAGE, usage!());
+    let java = usage!().replacen(" | --check]", "]", 1).replacen(CHECK_USAGE_LINES, "", 1);
+    assert_eq!(with_our_usage_always(&java), usage!());
+    assert!(!java.contains("--check"));
 }
 
 /// Java prints `propertee2 <version>`; the Rust build appends the build kind (floe convention).
@@ -479,7 +491,8 @@ fn props_large_numbers_that_can_be_represented() {
 /// One `-p` value that is bad usage: `propertee2: <message>`, the usage text, exit 2.
 fn assert_props_refused(json: &str, message: &str) {
     let dir = TempDir::new("props-refused");
-    let r = run(&dir.path, &["-p".to_string(), json.to_string()], b"");
+    let mut r = run(&dir.path, &["-p".to_string(), json.to_string()], b"");
+    r.stderr = with_our_usage(&r.stderr);
     let want = Run { code: 2, stdout: String::new(), stderr: format!("propertee2: {message}\n{}\n", usage!()) };
     assert_eq!(r, want, "-p {json:?}");
 }
