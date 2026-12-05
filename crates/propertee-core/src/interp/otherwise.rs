@@ -230,7 +230,6 @@ fn unwrap_fallback(cx: &ExecContext, value: Value, at: &Expr) -> R<Value> {
 /// what was on the left.
 fn needs_result(left: &Expr, value: &Value) -> String {
     let what = match value.type_name() {
-        "null" => "null".to_string(),
         t if t.starts_with('a') || t.starts_with('o') => format!("an {t}"),
         t => format!("a {t}"),
     };

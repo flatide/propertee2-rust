@@ -124,11 +124,20 @@ pub fn parse(text: &str) -> Result<Value, String> {
     json::parse(text).map_err(|e| e.message)
 }
 
+/// The kind of a JSON value from the host, for a message: the language's type name, except that
+/// JSON `null` is `null` (to the language it is an object, spec v0.41.0).
+pub fn kind(v: &Value) -> &'static str {
+    match v {
+        Value::Null => "null",
+        other => other.type_name(),
+    }
+}
+
 /// Parse a JSON object from the host.
 pub fn parse_object(text: &str, what: &str) -> Result<Obj, String> {
     match &parse(text)? {
         Value::Object(o) => Ok(o.snapshot()),
-        other => Err(format!("{what} must be a JSON object, got {}", other.type_name())),
+        other => Err(format!("{what} must be a JSON object, got {}", kind(other))),
     }
 }
 
@@ -153,7 +162,7 @@ impl<'a> Fields<'a> {
     }
 
     fn wrong(&self, key: &str, expected: &str, got: &Value) -> String {
-        format!("{}.{key} must be {expected}, got {}", self.what, got.type_name())
+        format!("{}.{key} must be {expected}, got {}", self.what, kind(got))
     }
 
     /// A string field; `None` when absent or `null`, `Err` for another type.
@@ -219,7 +228,7 @@ impl<'a> Fields<'a> {
             .iter()
             .map(|v| match v {
                 Value::Str(s) => Ok(s.to_string()),
-                other => Err(format!("{}.{key} must be an array of strings, got a {} element", self.what, other.type_name())),
+                other => Err(format!("{}.{key} must be an array of strings, got a {} element", self.what, kind(other))),
             })
             .collect()
     }

@@ -3,7 +3,9 @@
 //!
 //! The first block is Java `builtin/BuiltinsTest` (`format`, `text`, `align`), one to one. The
 //! second runs the scripts of `tests/numbers/`: each was run through the reference jar
-//! (`propertee2.jar`, Release 0.47.0, 3 identical runs), and its `.expected` file is the jar's
+//! (`propertee2.jar`, Release 0.47.0, 3 identical runs; `align`, `format_strings` and
+//! `text_invalid` again with Release 0.53.0, where `TYPE_OF(null)` and the messages name an
+//! object), and its `.expected` file is the jar's
 //! output with stderr merged in (`2>&1`), as `Engine::run` returns it; `tools/diff-run.sh
 //! crates/propertee-core/tests/numbers` runs them against the jar again. The rest pins what the
 //! scripts do not: every short string against the spec's grammar for a pattern, very long
@@ -255,8 +257,9 @@ fn the_results_are_strings_and_the_arguments_are_checked_in_java_order() {
     assert_eq!(e("FORMAT", vec![s("{0.0} {0.0}"), s("a")]), "FORMAT() format has 2 placeholders, got 1 value");
     assert_eq!(e("FORMAT", vec![s("{0.0}"), s("a"), s("b")]), "FORMAT() format has 1 placeholder, got 2 values");
     assert_eq!(e("FORMAT", vec![s("no placeholder"), Value::Null]), "FORMAT() format has 0 placeholders, got 1 value");
-    assert_eq!(e("FORMAT", vec![s("{} {0.0} {#}"), s("a"), Value::Null, s("b")]), "FORMAT() {0.0} requires a number, got null");
-    for (v, kind) in [(s("3.4"), "string"), (Value::Bool(true), "boolean"), (Value::Null, "null"), (j("[1]"), "array"), (j("{}"), "object")] {
+    // `null` is an object (spec v0.41.0)
+    assert_eq!(e("FORMAT", vec![s("{} {0.0} {#}"), s("a"), Value::Null, s("b")]), "FORMAT() {0.0} requires a number, got object");
+    for (v, kind) in [(s("3.4"), "string"), (Value::Bool(true), "boolean"), (Value::Null, "object"), (j("[1]"), "array"), (j("{}"), "object")] {
         assert_eq!(e("FORMAT", vec![s("{#,##0}"), v.clone()]), format!("FORMAT() {{#,##0}} requires a number, got {kind}"));
         assert_eq!(e("TEXT", vec![v, s("0")]), format!("TEXT() requires a number, got {kind}"));
     }

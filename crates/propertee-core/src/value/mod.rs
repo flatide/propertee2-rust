@@ -6,8 +6,8 @@
 //! | number     | `Integer` / `Long` / `Double`| [`Value::Int`] / [`Value::Dec`] (nominal: `1` and `1.0` differ in type identity, compare equal); an integer is inside ±[`MAX_INTEGER`] and a decimal is finite |
 //! | string     | `String`                     | [`Value::Str`]: a [`Text`] (shared text and its length in UTF-16 units; the units themselves when it holds an unpaired surrogate) |
 //! | boolean    | `Boolean`                    | [`Value::Bool`]              |
-//! | null       | `JsonNull.NULL`              | [`Value::Null`]              |
 //! | object     | `LinkedHashMap` / `TeeResult`| [`Value::Object`]: an [`ObjRef`] to an insertion-ordered [`Obj`] (genuine-Result brand bit) |
+//! | object `null` | `JsonNull.NULL` (an empty `Map`) | [`Value::Null`]: the empty object written `null` (spec v0.41.0) |
 //! | array      | `ArrayList` / `LazyLines`    | [`Value::Array`]: an [`ArrRef`] to an [`Arr`] (plain, or a `FILE_LINES` array read as used) |
 //!
 //! **Reference semantics.** As in Java, a container has identity: [`ObjRef`] and [`ArrRef`] are
@@ -95,6 +95,7 @@ pub mod text;
 pub mod width;
 
 use crate::error::TeeError;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -228,7 +229,12 @@ pub enum Value {
     Str(Text),
     /// A boolean (Java `Boolean`); only `true` is truthy.
     Bool(bool),
-    /// The JSON `null` literal (spec v0.8.0). The language never produces it implicitly.
+    /// `null`: the empty object `{}`, written the way JSON writes it (spec v0.41.0; a seventh type
+    /// from spec v0.8.0 until then; Java `JsonNull.NULL`, an immutable empty `Map`). Whatever takes
+    /// an object takes it and finds it empty ([`Value::object_view`]); only display and JSON write
+    /// it `null`, and a copy of it is `null` too. It holds no member: a member written into it
+    /// puts an ordinary object in the place that held it. The language never makes it on its own
+    /// — a missing argument, a bare `return` and an object a built-in builds are `{}`.
     Null,
     /// An object (Java `LinkedHashMap`, or `TeeResult` for a genuine Result).
     Object(ObjRef),
@@ -487,14 +493,14 @@ impl Value {
         filled_lines(with_pool(Pool::array_cell).flatten(), lines)
     }
 
-    /// `Values.typeName` — `number` / `string` / `boolean` / `object` / `array` / `null`.
+    /// `Values.typeName` — `number` / `string` / `boolean` / `object` / `array`; `null` is an
+    /// object (spec v0.41.0).
     pub fn type_name(&self) -> &'static str {
         match self {
             Value::Int(_) | Value::Dec(_) => "number",
             Value::Str(_) => "string",
             Value::Bool(_) => "boolean",
-            Value::Null => "null",
-            Value::Object(_) => "object",
+            Value::Object(_) | Value::Null => "object",
             Value::Array(_) => "array",
         }
     }
@@ -557,10 +563,22 @@ impl Value {
         }
     }
 
-    /// The object's handle.
+    /// The object's handle. `None` for `null` too, which is an object but has no handle (see
+    /// [`Value::object_view`]).
     pub fn as_object(&self) -> Option<&ObjRef> {
         match self {
             Value::Object(o) => Some(o),
+            _ => None,
+        }
+    }
+
+    /// An object as Java's `instanceof Map` takes it: the object's handle, or for `null` (the empty
+    /// object, spec v0.41.0) a new empty object — to read. A member written into that one is lost:
+    /// a write into `null` replaces it where it is held instead.
+    pub fn object_view(&self) -> Option<Cow<'_, ObjRef>> {
+        match self {
+            Value::Object(o) => Some(Cow::Borrowed(o)),
+            Value::Null => Some(Cow::Owned(Handle::new(Obj::new()))),
             _ => None,
         }
     }
@@ -573,9 +591,9 @@ impl Value {
         }
     }
 
-    /// An object (Java `instanceof Map`), a genuine Result included?
+    /// An object (Java `instanceof Map`), a genuine Result and `null` included (spec v0.41.0)?
     pub fn is_object(&self) -> bool {
-        matches!(self, Value::Object(_))
+        matches!(self, Value::Object(_) | Value::Null)
     }
 
     /// `instanceof List` — a plain array or a `FILE_LINES` array.
@@ -1776,8 +1794,8 @@ impl From<Vec<Value>> for Value {
 }
 
 /// `Values.valuesEqual` — structural equality for `==` / `!=`: identity first (Java `a == b`),
-/// numbers by value (`1 == 1.0`), objects deeply and order-insensitively, arrays deeply in order,
-/// `null == null` only.
+/// numbers by value (`1 == 1.0`), objects deeply and order-insensitively (`null` is the empty
+/// object: `null == {}`, spec v0.41.0), arrays deeply in order.
 pub fn values_equal(a: &Value, b: &Value) -> Result<bool, TeeError> {
     format::values_equal(a, b)
 }

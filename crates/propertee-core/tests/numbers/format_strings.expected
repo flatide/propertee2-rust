@@ -37,7 +37,7 @@
 [THREAD ERROR] Runtime Error at line 17:12: FORMAT() format has 1 placeholder, got 3 values
 [THREAD ERROR] Runtime Error at line 5:12: FORMAT() format has 1 placeholder, got 0 values
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got string
-[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got null
+[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got object
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got array
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
@@ -45,7 +45,7 @@
 [THREAD ERROR] Runtime Error at line 17:12: FORMAT() format has 1 placeholder, got 3 values
 [THREAD ERROR] Runtime Error at line 5:12: FORMAT() format has 1 placeholder, got 0 values
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got string
-[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got null
+[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got object
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got array
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
@@ -243,7 +243,7 @@
 [THREAD ERROR] Runtime Error at line 17:12: FORMAT() invalid format: unmatched }
 [THREAD ERROR] Runtime Error at line 5:12: FORMAT() format has 1 placeholder, got 0 values
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got string
-[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got null
+[THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got object
 [THREAD ERROR] Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got array
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
 [THREAD ERROR] Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values
@@ -466,7 +466,7 @@
 6 [{0.00}] 42 done <42.00>
 6 [{0.00}] -7.5 done <-7.50>
 6 [{0.00}] text error <Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got string>
-6 [{0.00}] null error <Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got null>
+6 [{0.00}] null error <Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got object>
 6 [{0.00}] [ 1, 'a' ] error <Runtime Error at line 9:12: FORMAT() {0.00} requires a number, got array>
 6 [{0.00}] 3, 0.5 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
 6 [{0.00}] a, 1234567.891 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
@@ -476,7 +476,7 @@
 7 [[{#,##0}]] 42 done <[42]>
 7 [[{#,##0}]] -7.5 done <[-8]>
 7 [[{#,##0}]] text error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got string>
-7 [[{#,##0}]] null error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got null>
+7 [[{#,##0}]] null error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got object>
 7 [[{#,##0}]] [ 1, 'a' ] error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got array>
 7 [[{#,##0}]] 3, 0.5 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
 7 [[{#,##0}]] a, 1234567.891 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
@@ -686,7 +686,7 @@
 28 [원 {#,##0}원] 42 done <원 42원>
 28 [원 {#,##0}원] -7.5 done <원 -8원>
 28 [원 {#,##0}원] text error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got string>
-28 [원 {#,##0}원] null error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got null>
+28 [원 {#,##0}원] null error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got object>
 28 [원 {#,##0}원] [ 1, 'a' ] error <Runtime Error at line 9:12: FORMAT() {#,##0} requires a number, got array>
 28 [원 {#,##0}원] 3, 0.5 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
 28 [원 {#,##0}원] a, 1234567.891 error <Runtime Error at line 13:12: FORMAT() format has 1 placeholder, got 2 values>
@@ -859,8 +859,8 @@ FORMAT() error <Runtime Error at line 21:12: FORMAT() missing argument 1>
 46 number, 1 error <Runtime Error at line 9:12: FORMAT() requires a string format>
 47 boolean error <Runtime Error at line 5:12: FORMAT() requires a string format>
 47 boolean, 1 error <Runtime Error at line 9:12: FORMAT() requires a string format>
-48 null error <Runtime Error at line 5:12: FORMAT() requires a string format>
-48 null, 1 error <Runtime Error at line 9:12: FORMAT() requires a string format>
+48 object error <Runtime Error at line 5:12: FORMAT() requires a string format>
+48 object, 1 error <Runtime Error at line 9:12: FORMAT() requires a string format>
 49 array error <Runtime Error at line 5:12: FORMAT() requires a string format>
 49 array, 1 error <Runtime Error at line 9:12: FORMAT() requires a string format>
 50 object error <Runtime Error at line 5:12: FORMAT() requires a string format>

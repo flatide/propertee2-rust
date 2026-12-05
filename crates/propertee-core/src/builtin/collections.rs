@@ -88,8 +88,8 @@ pub(super) fn register(b: &mut Builtins) {
     b.add("MERGE", Kind::Pure, |a| {
         // a plain object: a genuine Result's brand is not merged into the copy
         let mut out = Obj::new();
-        copy_into(&mut out, object("MERGE", arg("MERGE", a, 0)?)?)?;
-        copy_into(&mut out, object("MERGE", arg("MERGE", a, 1)?)?)?; // the second overrides the first
+        copy_into(&mut out, &*object("MERGE", arg("MERGE", a, 0)?)?)?;
+        copy_into(&mut out, &*object("MERGE", arg("MERGE", a, 1)?)?)?; // the second overrides the first
         Ok(Value::object(out))
     });
     b.add("REMOVE_KEY", Kind::Pure, |a| {

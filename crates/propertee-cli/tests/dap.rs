@@ -759,6 +759,30 @@ fn failed_launch_then_launch_with_output_escapes() {
     assert_eq!(c.stderr(), "");
 }
 
+/// A message whose body is `null` is skipped, as one without a `type` is: `null` is the empty
+/// object (spec v0.41.0; Java 0.53.0 casts it to a `Map`, where 0.52.0 died on it).
+#[test]
+fn a_null_message_is_skipped() {
+    let dir = TempDir::new("a_null_message_is_skipped");
+    let mut c = DapClient::spawn(&dir.path);
+    c.raw(b"Content-Length: 4\r\n\r\nnull");
+    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"initialize","arguments":null}"#));
+    c.until(&[("event", "initialized")]);
+    c.send(&dir.fill(r#"{"seq":2,"type":"request","command":"threads"}"#));
+    c.until(&[("command", "threads")]);
+    c.close();
+    assert_eq!(c.wait_exit(), 0);
+    c.assert_received(
+        &dir,
+        &[
+            r#"{"type":"response","request_seq":1,"command":"initialize","success":true,"body":{"supportsConfigurationDoneRequest":true,"supportsEvaluateForHovers":true,"supportsTerminateRequest":true},"seq":1}"#,
+            r#"{"type":"event","event":"initialized","body":{},"seq":2}"#,
+            r#"{"type":"response","request_seq":2,"command":"threads","success":true,"body":{"threads":[{"id":1,"name":"main"}]},"seq":3}"#,
+        ],
+    );
+    assert_eq!(c.stderr(), "");
+}
+
 /// Header names in any case, bare LF, repeated/padded `Content-Length`, split writes.
 #[test]
 fn header_tolerances() {

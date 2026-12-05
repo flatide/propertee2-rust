@@ -165,7 +165,8 @@ fn call_for(message: &str) -> Option<Vec<(&'static str, Vec<Value>)>> {
         "SLICE() count must be an integer of 0 or more" => vec![("SLICE", vec![list(), int(2), int(-1)])],
         // 180_error_get_arguments (spec v0.38.0)
         "GET() argument must be an object or an array" => vec![("GET", vec![s("{\"enabled\": true}"), s("enabled")])],
-        "HAS_KEY() argument must be an object or an array" => vec![("HAS_KEY", vec![int(5), s("k")]), ("HAS_KEY", vec![Value::Null, s("k")])],
+        // `null` is an object (spec v0.41.0): `HAS_KEY(null, "k")` is false, no error
+        "HAS_KEY() argument must be an object or an array" => vec![("HAS_KEY", vec![int(5), s("k")]), ("HAS_KEY", vec![Value::Bool(true), s("k")])],
         "HAS_KEY() keys must be strings or integers" => {
             vec![("HAS_KEY", vec![j(r#"{"true": 1}"#), Value::Bool(true)]), ("HAS_KEY", vec![j("{}"), j(r#"["a", "b"]"#)])]
         }
@@ -173,6 +174,11 @@ fn call_for(message: &str) -> Option<Vec<(&'static str, Vec<Value>)>> {
             vec![("GET", vec![j(r#"{"1.5": 1}"#), dec(1.5)]), ("GET", vec![j("{}"), s("missing"), Value::Null])]
         }
         "GET() missing argument 2" => vec![("GET", vec![j(r#"{"a": 1}"#)])],
+        // 193_error_null_as_object, 195_error_operand_types (Java 0.53.0)
+        "PUSH() requires an array argument" => vec![("PUSH", vec![Value::Null, int(1)]), ("PUSH", vec![j("{}"), int(1)])],
+        "POP() requires an array argument" => vec![("POP", vec![s("a")])],
+        "JOIN() requires an array argument" => vec![("JOIN", vec![int(1), s(",")])],
+        "CONCAT() requires an array argument" => vec![("CONCAT", vec![j("[1]"), int(2)])],
         _ => return None,
     })
 }

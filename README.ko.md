@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.52.0(HEAD `088ac7d`)과 그 뒤에
-스레드 함수의 끝을 멈춤 지점으로 만든 변경(`634443f`, 아직 릴리스 전)을 옮긴 것으로, 언어 명세 **v0.40.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.53.0(HEAD `227e36d`)을 옮긴 것으로,
+언어 명세 **v0.41.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -348,7 +348,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 
 ```sh
 cargo test --workspace                                                # 모든 crate (테스트 1,551개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 185개: 실시간·가상 시계, poll 예산 1-16
+cargo test -p propertee-core --test conformance                       # fixture 189개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -372,7 +372,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 185개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 189개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

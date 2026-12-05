@@ -143,7 +143,8 @@ pub fn completed(o: &Outcome) -> Finished {
 
 /// A debug run's result (a session has no `Outcome`): the echo value — a top-level `return`'s or
 /// a trailing bare expression's (propertee-js shows the same) — unless it is the plain `{}`
-/// "nothing" (what PRINT and bare `return` give), then the `result` global, else `{}`.
+/// "nothing" (what PRINT and bare `return` give; `null`, the same value written out, is shown),
+/// then the `result` global, else `{}`.
 pub fn debug_result(echo: Option<&Value>, result_global: Option<&Value>) -> Value {
     let nothing = |v: &Value| matches!(v, Value::Object(o) if o.is_empty() && !o.is_result());
     match (echo, result_global) {

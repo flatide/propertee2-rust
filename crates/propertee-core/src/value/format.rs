@@ -184,8 +184,8 @@ pub fn json_with_unread(
 }
 
 /// `Values.valuesEqual`: identity first (Java `a == b`), then numbers by value (`1 == 1.0`),
-/// objects deeply and order-insensitively, arrays deeply in order, everything else by type and
-/// value (`null == null` only).
+/// objects deeply and order-insensitively — `null` is the empty object, so `null == {}` (spec
+/// v0.41.0) — arrays deeply in order, everything else by type and value.
 ///
 /// Java's identity test holds for a container compared with itself — also deep inside two
 /// values, `[g] == [g]` — which is then equal without being read (a `FILE_LINES` array too large
@@ -249,9 +249,11 @@ pub fn values_equal(a: &Value, b: &Value) -> Result<bool, TeeError> {
 }
 
 /// Whether `items` holds an element [`values_equal`] to the scalar `needle` (`None` when `needle`
-/// is a container): one comparison per element, specialized to the needle's type, that walks and
-/// locks nothing (a container element never equals a scalar), so the caller may hold the array's
-/// lock meanwhile (`CONTAINS` scans its array so). The cases are [`shallow_equal`]'s.
+/// is a container, or `null` and a container comes before any `null`): one comparison per element,
+/// specialized to the needle's type, that walks and locks nothing (a container element never
+/// equals a scalar other than `null`), so the caller may hold the array's lock meanwhile
+/// (`CONTAINS` scans its array so, and compares a container it is left with after releasing it).
+/// The cases are [`shallow_equal`]'s.
 pub(crate) fn contains_scalar(items: &[Value], needle: &Value) -> Option<bool> {
     Some(match needle {
         Value::Int(n) => {
@@ -269,7 +271,13 @@ pub(crate) fn contains_scalar(items: &[Value], needle: &Value) -> Option<bool> {
         }),
         Value::Str(s) => items.iter().any(|e| matches!(e, Value::Str(a) if a.ptr_eq(s) || a == s)),
         Value::Bool(b) => items.iter().any(|e| matches!(e, Value::Bool(a) if a == b)),
-        Value::Null => items.iter().any(|e| matches!(e, Value::Null)),
+        // `null` is the empty object (spec v0.41.0): it equals another `null`, and an object that
+        // is empty, which only the object's lock tells — so a container met first is the caller's
+        Value::Null => match items.iter().find(|e| matches!(e, Value::Null) || e.is_container()) {
+            Some(Value::Null) => true,
+            Some(_) => return None,
+            None => false,
+        },
         Value::Object(_) | Value::Array(_) => return None,
     })
 }
@@ -897,7 +905,9 @@ fn shallow_equal(x: &Value, y: &Value) -> Result<Shallow, TeeError> {
         (Value::Dec(a), Value::Dec(b)) => eq(a == b || (a.is_nan() && b.is_nan() && a.to_bits() == b.to_bits())),
         (Value::Str(a), Value::Str(b)) => eq(a.ptr_eq(b) || a == b),
         (Value::Bool(a), Value::Bool(b)) => eq(a == b),
+        // `null` is the empty object (spec v0.41.0): Java compares two maps with no entries
         (Value::Null, Value::Null) => Shallow::Equal,
+        (Value::Null, Value::Object(o)) | (Value::Object(o), Value::Null) => eq(o.is_empty()),
         // Java `a == b`: the same container is equal to itself, unread
         (Value::Object(a), Value::Object(b)) if a.ptr_eq(b) => Shallow::Equal,
         (Value::Array(a), Value::Array(b)) if a.ptr_eq(b) => Shallow::Equal,
@@ -988,7 +998,10 @@ mod tests {
         for needle in &values[..scalars] {
             for e in &values {
                 let want = values_equal(e, needle).expect("scalar comparison");
-                assert_eq!(contains_scalar(std::slice::from_ref(e), needle), Some(want), "{e:?} vs {needle:?}");
+                // `null` equals an empty object: a container is left to the caller
+                let left = matches!(needle, Value::Null) && e.is_container();
+                let got = contains_scalar(std::slice::from_ref(e), needle);
+                assert_eq!(got, if left { None } else { Some(want) }, "{e:?} vs {needle:?}");
             }
             let want = values.iter().any(|e| values_equal(e, needle).expect("scalar comparison"));
             assert_eq!(contains_scalar(&values, needle), Some(want), "{needle:?}");

@@ -216,7 +216,7 @@ impl RunConfig {
                         Some(other) => return Err(format!("cfg.clock.type must be \"host\" or \"virtual\", got \"{other}\"")),
                     }
                 }
-                other => return Err(format!("cfg.clock must be \"host\" or an object, got {}", other.type_name())),
+                other => return Err(format!("cfg.clock must be \"host\" or an object, got {}", codec::kind(other))),
             };
         }
         if let Some(debug) = f.value("debug") {
@@ -229,7 +229,7 @@ impl RunConfig {
                     let (breakpoints, source_breakpoints) = DebugConfig::parse_breakpoints(&d, "cfg.debug")?;
                     Some(DebugConfig { pause_at_entry: df.boolean("pauseAtEntry")?.unwrap_or(false), breakpoints, source_breakpoints })
                 }
-                other => return Err(format!("cfg.debug must be a boolean or an object, got {}", other.type_name())),
+                other => return Err(format!("cfg.debug must be a boolean or an object, got {}", codec::kind(other))),
             };
         }
         Ok(c)

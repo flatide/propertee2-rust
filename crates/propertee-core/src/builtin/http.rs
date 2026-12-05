@@ -22,6 +22,7 @@ use super::{Builtins, Kind};
 use crate::error::TeeError;
 use crate::host::{HttpRequest, HttpResponse, PlatformProvider};
 use crate::value::{result, Obj, ObjRef, Value};
+use std::borrow::Cow;
 use std::sync::Arc;
 
 /// Validate `name(args…)` and build the request. `Err(result)` is the Result value the builtin
@@ -119,18 +120,20 @@ pub(super) fn register(b: &mut Builtins, platform: &Arc<dyn PlatformProvider>) {
     }
 }
 
-/// Java `options(args, index)`: the argument at `index` when it is an object.
+/// Java `options(args, index)`: the argument at `index` when it is an object. `null` is one, with
+/// no entries (spec v0.41.0): the same as no options, so it is left out here.
 fn options(args: &[Value], index: usize) -> Option<&ObjRef> {
     args.get(index).and_then(Value::as_object)
 }
 
-/// Java `optionsHeaders`: `headers`, else `header`, when it is an object; each value as
+/// Java `optionsHeaders`: `headers`, else `header`, when it is an object (`null` is an empty one,
+/// spec v0.41.0: `"headers": null` sends none, and `header` is not looked at); each value as
 /// `String.valueOf` of it.
 fn options_headers(options: Option<&ObjRef>) -> Result<Vec<(String, String)>, TeeError> {
     let Some(options) = options else {
         return Ok(Vec::new());
     };
-    let object = |key: &str| options.get(key).as_ref().and_then(Value::as_object).cloned();
+    let object = |key: &str| options.get(key).as_ref().and_then(Value::object_view).map(Cow::into_owned);
     let Some(h) = object("headers").or_else(|| object("header")) else {
         return Ok(Vec::new());
     };

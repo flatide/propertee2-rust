@@ -337,6 +337,8 @@ pub fn print_echo(echo: &Value, out: &Output) {
     }
 }
 
+/// `{}` is "no value" and is not echoed; `null` is the same value written out, and is (Java
+/// `Repl.isEmptyObject`, spec v0.41.0).
 fn is_empty_object(v: &Value) -> bool {
     matches!(v, Value::Object(o) if o.is_empty())
 }

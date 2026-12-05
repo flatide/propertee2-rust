@@ -250,7 +250,7 @@ impl PlatformProvider for WebPlatform {
         let payload = self.path_op("file.read", path)?;
         match &json_payload("file.read", &payload)? {
             Value::Str(s) => Ok(s.to_string()),
-            other => Err(malformed("file.read", format!("expected a string, got {}", other.type_name()))),
+            other => Err(malformed("file.read", format!("expected a string, got {}", codec::kind(other)))),
         }
     }
 
@@ -374,7 +374,7 @@ impl ModuleResolver for WebResolver {
         let o = match &v {
             Value::Null => return Ok(None),
             Value::Object(o) => o.snapshot(),
-            other => return Err(bad(format!("expected null or an object, got {}", other.type_name()))),
+            other => return Err(bad(format!("expected null or an object, got {}", codec::kind(other)))),
         };
         let f = Fields::new(&o, "module");
         let source = f.string("source").map_err(bad)?.ok_or_else(|| bad("missing source".to_string()))?.to_string();

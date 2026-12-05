@@ -238,8 +238,8 @@ true true é true
 11 SLICE(list, 0 number, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 12 SUBSTRING(hello, 0 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
 12 SLICE(list, 0 number, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-13 SUBSTRING(hello, 0 number, null null) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-13 SLICE(list, 0 number, null null) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+13 SUBSTRING(hello, 0 number, null object) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+13 SLICE(list, 0 number, null object) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 14 SUBSTRING(hello, 1 number) done [hello]
 14 SLICE(list, 1 number) done [ 10, 20, 30, 40, 50 ]
 15 SUBSTRING(hello, 1 number, 0 number) done []
@@ -264,8 +264,8 @@ true true é true
 24 SLICE(list, 1 number, 1e+300 number) done [ 10, 20, 30, 40, 50 ]
 25 SUBSTRING(hello, 1 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 25 SLICE(list, 1 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-26 SUBSTRING(hello, 1 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-26 SLICE(list, 1 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+26 SUBSTRING(hello, 1 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+26 SLICE(list, 1 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 27 SUBSTRING(hello, 2 number) done [ello]
 27 SLICE(list, 2 number) done [ 20, 30, 40, 50 ]
 28 SUBSTRING(hello, 2 number, 0 number) done []
@@ -290,8 +290,8 @@ true true é true
 37 SLICE(list, 2 number, 1e+300 number) done [ 20, 30, 40, 50 ]
 38 SUBSTRING(hello, 2 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 38 SLICE(list, 2 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-39 SUBSTRING(hello, 2 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-39 SLICE(list, 2 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+39 SUBSTRING(hello, 2 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+39 SLICE(list, 2 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 40 SUBSTRING(hello, 6 number) done []
 40 SLICE(list, 6 number) done []
 41 SUBSTRING(hello, 6 number, 0 number) done []
@@ -316,8 +316,8 @@ true true é true
 50 SLICE(list, 6 number, 1e+300 number) done []
 51 SUBSTRING(hello, 6 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 51 SLICE(list, 6 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-52 SUBSTRING(hello, 6 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-52 SLICE(list, 6 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+52 SUBSTRING(hello, 6 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+52 SLICE(list, 6 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 53 SUBSTRING(hello, -1 number) error Runtime Error at line 35:18: SUBSTRING() start must be an integer of 1 or more
 53 SLICE(list, -1 number) error Runtime Error at line 43:12: SLICE() start must be an integer of 1 or more
 54 SUBSTRING(hello, -1 number, 0 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
@@ -342,8 +342,8 @@ true true é true
 63 SLICE(list, -1 number, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 64 SUBSTRING(hello, -1 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
 64 SLICE(list, -1 number, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-65 SUBSTRING(hello, -1 number, null null) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-65 SLICE(list, -1 number, null null) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+65 SUBSTRING(hello, -1 number, null object) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+65 SLICE(list, -1 number, null object) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 66 SUBSTRING(hello, 2 number) done [ello]
 66 SLICE(list, 2 number) done [ 20, 30, 40, 50 ]
 67 SUBSTRING(hello, 2 number, 0 number) done []
@@ -368,8 +368,8 @@ true true é true
 76 SLICE(list, 2 number, 1e+300 number) done [ 20, 30, 40, 50 ]
 77 SUBSTRING(hello, 2 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 77 SLICE(list, 2 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-78 SUBSTRING(hello, 2 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-78 SLICE(list, 2 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+78 SUBSTRING(hello, 2 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+78 SLICE(list, 2 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 79 SUBSTRING(hello, 2.5 number) error Runtime Error at line 35:18: SUBSTRING() start must be an integer of 1 or more
 79 SLICE(list, 2.5 number) error Runtime Error at line 43:12: SLICE() start must be an integer of 1 or more
 80 SUBSTRING(hello, 2.5 number, 0 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
@@ -394,8 +394,8 @@ true true é true
 89 SLICE(list, 2.5 number, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 90 SUBSTRING(hello, 2.5 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
 90 SLICE(list, 2.5 number, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-91 SUBSTRING(hello, 2.5 number, null null) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-91 SLICE(list, 2.5 number, null null) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+91 SUBSTRING(hello, 2.5 number, null object) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+91 SLICE(list, 2.5 number, null object) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 92 SUBSTRING(hello, 3000000000 number) done []
 92 SLICE(list, 3000000000 number) done []
 93 SUBSTRING(hello, 3000000000 number, 0 number) done []
@@ -420,8 +420,8 @@ true true é true
 102 SLICE(list, 3000000000 number, 1e+300 number) done []
 103 SUBSTRING(hello, 3000000000 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 103 SLICE(list, 3000000000 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-104 SUBSTRING(hello, 3000000000 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-104 SLICE(list, 3000000000 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+104 SUBSTRING(hello, 3000000000 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+104 SLICE(list, 3000000000 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 105 SUBSTRING(hello, 9007199254740991 number) done []
 105 SLICE(list, 9007199254740991 number) done []
 106 SUBSTRING(hello, 9007199254740991 number, 0 number) done []
@@ -446,8 +446,8 @@ true true é true
 115 SLICE(list, 9007199254740991 number, 1e+300 number) done []
 116 SUBSTRING(hello, 9007199254740991 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 116 SLICE(list, 9007199254740991 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-117 SUBSTRING(hello, 9007199254740991 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-117 SLICE(list, 9007199254740991 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+117 SUBSTRING(hello, 9007199254740991 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+117 SLICE(list, 9007199254740991 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 118 SUBSTRING(hello, 1e+300 number) done []
 118 SLICE(list, 1e+300 number) done []
 119 SUBSTRING(hello, 1e+300 number, 0 number) done []
@@ -472,8 +472,8 @@ true true é true
 128 SLICE(list, 1e+300 number, 1e+300 number) done []
 129 SUBSTRING(hello, 1e+300 number, 2 string) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
 129 SLICE(list, 1e+300 number, 2 string) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
-130 SUBSTRING(hello, 1e+300 number, null null) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
-130 SLICE(list, 1e+300 number, null null) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
+130 SUBSTRING(hello, 1e+300 number, null object) error Runtime Error at line 39:18: SUBSTRING() length must be an integer of 0 or more
+130 SLICE(list, 1e+300 number, null object) error Runtime Error at line 47:12: SLICE() count must be an integer of 0 or more
 131 SUBSTRING(hello, 2 string) error Runtime Error at line 35:18: SUBSTRING() start must be an integer of 1 or more
 131 SLICE(list, 2 string) error Runtime Error at line 43:12: SLICE() start must be an integer of 1 or more
 132 SUBSTRING(hello, 2 string, 0 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
@@ -498,34 +498,34 @@ true true é true
 141 SLICE(list, 2 string, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 142 SUBSTRING(hello, 2 string, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
 142 SLICE(list, 2 string, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-143 SUBSTRING(hello, 2 string, null null) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-143 SLICE(list, 2 string, null null) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-144 SUBSTRING(hello, null null) error Runtime Error at line 35:18: SUBSTRING() start must be an integer of 1 or more
-144 SLICE(list, null null) error Runtime Error at line 43:12: SLICE() start must be an integer of 1 or more
-145 SUBSTRING(hello, null null, 0 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-145 SLICE(list, null null, 0 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-146 SUBSTRING(hello, null null, 1 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-146 SLICE(list, null null, 1 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-147 SUBSTRING(hello, null null, 2 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-147 SLICE(list, null null, 2 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-148 SUBSTRING(hello, null null, 6 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-148 SLICE(list, null null, 6 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-149 SUBSTRING(hello, null null, -1 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-149 SLICE(list, null null, -1 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-150 SUBSTRING(hello, null null, 2 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-150 SLICE(list, null null, 2 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-151 SUBSTRING(hello, null null, 2.5 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-151 SLICE(list, null null, 2.5 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-152 SUBSTRING(hello, null null, 3000000000 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-152 SLICE(list, null null, 3000000000 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-153 SUBSTRING(hello, null null, 9007199254740991 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-153 SLICE(list, null null, 9007199254740991 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-154 SUBSTRING(hello, null null, 1e+300 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-154 SLICE(list, null null, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-155 SUBSTRING(hello, null null, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-155 SLICE(list, null null, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
-156 SUBSTRING(hello, null null, null null) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
-156 SLICE(list, null null, null null) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+143 SUBSTRING(hello, 2 string, null object) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+143 SLICE(list, 2 string, null object) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+144 SUBSTRING(hello, null object) error Runtime Error at line 35:18: SUBSTRING() start must be an integer of 1 or more
+144 SLICE(list, null object) error Runtime Error at line 43:12: SLICE() start must be an integer of 1 or more
+145 SUBSTRING(hello, null object, 0 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+145 SLICE(list, null object, 0 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+146 SUBSTRING(hello, null object, 1 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+146 SLICE(list, null object, 1 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+147 SUBSTRING(hello, null object, 2 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+147 SLICE(list, null object, 2 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+148 SUBSTRING(hello, null object, 6 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+148 SLICE(list, null object, 6 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+149 SUBSTRING(hello, null object, -1 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+149 SLICE(list, null object, -1 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+150 SUBSTRING(hello, null object, 2 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+150 SLICE(list, null object, 2 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+151 SUBSTRING(hello, null object, 2.5 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+151 SLICE(list, null object, 2.5 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+152 SUBSTRING(hello, null object, 3000000000 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+152 SLICE(list, null object, 3000000000 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+153 SUBSTRING(hello, null object, 9007199254740991 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+153 SLICE(list, null object, 9007199254740991 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+154 SUBSTRING(hello, null object, 1e+300 number) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+154 SLICE(list, null object, 1e+300 number) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+155 SUBSTRING(hello, null object, 2 string) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+155 SLICE(list, null object, 2 string) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
+156 SUBSTRING(hello, null object, null object) error Runtime Error at line 39:18: SUBSTRING() start must be an integer of 1 or more
+156 SLICE(list, null object, null object) error Runtime Error at line 47:12: SLICE() start must be an integer of 1 or more
 SUBSTRING(hello) error Runtime Error at line 51:12: SUBSTRING() missing argument 2
 SLICE(list) error Runtime Error at line 55:12: SLICE() missing argument 2
 SUBSTRING(5, 1) error Runtime Error at line 35:18: SUBSTRING() requires a string argument

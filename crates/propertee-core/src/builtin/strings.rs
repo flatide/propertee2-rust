@@ -105,14 +105,15 @@ fn index_of(hay: &[u16], needle: &[u16], from: usize) -> Option<usize> {
 }
 
 /// Java `LEN`: a string's length in UTF-16 units (O(1): counted when the string was made), an
-/// array's size (a `FILE_LINES` array is counted, not kept), an object's entry count (spec v0.7.0
-/// #7: anything else is an error).
+/// array's size (a `FILE_LINES` array is counted, not kept), an object's entry count — `null`'s is
+/// 0 (spec v0.7.0 #7: anything else is an error).
 fn len(args: &[Value]) -> Result<Value, TeeError> {
     let v = arg("LEN", args, 0)?;
     match v {
         Value::Str(s) => Ok(count(s.len_utf16())),
         Value::Array(_) => Ok(count(size(v)?)),
         Value::Object(o) => Ok(count(o.len())),
+        Value::Null => Ok(count(0)), // the empty object (spec v0.41.0)
         _ => Err(TeeError::new("LEN() requires a string, array, or object argument")),
     }
 }
@@ -264,7 +265,8 @@ fn join_into<S: Sink>(handle: &ArrRef, sep: Option<&Text>, out: &mut S) -> Resul
 /// Java `CONTAINS`: array membership by `==` (deep), or substring search; both arguments are
 /// required before the type is looked at. The array is read in place, as in [`join`]: a scalar
 /// needle is compared with each element under the array's lock; a container needle can only
-/// equal a container element, which is compared after the lock is released.
+/// equal a container element (or, an object, `null`), which is compared after the lock is
+/// released — and so is a container a `null` needle meets.
 fn contains(args: &[Value]) -> Result<Value, TeeError> {
     let coll = arg("CONTAINS", args, 0)?;
     let needle = arg("CONTAINS", args, 1)?;
@@ -277,7 +279,9 @@ fn contains(args: &[Value]) -> Result<Value, TeeError> {
                 if let Some(found) = contains_scalar(rest, needle) {
                     return Ok(Value::Bool(found));
                 }
-                match rest.iter().position(Value::is_container) {
+                // an object needle may equal `null` too, the empty object (spec v0.41.0)
+                let object = matches!(needle, Value::Object(_));
+                match rest.iter().position(|e| e.is_container() || (object && matches!(e, Value::Null))) {
                     Some(at) => {
                         next += at + 1;
                         rest[at].clone()

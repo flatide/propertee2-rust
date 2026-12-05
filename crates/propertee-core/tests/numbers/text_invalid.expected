@@ -201,7 +201,7 @@ xx error Runtime Error at line 5:12: TEXT() invalid pattern: 'xx'
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
-[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got null
+[THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a number, got object
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() invalid pattern: ''
 [THREAD ERROR] Runtime Error at line 5:12: TEXT() requires a string pattern
@@ -238,7 +238,7 @@ TEXT(3 number,  string) error Runtime Error at line 5:12: TEXT() invalid pattern
 TEXT(3 number, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3 number, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3 number, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(3 number, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3 number, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3 number, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3 number, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.5 number, 0.00 string) done 3.50
@@ -247,7 +247,7 @@ TEXT(3.5 number,  string) error Runtime Error at line 5:12: TEXT() invalid patte
 TEXT(3.5 number, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.5 number, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.5 number, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(3.5 number, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.5 number, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.5 number, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.5 number, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.4 string, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got string
@@ -256,7 +256,7 @@ TEXT(3.4 string,  string) error Runtime Error at line 5:12: TEXT() invalid patte
 TEXT(3.4 string, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.4 string, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.4 string, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(3.4 string, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(3.4 string, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.4 string, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(3.4 string, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT( string, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got string
@@ -265,7 +265,7 @@ TEXT( string,  string) error Runtime Error at line 5:12: TEXT() invalid pattern:
 TEXT( string, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT( string, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT( string, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT( string, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT( string, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT( string, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT( string, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(true boolean, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got boolean
@@ -274,25 +274,25 @@ TEXT(true boolean,  string) error Runtime Error at line 5:12: TEXT() invalid pat
 TEXT(true boolean, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(true boolean, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(true boolean, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(true boolean, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(true boolean, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(true boolean, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT(true boolean, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got null
-TEXT(null null, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
-TEXT(null null,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
-TEXT(null null, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT(null null, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got object
+TEXT(null object, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
+TEXT(null object,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
+TEXT(null object, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT(null object, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT([ 1 ] array, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got array
 TEXT([ 1 ] array, y string) error Runtime Error at line 5:12: TEXT() invalid pattern: 'y'
 TEXT([ 1 ] array,  string) error Runtime Error at line 5:12: TEXT() invalid pattern: ''
 TEXT([ 1 ] array, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT([ 1 ] array, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT([ 1 ] array, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT([ 1 ] array, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT([ 1 ] array, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT([ 1 ] array, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT([ 1 ] array, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT({} object, 0.00 string) error Runtime Error at line 5:12: TEXT() requires a number, got object
@@ -301,6 +301,6 @@ TEXT({} object,  string) error Runtime Error at line 5:12: TEXT() invalid patter
 TEXT({} object, 2 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT({} object, 2.5 number) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT({} object, true boolean) error Runtime Error at line 5:12: TEXT() requires a string pattern
-TEXT({} object, null null) error Runtime Error at line 5:12: TEXT() requires a string pattern
+TEXT({} object, null object) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT({} object, [] array) error Runtime Error at line 5:12: TEXT() requires a string pattern
 TEXT({} object, {} object) error Runtime Error at line 5:12: TEXT() requires a string pattern

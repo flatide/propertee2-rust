@@ -7,7 +7,8 @@
 [`PORTING_PLAN.ko.md`](PORTING_PLAN.ko.md) §8.2와 M9 항목이다. (a)는 2026-11-29에 반영했고, (b)는 같은 날
 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
-(g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서 정한 것의 기록이다.
+(g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서, (k)는 그 뒤 스펙 v0.41.0(propertee2-java
+0.53.0)을 따라갈 때 정한 것의 기록이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -861,3 +862,68 @@ crate는 0.5.0이고 `dist/` 전부(정적 Linux, macOS, wasm)를 다시 빌드�
 깨지지 않으므로(`CoopHandle::stop_point`가 늘었을 뿐) 패치 판이다. `SPEC_VERSION`은 0.40.0, `JAVA_BASELINE`은
 마지막 Java 릴리스인 0.52.0 그대로이고, README 첫 문단과 CHANGELOG가 `634443f`를 따른다고 적는다. `dist/`
 전부(정적 Linux, macOS, wasm)를 다시 빌드했다.
+
+## (k) 스펙 v0.41.0: `null`은 빈 객체 (propertee2-java 0.53.0, 2026-12-04)
+
+### 1. 기준
+
+스펙 v0.41.0(ProperTee `00c5f54`), Java Release 0.53.0(`227e36d`, 저장소의 `dist/propertee2-0.53.0.jar`를 그대로
+기준 jar로 썼다), propertee-js `8ca3dcd`. 사이의 Java 0.52.1(`3dbd323`)은 0.5.1이 이미 따른 `634443f`의 릴리스로,
+런타임 코드가 같다. 문법은 바뀌지 않았다. fixture는 189개(192–195가 새로, 93–96·180이 바뀜)이고 Java에서 그대로
+복사했다.
+
+### 2. 표현: `Value::Null`을 그대로 두고, 객체를 받는 곳이 빈 객체로 본다
+
+Java는 `JsonNull.NULL`을 항목 없는 불변 `Map`으로 바꿔 `instanceof Map`인 곳이 모두 받아들이게 했다. Rust에서 같은
+효과를 내는 길은 둘이었다: (가) `Value::Null`을 두고 객체를 받는 곳마다 빈 객체로 보기, (나) `Value::Null`을 없애고
+"`null`로 쓰인다"는 표시가 붙은 빈 `Obj`로 만들기. (가)를 골랐다. 호스트 API가 그대로이고(Java도 `JsonNull.NULL`을
+같은 객체로 남겼다), `null`에는 handle이 없어 무엇도 그 안에 쓸 수 없으며(Java는 `put`에서 예외), (나)였다면
+`MERGE(null, null)`·`REMOVE_KEY`처럼 새 객체를 만드는 곳마다 표시가 복사되지 않는지 따로 봐야 했다. 대신 객체를
+받는 곳을 하나씩 찾아야 하므로, Java의 `instanceof Map`·`object(...)`·`isEmpty()` 자리와 Rust의 `Value::Object`·
+`as_object()`·`is_object()` 자리를 맞대어 목록을 만들었다(`conformance-tests.md`의 spec v0.41.0 절). 도우미는
+`Value::object_view()`(객체의 handle, `null`이면 읽기용 새 빈 객체)이고, `is_object()`는 Java `Values.isObject`처럼
+`null`에도 참이며, `as_object()`는 handle이 있는 `Value::Object`에만 `Some`이다.
+
+### 3. 멤버 쓰기: Java `Held`
+
+`a = null` 뒤 `a.name = "Alice"`처럼 `null`에 멤버를 쓰면 `null`을 담고 있던 자리에 보통 객체가 생긴다. Java
+`assign`은 `resolveContainer`가 자리(`Held`: scope와 이름, 객체와 키, 배열과 위치)를 알려 주게 했고, Rust는 대입
+사슬의 뿌리와 중간 단계에서 읽은 값이 `null`일 때만 자리를 기억한다(`interp/exec.rs`의 `Held`; 객체의 키 글은
+그때 값에서 다시 만든다 — 키 식은 다시 평가하지 않는다). 자리가 마지막 키를 평가하기 전에 정해지는 것, 프레임은
+동적 스코프로 찾은 것, 승격된 내장 속성은 전역에 있는 것이 Java와 같다.
+
+### 4. 스펙이 말하지 않는 것: Java를 따른다
+
+스펙은 SHELL·HTTP 옵션을 말하지 않지만, Java에서는 `instanceof Map`으로 옵션을 받으므로 `null`이 빈 옵션이 된다:
+`SHELL("cmd", null)`·`SHELL(null, "cmd")`가 에러 대신 실행되고, `SHELL_CTX(cwd, null)`은 `"env": null`인 문맥이며,
+HTTP의 `{"headers": null, "header": {...}}`는 더 이상 `header`로 넘어가지 않는다. Rust도 그렇게 했고, 로컬 에코
+서버로 jar와 같은 헤더가 가는 것을 확인했다. `CONTAINS`는 배열의 잠금을 쥔 채 스칼라만 비교하는데, `null`은 빈
+객체와 같으므로 객체 원소는 잠금을 푼 뒤 비교한다(잠금 규칙: 한 컨테이너를 잠근 채 다른 것을 잠그지 않는다).
+
+### 5. 플레이그라운드
+
+함수 설명의 `TYPE_OF`가 `"null"`을 돌려줄 수 있다고 적고 있어 영·한 모두 `"object"`로 고쳤고, `JSON_PARSE`
+설명에 `null`이 빈 객체를 `null`로 적은 것이라고 더했다. propertee-js 플레이그라운드의 같은 영문은 아직 옛 글이다
+(`8ca3dcd`는 주석만 고쳤다).
+
+### 6. 버전
+
+릴리스하지 않았다: crate는 0.5.1 그대로이고 `SPEC_VERSION` 0.41.0, `JAVA_BASELINE` 0.53.0, README 첫 문단과
+CHANGELOG [Unreleased]가 0.53.0을 따른다고 적는다. `dist/wasm`만 다시 빌드했고(테스트 하니스가 그것으로 fixture를
+돌린다) 네이티브 `dist/`는 0.5.1이다. 스펙 변경이 breaking이므로 릴리스하면 0.6.0이 맞다.
+
+### 7. 검증 (2026-12-05)
+
+- 게이트 21개를 jar 0.53.0에 대고 두 번 통과했다(검토 뒤 수정을 넣은 두 번째: 테스트 1,566/0/4 debug·release,
+  conformance 192/192 병렬 10.2 s·한 스레드 46.9 s, wasm 378/378 1,890 run, diff-run 191 `SAME`, CLI·REPL 시나리오
+  246, jar 기록 말뭉치 126, 파서 참조 191 무변경).
+- 독립 검토(Java의 `instanceof Map` 자리를 Rust와 하나씩 맞대고, `Held`를 평가·에러 순서, 동적 스코프, 승격된
+  속성, 모듈, 워커·monitor, SLEEP하는 키, 도중에 바뀌는 변수·컨테이너로 시험, 내장 함수 호출 1,052번에 `null`을
+  인자마다 넣어 jar와 비교): 스크립트 의미론의 차이는 없었다. 그 밖에서 셋을 찾아 고쳤다 — DAP 본문 `null`(Java
+  0.53.0은 건너뛰고 Rust는 세션을 끝냈다; `dap::a_null_message_is_skipped`가 0.53.0 jar에서 통과하고 0.52 jar에서
+  실패한다), wasm 엔진이 호스트 JSON의 `null`을 `object`라고 부르던 메시지(`codec::kind`), `values_equal`의 옛 문서
+  주석 둘.
+- 행동 검증: `null`에 맞춘 무작위 프로그램 700개(동등성·`CONTAINS`·객체 내장 함수·루프·중첩된 쓰기 사슬·전역과
+  동적 스코프의 쓰기를 스레드마다 하나씩; 스레드 6,317개, 그중 1,763개가 값으로 끝남)가 jar와 모두 같다. 0.5.0 때
+  생성 프로그램 902개는 `SAME` 898, jar 비결정 3, `DIFF` 1(`078_nested`: monitor 틱 경합 — jar도 열 번 중 두 번
+  같은 대안 출력을 낸다).

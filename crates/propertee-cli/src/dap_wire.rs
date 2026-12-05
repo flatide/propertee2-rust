@@ -67,6 +67,9 @@ impl<R: BufRead> FrameReader<R> {
         let text = java::decode_utf8(&body);
         match json::parse(&text) {
             Ok(Value::Object(ref o)) => Ok(Some(o.snapshot())),
+            // `null` is the empty object (spec v0.41.0): Java's cast to `Map` takes it, and a
+            // message without a `type` is skipped
+            Ok(Value::Null) => Ok(Some(Obj::new())),
             Ok(_) => Err(FrameError::Malformed("DAP message is not a JSON object".to_string())),
             Err(e) => Err(FrameError::Malformed(e.message)),
         }
@@ -286,12 +289,21 @@ mod tests {
             ("Content-Length: \r\n\r\n", "For input string: \"\""),
             ("Content-Length: 5\r\n\r\n{bad}", "Invalid JSON: expected object key at position 1"),
             ("Content-Length: 3\r\n\r\n[1]", "DAP message is not a JSON object"),
-            ("Content-Length: 4\r\n\r\nnull", "DAP message is not a JSON object"),
             ("Content-Length: 3\r\n\r\n\"x\"", "DAP message is not a JSON object"),
         ];
         for (input, why) in cases {
             assert_eq!(read_all(input.as_bytes()), (vec![], Some(why.to_string())), "{input:?}");
         }
+    }
+
+    /// `null` is the empty object (spec v0.41.0): Java's cast to `Map` takes it, so it reads as a
+    /// message with no fields (which the server skips, having no `type`).
+    #[test]
+    fn a_null_message_is_an_empty_one() {
+        let mut r = FrameReader::new(BufReader::new(&b"Content-Length: 4\r\n\r\nnullContent-Length: 2\r\n\r\n{}"[..]));
+        assert!(r.read_message().unwrap().is_some_and(|m| m.is_empty()));
+        assert!(r.read_message().unwrap().is_some_and(|m| m.is_empty()));
+        assert!(r.read_message().unwrap().is_none());
     }
 
     #[test]

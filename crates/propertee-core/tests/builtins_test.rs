@@ -54,7 +54,7 @@ fn type_of() {
     assert_eq!(r("TYPE_OF", vec![j("[1,2]")]), "\"array\"");
     assert_eq!(r("TYPE_OF", vec![j(r#"{"a":1}"#)]), "\"object\"");
     assert_eq!(r("TYPE_OF", vec![j("{}")]), "\"object\"");
-    assert_eq!(r("TYPE_OF", vec![Value::Null]), "\"null\"");
+    assert_eq!(r("TYPE_OF", vec![Value::Null]), "\"object\""); // the empty object (spec v0.41.0)
 }
 
 #[test]

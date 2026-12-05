@@ -1,11 +1,11 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.52.0과 그 뒤의 `634443f`)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.53.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **185쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **189쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,17 +19,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 185개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 185개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 189개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 189개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 본다 — 목록 검사
-  `all_fixtures_listed`까지 모두 188개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  `all_fixtures_listed`까지 모두 192개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 185개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 189개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -41,7 +41,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-01, 0.5.1; Java `634443f`로 빌드한 jar):
+현재 결과(2026-12-05, 0.5.1 뒤의 작업 트리 — 스펙 v0.41.0; jar 0.53.0):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.2 s)과
+  `--test-threads=1`(46.9 s) 모두 192/192 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
+  검사 378/378(1,890 run, 43 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.53.0과 release `propertee2`(작업 트리)로 `.tee` 191개(fixture 189개와 모듈
+  2개) 모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). `dist/`의 네이티브 바이너리는 아직 0.5.1이라 새
+  fixture에서 다르다(릴리스 때 다시 빌드한다).
+
+0.5.1 때의 결과(2026-12-01, 0.5.1; Java `634443f`로 빌드한 jar):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.1 s)과
   `--test-threads=1`(47.2 s) 모두 188/188 통과.
@@ -138,14 +148,15 @@ ProperTee 이슈 #1/#2/#5/#6/#7의 breaking 변경을 검증하는 신규 fixtur
 
 ProperTee 이슈 #4(first-class `null`)를 검증하는 신규 fixture. 설계 원칙은 "**no implicit null**" —
 언어 자체는 null을 만들지 않고(인자 생략·bare return은 여전히 `{}`), null은 리터럴 또는 JSON/호스트
-데이터로만 유입된다:
+데이터로만 유입된다. spec v0.41.0부터 `null`은 일곱 번째 타입이 아니라 빈 객체를 달리 적은 것이어서, 아래 네
+fixture의 기대 출력이 그에 맞게 바뀌었다(192·193이 새 규칙을 본다 — [아래](#spec-v0410-null은-빈-객체-192-195-그리고-93-96180-갱신)):
 
 | fixture | 검증 내용 |
 |---|---|
-| `93_null_literal` | 리터럴·`TYPE_OF`→`"null"`·동등성 행렬(`null==null` true, `null=={}` false)·컨테이너 표시(`[ 1, null, 'a' ]`)·문자열 연결·no-implicit-null(`noop()=={}` true) |
-| `94_json_null_roundtrip` | `JSON_PARSE`↔`JSON_FORMAT` 무손실 왕복(`{"a":null,"b":{},"c":[1,null]}`), null↛{} 정규화 제거 |
-| `95_error_null_condition` | 조건 위치의 null → `Condition requires a boolean value. Got null` (v0.7.0 #1 엄격성 재활용) |
-| `96_error_null_member` | null 멤버 접근 → `Property 'name' does not exist` |
+| `93_null_literal` | 리터럴·`TYPE_OF`→`"object"`·동등성 행렬(`null==null` true, `null=={}` true, `null==0` false)·컨테이너 표시(`[ 1, null, 'a' ]`)·문자열 연결·no-implicit-null(`noop()`은 `{}`로 쓰이고 `null`과 같음) |
+| `94_json_null_roundtrip` | `JSON_PARSE`↔`JSON_FORMAT` 무손실 왕복(`{"a":null,"b":{},"c":[1,null]}`) — 읽어 온 `null`과 `{}`는 같은 값이지만(`a == b` true) 쓰이는 모양은 그대로 |
+| `95_error_null_condition` | 조건 위치의 null → `Condition requires a boolean value. Got object` (`{}`와 같은 메시지; v0.41.0 전에는 `Got null`) |
+| `96_error_null_member` | null에는 멤버가 없어 읽으면 `Property 'name' does not exist` (`{}`와 같음) |
 
 갱신된 기존 fixture: `84_json`(`JSON_PARSE("null")` 결과 비교가 `== {}` → `== null`, expected 불변).
 
@@ -421,7 +432,7 @@ Java `JsonParserTest`를 옮긴 `tests/value_json.rs`가 문구와 위치를 jar
 |---|---|
 | `178_has_key_path` | 여러 키를 중첩된 데이터 안으로 따라감 — 객체 멤버, 배열 위치(1부터; 0·음수·범위 밖은 `false`), 문자열 키가 배열을 만남, 객체에서 정수 키는 그 숫자 이름의 멤버(`2 / 2`도 정수), `null`·`{}`를 담은 멤버는 있음, 숫자·문자열·불리언 안으로는 들어가지 않음(`a.s.1`은 문자인데도 `false`); `obj`가 배열, 변수 키, `and` 가드, Result 객체, 함수와 워커에서 전역 읽기 |
 | `179_get` | genuine Result(`status`·`ok`·`value`)로 모든 종류의 값 — 숫자·문자열·불리언·`null`·`{}`·객체·배열 — 을 돌려줌; 없을 때 메시지는 처음으로 없는 단계의 자리(`b.c.d`, `users.3`, `users."1"`, `"unit price"."3"`); `otherwise`의 값·`continue`·블록(`err.message`); 돌아온 객체·배열을 바꿔도 원본은 그대로; 함수와 워커; `UNWRAP(GET(...), message)`는 실행을 멈춤 |
-| `180_error_get_arguments` | 인자 에러는 데이터와 무관하게 런타임 에러 — 파싱하지 않은 JSON 텍스트·숫자·`null`이 `obj`, 불리언·소수·`null`·배열이 키(앞 키가 없어도), 키 없음 — thread 결과로 한꺼번에 |
+| `180_error_get_arguments` | 인자 에러는 데이터와 무관하게 런타임 에러 — 파싱하지 않은 JSON 텍스트·숫자·불리언이 `obj`, 불리언·소수·`null`·배열이 키(앞 키가 없어도), 키 없음 — thread 결과로 한꺼번에 (`HAS_KEY(null, "k")`는 spec v0.41.0부터 `false`라 빠졌다) |
 
 기존 fixture는 바뀌지 않았다(`48_has_key`는 키 하나짜리 호출만 쓴다). Rust 쪽은 Java `Builtins.follow`를
 그대로 옮겼다(`builtin/collections.rs`): 인자를 먼저 모두 검사하고, 배열에서는 Java처럼 `size()`로 센 뒤
@@ -548,6 +559,57 @@ Rust 쪽:
   `return` 뒤(블록이 스스로 요청한 `KILL_THREAD`가 블록을 끝내고, 돌려준 값은 버려진다); 워커에서 `invoke_named`
   뒤(내장 함수가 스레드 함수인 경우).
 
+## spec v0.41.0 `null`은 빈 객체 (192-195, 그리고 93-96·180 갱신)
+
+Java 0.53.0(`227e36d`)의 묶음이다(스펙은 ProperTee `00c5f54`). `null`은 일곱 번째 타입이 아니라 빈 객체 `{}`를
+JSON처럼 적은 것이다: `{}`에서 되는 것은 `null`에서도 같은 답으로 되고, 쓰이는 모양만 다르다(표시·문자열 연결·
+JSON이 `null`로 쓰고, 대입·인자·반환·컨테이너를 거쳐도 그 모양이 남는다). Java에서는 `JsonNull.NULL`이 항목 없는
+불변 `Map`이 되어 `instanceof Map`인 곳이 모두 받아들이고, 표시·JSON·복사·대입만 `JsonNull`을 따로 본다.
+194·195는 스펙 변경 없이, 이 런타임과 Java가 이미 하던 것 가운데 JavaScript 런타임이 어긋났던 것을 고정한다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `192_null_empty_object` | `null == {}`·`TYPE_OF`→`"object"`·`LEN` 0·`KEYS`/`VALUES`/`ENTRIES` `[]`·`HAS_KEY` false·`GET`은 없음·loop 0번; 표기는 대입·인자·반환·컨테이너를 거쳐도 `null`(표시·문자열 연결·`JSON_FORMAT`); 컨테이너 안에서도 같음(`[null] == [{}]`, `CONTAINS`); 언어가 만드는 값은 `{}`(return 없음·bare return·생략 인자·`MERGE`·`REMOVE_KEY`); 멤버를 쓰면 그 자리(변수·객체 멤버·배열 요소·계산된 키·함수 인자·전역)에 보통 객체가 생기고 복사본은 그대로; 멤버 단위 복사의 JSON 왕복; 스레드 값 `null`과 `null`을 돌려준 `onstop` 블록(멈춤의 메시지가 남음) |
+| `193_error_null_as_object` | `{}`에서 실패하는 것은 `null`에서도 같은 메시지로 실패 — 산술(`Got object + number`), 관계 연산(`Got object and number`), 없는 멤버 읽기, 없는 멤버를 지나는 쓰기, 배열이 필요한 함수(`PUSH`), `otherwise`(`the value on its left is an object`) — thread 결과로 한꺼번에 |
+| `194_value_text` | 스펙 변경 없음: `TO_STRING`이 주는 글은 `PRINT`가 쓰는 글 — 배열·객체도; 문자열 연결이 그 글을 씀; 계산된 키 `obj.$k`·`obj.$(expr)`는 값의 글이 키(`true`, `[ 1, 'b' ]`, `{}`, `null`, `{ "k": 1 }`, `1.5`, 정수로 떨어지는 소수는 `2`) |
+| `195_error_operand_types` | 스펙 변경 없음: 연산자 타입 에러 메시지(`Addition … Got array + number`, `Arithmetic operator '-' requires numeric operands`, `Relational operator '>' requires number operands. Got array and number`, `Unary minus …`, `Logical NOT …`, `Logical OR …`), `Cannot iterate over number`, 배열 함수(`PUSH`·`POP`·`JOIN`·`CONCAT`)의 `requires an array argument`, 정의되지 않은 변수를 계산된 키로 쓰면 변수 에러, 숫자의 계산된 키는 `Property '[ 1 ]' does not exist` — thread 결과로 한꺼번에 |
+
+갱신된 fixture: 93–96(위 [spec v0.8.0](#spec-v080-null-리터럴-93-96) 절)과 180(`HAS_KEY(null, "k")`가 `false`가 되어
+`HAS_KEY(true, "k")`로 바뀜). 194와 195는 Rust가 고치기 전부터 통과했고, 195는 `null`의 타입 이름(`Got number
+and object`)만 새 규칙을 따른다.
+
+Rust 쪽:
+
+- **값.** `Value::Null`은 호스트 API로 그대로 둔다(Java도 `JsonNull.NULL`을 같은 객체로 둔다). `type_name()`은
+  `"object"`, `is_object()`는 참이고, `object_view()`가 객체의 handle을, `null`이면 읽기용 새 빈 객체를 준다 —
+  handle이 없으므로 `as_object()`는 `None`이다. 객체를 받는 곳(Java의 `instanceof Map`)은 이것을 쓴다:
+  `KEYS`·`VALUES`·`ENTRIES`·`MERGE`·`REMOVE_KEY`(`builtin/args.rs`의 `object`), `HAS_KEY`·`GET`, `LEN`, 루프
+  (`Iterable::of`), `SHELL`의 옵션·문맥(`SHELL("cmd", null)`, `SHELL(null, "cmd")`, `SHELL_CTX(cwd, null)`), HTTP
+  옵션의 `headers`(`{"headers": null}`이면 헤더가 없고 `header`로 넘어가지 않는다 — Java 0.53.0과 같음), 멈춘
+  항목의 값(`onstop` 블록이 `null`을 돌려주면 메시지). 표시·JSON·복사는 `Value::Null`을 스칼라처럼 다뤄 원래대로
+  `null`을 쓰고 넘긴다.
+- **동등성.** `shallow_equal`이 `Value::Null`과 빈 `Value::Object`를 같다고 본다(Java `valuesEqual`의 두 `Map`
+  비교). `CONTAINS`는 배열의 잠금을 쥔 채 스칼라만 비교하므로(`contains_scalar`), `null` 바늘은 컨테이너를 먼저
+  만나면 그 원소를, 객체 바늘은 `null` 원소도 잠금을 푼 뒤 `values_equal`로 비교한다 — 다른 컨테이너를 잠근 채
+  객체를 잠그지 않는다.
+- **멤버 쓰기.** Java `assign`의 `Held`를 옮겼다(`interp/exec.rs`): 대입 사슬의 뿌리를 찾을 때(동적 스코프로 찾은
+  프레임, 전역 — 승격된 내장 속성 포함)와 중간 단계의 멤버를 읽을 때(객체의 키, 배열의 위치) 그 값이 `null`이면
+  자리를 기억하고, 마지막 컨테이너가 `null`이면 키를 만든 뒤 그 멤버 하나를 담은 보통 객체를 그 자리에 둔다. 자리는
+  마지막 키를 평가하기 전에 정해지므로, 그 키를 평가하다 변수를 다시 대입하거나 컨테이너를 바꿔도 Java처럼 처음
+  자리에 쓴다(계산된 키는 한 번만 평가되고, 객체의 키 글은 자리를 기억할 때 값에서 다시 만든다). 워커·monitor의
+  `::` 쓰기 금지와 에러 순서는 그대로다.
+- **메시지.** `type_name()`을 쓰는 메시지가 모두 `object`를 말한다(`Got object`, `requires a number, got object`);
+  `otherwise`의 `needs_result`에서 `null` 특례를 뺐다.
+- **검사.** Java `JsonNullTest`를 `tests/value_null.rs`로 옮겼고, `null`을 따로 보던 기대값(`TYPE_OF`, 동등성,
+  `FORMAT`의 `got object`, fixture 메시지 표의 `HAS_KEY`와 새 `PUSH`·`POP`·`JOIN`·`CONCAT` 메시지)을 고쳤다.
+  `tests/numbers/`의 jar 기록 다섯 개(`align`, `format_strings`, `math_range`, `positions`, `text_invalid`)는 인자의
+  `TYPE_OF`를 찍으므로 0.53.0 jar로 다시 기록했다(세 번 같은 출력; 바뀐 줄은 `null`의 타입 이름뿐). REPL은 여전히
+  `null`을 echo하고 `{}`는 하지 않으며, `-p null`은 객체가 아니라고 거부한다(Java와 같음). DAP 서버는 본문이
+  `null`인 메시지를 Java처럼 빈 메시지로 읽어 건너뛴다(Java 0.52.0은 그 캐스트에서 죽었다;
+  `dap::a_null_message_is_skipped`는 0.53.0 jar에 대고도 통과한다). wasm 엔진이 JavaScript 호스트의 JSON에 답하는
+  메시지(`cfg must be a JSON object, got null` 등)는 언어의 타입 이름이 아니라 JSON의 `null`로 적는다
+  (`codec::kind`).
+
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
 ### 코어 언어 (순서 안정)
@@ -671,6 +733,7 @@ Java에 대응하는 단위 테스트가 없다.
 | `crates/propertee-cli/tests/repl.rs`의 `list_at_the_debug_prompt_edge_cases`, `list_at_the_debug_prompt_in_an_i_script` | 실행 중에 바뀐 파일(읽었을 때의 소스를 보여 줌), CRLF 파일, 짧은 파일의 처음, `:list  all `·`:l\tall`·`:lall`·`:listall`(뒤의 셋은 명령이 아님), 모듈 함수 안으로 들어간 step, 워커의 멈춤, 디버거에서 입력한 함수; `-i` 스크립트의 브레이크포인트 표시와 그 뒤의 `:debug` |
 | `crates/propertee-cli/tests/repl.rs`의 `list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line` | 120줄 소스: 처음, 브레이크포인트 98·101 근처, 끝의 창 모두 번호가 세 자리 폭(소스 마지막 줄 번호의 폭, Java `printLines`) |
 | `crates/propertee-cli/tests/repl_loop.rs`의 `list_at_the_debug_prompt_over_a_fake_frame` | 가짜 프레임의 소스로 `:list`의 창·표시·`all`, 다른 소스(모듈)에서는 표시 없음, 빈 소스, 사용법 에러 — 프로세스 안에서, 위 시나리오와 같은 규칙 |
+
 
 ---
 
@@ -1389,7 +1452,8 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   있는 순서 중 가장 흔한 하나로 고정되어 대화 기록이 결정적이다.
 - **R-DAP-2 깨진 프레임.** 숫자가 아니거나 범위를 넘는 `Content-Length`(`For input string: "abc"`), JSON이 아닌
   본문(Java의 파서와 같은 `Invalid JSON: …` 문구와 위치 — 0.2.0부터 둘 다 RFC 8259대로 읽는다), 객체가 아닌
-  본문(`DAP message is not a JSON object`), 그리고 응답에 되돌려 써야 할 `seq`나 `command`에 표현할 수 없을
+  본문(`DAP message is not a JSON object` — 본문 `null`은 빈 객체라 Java 0.53.0처럼 `type`이 없는 메시지로
+  건너뛴다), 그리고 응답에 되돌려 써야 할 `seq`나 `command`에 표현할 수 없을
   만큼 큰 수가 든 요청(`JSON cannot represent Infinity`)은 stderr 한 줄 `propertee2: --dap: <이유>`와 종료 코드
   1이다. Java는 같은 예외의 스택 트레이스와 종료 코드 1이다(`rust_specific::malformed_dap_frames_exit_one`;
   응답하지 않는 메시지에 든 그런 수는 둘 다 그냥 지나간다).

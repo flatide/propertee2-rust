@@ -251,7 +251,11 @@ fn equality_is_structural() {
     assert!(eq(&obj(vec![("a", i(1)), ("b", i(2))]), &obj(vec![("b", i(2)), ("a", i(1))]))); // key order is irrelevant
     assert!(!eq(&arr(vec![i(1), i(2)]), &arr(vec![i(2), i(1)]))); // element order is not
     assert!(eq(&Value::Null, &Value::Null));
-    assert!(!eq(&Value::Null, &Value::empty_object()));
+    // `null` is the empty object (spec v0.41.0; jar 0.53.0)
+    assert!(eq(&Value::Null, &Value::empty_object()));
+    assert!(eq(&Value::empty_object(), &Value::Null));
+    assert!(!eq(&Value::Null, &obj(vec![("a", Value::Null)])));
+    assert!(!eq(&Value::Null, &arr(vec![])));
     assert!(!eq(&Value::Null, &i(0)));
     // the genuine-Result brand is invisible to equality
     assert!(eq(&result::ok(i(1)), &obj(vec![("status", s("done")), ("ok", Value::Bool(true)), ("value", i(1))])));

@@ -16,9 +16,8 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.5.1`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.40.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.52.0`; the end of a thread's
-  function as a stop point follows Java's work after it, `634443f`, not released yet).
+  language specification it implements (`0.41.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.53.0`).
 
 ## Adding the dependency
 
@@ -298,7 +297,13 @@ first statement and fail `start`/`run`/`execute` with `EngineError::Runtime`; no
 `Value::{Int(i64), Dec(f64), Str(Text), Bool(bool), Null, Object(ObjRef), Array(ArrRef)}`
 with `From<i32 | f64 | bool | &str | String | Text | Obj | Vec<Value>>`, `Value::empty_object()`
 (`{}`, the language's "nothing") and accessors (`as_str`, `as_text`, `as_f64`, `as_bool`,
-`as_object`, `array_ref`). An integer stays within ±(2^53 − 1) (`value::MAX_INTEGER`,
+`as_object`, `array_ref`). `Value::Null` is `null`: the empty object, written the way JSON writes
+it (spec v0.41.0; Java's `JsonNull.NULL`). It equals `{}` (`value::format::values_equal`), its
+`type_name()` is `"object"` and `is_object()` is true, but it has no handle: `as_object()` is
+`None`, and `object_view()` gives an object's handle or, for `null`, a new empty object to read.
+Display and JSON write it `null` and a copy of it stays `null`, so a script's `return null` reaches
+the host as `Value::Null`; a host that must tell the two apart — a serializer — matches
+`Value::Null` before `Value::Object`, as Java's `TeeFormat` asks for `JsonNull` before `Map`. An integer stays within ±(2^53 − 1) (`value::MAX_INTEGER`,
 `value::fits_integer`; spec v0.33.0) and a decimal is finite (spec v0.36.0): build host numbers with
 `Value::from_long` (or `from_u64` for a size), which gives an integer inside the range and the
 nearest decimal outside it, as Java's `Values.fromLong` does. `value::INTEGER_OVERFLOW` and

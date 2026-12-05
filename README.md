@@ -4,8 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.52.0 (HEAD `088ac7d`) and the change after it that makes the end of a thread's function a
-stop point (`634443f`, not released yet), implementing the language specification **v0.40.0** (the
+Release 0.53.0 (HEAD `227e36d`), implementing the language specification **v0.41.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -393,7 +392,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 
 ```sh
 cargo test --workspace                                                # every crate (1,551 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 185 fixtures: real and virtual clock, poll budgets 1-16
+cargo test -p propertee-core --test conformance                       # the 189 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -420,7 +419,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 185 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 189 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both

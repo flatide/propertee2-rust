@@ -107,6 +107,11 @@ const FIXTURES: &[&str] = &[
     "190_stop_thread_reason",
     // spec v0.40.0: the end of a thread's function is a stop point (Java 634443f)
     "191_stop_thread_at_return",
+    // spec v0.41.0: null is the empty object, written the way JSON writes it
+    "192_null_empty_object", "193_error_null_as_object",
+    // What every runtime must agree on though no spec version changed it (Java 0.53.0): TO_STRING
+    // and a computed key are the value's display text; type errors name types as TYPE_OF does
+    "194_value_text", "195_error_operand_types",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -466,11 +471,13 @@ fixture_tests! {
     f187_error_on_stop_place => "187_error_on_stop_place", f188_error_on_stop_twice => "188_error_on_stop_twice",
     f189_handler_names => "189_handler_names", f190_stop_thread_reason => "190_stop_thread_reason",
     f191_stop_thread_at_return => "191_stop_thread_at_return",
+    f192_null_empty_object => "192_null_empty_object", f193_error_null_as_object => "193_error_null_as_object",
+    f194_value_text => "194_value_text", f195_error_operand_types => "195_error_operand_types",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 185);
+    assert_eq!(FIXTURES.len(), 189);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

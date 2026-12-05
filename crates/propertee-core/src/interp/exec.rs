@@ -19,7 +19,7 @@ use super::modules::{is_reserved_name, reserved_name_message, UserFunction};
 use super::otherwise::{Fallen, Target};
 use super::{BoxFut, Flow, Interp, R};
 use crate::ast::{Access, Block, Expr, FunctionDef, Ident, LValue, Otherwise, Span, Stmt, StmtKind};
-use crate::value::{LazyLines, Str, Value};
+use crate::value::{ArrRef, LazyLines, Obj, ObjRef, Str, Value};
 use std::sync::Arc;
 
 impl Interp {
@@ -518,14 +518,16 @@ impl Interp {
     /// [`Interp::assign_prop`] for a chain whose dynamic keys never suspend.
     fn assign_prop_sync(&self, cx: &mut ExecContext, lv: &LValue, value: Value) -> R<()> {
         let steps = chain_steps(lv);
-        let mut container = self.resolve_root(cx, chain_root(lv))?;
+        let (mut container, mut held) = self.resolve_root(cx, chain_root(lv))?;
         let last = steps.len().saturating_sub(1);
         for (i, (access, span)) in steps.iter().enumerate() {
             let raw = self.access_raw_sync(cx, access)?;
             if i < last {
-                container = self.read_member(cx, &container, access, raw.as_ref(), span)?;
+                let next = self.read_member(cx, &container, access, raw.as_ref(), span)?;
+                held = self.held_in(cx, &container, &next, access, raw.as_ref(), span)?;
+                container = next;
             } else {
-                return self.set_member(cx, &container, access, raw.as_ref(), value, span);
+                return self.set_member(cx, &container, held, access, raw.as_ref(), value, span);
             }
         }
         Ok(())
@@ -541,14 +543,16 @@ impl Interp {
         Box::pin(async move {
             self.check_purity(cx, lv)?;
             let steps = chain_steps(lv);
-            let mut container = self.resolve_root(cx, chain_root(lv))?;
+            let (mut container, mut held) = self.resolve_root(cx, chain_root(lv))?;
             let last = steps.len().saturating_sub(1);
             for (i, (access, span)) in steps.iter().enumerate() {
                 let raw = self.access_raw(cx, access).await?;
                 if i < last {
-                    container = self.read_member(cx, &container, access, raw.as_ref(), span)?;
+                    let next = self.read_member(cx, &container, access, raw.as_ref(), span)?;
+                    held = self.held_in(cx, &container, &next, access, raw.as_ref(), span)?;
+                    container = next;
                 } else {
-                    return self.set_member(cx, &container, access, raw.as_ref(), value, span);
+                    return self.set_member(cx, &container, held, access, raw.as_ref(), value, span);
                 }
             }
             Ok(())
@@ -557,15 +561,20 @@ impl Interp {
 
     /// Java `resolveContainer` for the chain's root (`varActual` / `globalActual`): the live value
     /// of the variable — inside a function the innermost frame holding it (dynamic scope), at top
-    /// level the globals view, then a built-in property (promoted to a global first).
-    fn resolve_root(&self, cx: &mut ExecContext, root: &LValue) -> R<Value> {
+    /// level the globals view, then a built-in property (promoted to a global first) — and where
+    /// it is held, when it is `null`.
+    fn resolve_root<'a>(&self, cx: &mut ExecContext, root: &'a LValue) -> R<(Value, Option<Held<'a>>)> {
+        let null = |v: Value, held: Held<'a>| {
+            let held = matches!(v, Value::Null).then_some(held);
+            (v, held)
+        };
         match root {
             LValue::Var(id) => {
                 let name = id.name.as_str();
                 if !cx.frames.is_empty() {
-                    for f in cx.frames.iter().rev() {
+                    for (i, f) in cx.frames.iter().enumerate().rev() {
                         if let Some(v) = f.get(name) {
-                            return Ok(v.clone());
+                            return Ok(null(v.clone(), Held::Frame(i, name)));
                         }
                     }
                     return Err(cx.err(
@@ -573,11 +582,36 @@ impl Interp {
                         &id.span,
                     ));
                 }
-                self.global_actual(cx, name, &id.span)
+                Ok(null(self.global_actual(cx, name, &id.span)?, Held::Globals(name)))
             }
-            LValue::Global { name, span } => self.global_actual(cx, &name.name, span),
+            LValue::Global { name, span } => Ok(null(self.global_actual(cx, &name.name, span)?, Held::Globals(&name.name))),
             LValue::Prop { span, .. } => Err(cx.err("unsupported assignment target", span)),
         }
+    }
+
+    /// Where `member`, just read out of `container` through `a`, is held — when it is `null`, the
+    /// only container a write replaces (Java `readMemberOf` telling `Held`). The key is made again
+    /// from the access's value, as the read made it.
+    fn held_in<'a>(
+        &self,
+        cx: &ExecContext,
+        container: &Value,
+        member: &Value,
+        a: &Access,
+        raw: Option<&Value>,
+        span: &Span,
+    ) -> R<Option<Held<'a>>> {
+        if !matches!(member, Value::Null) {
+            return Ok(None);
+        }
+        Ok(match container {
+            Value::Object(o) => Some(Held::Member(o.clone(), Str::from(&*self.object_key(cx, a, raw)?))),
+            Value::Array(arr) => {
+                let idx = self.array_index(cx, a, raw, span, "Array")?;
+                usize::try_from(idx).ok().and_then(|i| i.checked_sub(1)).map(|i| Held::Element(arr.clone(), i))
+            }
+            _ => None, // a string's character is never `null`
+        })
     }
 
     /// Java `globalActual`: a global, or a built-in property promoted to one (Java `promoteProp`:
@@ -597,15 +631,31 @@ impl Interp {
 
     /// Java `setMember`: the key (already evaluated: `raw`) applied to the live container, then a
     /// copy of the value made at the write (`Values.deepCopy`: what the key's evaluation did to the
-    /// value is in the copy).
+    /// value is in the copy). `null` holds no member (spec v0.41.0, Java `assign`): an ordinary
+    /// object holding it takes its place where `held` says.
     #[allow(clippy::too_many_arguments)]
-    fn set_member(&self, cx: &ExecContext, container: &Value, a: &Access, raw: Option<&Value>, value: Value, span: &Span) -> R<()> {
+    fn set_member(
+        &self,
+        cx: &mut ExecContext,
+        container: &Value,
+        held: Option<Held<'_>>,
+        a: &Access,
+        raw: Option<&Value>,
+        value: Value,
+        span: &Span,
+    ) -> R<()> {
         match container {
             Value::Object(o) => {
                 let key = self.object_key(cx, a, raw)?;
                 let copy = value.into_copy()?;
                 o.put(&key, copy);
                 Ok(())
+            }
+            Value::Null if held.is_some() => {
+                let key = self.object_key(cx, a, raw)?;
+                let mut made = Obj::with_capacity(1);
+                made.insert(&*key, value.into_copy()?);
+                held.map_or(Ok(()), |h| h.replace(cx, Value::object(made)))
             }
             Value::Array(arr) => {
                 let idx = self.array_index(cx, a, raw, span, "Array")?;
@@ -623,6 +673,38 @@ impl Interp {
                 Err(cx.err(format!("Property '{key}' does not exist"), span))
             }
         }
+    }
+}
+
+/// Where a member write's container is held (Java `Held`): only asked for when it is `null`.
+enum Held<'a> {
+    /// The call frame `cx.frames[i]`, under the chain root's name. A frame below the innermost
+    /// one stays while the chain's keys are evaluated (a call they make returns first).
+    Frame(usize, &'a str),
+    /// The globals view, under the chain root's name — a promoted property is held there too.
+    Globals(&'a str),
+    /// An object's member.
+    Member(ObjRef, Str),
+    /// An array's element (0-based).
+    Element(ArrRef, usize),
+}
+
+impl Held<'_> {
+    /// Java `Held.put`: `value` in the place.
+    fn replace(self, cx: &mut ExecContext, value: Value) -> R<()> {
+        match self {
+            Held::Frame(i, name) => {
+                if let Some(frame) = cx.frames.get_mut(i) {
+                    put(frame, name, value);
+                }
+            }
+            Held::Globals(name) => put(cx.globals_view_mut(), name, value),
+            Held::Member(o, key) => o.put(&key, value),
+            Held::Element(arr, i) => {
+                arr.set(i, value)?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -676,6 +758,9 @@ impl Iterable {
             Value::Array(a) => Ok(Iterable::Values(a.to_vec()?)),
             Value::Object(o) if keys => Ok(Iterable::Entries(o.entries())),
             Value::Object(o) => Ok(Iterable::Values(o.values())),
+            // the empty object (spec v0.41.0): zero times
+            Value::Null if keys => Ok(Iterable::Entries(Vec::new())),
+            Value::Null => Ok(Iterable::Values(Vec::new())),
             _ => Err(cx.err(format!("Cannot iterate over {}", coll.type_name()), &s.span)),
         }
     }

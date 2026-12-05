@@ -4,6 +4,7 @@
 
 use crate::error::TeeError;
 use crate::value::{ObjRef, Text, Value, MAX_INTEGER};
+use std::borrow::Cow;
 
 /// Java `arg(fn, args, i)`: `<fn>() missing argument <i+1>`.
 pub(crate) fn arg<'a>(f: &str, args: &'a [Value], i: usize) -> Result<&'a Value, TeeError> {
@@ -42,10 +43,10 @@ pub(crate) fn text<'a>(f: &str, v: &'a Value) -> Result<&'a Text, TeeError> {
     v.as_text().ok_or_else(|| TeeError::new(format!("{f}() requires a string argument")))
 }
 
-/// Java `object(fn, v)`: `<fn>() argument must be an object` (a genuine Result is an object too).
-/// The live object (its handle).
-pub(crate) fn object<'a>(f: &str, v: &'a Value) -> Result<&'a ObjRef, TeeError> {
-    v.as_object().ok_or_else(|| TeeError::new(format!("{f}() argument must be an object")))
+/// Java `object(fn, v)`: `<fn>() argument must be an object` (a genuine Result is an object too,
+/// and so is `null`, an empty one — spec v0.41.0). The live object (its handle), to read.
+pub(crate) fn object<'a>(f: &str, v: &'a Value) -> Result<Cow<'a, ObjRef>, TeeError> {
+    v.object_view().ok_or_else(|| TeeError::new(format!("{f}() argument must be an object")))
 }
 
 /// Java `array(fn, v)` — only the type check (`instanceof List`); a `FILE_LINES` array is not read.

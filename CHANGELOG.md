@@ -5,6 +5,59 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows `propertee2-java` from `634443f` (released since as 0.52.1, with no other change to the
+runtime) to Release 0.53.0 (`227e36d`), implementing the language specification v0.41.0 (was
+v0.40.0; ProperTee `00c5f54`): `null` is the empty object. The conformance suite has the 189
+fixtures of 0.53.0 (was 185), all passing byte for byte natively and on wasm32. `dist/wasm` is
+rebuilt; the native binaries in `dist/` are still 0.5.1. Scripts are affected as the spec's
+migration note says: `x == null` is now true for `{}` as well, `TYPE_OF(x) == "null"` is never
+true, and a loop over `null` or `LEN` of it no longer stops the script with an error.
+
+### Changed
+
+- **`null` is the empty object `{}`, written the way JSON writes it** (spec v0.41.0, breaking).
+  It was a seventh type that equalled only itself and failed wherever it was used. Now whatever
+  works on `{}` works on `null`, with the same answer: `null == {}` (inside arrays and objects
+  too), `TYPE_OF(null)` is `"object"`, `LEN` is 0, `KEYS`, `VALUES` and `ENTRIES` give `[]`,
+  `HAS_KEY` is false and `GET` finds nothing there, a loop runs zero times, `MERGE` and
+  `REMOVE_KEY` take it (and make `{}`), `CONTAINS` finds `{}` for `null` and `null` for `{}`, and
+  an `onstop` block that returns `null` leaves the stop's message, as one that returns `{}` does.
+  Only how it is written out differs: display, string concatenation and JSON write `null`, and a
+  copy of it stays `null` through assignment, arguments, return values and containers. What fails
+  on `{}` fails on `null` with the same message, which names an object: `Got object` where it said
+  `Got null`, `'otherwise' needs a Result, but x is an object`. Fixtures `192_null_empty_object`
+  and `193_error_null_as_object` are new, and `93`–`96` and `180` follow the rule.
+- **A member written into `null` makes an ordinary object in the place that held it** — a
+  variable (in the frame dynamic scope finds it in, or the globals, a promoted property
+  included), an object's member or an array's element: `a = null` then `a.name = "Alice"` gives
+  `{ "name": 'Alice' }`. It was `Property 'name' does not exist`. As in Java (`Held`), the place is
+  the one reached before the last key is evaluated, and the keys on the way are evaluated once.
+- **SHELL and HTTP options take `null` as an empty object**, as Java 0.53.0 does:
+  `SHELL("cmd", null)` and `SHELL(null, "cmd")` run the command with no options where they were
+  errors, `SHELL_CTX(cwd, null)` is a context with `"env": null` (no variables), and an HTTP
+  call's `{"headers": null}` sends no headers and no longer falls back to `header`.
+- Two fixtures pin what this runtime already did and the JavaScript runtime did not:
+  `194_value_text` (what `TO_STRING` gives is what `PRINT` writes, and a computed key is the key's
+  display text) and `195_error_operand_types` (the type-error messages of the operators, of a
+  loop and of the array functions). 189 fixtures in all.
+- **Host API:** `Value::Null` stays, and is what a script's `null` reaches a host as (a
+  `return null` too). `Value::type_name` gives `"object"` for it, `Value::is_object` is true for
+  it, and the new `Value::object_view` gives an object's handle or, for `null`, a new empty object
+  to read; `as_object` still gives a handle only for `Value::Object`. `value::format::values_equal`
+  holds `null` equal to `{}`. A host that must tell the two apart (a serializer) matches
+  `Value::Null`, as Java's `TeeFormat` asks for `JsonNull` before `Map`. The CLI is unchanged for
+  `null`: the REPL echoes it (it does not echo `{}`), and `-p null` is refused.
+- **The DAP server skips a message whose body is `null`**, as one without a `type`: Java 0.53.0
+  casts it to a `Map` (0.52.0 died on it), where `propertee2 --dap` ended the session with
+  `DAP message is not a JSON object`. The wasm engine's messages about the host's JSON still say
+  `null` for a JSON `null` (`cfg must be a JSON object, got null`), not the type name `object`.
+- The recorded outputs of five scripts in `tests/numbers/` (`align`, `format_strings`,
+  `math_range`, `positions`, `text_invalid`) were taken again from the 0.53.0 jar: they print
+  `TYPE_OF` of their arguments, and `null`'s is `"object"` now.
+- The playground's reference says `TYPE_OF(null)` is `"object"`, and that `JSON_PARSE` keeps JSON
+  `null` as the empty object written `null`, in English and in Korean.
+- `SPEC_VERSION` is `0.41.0` and `JAVA_BASELINE` `0.53.0`; the crates stay 0.5.1 until a release.
+
 ## [0.5.1] - 2026-12-01
 
 Follows `propertee2-java` after Release 0.52.0: `634443f` (not released yet) makes the end of a

@@ -248,8 +248,8 @@
 13 kind of ABS(5 string) error Runtime Error at line 9:12: ABS() requires numeric arguments
 14 ABS(true boolean) error Runtime Error at line 5:12: ABS() requires numeric arguments
 14 kind of ABS(true boolean) error Runtime Error at line 9:12: ABS() requires numeric arguments
-15 ABS(null null) error Runtime Error at line 5:12: ABS() requires numeric arguments
-15 kind of ABS(null null) error Runtime Error at line 9:12: ABS() requires numeric arguments
+15 ABS(null object) error Runtime Error at line 5:12: ABS() requires numeric arguments
+15 kind of ABS(null object) error Runtime Error at line 9:12: ABS() requires numeric arguments
 16 ABS([] array) error Runtime Error at line 5:12: ABS() requires numeric arguments
 16 kind of ABS([] array) error Runtime Error at line 9:12: ABS() requires numeric arguments
 17 ABS({} object) error Runtime Error at line 5:12: ABS() requires numeric arguments
@@ -360,7 +360,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 69 TO_NUMBER(5 number) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
 70 TO_NUMBER(2.5 number) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
 71 TO_NUMBER(true boolean) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
-72 TO_NUMBER(null null) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
+72 TO_NUMBER(null object) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
 73 TO_NUMBER([] array) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
 74 TO_NUMBER({} object) error Runtime Error at line 13:12: TO_NUMBER() requires a string argument
 75 RANDOM(0 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
@@ -378,7 +378,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 85 within(0 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 86 within(0 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 87 within(0 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-88 within(0 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+88 within(0 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 89 RANDOM(5 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 89 RANDOM(a, a) 5 number done 5
 89 RANDOM(a, a, x) 5 number done 5
@@ -394,7 +394,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 99 within(5 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 100 within(5 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 101 within(5 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-102 within(5 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+102 within(5 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 103 RANDOM(-5 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 103 RANDOM(a, a) -5 number done -5
 103 RANDOM(a, a, x) -5 number done -5
@@ -410,7 +410,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 113 within(-5 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 114 within(-5 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 115 within(-5 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-116 within(-5 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+116 within(-5 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 117 RANDOM(3 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 117 RANDOM(a, a) 3 number done 3
 117 RANDOM(a, a, x) 3 number done 3
@@ -426,7 +426,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 127 within(3 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 128 within(3 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 129 within(3 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-130 within(3 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+130 within(3 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 131 RANDOM(2.5 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 131 RANDOM(a, a) 2.5 number error Runtime Error at line 29:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 131 RANDOM(a, a, x) 2.5 number error Runtime Error at line 37:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
@@ -442,7 +442,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 141 within(2.5 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 142 within(2.5 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 143 within(2.5 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-144 within(2.5 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+144 within(2.5 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 145 RANDOM(0 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 145 RANDOM(a, a) 0 number done 0
 145 RANDOM(a, a, x) 0 number done 0
@@ -458,7 +458,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 155 within(0 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 156 within(0 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 157 within(0 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-158 within(0 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+158 within(0 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 159 RANDOM(9007199254740991 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 159 RANDOM(a, a) 9007199254740991 number done 9007199254740991
 159 RANDOM(a, a, x) 9007199254740991 number done 9007199254740991
@@ -474,7 +474,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 169 within(9007199254740991 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 170 within(9007199254740991 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 171 within(9007199254740991 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-172 within(9007199254740991 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+172 within(9007199254740991 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 173 RANDOM(-9007199254740991 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 173 RANDOM(a, a) -9007199254740991 number done -9007199254740991
 173 RANDOM(a, a, x) -9007199254740991 number done -9007199254740991
@@ -490,7 +490,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 183 within(-9007199254740991 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 184 within(-9007199254740991 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 185 within(-9007199254740991 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-186 within(-9007199254740991 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+186 within(-9007199254740991 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 187 RANDOM(4000000000 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 187 RANDOM(a, a) 4000000000 number done 4000000000
 187 RANDOM(a, a, x) 4000000000 number done 4000000000
@@ -506,7 +506,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 197 within(4000000000 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 198 within(4000000000 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 199 within(4000000000 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-200 within(4000000000 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+200 within(4000000000 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 201 RANDOM(9007199254740992 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 201 RANDOM(a, a) 9007199254740992 number error Runtime Error at line 29:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 201 RANDOM(a, a, x) 9007199254740992 number error Runtime Error at line 37:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
@@ -522,7 +522,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 211 within(9007199254740992 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 212 within(9007199254740992 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 213 within(9007199254740992 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-214 within(9007199254740992 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+214 within(9007199254740992 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 215 RANDOM(1e+300 number) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 215 RANDOM(a, a) 1e+300 number error Runtime Error at line 29:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 215 RANDOM(a, a, x) 1e+300 number error Runtime Error at line 37:12: RANDOM() bounds must be integers within ±9,007,199,254,740,991
@@ -538,7 +538,7 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 225 within(1e+300 number, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 226 within(1e+300 number, 1e+300 number) error Runtime Error at line 41:9: RANDOM() bounds must be integers within ±9,007,199,254,740,991
 227 within(1e+300 number, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-228 within(1e+300 number, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+228 within(1e+300 number, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 229 RANDOM(1 string) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
 229 RANDOM(a, a) 1 string error Runtime Error at line 29:12: RANDOM() requires numeric arguments
 229 RANDOM(a, a, x) 1 string error Runtime Error at line 37:12: RANDOM() requires numeric arguments
@@ -554,23 +554,23 @@ ABS() error Runtime Error at line 50:12: ABS() missing argument 1
 239 within(1 string, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 240 within(1 string, 1e+300 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 241 within(1 string, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-242 within(1 string, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-243 RANDOM(null null) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
-243 RANDOM(a, a) null null error Runtime Error at line 29:12: RANDOM() requires numeric arguments
-243 RANDOM(a, a, x) null null error Runtime Error at line 37:12: RANDOM() requires numeric arguments
-244 within(null null, 0 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-245 within(null null, 5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-246 within(null null, -5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-247 within(null null, 3 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-248 within(null null, 2.5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-249 within(null null, 0 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-250 within(null null, 9007199254740991 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-251 within(null null, -9007199254740991 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-252 within(null null, 4000000000 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-253 within(null null, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-254 within(null null, 1e+300 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-255 within(null null, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
-256 within(null null, null null) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+242 within(1 string, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+243 RANDOM(null object) error Runtime Error at line 25:12: RANDOM() requires zero or two arguments
+243 RANDOM(a, a) null object error Runtime Error at line 29:12: RANDOM() requires numeric arguments
+243 RANDOM(a, a, x) null object error Runtime Error at line 37:12: RANDOM() requires numeric arguments
+244 within(null object, 0 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+245 within(null object, 5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+246 within(null object, -5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+247 within(null object, 3 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+248 within(null object, 2.5 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+249 within(null object, 0 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+250 within(null object, 9007199254740991 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+251 within(null object, -9007199254740991 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+252 within(null object, 4000000000 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+253 within(null object, 9007199254740992 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+254 within(null object, 1e+300 number) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+255 within(null object, 1 string) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
+256 within(null object, null object) error Runtime Error at line 41:9: RANDOM() requires numeric arguments
 kind of RANDOM() done 9007199254740992
 kind of RANDOM(1, 6) error Runtime Error at line 33:12: Integer overflow: the result is outside ±9,007,199,254,740,991
 kind of RANDOM(2.0, 3.0) error Runtime Error at line 33:12: Integer overflow: the result is outside ±9,007,199,254,740,991

@@ -88,7 +88,7 @@ pub fn response(done: Completion) -> Result<HttpResponse, String> {
                 }
             }
         }
-        Some(other) => return Err(bad(format!("headers must be an object or an array, got {}", other.type_name()))),
+        Some(other) => return Err(bad(format!("headers must be an object or an array, got {}", codec::kind(other)))),
     }
     Ok(HttpResponse { status, body, headers })
 }

@@ -4,7 +4,8 @@
 //!
 //! The first block is Java `builtin/BuiltinsTest`: its new tests, and the new lines of the tests
 //! `builtins_test.rs` already holds. The second runs the scripts of `tests/numbers/`: each was
-//! run through the reference jar (`propertee2.jar`, Release 0.47.0, 3 identical runs), and its
+//! run through the reference jar (`propertee2.jar`, Release 0.47.0, 3 identical runs;
+//! `math_range` and `positions` again with Release 0.53.0, where `TYPE_OF(null)` is "object"), and its
 //! `.expected` file is the jar's output with stderr merged in (`2>&1`), as `Engine::run` returns
 //! it; `tools/diff-run.sh crates/propertee-core/tests/numbers` runs them against the jar again.
 //! The rest pins what a script cannot reach: the kind of a result (integer or decimal), NaN and

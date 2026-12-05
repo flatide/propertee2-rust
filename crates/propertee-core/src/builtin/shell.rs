@@ -204,17 +204,17 @@ impl Shell {
         if let Value::Str(cmd) = &args[0] {
             // SHELL(command, options)
             request.command = cmd.to_string();
-            let Value::Object(options) = &args[1] else {
+            let Some(options) = args[1].object_view() else {
                 return Err("SHELL() second argument must be an options object (e.g. {\"timeout\": 5000})".to_string());
             };
-            apply_context(options, &mut request)?;
+            apply_context(&options, &mut request)?;
             return Ok(request);
         }
         // SHELL(ctx, command)
-        let Value::Object(ctx) = &args[0] else {
+        let Some(ctx) = args[0].object_view() else {
             return Err("SHELL() first argument must be a string command or context object from SHELL_CTX()".to_string());
         };
-        let ctx = unwrap_context(ctx)?;
+        let ctx = unwrap_context(&ctx)?;
         let Value::Str(command) = &args[1] else {
             return Err("SHELL() second argument must be a string command".to_string());
         };
@@ -265,8 +265,8 @@ fn unwrap_context(ctx: &ObjRef) -> Result<ObjRef, String> {
             };
             return Err(format!("SHELL() received a failed context: {value}"));
         }
-        if let Some(inner) = ctx.get("value").as_ref().and_then(Value::as_object) {
-            return Ok(inner.clone());
+        if let Some(inner) = ctx.get("value").as_ref().and_then(Value::object_view) {
+            return Ok(inner.into_owned());
         }
     }
     Ok(ctx.clone())

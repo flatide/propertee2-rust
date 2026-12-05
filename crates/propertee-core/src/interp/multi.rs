@@ -569,13 +569,13 @@ impl MultiRun {
     }
 
     /// Java `stoppedValue` (spec v0.40.0): a stopped worker's entry value — what its `onstop`
-    /// block returned, unless that is nothing (`{}`), else the stop's message, as an error entry
-    /// holds its error's message.
+    /// block returned, unless that is nothing (`{}`, or `null`, the same empty object — spec
+    /// v0.41.0), else the stop's message, as an error entry holds its error's message.
     fn stopped_value(&self, i: usize) -> Value {
         let Some(cell) = self.slots.get(i) else { return Value::from("Stopped") };
         let mut slot = lock(cell);
         if let Some(v) = slot.stop_value.take() {
-            if !matches!(&v, Value::Object(o) if o.is_empty()) {
+            if !matches!(&v, Value::Null) && !matches!(&v, Value::Object(o) if o.is_empty()) {
                 return v;
             }
         }

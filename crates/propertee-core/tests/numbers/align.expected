@@ -137,7 +137,7 @@ ALIGN_LEFT(a, x, 0) error Runtime Error at line 60:16: ALIGN_LEFT() takes at mos
 12 ALIGN_LEFT(가, 5 string) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
 13 ALIGN_LEFT(가,  string) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
 14 ALIGN_LEFT(가, true boolean) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
-15 ALIGN_LEFT(가, null null) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
+15 ALIGN_LEFT(가, null object) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
 16 ALIGN_LEFT(가, [] array) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
 17 ALIGN_LEFT(가, [ 3 ] array) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
 18 ALIGN_LEFT(가, {} object) error Runtime Error at line 33:22: ALIGN_LEFT() width must be an integer from 0 to 999
@@ -166,7 +166,7 @@ ALIGN_RIGHT(a, x, 0) error Runtime Error at line 62:16: ALIGN_RIGHT() takes at m
 37 ALIGN_RIGHT(가, 5 string) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
 38 ALIGN_RIGHT(가,  string) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
 39 ALIGN_RIGHT(가, true boolean) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
-40 ALIGN_RIGHT(가, null null) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
+40 ALIGN_RIGHT(가, null object) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
 41 ALIGN_RIGHT(가, [] array) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
 42 ALIGN_RIGHT(가, [ 3 ] array) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
 43 ALIGN_RIGHT(가, {} object) error Runtime Error at line 35:22: ALIGN_RIGHT() width must be an integer from 0 to 999
@@ -195,7 +195,7 @@ ALIGN_CENTER(a, x, 0) error Runtime Error at line 64:12: ALIGN_CENTER() takes at
 62 ALIGN_CENTER(가, 5 string) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
 63 ALIGN_CENTER(가,  string) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
 64 ALIGN_CENTER(가, true boolean) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
-65 ALIGN_CENTER(가, null null) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
+65 ALIGN_CENTER(가, null object) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
 66 ALIGN_CENTER(가, [] array) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
 67 ALIGN_CENTER(가, [ 3 ] array) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
 68 ALIGN_CENTER(가, {} object) error Runtime Error at line 37:18: ALIGN_CENTER() width must be an integer from 0 to 999
