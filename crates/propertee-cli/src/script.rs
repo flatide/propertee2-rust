@@ -4,9 +4,10 @@
 //! error, whether an `onerror` handler ran or not, a syntax error, a refusal at load, a module
 //! error, or an input file that could not be read. A runtime error is still printed on stdout,
 //! where it always was (on stderr under `--result-only`); until Java 0.46.0 it exited 0.
+//! `--show-result` (Java 0.55.0) is the default run, and then the line `--result-only` prints.
 //!
-//! `--check` ([`check`], Rust only) goes as far as a run goes before the first statement, and
-//! stops there.
+//! `--check` ([`check`], Java `Main.check`) goes as far as a run goes before the first statement,
+//! and stops there.
 
 use crate::console::Output;
 use crate::file_module_resolver::FileModuleResolver;
@@ -32,6 +33,9 @@ pub struct ScriptRun<'a> {
     pub module_root: Option<&'a str>,
     /// `--result-only`: print only the result as JSON; PRINT output is dropped.
     pub result_only: bool,
+    /// `--show-result` (Java 0.55.0): the run as usual, then the line `--result-only` would print
+    /// — the result as JSON, or after a failure what an `onerror` handler returned, when one ran.
+    pub show_result: bool,
     /// `--show-shell`: what SHELL commands print is also written to `err` while they run; `out`
     /// and what SHELL returns are the same either way.
     pub show_shell: bool,
@@ -47,10 +51,13 @@ pub fn read_script(file: &str) -> Result<String, String> {
     }
 }
 
-/// `--result-only`: the result as one line of JSON on `out`; the exit code. JSON has no form for
-/// Infinity, -Infinity or NaN (spec v0.32.0), so such a result fails like a runtime error rather
-/// than printing text that is not JSON.
-fn print_result(result: Result<Value, TeeError>, out: &Output, err: &Output) -> i32 {
+/// `--result-only` and `--show-result`: the result as one line of JSON on `out`; the exit code.
+/// JSON has no form for Infinity, -Infinity or NaN (spec v0.32.0), so such a result fails like a
+/// runtime error rather than printing text that is not JSON — that line goes to `err`. A result
+/// that cannot be read (a `FILE_LINES` array whose file is gone) is the run's runtime error, in
+/// Java's `catch (TeeError e)`: its `Runtime error:` line goes to `errors`, where the run reports
+/// its failures (stderr under `--result-only`, stdout under `--show-result`).
+fn print_result(result: Result<Value, TeeError>, out: &Output, err: &Output, errors: &Output) -> i32 {
     let printed = result.and_then(|v| {
         if let Some(found) = format::first_non_finite(&v, "result")? {
             let what = if found.path == "result" {
@@ -72,7 +79,7 @@ fn print_result(result: Result<Value, TeeError>, out: &Output, err: &Output) -> 
             1
         }
         Err(e) => {
-            err.println(&format!("Runtime error: {}", e.positioned()));
+            errors.println(&format!("Runtime error: {}", e.positioned()));
             1
         }
     }
@@ -96,11 +103,11 @@ pub fn run(r: ScriptRun<'_>, out: &Output, err: &Output) -> i32 {
     code
 }
 
-/// `--check` (Rust only; Java has no such option): read the script and do what [`run`] does
-/// before its first statement — parse it, apply the load-time rules, resolve and check its
-/// imports ([`propertee_core::Engine::check`]) — and nothing more. Prints nothing and returns 0
-/// when the script would run; otherwise the line the run would stop with, in the run's words,
-/// goes to `err` (`out` stays empty, as under `--result-only`), and it returns 1.
+/// Java `Main.check` (`--check`, 0.54.0; it came from here first): read the script and do what
+/// [`run`] does before its first statement — parse it, apply the load-time rules, resolve and
+/// check its imports ([`propertee_core::Engine::check`]) — and nothing more. Prints nothing and
+/// returns 0 when the script would run; otherwise the line the run would stop with, in the run's
+/// words, goes to `err` (`out` stays empty, as under `--result-only`), and it returns 1.
 pub fn check(file: &str, module_root: Option<&str>, err: &Output) -> i32 {
     let source = match read_script(file) {
         Ok(s) => s,
@@ -171,8 +178,8 @@ fn execute(r: &ScriptRun<'_>, source: &str, runner: Arc<SimpleTaskRunner>, out: 
     let out_sink: Sink = if r.result_only { Box::new(|_: &str| {}) } else { out.sink() };
     match engine.execute(source, r.props, out_sink, err.sink()) {
         Ok(outcome) => {
-            if r.result_only {
-                return print_result(outcome.result(), out, err);
+            if r.result_only || r.show_result {
+                return print_result(outcome.result(), out, err, &errors);
             }
             0
         }
@@ -188,12 +195,13 @@ fn execute(r: &ScriptRun<'_>, source: &str, runner: Arc<SimpleTaskRunner>, out: 
             1
         }
         Err(EngineError::Handled { handler, .. }) => {
-            // reported before the handler ran; under --result-only the handler's value is the
-            // result, refused like a completed run's when JSON cannot hold it (Java's
-            // `Main.run` prints it unguarded and dies of the uncaught `NotJsonException`, so far
-            // only reachable with a decimal literal past the double range: R-CLI-9)
-            if r.result_only {
-                print_result(Ok(handler.value()), out, err);
+            // reported before the handler ran; under --result-only (and --show-result) the
+            // handler's value is the result, refused like a completed run's when JSON cannot hold
+            // it (Java's `Main.run` prints it unguarded and dies of the uncaught
+            // `NotJsonException`, so far only reachable with a decimal literal past the double
+            // range: R-CLI-9)
+            if r.result_only || r.show_result {
+                print_result(Ok(handler.value()), out, err, &errors);
             }
             1
         }
@@ -214,7 +222,7 @@ mod tests {
     /// What `--result-only` prints for a run's result: (exit code, stdout, stderr).
     fn printed(result: Result<Value, TeeError>) -> (i32, String, String) {
         let (out, err) = (Capture::new(), Capture::new());
-        let code = print_result(result, &out.output(), &err.output());
+        let code = print_result(result, &out.output(), &err.output(), &err.output());
         (code, out.text(), err.text())
     }
 

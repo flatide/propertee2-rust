@@ -1,9 +1,9 @@
 //! The command's entry point (Java `cli/Main.main`): dispatch on the parsed command line and
 //! return the exit code (spec v0.37.0) — 0 the run completed (a REPL session ends so, whatever
 //! its inputs did); 1 it failed or was refused: a script runtime error (still printed on stdout,
-//! or on stderr under `--result-only`), a syntax error, a refusal at load, a module or
-//! module-root error, unreadable input, a DAP stream failure; 2 bad usage. `--check` (Rust only)
-//! keeps the meaning: 0 the script would run, 1 it would be refused or could not be read.
+//! or on stderr under `--result-only`; on stdout under `--show-result`), a syntax error, a refusal at load, a module or
+//! module-root error, unreadable input, a DAP stream failure; 2 bad usage. `--check` keeps the
+//! meaning: 0 the script would run, 1 it would be refused or could not be read.
 
 use crate::args::{self, Invocation, Options};
 use crate::console::{self, Output};
@@ -66,6 +66,7 @@ pub fn main(argv: &[String], stack_bytes: usize) -> i32 {
                     args: opts.script_args.clone(),
                     module_root: opts.module_root.as_deref(),
                     result_only: opts.result_only,
+                    show_result: opts.show_result,
                     show_shell: opts.show_shell,
                 },
                 &out,

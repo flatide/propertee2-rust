@@ -645,8 +645,8 @@ impl Engine {
             .collect())
     }
 
-    /// Check a script without running it (the CLI's `--check`; Java's `Engine` has no such
-    /// call): what [`Engine::start`] does before the first statement — parse, the load-time
+    /// Check a script without running it (Java `Engine.check`, 0.54.0; the CLI's `--check`):
+    /// what [`Engine::start`] does before the first statement — parse, the load-time
     /// rejection gate, and the imports, resolved, parsed and checked as a run's are. `Ok` when a
     /// run would start; otherwise the error that run would be refused with: a syntax error as
     /// [`EngineError::Syntax`], anything else as [`EngineError::Runtime`].

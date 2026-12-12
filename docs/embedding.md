@@ -17,7 +17,7 @@ Facts that hold everywhere below:
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.6.0`) and `propertee_core::SPEC_VERSION` the
   language specification it implements (`0.41.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.53.0`).
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.55.0`).
 
 ## Adding the dependency
 
@@ -250,7 +250,7 @@ such as a refused property. `SyntaxError` counts its column from 1 in its messag
 field from 0); `SyntaxError::at_eof` tells an unfinished input (an unclosed block) from a wrong
 one, which is how a REPL decides to keep reading.
 
-`Engine::check(source)` (Rust only; what `propertee2 --check` calls) does what `start` does before
+`Engine::check(source)` (Java `Engine.check`, 0.54.0; what `propertee2 --check` calls) does what `start` does before
 the first statement — parse, the load-time gate with the engine's hidden keywords and ignored
 functions, the imports through its module resolver — and stops: `Ok(())` when a run would start,
 otherwise the same `Syntax` or `Runtime` error that run would be refused with. Nothing runs, no

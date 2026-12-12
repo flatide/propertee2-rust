@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.53.0 (HEAD `227e36d`), implementing the language specification **v0.41.0** (the
+Release 0.55.0 (HEAD `85cf487`), implementing the language specification **v0.41.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -38,7 +38,7 @@ place ([`CHANGELOG.md`](CHANGELOG.md)). Scripts that test `x == null` now match 
 `TYPE_OF(x) == "null"` is never true, and a loop over `null` or `LEN(null)` no longer stops the
 script; for a host, `Value::Null`'s type name is `"object"`. This build also adds
 `propertee2 --check`, which checks a script — its syntax, the load-time rules and its imports —
-without running it (the Java CLI has no such option). Measured on macOS arm64 against the 0.53.0
+without running it (propertee2-java 0.54.0 has since taken it over). Measured on macOS arm64 against the 0.53.0
 jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-05:
 
 - **Conformance:** 189/189 fixtures byte-exact natively (the 192 tests of `tests/conformance.rs`,
@@ -174,14 +174,15 @@ $ propertee2 -p '{"width": 50}' props.tee
 100
 ```
 
-`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]`
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]`
 
 | Option | Effect |
 |---|---|
 | `-p`, `--props <json>` | host-injected properties, a JSON object: `::name` and `_PROPS` in the script |
 | `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `onerror` handler returned |
+| `--show-result` | run the script as usual — its output, the `Runtime error:` line and the exit code as without the option — then print the result `--result-only` prints as the last line of stdout (Java 0.55.0). A run a runtime error ends adds nothing, unless an `onerror` handler ran: then what it returned is added. A result JSON cannot hold is refused on stderr with exit code 1. Not with `-i`, `--result-only` or `--check` |
 | `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode and the REPL |
-| `--check` | check the script without running it (this build's own option; the Java CLI has none): parse it, apply the load-time rules, and resolve and check its imports — what a run does before its first statement — then stop. Nothing is printed and the exit code is 0 when the script would run; otherwise the error the run would stop with goes to stderr, in the run's words, with exit code 1, and stdout stays empty. Errors only running finds (an unknown function, a type error) are not reported. Not with `-i` or `--result-only` |
+| `--check` | check the script without running it (Java 0.54.0 has the same option, ported from here): parse it, apply the load-time rules, and resolve and check its imports — what a run does before its first statement — then stop. Nothing is printed and the exit code is 0 when the script would run; otherwise the error the run would stop with goes to stderr, in the run's words, with exit code 1, and stdout stays empty. Errors only running finds (an unknown function, a type error) are not reported. Not with `-i` or `--result-only` |
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |

@@ -9,7 +9,7 @@
 B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
 (g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서, (k)는 그 뒤 스펙 v0.41.0(propertee2-java
-0.53.0)을 따라갈 때 정한 것의 기록이고, (l)은 Rust에만 있는 `propertee2 --check`를 더할 때 정한 것이다.
+0.53.0)을 따라갈 때 정한 것의 기록이고, (l)은 `propertee2 --check`를 더할 때 정한 것이다(Java 0.54.0이 뒤따랐다).
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -947,4 +947,13 @@ HTTP의 `{"headers": null, "header": {...}}`는 더 이상 `header`로 넘어가
    사용법 에러다. 스크립트 뒤의 인자는 실행에서처럼 `_ARGS`라 무시된다 — 여러 파일을 한 번에 검사하지 않는다.
 5. **호스트 API.** 같은 일을 `Engine::check(source)`로 연다(임베딩·rust-floe용; wasm 내보내기에는 넣지 않았다).
 6. **Java와의 차이는 사용법 텍스트뿐이다.** CLI 테스트를 jar에 대고 돌릴 때는 jar의 사용법에 `--check` 줄을 넣고
-   비교한다.
+   비교한다. — 7로 없어졌다.
+7. **Java가 뒤따랐다 (2026-12-05).** 0.6.0 릴리스 뒤 propertee2-java Release 0.54.0(`622ce4b`)이 이 옵션과
+   `Engine.check`를 그대로 옮겨 갔다(언어 변경 없음; Java `CheckTest`·`EngineCheckTest`는 이 저장소 테스트의 이식).
+   그래서 사용법 텍스트가 다시 Java의 것과 같고, 테스트 틀의 보정(`with_our_usage`)을 지웠으며 `check.rs`도 jar에
+   대고 돈다. `JAVA_BASELINE`은 0.54.0이고, Java가 `ConformanceTest`에 더한 검사를 `conformance.rs`로 옮겼다
+   (`check_agrees_with_the_run_on_every_fixture`). Rust와 jar 0.54.0의 `--check`는 스크립트 2,653개에서 byte 단위로
+   같다.
+8. **`--show-result` (Java 0.55.0, 2026-12-11).** 이어서 Java가 Release 0.55.0(`85cf487`)에서 `--show-result`(평소
+   실행 뒤 `--result-only`의 결과 줄)를 더했고, 사용자 요청으로 그대로 옮겼다. 그 검사가 `--check`의 검사보다 먼저라,
+   `--check`와 함께 쓰면 `--show-result`의 사용법 에러가 난다. `JAVA_BASELINE`은 0.55.0이다.

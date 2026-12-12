@@ -2,9 +2,6 @@
 //! paths. Every expectation was captured from the Java reference (`propertee2.jar` 0.47.0) running
 //! the same scenario; `{DIR}` is the scenario's temp dir. Run them against the jar with
 //! `PROPERTEE2_CMD="java -jar …/propertee2.jar" cargo test -p propertee-cli --test cli -- --include-ignored`.
-//!
-//! The usage text below is this build's: Java's plus the `--check` lines (Rust only). Against the
-//! jar, [`Case`] gives the jar's usage text those lines before comparing ([`with_our_usage`]).
 
 mod common;
 use common::*;
@@ -12,7 +9,7 @@ use common::*;
 macro_rules! usage {
     () => {
         concat!(
-            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]\n",
+            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]\n",
             "\n",
             "  With no script file, starts an interactive REPL on stdin. In the REPL\n",
             "  (and under -i) a `debug` statement pauses the run and opens a pdb-style\n",
@@ -30,6 +27,8 @@ macro_rules! usage {
             "                       a runtime error, or a result JSON cannot hold (Infinity,\n",
             "                       NaN), goes to stderr with exit code 1; after a failure\n",
             "                       the result is what an `onerror` handler returned\n",
+            "  --show-result        run as usual, then print the script's result as\n",
+            "                       --result-only prints it, as the last line of stdout\n",
             "  --show-shell         show what SHELL commands print, on stderr, while they\n",
             "                       run, line by line. SHELL returns the same output as\n",
             "                       without it, and stdout is unchanged\n",
@@ -49,14 +48,9 @@ macro_rules! usage {
     };
 }
 
-/// The usage text is Java's with the `--check` lines, and nothing else changed: taking them out
-/// again gives Java's text back.
 #[test]
-fn usage_text_is_javas_and_check() {
+fn usage_text_is_javas() {
     assert_eq!(propertee_cli::args::USAGE, usage!());
-    let java = usage!().replacen(" | --check]", "]", 1).replacen(CHECK_USAGE_LINES, "", 1);
-    assert_eq!(with_our_usage_always(&java), usage!());
-    assert!(!java.contains("--check"));
 }
 
 /// Java prints `propertee2 <version>`; the Rust build appends the build kind (floe convention).
@@ -491,8 +485,7 @@ fn props_large_numbers_that_can_be_represented() {
 /// One `-p` value that is bad usage: `propertee2: <message>`, the usage text, exit 2.
 fn assert_props_refused(json: &str, message: &str) {
     let dir = TempDir::new("props-refused");
-    let mut r = run(&dir.path, &["-p".to_string(), json.to_string()], b"");
-    r.stderr = with_our_usage(&r.stderr);
+    let r = run(&dir.path, &["-p".to_string(), json.to_string()], b"");
     let want = Run { code: 2, stdout: String::new(), stderr: format!("propertee2: {message}\n{}\n", usage!()) };
     assert_eq!(r, want, "-p {json:?}");
 }
@@ -2497,4 +2490,169 @@ fn show_shell_edge_cases() {
         ..Case::EMPTY
     }
     .check("show_shell_edges");
+}
+
+// ---- --show-result (Java 0.55.0): the run as usual, then the line --result-only would print ----
+
+/// Java `CliTest.showResultPrintsTheResultAfterTheOutput`: the same result `--result-only` prints
+/// — the top-level `return` value, else the final `result` global, else `{}` — after the output.
+#[test]
+fn show_result_prints_the_result_after_the_output() {
+    Case {
+        files: &[("s.tee", "PRINT(\"hello\")\nreturn {\"ok\": true, \"s\": \"a\\\"b\", \"z\": null}\n")],
+        args: &["--show-result", "{DIR}/s.tee"],
+        stdout: "hello\n{\"ok\":true,\"s\":\"a\\\"b\",\"z\":null}\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_return");
+    Case {
+        files: &[("s.tee", "PRINT(1)\nresult = [1, 2]\n")],
+        args: &["--show-result", "{DIR}/s.tee"],
+        stdout: "1\n[1,2]\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_result_global");
+    Case { files: &[("s.tee", "PRINT(1)\n")], args: &["--show-result", "{DIR}/s.tee"], stdout: "1\n{}\n", ..Case::EMPTY }
+        .check("show_result_empty_object");
+    Case {
+        files: &[("s.tee", "PRINT(\"done\")\nreturn \"done\"\n")],
+        args: &["--show-result", "{DIR}/s.tee"],
+        stdout: "done\n\"done\"\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_string");
+}
+
+/// Java `CliTest.showResultKeepsDiagnosticsAndErrorsWhereTheyAre`: diagnostics stay on stderr; a
+/// runtime error leaves no result, so the output is the default mode's, error line included.
+#[test]
+fn show_result_keeps_diagnostics_and_errors_where_they_are() {
+    Case {
+        files: &[("s.tee", concat!(
+            "function bad() do\n",
+            "    ::x = 1\n",
+            "end\n",
+            "multi m do\n",
+            "    thread w: bad()\n",
+            "end\n",
+            "PRINT(\"noise\")\n",
+            "return m.w.ok\n",
+        ))],
+        args: &["--show-result", "{DIR}/s.tee"],
+        stdout: "noise\nfalse\n",
+        stderr: "[THREAD ERROR] Runtime Error at line 2:5: Cannot assign to global variable '::x' inside multi block. Functions in multi blocks can only read global variables (via ::) and write to local variables.\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_diagnostics");
+    const FAILING: &str = "PRINT(\"before\")\ny = nope + 1\nreturn 1\n";
+    let failed = "before\nRuntime error: Runtime Error at line 2:5: Variable 'nope' is not defined\n";
+    Case { files: &[("s.tee", FAILING)], args: &["{DIR}/s.tee"], code: 1, stdout: failed, ..Case::EMPTY }.check("show_result_failing_plain");
+    Case { files: &[("s.tee", FAILING)], args: &["--show-result", "{DIR}/s.tee"], code: 1, stdout: failed, ..Case::EMPTY }
+        .check("show_result_failing");
+}
+
+/// Java `CliTest.showResultAfterAFailurePrintsTheOnerrorHandlersValue`.
+#[test]
+fn show_result_after_a_failure_prints_the_onerror_handlers_value() {
+    Case {
+        files: &[("s.tee", concat!(
+            "onerror e do\n",
+            "    PRINT(\"handler:\", e.message)\n",
+            "    return {\"failed\": true}\n",
+            "end\n",
+            "PRINT(\"start\")\n",
+            "y = nope + 1\n",
+        ))],
+        args: &["--show-result", "{DIR}/s.tee"],
+        code: 1,
+        stdout: "start\nRuntime error: Runtime Error at line 6:5: Variable 'nope' is not defined\nhandler: Variable 'nope' is not defined\n{\"failed\":true}\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_handled");
+}
+
+/// Java `CliTest.showResultIsACommandLineOption`: it goes with `--show-shell`; after the script it
+/// is the script's argument, like any other.
+#[test]
+fn show_result_is_a_command_line_option() {
+    const SCRIPT: &str = "r = SHELL(\"echo built\")\nPRINT(\"hi\")\nreturn {\"ok\": r.ok}\n";
+    Case { files: &[("s.tee", SCRIPT)], args: &["{DIR}/s.tee"], stdout: "hi\n", ..Case::EMPTY }.check("show_result_absent");
+    Case { files: &[("s.tee", SCRIPT)], args: &["--show-result", "{DIR}/s.tee"], stdout: "hi\n{\"ok\":true}\n", ..Case::EMPTY }
+        .check("show_result_before_the_script");
+    Case {
+        files: &[("s.tee", SCRIPT)],
+        args: &["--show-result", "--show-shell", "{DIR}/s.tee"],
+        stdout: "hi\n{\"ok\":true}\n",
+        stderr: "built\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_show_shell");
+    Case { files: &[("s.tee", SCRIPT)], args: &["{DIR}/s.tee", "--show-result"], stdout: "hi\n", ..Case::EMPTY }
+        .check("show_result_after_the_script");
+}
+
+/// `--show-result` needs a script and goes with neither `-i`, `--result-only` nor `--check`; its
+/// check comes first. The options that act at once still do.
+#[test]
+fn show_result_usage() {
+    const ALONE: &str = "propertee2: --show-result needs a script file and cannot be combined with -i, --result-only or --check\n";
+    let bad = |name: &str, args: &'static [&'static str]| {
+        let stderr: &'static str = Box::leak(format!("{ALONE}{}\n", usage!()).into_boxed_str());
+        Case { args, code: 2, stderr, ..Case::EMPTY }.check(name);
+    };
+    bad("show_result_alone", &["--show-result"]);
+    bad("show_result_interactive", &["--show-result", "-i", "x.tee"]);
+    bad("show_result_interactive2", &["-i", "--show-result"]);
+    bad("show_result_result_only", &["--result-only", "--show-result", "x.tee"]);
+    bad("show_result_check", &["--check", "--show-result", "x.tee"]);
+    bad("show_result_check_no_file", &["--show-result", "--check"]);
+    Case { args: &["--show-result", "-h"], stdout: concat!(usage!(), "\n"), ..Case::EMPTY }.check("show_result_help");
+}
+
+/// What else `--show-result` reports, checked against the reference: a result JSON cannot hold
+/// is refused on stderr after the output (exit 1); a result that cannot be read is the run's
+/// runtime error, on stdout where the run reports its errors; a syntax error, an import that
+/// is not there and a script that cannot be read are reported as without the option.
+#[test]
+fn show_result_edge_cases() {
+    let script: &'static str = Box::leak(format!("PRINT(\"a\")\nreturn [1, 1{}.0]\n", "0".repeat(400)).into_boxed_str());
+    let files: &'static [(&'static str, &'static str)] = Box::leak(Box::new([("s.tee", script)]));
+    Case {
+        files,
+        args: &["--show-result", "{DIR}/s.tee"],
+        code: 1,
+        stdout: "a\n",
+        stderr: "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_infinite_literal");
+    Case {
+        files: &[
+            ("s.tee", "result = FILE_LINES(\"data.txt\")\nSHELL(\"rm data.txt\")\nPRINT(\"p\")\n"),
+            ("data.txt", "a\nb\n"),
+        ],
+        args: &["--show-result", "s.tee"],
+        code: 1,
+        stdout: "p\nRuntime error: Runtime Error: FILE_LINES() cannot read 'data.txt': it was deleted after FILE_LINES() was called\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_unreadable_result");
+    Case {
+        files: &[("s.tee", "PRINT(1)\nx = (1 +\n")],
+        args: &["--show-result", "s.tee"],
+        code: 1,
+        stderr: "propertee2: s.tee: syntax error at 3:1 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_syntax_error");
+    Case {
+        files: &[("s.tee", "import nowhere as n\nPRINT(1)\n")],
+        args: &["--show-result", "s.tee"],
+        code: 1,
+        stdout: "Runtime error: Runtime Error at line 1:1: Module 'nowhere' was not found\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_missing_module");
+    Case { args: &["--show-result", "missing.tee"], code: 1, stderr: "propertee2: no such file: missing.tee\n", ..Case::EMPTY }
+        .check("show_result_missing_script");
 }

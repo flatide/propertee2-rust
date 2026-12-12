@@ -493,6 +493,28 @@ fn all_fixtures_listed() {
     }
 }
 
+/// Java `checkAgreesWithTheRunOnEveryFixture` (0.54.0): [`Engine::check`] over every fixture, with
+/// the fixture's host setup. A fixture it refuses is one whose run is refused before its first
+/// statement — the run prints that same error and nothing else. The load-time refusals among the
+/// fixtures (blocked constructs, onerror/onstop placement, `return`) are refused; the rest pass.
+#[test]
+fn check_agrees_with_the_run_on_every_fixture() {
+    let mut refused = 0;
+    for name in FIXTURES {
+        let source = read_fixture(&format!("{name}.tee"));
+        match engine_for(name, ClockKind::Real).check(&source) {
+            Ok(()) => {}
+            Err(EngineError::Runtime(e)) => {
+                refused += 1;
+                let ran = run_fixture(name, ClockKind::Real, None);
+                assert_eq!(ran, format!("Runtime error: {}\n", e.positioned()), "{name}");
+            }
+            Err(e) => panic!("{name}: {e}"),
+        }
+    }
+    assert!(refused >= 5, "{refused} fixtures refused at load");
+}
+
 /// Every fixture under a virtual clock: SLEEP/monitor timing without wall time.
 #[test]
 fn all_fixtures_virtual_clock() {

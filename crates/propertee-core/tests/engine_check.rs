@@ -1,4 +1,4 @@
-//! [`Engine::check`] (a Rust addition; Java's `Engine` has no such call): everything
+//! [`Engine::check`] (Java `EngineCheckTest`, 0.54.0, which was ported from here): everything
 //! [`Engine::start`] does before a script's first statement, and nothing after it. A check passes
 //! exactly when a run would start, and refuses with exactly the error that run would be refused
 //! with.

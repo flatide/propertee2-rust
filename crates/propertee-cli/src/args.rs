@@ -5,14 +5,11 @@
 //! seen, `-p` parses its JSON immediately, `--dap` starts the server ignoring what follows, and
 //! the first non-option argument is the script — everything after it is `_ARGS` (option parsing
 //! stops there, like python).
-//!
-//! `--check` is the Rust build's own (Java has no such option): its lines are the only difference
-//! between [`USAGE`] and Java's usage text.
 
 use propertee_core::value::{format, json, Obj, Value};
 
-/// The usage text (Java `Main.usage`, printed with `println`, plus `--check`).
-pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]
+/// The usage text (Java `Main.usage`, printed with `println`).
+pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]
 
   With no script file, starts an interactive REPL on stdin. In the REPL
   (and under -i) a `debug` statement pauses the run and opens a pdb-style
@@ -30,6 +27,8 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
                        a runtime error, or a result JSON cannot hold (Infinity,
                        NaN), goes to stderr with exit code 1; after a failure
                        the result is what an `onerror` handler returned
+  --show-result        run as usual, then print the script's result as
+                       --result-only prints it, as the last line of stdout
   --show-shell         show what SHELL commands print, on stderr, while they
                        run, line by line. SHELL returns the same output as
                        without it, and stdout is unchanged
@@ -94,10 +93,12 @@ pub struct Options {
     pub interactive: bool,
     /// `--result-only`.
     pub result_only: bool,
+    /// `--show-result` (Java 0.55.0): the run as usual, then the line `--result-only` would print.
+    pub show_result: bool,
     /// `--show-shell` (0.48.0): what SHELL commands print also goes to stderr while they run.
     pub show_shell: bool,
-    /// `--check` (Rust only): check the script — syntax, load-time rules, imports — without
-    /// running it.
+    /// `--check` (Java 0.54.0, which took it from here): check the script — syntax, load-time
+    /// rules, imports — without running it.
     pub check: bool,
     /// `--module-root <dir>`, as given.
     pub module_root: Option<String>,
@@ -112,7 +113,8 @@ impl Options {
     }
 }
 
-/// Java `Main.main`'s option loop and the `--result-only` check after it (and `--check`'s, first).
+/// Java `Main.main`'s option loop and the `--show-result`, `--check` and `--result-only` checks
+/// after it, in that order.
 pub fn parse(args: &[String]) -> Invocation {
     let mut opts = Options::default();
     let mut i = 0;
@@ -138,6 +140,7 @@ pub fn parse(args: &[String]) -> Invocation {
             }
             "-i" | "--interactive" => opts.interactive = true,
             "--result-only" => opts.result_only = true,
+            "--show-result" => opts.show_result = true,
             "--show-shell" => opts.show_shell = true,
             "--check" => opts.check = true,
             "--module-root" => {
@@ -156,6 +159,11 @@ pub fn parse(args: &[String]) -> Invocation {
             }
         }
         i += 1;
+    }
+    if opts.show_result && (opts.file.is_none() || opts.interactive || opts.result_only || opts.check) {
+        return Invocation::Usage(
+            "--show-result needs a script file and cannot be combined with -i, --result-only or --check".to_string(),
+        );
     }
     if opts.check && (opts.file.is_none() || opts.interactive || opts.result_only) {
         return Invocation::Usage("--check needs a script file and cannot be combined with -i or --result-only".to_string());
@@ -261,7 +269,7 @@ mod tests {
         assert_eq!(usage(&["-i", "--result-only", "x.tee"]), both);
     }
 
-    /// `--check` (Rust only) needs the script and runs nothing else: not with `-i`, not with
+    /// `--check` needs the script and runs nothing else: not with `-i`, not with
     /// `--result-only`; after the script it is an argument like any other.
     #[test]
     fn check_needs_a_script_alone() {
@@ -279,6 +287,27 @@ mod tests {
         assert!(matches!(run(&["--check", "-h"]), Invocation::Help));
         assert!(matches!(run(&["--check", "--dap"]), Invocation::Dap));
         assert_eq!(usage(&["--check", "-p"]), "missing JSON object after -p");
+    }
+
+    /// `--show-result` (Java 0.55.0) needs the script and goes with `--show-shell` but not with
+    /// `-i`, `--result-only` or `--check`; its check comes before theirs. After the script it is an
+    /// argument (Java `CliTest.showResultIsACommandLineOption`).
+    #[test]
+    fn show_result_needs_a_script_and_no_other_mode() {
+        let o = opts(&["--show-result", "--show-shell", "-p", "{}", "s.tee", "a", "--show-result"]);
+        assert!(o.show_result && o.show_shell && !o.is_repl() && !o.result_only && !o.check);
+        assert_eq!(o.script_args, vec!["a", "--show-result"]);
+        assert!(!opts(&["s.tee", "--show-result"]).show_result);
+        let alone = "--show-result needs a script file and cannot be combined with -i, --result-only or --check";
+        assert_eq!(usage(&["--show-result"]), alone);
+        assert_eq!(usage(&["--show-result", "-i", "s.tee"]), alone);
+        assert_eq!(usage(&["-i", "--show-result"]), alone);
+        assert_eq!(usage(&["--result-only", "--show-result", "s.tee"]), alone);
+        assert_eq!(usage(&["--show-result", "--check", "s.tee"]), alone);
+        assert_eq!(usage(&["--check", "--show-result"]), alone);
+        assert!(matches!(run(&["--show-result", "-h"]), Invocation::Help));
+        assert!(matches!(run(&["--show-result", "--dap"]), Invocation::Dap));
+        assert_eq!(usage(&["--show-result", "-p"]), "missing JSON object after -p");
     }
 
     /// Spec v0.35.0: a numeral too large to represent is refused, as JSON_PARSE refuses it — the

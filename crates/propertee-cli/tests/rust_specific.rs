@@ -245,3 +245,24 @@ fn result_only_refuses_a_handler_value_json_cannot_hold() {
         )
     );
 }
+
+/// R-CLI-9 under `--show-result` (Java 0.55.0): the run's output as usual, then the same refusal on
+/// stderr; the jar dies there of the same uncaught `NotJsonException`.
+#[test]
+fn show_result_refuses_a_handler_value_json_cannot_hold() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("handler-infinity-shown");
+    let big = format!("1{}.0", "0".repeat(400));
+    dir.write("s.tee", format!("onerror failure do\n    return [1, {big}]\nend\nPRINT(\"s\")\nq = 1 / 0\n"));
+    let r = run(&dir.path, &["--show-result".to_string(), "s.tee".to_string()], b"");
+    assert_eq!(
+        (r.code, r.stdout.as_str(), r.stderr.as_str()),
+        (
+            1,
+            "s\nRuntime error: Runtime Error at line 5:5: Division by zero\n",
+            "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n"
+        )
+    );
+}

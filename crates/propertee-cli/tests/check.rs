@@ -1,7 +1,8 @@
-//! `propertee2 --check` (Rust only; Java has no such option): read the script and do what a run
-//! does before its first statement — parse, the load-time rules, the imports — then stop. Silent
-//! with exit 0 when the script would run; otherwise exactly the run's error, on stderr, exit 1.
-//! Skipped when the tests run against the reference (`PROPERTEE2_CMD`).
+//! `propertee2 --check` (Java `CheckTest`, 0.54.0, which was ported from here): read the script and
+//! do what a run does before its first statement — parse, the load-time rules, the imports — then
+//! stop. Silent with exit 0 when the script would run; otherwise exactly the run's error, on
+//! stderr, exit 1. They run against the reference too (`PROPERTEE2_CMD`): the jar has the option
+//! since 0.54.0.
 
 mod common;
 use common::*;
@@ -14,9 +15,6 @@ fn args(list: &[&str]) -> Vec<String> {
 /// arguments after the script, `-p` and `--show-shell` change nothing.
 #[test]
 fn a_script_that_would_run_is_not_run() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-quiet");
     dir.write(
         "ok.tee",
@@ -45,9 +43,6 @@ fn a_script_that_would_run_is_not_run() {
 /// stderr — the run prints it on stdout or stderr, and nothing else — with the same exit code.
 #[test]
 fn a_refused_script_gets_the_runs_error() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-refused");
     dir.write("syntax.tee", "PRINT(\"before\")\nx = (1 +\n");
     dir.write("load_rule.tee", "PRINT(\"before\")\nfunction f() do\n    return\n        1\nend\n");
@@ -83,9 +78,6 @@ fn a_refused_script_gets_the_runs_error() {
 /// What a run cannot even read — the script, the module root — is reported as the run reports it.
 #[test]
 fn unreadable_input_is_reported_as_a_run_reports_it() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-input");
     dir.write("ok.tee", "PRINT(1)\n");
     for list in [&["--check", "missing.tee"][..], &["--check", "--module-root", "no-such-dir", "ok.tee"]] {
@@ -102,9 +94,6 @@ fn unreadable_input_is_reported_as_a_run_reports_it() {
 /// `--module-root`. A module's top level never runs, in a run or a check.
 #[test]
 fn imports_resolve_where_a_run_resolves_them() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-roots");
     dir.write("app/main.tee", "import util as u\nPRINT(u::f())\n");
     dir.write("app/util.tee", "PRINT(\"top level\")\nfunction f() do\n    return 1\nend\n");
@@ -120,9 +109,6 @@ fn imports_resolve_where_a_run_resolves_them() {
 /// Errors only running finds are not reported: such a script passes the check and fails its run.
 #[test]
 fn errors_found_only_by_running_pass_the_check() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-runtime");
     dir.write("caps.tee", "function LOUD() do\nend\n");
     dir.write("unknown.tee", "NO_SUCH_FUNCTION()\n");
@@ -139,9 +125,6 @@ fn errors_found_only_by_running_pass_the_check() {
 /// The options that act at once still do.
 #[test]
 fn check_usage() {
-    if is_reference() {
-        return;
-    }
     let dir = TempDir::new("check-usage");
     let bad = Run {
         code: 2,

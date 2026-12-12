@@ -1,6 +1,6 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.53.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.55.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
@@ -21,8 +21,9 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
   있고, `all_fixtures_virtual_clock`이 189개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
   wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 189개 전부를 poll 방식
-  (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 본다 — 목록 검사
-  `all_fixtures_listed`까지 모두 192개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
+  `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 193개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
@@ -41,7 +42,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-05, 0.6.0 — 스펙 v0.41.0; jar 0.53.0):
+현재 결과(2026-12-11, 0.6.0 뒤의 작업 트리 — Java 0.54.0과 0.55.0의 `--show-result`를 따름; jar는 0.55.0과 코드가
+같은 Java 작업 트리에서 빌드):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
+  `--test-threads=1`(47.8 s) 모두 193/193 통과(Java 0.54.0의 `--check` 검사가 하나 늘었다).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`으로
+  검사 378/378(1,890 run, 43 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`(작업 트리)로 `.tee` 191개(fixture 189개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL 시나리오와 `--check` 테스트 258개가 jar에 대고도
+  통과한다. 기록 말뭉치 126개는 jar 0.54.0과 그 jar 모두 같고, 파서 참조 덤프 191개는 바뀌지 않았다.
+
+0.6.0 때의 결과(2026-12-05, 0.6.0 — 스펙 v0.41.0; jar 0.53.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.5 s)과
   `--test-threads=1`(50.1 s) 모두 192/192 통과.
@@ -734,12 +746,22 @@ Java에 대응하는 단위 테스트가 없다.
 | `crates/propertee-cli/tests/repl.rs`의 `list_at_the_debug_prompt_numbers_as_wide_as_the_source_s_last_line` | 120줄 소스: 처음, 브레이크포인트 98·101 근처, 끝의 창 모두 번호가 세 자리 폭(소스 마지막 줄 번호의 폭, Java `printLines`) |
 | `crates/propertee-cli/tests/repl_loop.rs`의 `list_at_the_debug_prompt_over_a_fake_frame` | 가짜 프레임의 소스로 `:list`의 창·표시·`all`, 다른 소스(모듈)에서는 표시 없음, 빈 소스, 사용법 에러 — 프로세스 안에서, 위 시나리오와 같은 규칙 |
 
-0.6.0에서 더한, Java에 대응하는 것이 없는 `--check`(R-CLI-10)의 테스트:
+0.6.0에서 더한 `--check`의 테스트(Java 0.54.0이 `EngineCheckTest`·`CheckTest`로 옮겨 갔다; Java가
+`ConformanceTest`에 더한 `checkAgreesWithTheRunOnEveryFixture`는 `tests/conformance.rs`의
+`check_agrees_with_the_run_on_every_fixture`다):
 
 | 파일 | 검증 내용 |
 |---|---|
 | `tests/engine_check.rs` | `Engine::check`가 fixture 전부에서 `Engine::start`와 같은 판정(둘 다 통과, 또는 같은 에러로 거부)을 내고, 아무것도 실행하지 않으며(호스트 함수·스레드·루프), 실행해야만 드러나는 에러는 보지 않고, import의 에러(없는 모듈, 중복 별칭, 버전 표기, 모듈의 구문 에러·중첩 import·로드 시점 규칙·대문자 함수 이름·막힌 함수, resolver 없음)와 호스트 제한(죽은 가지 안의 것도)을 실행과 같은 문구로 낸다 |
 | `crates/propertee-cli/tests/check.rs` | `propertee2 --check`: 실행될 스크립트는 실행하지 않는다(`PRINT`·`SHELL`·파일 쓰기·스레드 없음, 스크립트 뒤의 인자·`-p`·`--show-shell`은 무관); 거부될 스크립트마다 stderr가 같은 스크립트를 실행했을 때 찍힌 것과 byte 단위로 같고 종료 코드 1, stdout은 비어 있다; 읽을 수 없는 스크립트와 모듈 루트, 기본 모듈 루트와 `--module-root`, 실행해야만 드러나는 에러, 사용법 에러 |
+
+Java 0.55.0(`85cf487`)의 `--show-result` 테스트(Java `CliTest`의 `showResult…` 넷을 옮기고 경계를
+더했다; 모두 jar에 대고도 돈다):
+
+| 파일 | 검증 내용 |
+|---|---|
+| `crates/propertee-cli/tests/cli.rs`의 `show_result_*` | 출력 뒤에 `--result-only`와 같은 결과 줄(최상위 `return`, `result` 전역, `{}`, 문자열); stderr 진단은 그대로; 런타임 에러로 끝난 실행은 옵션이 없을 때와 byte 단위로 같음; `onerror` 핸들러가 돌려준 값을 덧붙임; `--show-shell`과 함께, 스크립트 뒤에서는 `_ARGS`; 사용법 에러(스크립트 없음, `-i`·`--result-only`·`--check`와 함께)와 `-h`; JSON으로 쓸 수 없는 결과는 출력 뒤 stderr에 거절, 읽을 수 없는 결과(`FILE_LINES` 파일이 지워짐)는 런타임 에러로 stdout에, 구문 에러·없는 모듈·없는 스크립트 |
+| `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold` | R-CLI-9를 `--show-result`에서: 핸들러 값의 Infinity를 stderr에 거절(jar는 `NotJsonException`으로 죽음) |
 
 ---
 
@@ -1452,16 +1474,14 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `propertee2: the result is Infinity, which JSON cannot represent`를 찍는다(종료 코드 1; 중첩된 값이면
   `propertee2: the result contains Infinity at result.2, which JSON cannot represent`). 핸들러 없이 끝까지 간
   run의 결과(최상위 `return x`)는 둘 다 그 거절 줄이다. 예: `onerror do` / `return 1<0 400개>.0` / `end` /
-  `q = 1 / 0`(2026-11-17 jar로 확인; `crates/propertee-cli/src/script.rs`).
-- **R-CLI-10 `--check`.** Rust에만 있는 옵션이다(Java CLI에는 없다; 2026-12-05 사용자 요청). 실행이 첫 문장 전에
-  하는 일 — 스크립트 읽기, 파싱, 로드 시점 규칙, import를 찾아 파싱하고 검사하기 — 만 하고 멈춘다
-  (`Engine::check`). 실행될 스크립트면 아무것도 찍지 않고 종료 코드 0, 아니면 실행이 멈췄을 에러를 실행과 같은
-  문구로 stderr에 쓰고 종료 코드 1이다(실행은 런타임 에러 줄을 stdout에 쓰지만 `--check`는 `--result-only`처럼
-  stderr에 쓴다; stdout은 비어 있다). 실행해야만 드러나는 에러(없는 함수, 타입 에러, 스크립트 자신의 대문자
-  함수 이름)는 알리지 않는다. `-i`·`--result-only`와 함께 쓰면 사용법 에러(종료 코드 2). 사용법 텍스트에 이
-  옵션의 줄이 더해진 것이 Java 사용법과의 유일한 차이다: CLI 테스트를 jar에 대고 돌리면 `Case`가 jar의 사용법에
-  그 줄을 넣고 비교한다(`tests/common/mod.rs`의 `with_our_usage`), `cli::usage_text_is_javas_and_check`는 그 줄을
-  빼면 Java 문구가 됨을 확인한다.
+  `q = 1 / 0`(2026-11-17 jar로 확인; `crates/propertee-cli/src/script.rs`). `--show-result`(Java 0.55.0)도 같은
+  값을 덧붙이므로 같다: 출력과 `Runtime error:` 줄은 stdout에 그대로 나오고, 그 뒤 jar는 죽고 Rust는 거절 줄을
+  stderr에 찍는다(2026-12-11, 0.55.0과 코드가 같은 Java 작업 트리로 빌드한 jar로 확인).
+- **R-CLI-10 `--check`.** 없어짐 (Java 0.54.0): 0.6.0에서 Rust에만 있던 옵션(2026-12-05 사용자 요청)을
+  propertee2-java 0.54.0(`622ce4b`)이 `Main.check`·`Engine.check`로 옮겨 가 사용법 텍스트까지 같아졌다. 0.6.0은
+  CLI 테스트를 jar에 대고 돌릴 때 jar의 사용법에 이 옵션의 줄을 넣고 비교했는데, 이제 그 보정 없이 같다.
+  `crates/propertee-cli/tests/check.rs`도 jar에 대고 돈다. fixture·생성 프로그램·말뭉치·망가뜨린 fixture 사본 2,653개에서
+  Rust와 jar 0.54.0의 `--check`가 종료 코드·stdout·stderr까지 같았다(2026-12-05).
 - **R-DAP-1 응답 순서.** `continue`·`next`·`stepIn`·`stepOut`의 응답은 언제나 스크립트를 재개하기 전에 보낸다.
   Java는 재개한 뒤 다른 스레드에서 응답하므로 다음 이벤트가 응답보다 먼저 올 수 있다. Rust는 Java가 낼 수
   있는 순서 중 가장 흔한 하나로 고정되어 대화 기록이 결정적이다.

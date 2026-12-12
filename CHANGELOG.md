@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows `propertee2-java` Release 0.54.0 (`622ce4b`), which took `propertee2 --check` and
+`Engine.check` over from 0.6.0, and Release 0.55.0 (`85cf487`), which adds
+`propertee2 --show-result`; neither changes the language.
+
+### Added
+
+- **`propertee2 --show-result script.tee`** (Java 0.55.0): the run as usual, then its result. The
+  script runs as it does without the option — its `PRINT` output, the `Runtime error:` line and
+  the exit code are the same — and once it ends, the line `--result-only` would print becomes the
+  last line of stdout: the result as one line of JSON (the top-level `return` value, else the
+  final `result` global, else `{}`). A run that fails adds nothing, unless an `onerror` handler
+  ran: then the value it returned is added. A result JSON cannot hold is refused on stderr with
+  exit code 1, as under `--result-only`; a result that cannot be read (a `FILE_LINES` array whose
+  file is gone) is the run's runtime error, on stdout where the run reports its errors, as the jar
+  does. `--show-shell` goes with it; `-i`, `--result-only` and `--check` do not (bad usage, exit
+  code 2, checked before `--check`'s rule). The usage text has its line, as Java's has. Tests:
+  Java `CliTest`'s four `showResult…` tests and the usage and edge cases in `tests/cli.rs`, all
+  run against the jar too; R-CLI-9 (an `onerror` handler's value JSON cannot hold) holds for it as
+  for `--result-only` (`tests/rust_specific.rs`).
+
+### Changed
+
+- `JAVA_BASELINE` is `0.55.0`. The usage text is Java's again, `--check` lines and all, so the CLI
+  tests compare the jar's usage as it is (they no longer add those lines to it), and the
+  `--check` tests in `tests/check.rs` run against the jar too. `tests/conformance.rs` gains Java's
+  `checkAgreesWithTheRunOnEveryFixture`: a fixture the check refuses is one whose run prints that
+  same error and nothing else.
+
 ## [0.6.0] - 2026-12-05
 
 Follows `propertee2-java` from `634443f` (released since as 0.52.1, with no other change to the

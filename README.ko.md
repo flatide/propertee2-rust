@@ -3,7 +3,7 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.53.0(HEAD `227e36d`)을 옮긴 것으로,
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.55.0(HEAD `85cf487`)을 옮긴 것으로,
 언어 명세 **v0.41.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
@@ -34,7 +34,7 @@ v0.41.0까지) 따라간 판이다: `null`은 빈 객체 `{}`이고, JSON처럼 
 보통 객체가 생긴다([`CHANGELOG.md`](CHANGELOG.md)). `x == null`로 검사하던 스크립트는 이제 `{}`에도 참이 되고,
 `TYPE_OF(x) == "null"`은 결코 참이 아니며, `null`을 도는 루프나 `LEN(null)`이 더는 스크립트를 멈추지 않는다.
 호스트에서는 `Value::Null`의 타입 이름이 `"object"`다. 이 판은 스크립트를 실행하지 않고 구문·로드 시점 규칙·import만
-검사하는 `propertee2 --check`도 더한다(Java CLI에는 없는 옵션이다). 2026-12-05에 macOS arm64에서 OpenJDK
+검사하는 `propertee2 --check`도 더한다(그 뒤 propertee2-java 0.54.0이 옮겨 갔다). 2026-12-05에 macOS arm64에서 OpenJDK
 25.0.4.1(Homebrew)의 0.53.0 jar와 비교해 측정했다:
 
 - **Conformance:** fixture 189/189가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 192개, 5회
@@ -146,14 +146,15 @@ $ propertee2 -p '{"width": 50}' props.tee
 100
 ```
 
-`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --check] [script.tee] [args...]`
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]`
 
 | 옵션 | 동작 |
 |---|---|
 | `-p`, `--props <json>` | 호스트가 주입하는 프로퍼티(JSON 객체). 스크립트에서 `::name`과 `_PROPS` |
 | `--result-only` | 스크립트의 결과값만 JSON 한 줄로 찍는다(최상위 `return` 값, 없으면 마지막 `result` 전역, 둘 다 없으면 `{}`). `PRINT` 출력은 버리고 stderr는 그대로 두며, 런타임 에러는 stderr에 쓰고 종료 코드 1이다. 그때는 스크립트의 `onerror` 핸들러가 돌려준 값이 결과다 |
+| `--show-result` | 스크립트를 평소처럼 실행하고 — 출력, `Runtime error:` 줄, 종료 코드는 옵션이 없을 때와 같다 — 끝나면 `--result-only`가 찍는 결과값을 stdout의 마지막 줄로 덧붙인다(Java 0.55.0). 런타임 에러로 끝난 실행에는 아무것도 덧붙이지 않고, `onerror` 핸들러가 실행됐으면 그 핸들러가 돌려준 값을 덧붙인다. JSON으로 쓸 수 없는 결과는 stderr에 알리고 종료 코드 1이다. `-i`, `--result-only`, `--check`와 함께 쓸 수 없다 |
 | `--show-shell` | `SHELL` 명령이 찍는 것 — 명령의 stdout과 stderr를 바이트 그대로 — 을 실행 중에 stderr에도 줄 단위로 쓴다(`multi` 블록에서 함께 도는 명령들의 줄은 섞이지 않고 차례로 나오며, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈을 붙인다). `SHELL`이 돌려주는 값과 stdout은 옵션이 없을 때와 같으므로 `> out.txt`와 `--result-only`는 그대로 동작한다. 그 값을 찍는 스크립트라면 터미널에서 두 번 보인다. 스크립트 모드와 REPL에서 쓴다 |
-| `--check` | 스크립트를 실행하지 않고 검사한다(이 빌드에만 있는 옵션이다. Java CLI에는 없다). 파싱하고, 로드 시점 규칙을 적용하고, import를 찾아 검사한다. 실행이 첫 문장 전에 하는 일까지만 하고 멈춘다. 실행될 스크립트라면 아무것도 찍지 않고 종료 코드 0이다. 아니면 실행이 멈췄을 에러를 실행과 같은 문구로 stderr에 쓰고 종료 코드 1이며, stdout은 비어 있다. 실행해야만 드러나는 에러(없는 함수, 타입 에러)는 알리지 않는다. `-i`나 `--result-only`와 함께 쓸 수 없다 |
+| `--check` | 스크립트를 실행하지 않고 검사한다(Java 0.54.0에도 같은 옵션이 있다. 이 저장소에서 옮겨 갔다). 파싱하고, 로드 시점 규칙을 적용하고, import를 찾아 검사한다. 실행이 첫 문장 전에 하는 일까지만 하고 멈춘다. 실행될 스크립트라면 아무것도 찍지 않고 종료 코드 0이다. 아니면 실행이 멈췄을 에러를 실행과 같은 문구로 stderr에 쓰고 종료 코드 1이며, stdout은 비어 있다. 실행해야만 드러나는 에러(없는 함수, 타입 에러)는 알리지 않는다. `-i`나 `--result-only`와 함께 쓸 수 없다 |
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
