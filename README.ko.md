@@ -28,34 +28,36 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.6.0**(2026-12-05). propertee2-java를 `634443f`(그 뒤 0.52.1로 릴리스)에서 Release 0.53.0까지(명세 v0.40.0에서
-v0.41.0까지) 따라간 판이다: `null`은 빈 객체 `{}`이고, JSON처럼 `null`로 적힐 뿐이다. `null == {}`이고
-`TYPE_OF(null)`은 `"object"`이며, `{}`에서 되는 것은 `null`에서도 같은 답으로 되고, `null`에 멤버를 쓰면 그 자리에
-보통 객체가 생긴다([`CHANGELOG.md`](CHANGELOG.md)). `x == null`로 검사하던 스크립트는 이제 `{}`에도 참이 되고,
-`TYPE_OF(x) == "null"`은 결코 참이 아니며, `null`을 도는 루프나 `LEN(null)`이 더는 스크립트를 멈추지 않는다.
-호스트에서는 `Value::Null`의 타입 이름이 `"object"`다. 이 판은 스크립트를 실행하지 않고 구문·로드 시점 규칙·import만
-검사하는 `propertee2 --check`도 더한다(그 뒤 propertee2-java 0.54.0이 옮겨 갔다). 2026-12-05에 macOS arm64에서 OpenJDK
-25.0.4.1(Homebrew)의 0.53.0 jar와 비교해 측정했다:
+**0.6.1**(2026-12-12). propertee2-java를 Release 0.53.0에서 0.55.0까지 따라간 판으로, 언어는 바뀌지 않았다(명세
+v0.41.0). Java 0.54.0이 0.6.0의 `propertee2 --check`를 사용법 텍스트까지 그대로 옮겨 갔고, 0.55.0은
+`propertee2 --show-result`를 더한다: 스크립트를 평소처럼 실행하고, 끝나면 `--result-only`가 찍는 결과값을 stdout의
+마지막 줄로 덧붙인다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-12에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의
+0.55.0 jar와 비교해 측정했다:
 
-- **Conformance:** fixture 189/189가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 192개, 5회
+- **Conformance:** fixture 189/189가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 193개, 5회
   반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,890 run에서 검사 378/378) 모두이고, CLI로도 release
   바이너리가 스크립트 191개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
   같다).
 - **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 191개와
-  adversarial 묶음의 덤프)가 0.53.0 jar의 것과 같다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,579개가 통과한다(doctest 19개 포함, 4개는 제외). CLI·REPL·디버거 콘솔
-  시나리오(246개)는 jar에 대고 돌려도 통과한다.
-- **jar와의 차등 실행:** `null`에 맞춘 생성 프로그램 700개(동등성, `CONTAINS`, 객체 빌트인, 루프, 지역 변수·전역·
-  동적 스코프·객체 멤버·배열 원소를 거쳐 `null`에 멤버를 쓰는 사슬; 스레드 6,317개)에서 차이가 없다. 0.5.0 때의
-  생성 프로그램 902개도 jar 자신도 보이는 monitor 타이밍 경합 하나 말고는 차이가 없다. Java가 `Map`을 받는 곳을
-  모두 Rust 코드와 맞대고 빌트인 호출 1,052번에 `null`을 넣어 본 독립 검토도 스크립트 동작의 차이를 찾지 못했고,
-  그 밖에서 찾은 셋(본문이 `null`인 DAP 메시지, 호스트 JSON에 관한 wasm 엔진의 메시지, 문서 주석 둘)은 고쳤다.
-  `--check`는 스크립트 2,653개(그중 756개는 망가뜨린 fixture 사본)에서 실행과 판정이 같고, 그 사본 가운데 거부한
-  498개의 문구는 jar가 실행할 때 찍는 것과 같다.
+  adversarial 묶음의 덤프)도 바뀌지 않았다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,588개가 통과한다(doctest 19개 포함, 4개는 제외). CLI·REPL·디버거 콘솔·
+  `--check` 시나리오(258개)는 jar에 대고 돌려도 통과하며, 두 옵션에 대한 Java의 테스트도 그 안에 있다.
+- **jar와의 차등 실행:** `--check`는 0.6.0 때의 스크립트 2,653개(실행될 것 1,961개, 거부될 것 692개) 모두에서
+  0.54.0 jar와 종료 코드·stdout·stderr가 같다. `--show-result`는 명령줄 32가지에서 0.55.0 코드와 같고, 다른 둘은
+  문서에 적은 차이다: `-v`가 이 빌드를 밝히고, JSON으로 쓸 수 없는 핸들러 값을 jar는 예외로 죽는 자리에서 stderr에
+  거절한다(R-CLI-9, `--result-only`와 같다).
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
   3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB다(둘 다
   `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.92 MB(`gzip -9` 654 KB).
+
+0.6.0(2026-12-05)은 propertee2-java를 `634443f`(그 뒤 0.52.1로 릴리스)에서 Release 0.53.0까지(명세 v0.40.0에서
+v0.41.0까지) 따라갔다: `null`은 빈 객체 `{}`이고 JSON처럼 `null`로 적힐 뿐이라, `null == {}`이고 `TYPE_OF(null)`은
+`"object"`이며 `{}`에서 되는 것은 `null`에서도 되고, 호스트에서는 `Value::Null`의 타입 이름이 `"object"`다. 그
+판은 `propertee2 --check`도 더했고, Java가 0.54.0에서 옮겨 갔다. 0.53.0 jar와 비교해 fixture 189/189(네이티브와
+wasm32), CLI 스크립트 191개, CLI·REPL 시나리오 246개, 테스트 1,579개, `null`에 맞춘 생성 프로그램 700개와 0.5.0
+때의 902개(jar 자신도 보이는 monitor 타이밍 경합 말고는 차이 없음), 독립 검토, 스크립트 2,653개에서의 `--check`와
+실행의 비교로 검증했다.
 
 0.5.1(2026-12-01)은 0.5.0에 propertee2-java가 Release 0.52.0 뒤에 한 변경(`634443f`, 그 뒤 0.52.1로 릴리스) —
 스펙 v0.40.0이 적는 규칙 — 을 더한 판이었다: 스레드 함수의 끝과 `onstop` 블록의 끝도 멈춤 지점이라, `return`에서
@@ -97,7 +99,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. 0.5.0에서는 레이아웃(출력이 편집기 아래로, 함수 패널이
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
-요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -158,7 +160,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
-| `-v`, `--version` | `propertee2 0.6.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.6.1 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이

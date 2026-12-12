@@ -5,9 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-12
+
 Follows `propertee2-java` Release 0.54.0 (`622ce4b`), which took `propertee2 --check` and
 `Engine.check` over from 0.6.0, and Release 0.55.0 (`85cf487`), which adds
-`propertee2 --show-result`; neither changes the language.
+`propertee2 --show-result`; neither changes the language, so the specification is still v0.41.0
+and the 189 fixtures are those of 0.6.0. `dist/` is rebuilt: the static Linux binary, the macOS
+binary and the wasm engine are 0.6.1 (the engine runs scripts as 0.6.0's does and reports the
+new version and `JAVA_BASELINE`), and the playground on GitHub Pages runs that engine. A patch
+version: nothing breaks, the CLI gains an option.
 
 ### Added
 

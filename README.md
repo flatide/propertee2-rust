@@ -30,42 +30,43 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-Version **0.6.0** (2026-12-05) follows propertee2-java from `634443f` (released since as 0.52.1)
-to Release 0.53.0 (specification v0.40.0 to v0.41.0): `null` is the empty object `{}`, written
-the way JSON writes it. `null == {}`, `TYPE_OF(null)` is `"object"`, whatever works on `{}` works
-on `null` with the same answer, and a member written into `null` makes an ordinary object in its
-place ([`CHANGELOG.md`](CHANGELOG.md)). Scripts that test `x == null` now match `{}` as well,
-`TYPE_OF(x) == "null"` is never true, and a loop over `null` or `LEN(null)` no longer stops the
-script; for a host, `Value::Null`'s type name is `"object"`. This build also adds
-`propertee2 --check`, which checks a script — its syntax, the load-time rules and its imports —
-without running it (propertee2-java 0.54.0 has since taken it over). Measured on macOS arm64 against the 0.53.0
-jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-05:
+Version **0.6.1** (2026-12-12) follows propertee2-java from Release 0.53.0 to 0.55.0, with no
+language change (specification v0.41.0). Java 0.54.0 took `propertee2 --check` over from 0.6.0,
+usage text and all, and 0.55.0 adds `propertee2 --show-result`, which runs the script as usual and
+then prints its result as `--result-only` would, as the last line of stdout
+([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.55.0 jar on OpenJDK
+25.0.4.1 (Homebrew), on 2026-12-12:
 
-- **Conformance:** 189/189 fixtures byte-exact natively (the 192 tests of `tests/conformance.rs`,
+- **Conformance:** 189/189 fixtures byte-exact natively (the 193 tests of `tests/conformance.rs`,
   5 repetitions, in parallel and on one thread) and on wasm32 (378/378 checks in 1,890 runs, real
   and virtual clock); through the CLI the release binary prints what the jar prints for all 191
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 191 fixture scripts and the adversarial set) are the 0.53.0 jar's
+  references (the dumps of the 191 fixture scripts and the adversarial set) are unchanged
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,579 tests pass in the workspace, 19 of them doctests (4 more are ignored); the
-  CLI, REPL and debugger-console scenarios (246) also pass against the jar.
-- **Differential testing against the jar:** 700 generated programs about `null` (equality,
-  `CONTAINS`, the object built-ins, loops, chains of member writes into `null` through local
-  variables, globals, dynamic scope, object members and array elements; 6,317 threads): no
-  difference. The 902 generated programs of the 0.5.0 check: no difference but a monitor-timing
-  race the jar shows too. An independent review set every place Java takes a `Map` against the
-  Rust code and passed `null` to the built-ins in 1,052 calls: no difference in what scripts do;
-  the three things it found outside that (a DAP message whose body is `null`, the wasm engine's
-  messages about the host's JSON, two doc comments) are fixed. `--check` agrees with the run on
-  2,653 scripts, 756 of them broken copies of fixtures, and its 498 refusals among those are what
-  the jar prints when it runs them.
+- **Tests:** 1,588 tests pass in the workspace, 19 of them doctests (4 more are ignored); the
+  CLI, REPL, debugger-console and `--check` scenarios (258) also pass against the jar, with
+  Java's tests of both options among them.
+- **Differential testing against the jar:** `--check` gives the 0.54.0 jar's exit code, stdout
+  and stderr on all 2,653 scripts of the 0.6.0 check (1,961 that would run, 692 refused);
+  `--show-result` gives the 0.55.0 code's in 32 command lines but two documented ones: `-v`
+  names this build, and a handler's value JSON cannot hold is refused on stderr where the jar
+  dies of an exception (R-CLI-9, as under `--result-only`).
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl build
   about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.92 MB, 654 KB
   with `gzip -9`.
+
+Release 0.6.0 (2026-12-05) followed propertee2-java from `634443f` (released since as 0.52.1) to
+Release 0.53.0 (specification v0.40.0 to v0.41.0): `null` is the empty object `{}`, written the
+way JSON writes it, so `null == {}`, `TYPE_OF(null)` is `"object"`, whatever works on `{}` works on
+`null`, and `Value::Null`'s type name is `"object"` for a host. It also added `propertee2 --check`,
+which Java took over in 0.54.0. It was checked against the 0.53.0 jar: 189/189 fixtures natively
+and on wasm32, all 191 scripts through the CLI, 246 CLI and REPL scenarios, 1,579 tests, 700
+generated programs about `null` and the 902 of the 0.5.0 check (no difference but a monitor-timing
+race the jar shows too), an independent review, and `--check` against the run on 2,653 scripts.
 
 Release 0.5.1 (2026-12-01) was 0.5.0 with a change propertee2-java made after Release 0.52.0
 (`634443f`, released since as 0.52.1), a rule spec v0.40.0 states: the end of a thread's
@@ -124,7 +125,7 @@ and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 15
 browser automation (both samples run, the keywords colored, the reference in English and Korean,
 no failed request), again not a person; the 0.5.1 one changes only in that reference's text, and
 the 0.6.0 one only in the `TYPE_OF` and `JSON_PARSE` reference, both checked by the Node page
-harness. See
+harness; the 0.6.1 page is the 0.6.0 one with the new engine. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -186,7 +187,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.6.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.6.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

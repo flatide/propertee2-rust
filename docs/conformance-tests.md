@@ -42,16 +42,16 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-11, 0.6.0 뒤의 작업 트리 — Java 0.54.0과 0.55.0의 `--show-result`를 따름; jar는 0.55.0과 코드가
-같은 Java 작업 트리에서 빌드):
+현재 결과(2026-12-12, 0.6.1 — Java 0.55.0을 따름; jar 0.55.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
-  `--test-threads=1`(47.8 s) 모두 193/193 통과(Java 0.54.0의 `--check` 검사가 하나 늘었다).
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`으로
+  `--test-threads=1`(47.5 s) 모두 193/193 통과(Java 0.54.0의 `--check` 검사가 하나 늘었다).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.6.1)으로
   검사 378/378(1,890 run, 43 s), `--smoke` 81/81.
-- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`(작업 트리)로 `.tee` 191개(fixture 189개와 모듈 2개)
-  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL 시나리오와 `--check` 테스트 258개가 jar에 대고도
-  통과한다. 기록 말뭉치 126개는 jar 0.54.0과 그 jar 모두 같고, 파서 참조 덤프 191개는 바뀌지 않았다.
+- CLI: `tools/diff-run.sh`가 jar 0.55.0과 release `propertee2` 0.6.1로 `.tee` 191개(fixture 189개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0), `dist/`의 macOS 바이너리로도 191개 모두 `SAME`. CLI·REPL
+  시나리오와 `--check`·`--show-result` 테스트 258개가 jar에 대고도 통과한다. 기록 말뭉치 126개와 파서 참조 덤프
+  191개도 그대로다.
 
 0.6.0 때의 결과(2026-12-05, 0.6.0 — 스펙 v0.41.0; jar 0.53.0):
 
