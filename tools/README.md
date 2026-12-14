@@ -79,7 +79,9 @@ keeps them; `cargo fetch` first on a machine that has not built yet), and the Ru
 `COPYRIGHT-library.html` with the license texts it names, the notices of the crates whose rlibs
 the standard library has for the outputs' targets (from `COPYRIGHT-library.html`, else
 `COPYRIGHT.html`), libm's notice for the math routines of `compiler_builtins`, and the LLVM entry
-for the static musl binary's libunwind. The toolchain does not ship musl's `COPYRIGHT`:
+for the static musl binaries' libunwind. The standard libraries of both musl targets
+(`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`) and of `wasm32-unknown-unknown` must be
+installed (`rustup target add`). The toolchain does not ship musl's `COPYRIGHT`:
 `--musl-copyright FILE` adds it (the musl release is the one the toolchain's `libc.a` reports);
 without it the musl section says that the file is missing. The tool writes only the root file, so
 run it before `build-linux.sh`, or run the script again afterwards (it copies the file into

@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **A static binary for aarch64 (arm64) Linux, `dist/propertee2-linux-aarch64`.** `build-linux.sh`
+  (and `--musl-only`) now cross-builds `aarch64-unknown-linux-musl` next to
+  `x86_64-unknown-linux-musl` on every build machine, linked by rust-lld as the x86_64 binary is
+  (`.cargo/config.toml`), with the same path remaps, `.sha256` and notices; the script adds both
+  musl standard libraries through rustup. Unlike the x86_64 binary it is not a static PIE: Rust's
+  `aarch64-unknown-linux-musl` target does not build one. It rebuilds byte for byte from another
+  checkout path and has no local path in it; like the x86_64 binary it has not been run on a Linux
+  host yet. The glibc build, `dist/propertee2-linux-gnu`, is for the build machine's architecture,
+  aarch64 on an aarch64 Linux machine.
+
+### Changed
+
+- `THIRD-PARTY-NOTICES` names both static binaries for LLVM libunwind and musl libc, and reads the
+  standard library of `aarch64-unknown-linux-musl` (and of `aarch64-unknown-linux-gnu`, where it
+  is installed) with the other targets; `tools/third-party-notices.py` needs both musl targets
+  installed.
+
 ## [0.6.1] - 2026-12-12
 
 Follows `propertee2-java` Release 0.54.0 (`622ce4b`), which took `propertee2 --check` and

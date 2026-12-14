@@ -8,7 +8,7 @@
 // THIRD-PARTY-NOTICES next to its outputs, and .sha256 files that
 // `sha256sum -c` verifies inside the output directory (BUILD.md 확인). Also checked: RUSTFLAGS or
 // CARGO_ENCODED_RUSTFLAGS in the environment (even empty) stops both scripts before they build,
-// `build-linux.sh --musl-only` builds the static binary alone, `build-wasm.sh --probe` the depth
+// `build-linux.sh --musl-only` builds the static binaries alone, `build-wasm.sh --probe` the depth
 // probe as well, any other argument is a usage error, the cargo first on PATH builds
 // (~/.cargo/bin is only the fallback), and a wasm-opt on PATH gets the module's features and
 // changes dist/wasm only when it succeeds.
@@ -41,6 +41,10 @@ function tool(name) {
     }
     throw new Error(`${name} not found on PATH or in ~/.cargo/bin`);
 }
+
+// build-linux.sh's static binaries: dist/propertee2-linux-<arch> from each musl target
+const MUSL = ['x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl'];
+const staticDist = t => `dist/propertee2-linux-${t.split('-')[0]}`;
 
 const STUB_CARGO = `#!/bin/sh
 # cargo metadata: the real one; cargo build: a marker where cargo would put the artifact
@@ -144,7 +148,7 @@ function cases(tmp, realCargo, realRustc, host) {
     });
     const STALE = 'STALE\n';
     const plantStale = () => {
-        for (const d of ['release', `${host}/release`, 'x86_64-unknown-linux-musl/release', 'wasm32-unknown-unknown/wasm']) {
+        for (const d of ['release', `${host}/release`, ...MUSL.map(t => `${t}/release`), 'wasm32-unknown-unknown/wasm']) {
             fs.mkdirSync(path.join(checkout, 'target', d), { recursive: true });
             fs.writeFileSync(path.join(checkout, 'target', d, d.startsWith('wasm32') ? 'propertee_wasm.wasm' : 'propertee2'), STALE);
         }
@@ -223,11 +227,11 @@ function cases(tmp, realCargo, realRustc, host) {
             const hostBuilt = read(hostDist);
             expect(hostDist, hostBuilt === `propertee-cli for the host (release) in ${dir}\n` ? `propertee-cli for ${host} (release) in ${dir}\n` : hostBuilt,
                 `propertee-cli for ${host} (release) in ${dir}\n`);
-            expect('dist/propertee2-linux-x86_64', read('dist/propertee2-linux-x86_64'), `propertee-cli for x86_64-unknown-linux-musl (release) in ${dir}\n`);
+            for (const t of MUSL) expect(staticDist(t), read(staticDist(t)), `propertee-cli for ${t} (release) in ${dir}\n`);
             expect('dist/wasm/propertee.wasm', read('dist/wasm/propertee.wasm'), `propertee-wasm for wasm32-unknown-unknown (wasm) in ${dir}\n`);
             expect('dist/wasm/propertee.js', read('dist/wasm/propertee.js'), read('web/propertee.js'));
             // the path remaps reached each build, with the configured flags kept by cargo
-            for (const t of [host, 'x86_64-unknown-linux-musl', 'wasm32-unknown-unknown']) {
+            for (const t of [host, ...MUSL, 'wasm32-unknown-unknown']) {
                 const flags = fs.readFileSync(path.join(dir, t, t.startsWith('wasm32') ? 'wasm/propertee_wasm.wasm.flags' : 'release/propertee2.flags'), 'utf8');
                 lacks(t, flags, [remap, ...homeRemaps(extra.CARGO_HOME || emptyCargoHome)]);
             }
@@ -280,16 +284,18 @@ function cases(tmp, realCargo, realRustc, host) {
             expect('something built', fs.existsSync(dir), false);
         });
     }
-    check('build-linux.sh --musl-only builds the static binary alone', () => {
+    check('build-linux.sh --musl-only builds the static binaries alone', () => {
         reset();
         const dir = path.join(checkout, 'target');
         const r = sh('build-linux.sh', { PT_TARGET_DIR: dir }, ['--musl-only']);
         expect(`exit (stderr: ${r.stderr.trim()})`, r.status, 0);
-        expect('dist/propertee2-linux-x86_64', read('dist/propertee2-linux-x86_64'), `propertee-cli for x86_64-unknown-linux-musl (release) in ${dir}\n`);
+        for (const t of MUSL) expect(staticDist(t), read(staticDist(t)), `propertee-cli for ${t} (release) in ${dir}\n`);
         expect(`${hostDist} made`, fs.existsSync(path.join(checkout, hostDist)), false);
         expect(`target/${host}/release/propertee2 (no host build)`, read(`target/${host}/release/propertee2`), STALE);
-        const flags = fs.readFileSync(path.join(dir, 'x86_64-unknown-linux-musl/release/propertee2.flags'), 'utf8');
-        lacks('musl', flags, [remap, ...homeRemaps(emptyCargoHome)]);
+        for (const t of MUSL) {
+            const flags = fs.readFileSync(path.join(dir, `${t}/release/propertee2.flags`), 'utf8');
+            lacks(t, flags, [remap, ...homeRemaps(emptyCargoHome)]);
+        }
         notices('dist');
         verifySums('dist');
         const bad = sh('build-linux.sh', { PT_TARGET_DIR: dir }, ['--musl']);
@@ -334,7 +340,7 @@ function cases(tmp, realCargo, realRustc, host) {
             const r = sh(script, { HOME: wrongHome, PT_TARGET_DIR: dir });
             expect(`${script} exit (stderr: ${r.stderr.trim()})`, r.status, 0);
         }
-        expect('dist/propertee2-linux-x86_64', read('dist/propertee2-linux-x86_64'), `propertee-cli for x86_64-unknown-linux-musl (release) in ${dir}\n`);
+        for (const t of MUSL) expect(staticDist(t), read(staticDist(t)), `propertee-cli for ${t} (release) in ${dir}\n`);
         expect('dist/wasm/propertee.wasm', read('dist/wasm/propertee.wasm'), `propertee-wasm for wasm32-unknown-unknown (wasm) in ${dir}\n`);
     });
     // without a cargo on PATH, ~/.cargo/bin is the fallback

@@ -2,17 +2,19 @@
 # Build the propertee2 CLI for Linux hosts (a closed network gets the binary, not the source).
 #
 # Two variants (same scheme as floe/rust/build-linux.sh):
-#   dist/propertee2-linux-gnu     - glibc DYNAMIC build (Linux build machines only). Needs a
-#       system `cc` to link. Use it when the target host's glibc is same-or-newer than the
-#       build machine's.
-#   dist/propertee2-linux-x86_64  - fully static musl ELF linked by rustc's bundled rust-lld:
-#       no glibc coupling, no C toolchain needed, runs on ANY x86_64 Linux.
+#   dist/propertee2-linux-gnu     - glibc DYNAMIC build (Linux build machines only) for the
+#       build machine's architecture. Needs a system `cc` to link. Use it when the target host's
+#       glibc is same-or-newer than the build machine's.
+#   dist/propertee2-linux-x86_64, dist/propertee2-linux-aarch64 - fully static musl ELFs linked
+#       by rustc's bundled rust-lld: no glibc coupling, no C toolchain needed, run on ANY x86_64
+#       (aarch64) Linux. Both are cross-built on every build machine (macOS or Linux, x86_64 or
+#       aarch64).
 # On macOS the native development build is also copied (dist/propertee2-macos-<arch>), and the
 # gnu variant is not built (it needs a Linux machine). Each binary gets a .sha256 (`sha256sum -c`
 # inside dist/), and dist/THIRD-PARTY-NOTICES holds the license notices of the code in them.
 #
 #   sh build-linux.sh               # every variant this machine builds
-#   sh build-linux.sh --musl-only   # only the static musl binary (no C compiler needed)
+#   sh build-linux.sh --musl-only   # only the static musl binaries (no C compiler needed)
 #
 # The five dependencies (pure Rust, pinned in Cargo.lock) come from crates.io: the first build
 # downloads them into cargo's registry cache, later builds use the cache.
@@ -54,15 +56,19 @@ else
 fi
 HOST=$(rustc -vV | sed -n 's/^host: //p')
 [ -n "$HOST" ] || fail "cannot read the host target (rustc -vV)"
+# The static binaries, dist/propertee2-linux-<arch> each (.cargo/config.toml links them)
+MUSL_TARGETS="x86_64-unknown-linux-musl aarch64-unknown-linux-musl"
 # rustup adds the musl std; a toolchain installed without rustup must have it already
 if command -v rustup >/dev/null 2>&1; then
-    rustup target add x86_64-unknown-linux-musl >/dev/null 2>&1 || true
+    for target in $MUSL_TARGETS; do
+        rustup target add "$target" >/dev/null 2>&1 || true
+    done
 fi
 # Cargo compiles this checkout's crates, and the dependencies from cargo's registry cache
 # ($CARGO_HOME/registry/src), by absolute path, so their panic locations would embed both
 # directories (the builder's home path would ship, and the bytes would differ from machine to
 # machine). They are remapped to the fixed names `propertee-rust` and `cargo-home` through the
-# per-target RUSTFLAGS variables of the host and the musl target (CARGO_HOME both as given, which
+# per-target RUSTFLAGS variables of the host and the musl targets (CARGO_HOME both as given, which
 # is the path cargo compiles from, and resolved). Cargo appends such a variable to the target's
 # rustflags in .cargo/config.toml (an environment value joins a config array; `cargo build -v`
 # shows +crt-static kept for musl; the host has none there) and splits it on whitespace: a path
@@ -83,12 +89,17 @@ remap "$(cd "$CARGO_HOME_DIR" 2>/dev/null && pwd -P)" cargo-home
 prepend() {
     [ -n "$2" ] || return 0
     eval "old=\${$1:-}"
-    case " $old " in *" $2 "*) return 0 ;; esac # already there: the host is the musl target
+    case " $old " in *" $2 "*) return 0 ;; esac # already there: the host is a musl target
     eval "export $1=\"\$2\${old:+ \$old}\""
 }
-HOST_FLAGS="CARGO_TARGET_$(echo "$HOST" | tr 'a-z-' 'A-Z_')_RUSTFLAGS"
+flags_var() { # flags_var TRIPLE: cargo's per-target RUSTFLAGS variable of TRIPLE
+    echo "CARGO_TARGET_$(echo "$1" | tr 'a-z-' 'A-Z_')_RUSTFLAGS"
+}
+HOST_FLAGS=$(flags_var "$HOST")
 prepend "$HOST_FLAGS" "$REMAP"
-prepend CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS "$REMAP"
+for target in $MUSL_TARGETS; do
+    prepend "$(flags_var "$target")" "$REMAP"
+done
 mkdir -p dist
 cp THIRD-PARTY-NOTICES dist/THIRD-PARTY-NOTICES
 BINS="propertee2"
@@ -122,7 +133,9 @@ if [ -z "$MUSL_ONLY" ]; then
             ;;
     esac
 fi
-cargo build --release --locked -p propertee-cli --target x86_64-unknown-linux-musl
-copy_binaries linux-x86_64 "$TARGET_DIR/x86_64-unknown-linux-musl/release"
+for target in $MUSL_TARGETS; do
+    cargo build --release --locked -p propertee-cli --target "$target"
+    copy_binaries "linux-${target%%-*}" "$TARGET_DIR/$target/release"
+done
 ls -lh dist/propertee2-* | grep -v sha256
 cat dist/propertee2-*.sha256

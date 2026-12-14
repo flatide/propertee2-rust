@@ -2,13 +2,17 @@
 
 `sh build-linux.sh`는 ProperTee CLI `propertee2`를 GNU와 musl 두 형식으로 만든다:
 
-- `dist/propertee2-linux-gnu` — **glibc 동적 빌드.** 타깃 호스트의 glibc가
+- `dist/propertee2-linux-gnu` — **glibc 동적 빌드.** 빌드 머신과 같은 아키텍처(x86_64 머신이면 x86_64,
+  aarch64 머신이면 aarch64)이고, 타깃 호스트의 glibc가
   빌드 머신과 같거나 새 버전이어야 한다(빌드·운영이 같은 배포판 계열이면 보통 충족).
   링크에 시스템 `cc`(gcc)가 필요하다. 리눅스 빌드 머신에서만 만들어진다.
-- `dist/propertee2-linux-x86_64` — **완전 정적 musl ELF, 이식성 기본값.** glibc 버전과
-  무관하게 어떤 x86_64 리눅스에서든 실행된다. rustc 내장 `rust-lld`가 링크하므로 gcc 등
-  시스템 패키지가 전혀 필요 없다(macOS에서도 교차 빌드된다).
-- macOS에서 실행하면 개발용 `dist/propertee2-macos-<arch>`와 musl 정적 바이너리를 만들고, gnu
+- `dist/propertee2-linux-x86_64`, `dist/propertee2-linux-aarch64` — **완전 정적 musl ELF, 이식성
+  기본값.** glibc 버전과 무관하게 어떤 x86_64 리눅스, 어떤 aarch64(arm64) 리눅스에서든 실행된다. rustc 내장
+  `rust-lld`가 링크하므로 gcc 등 시스템 패키지가 전혀 필요 없고, 둘 다 어느 빌드 머신(macOS·Linux,
+  x86_64·aarch64)에서나 교차 빌드된다. x86_64는 `static-pie`이고, aarch64는 위치 고정 정적 실행
+  파일(ET_EXEC)이다 — Rust 1.97의 `aarch64-unknown-linux-musl` 타깃 사양에
+  `static-position-independent-executables`가 없다.
+- macOS에서 실행하면 개발용 `dist/propertee2-macos-<arch>`와 musl 정적 바이너리 둘을 만들고, gnu
   빌드는 건너뛴다(리눅스 빌드 머신이 필요하다).
 
 두 스크립트 모두 cargo가 실제로 쓰는 target 디렉터리에서 산출물을 복사한다: `CARGO_TARGET_DIR`(절대
@@ -36,7 +40,9 @@ macOS 링커(ld64)는 LC_UUID를 디버그 맵(오브젝트 파일의 절대 경
 `strings`에 절대 경로가 하나도 없었다(0.2.0). 0.3.0에서 `vendor/`를 뺀 뒤 다시 확인했다(2026-11-29): 다른
 체크아웃 경로와 비어 있는 새 `CARGO_HOME`(크레이트 5개를 crates.io에서 새로 받음)에서 빌드한 wasm·musl·macOS
 바이너리가 각각 바이트 단위로 같았고, 셋 다 `strings`에 로컬 경로가 없었다(의존 크레이트의 패닉 위치는
-`cargo-home/registry/src/…`로 남는다). cargo가 그 변수를 공백으로 나누므로
+`cargo-home/registry/src/…`로 남는다). aarch64 정적 바이너리를 더할 때(2026-12-14) 다른 체크아웃 경로와 다른
+`CARGO_TARGET_DIR`에서 `--musl-only`로 빌드한 두 musl 바이너리가 저장소의 것과 바이트 단위로 같았고, aarch64
+바이너리의 `strings`에도 로컬 경로가 없었다. cargo가 그 변수를 공백으로 나누므로
 체크아웃이나 CARGO_HOME 경로에 공백이 있으면 그 경로는 리매핑하지 못한다(경고를 내고 경로가 박힌 채 빌드한다). 패닉 위치 문자열에는 소스 파일의 줄
 번호도 들어가므로, 주석만 고쳐도 줄이 밀린 파일이 있으면 해시가 바뀐다(크기는 거의 그대로) — 해시는 같은
 소스끼리만 비교한다.
@@ -62,16 +68,19 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 git clone https://github.com/flatide/propertee2-rust.git
 cd propertee2-rust
 sh build-linux.sh
-#   -> dist/propertee2-linux-gnu     (+ .sha256, 리눅스에서만)
-#   -> dist/propertee2-linux-x86_64  (정적, + .sha256)
-#   -> dist/THIRD-PARTY-NOTICES      (바이너리에 든 서드파티 코드의 라이선스 고지)
+#   -> dist/propertee2-linux-gnu      (+ .sha256, 리눅스에서만, 빌드 머신의 아키텍처)
+#   -> dist/propertee2-linux-x86_64   (정적, + .sha256)
+#   -> dist/propertee2-linux-aarch64  (정적, + .sha256)
+#   -> dist/THIRD-PARTY-NOTICES       (바이너리에 든 서드파티 코드의 라이선스 고지)
 sh build-wasm.sh                     # 선택: 플레이그라운드 엔진
 #   -> dist/wasm/propertee.wasm, dist/wasm/propertee.js (+ .sha256), dist/wasm/THIRD-PARTY-NOTICES
 ```
 
 링크에 시스템 `cc`(gcc)가 필요한 gnu 단계는 gcc가 없으면 실패한다. 정적 바이너리만 필요하면
-`sh build-linux.sh --musl-only`로 그 단계만 실행한다(경로 리매핑, `dist/` 복사, `.sha256`, `THIRD-PARTY-NOTICES`는
-전체 빌드와 같다). `cargo build --target x86_64-unknown-linux-musl`을 직접 돌리면 리매핑이 없어 바이너리에 로컬
+`sh build-linux.sh --musl-only`로 그 단계(x86_64와 aarch64 둘 다)만 실행한다(경로 리매핑, `dist/` 복사,
+`.sha256`, `THIRD-PARTY-NOTICES`는 전체 빌드와 같다). 두 musl 타깃의 표준 라이브러리는 스크립트가 `rustup
+target add`로 받는다(rustup 없이 설치한 툴체인이면 미리 있어야 한다). `cargo build --target
+x86_64-unknown-linux-musl`(또는 `aarch64-unknown-linux-musl`)을 직접 돌리면 리매핑이 없어 바이너리에 로컬
 경로가 박히고 `dist/`로 복사되지도 않는다. 스크립트는 PATH에서 처음 찾는 `cargo`·`rustc`로 빌드한다 —
 `~/.cargo/bin`은 PATH에 cargo가 없을 때만 더한다.
 
@@ -79,9 +88,11 @@ sh build-wasm.sh                     # 선택: 플레이그라운드 엔진
 
 폐쇄망에서는 빌드하지 않고, A에서 만든 실행 파일을 반입한다. 반입할 것:
 
-- `dist/propertee2-linux-x86_64`와 그 `.sha256` — 완전 정적 musl 바이너리라 서버의 glibc 버전과 무관하게
-  어떤 x86_64 Linux에서든 돈다(macOS에서도 교차 빌드된다). 또는 floe2처럼 `dist/propertee2-linux-gnu`와 그
-  `.sha256` — Linux 빌드 머신에서 만들고, 서버의 glibc가 빌드 머신과 같거나 새 버전이어야 한다.
+- 서버의 아키텍처(`uname -m`)에 맞는 정적 바이너리와 그 `.sha256` — x86_64면
+  `dist/propertee2-linux-x86_64`, aarch64면 `dist/propertee2-linux-aarch64`. 완전 정적 musl 바이너리라 서버의
+  glibc 버전과 무관하게 돈다(macOS에서도 교차 빌드된다). 또는 floe2처럼 `dist/propertee2-linux-gnu`와 그
+  `.sha256` — 서버와 아키텍처가 같은 Linux 빌드 머신에서 만들고, 서버의 glibc가 빌드 머신과 같거나 새 버전이어야
+  한다.
 - `dist/THIRD-PARTY-NOTICES` — 바이너리에 든 서드파티 코드의 라이선스 고지. 바이너리와 함께 넘긴다.
 - 플레이그라운드가 필요하면 `dist/wasm/`의 파일과 `web/playground/index.html`(배치는 아래 "플레이그라운드" 절).
 
@@ -92,13 +103,18 @@ sh build-wasm.sh                     # 선택: 플레이그라운드 엔진
 
 ```sh
 file dist/propertee2-linux-gnu         # ELF 64-bit ... dynamically linked
-file dist/propertee2-linux-x86_64      # ELF 64-bit ... static-pie linked
+file dist/propertee2-linux-x86_64      # ELF 64-bit ... x86-64 ... static-pie linked
+file dist/propertee2-linux-aarch64     # ELF 64-bit ... ARM aarch64 ... statically linked
 (cd dist && sha256sum -c propertee2-linux-gnu.sha256)      # propertee2-linux-gnu: OK
 (cd dist && sha256sum -c propertee2-linux-x86_64.sha256)   # propertee2-linux-x86_64: OK
+(cd dist && sha256sum -c propertee2-linux-aarch64.sha256)  # propertee2-linux-aarch64: OK
 ./dist/propertee2-linux-x86_64 --version          # propertee2 <버전> (musl-static)
 echo 'PRINT("hello", 1 + 2)' > /tmp/hello.tee
 ./dist/propertee2-linux-x86_64 /tmp/hello.tee     # hello 3
 ```
+
+aarch64 서버에서는 `propertee2-linux-aarch64`로 같은 명령을 돌린다(다른 아키텍처의 바이너리는 `Exec format
+error`로 실행되지 않는다).
 
 `.sha256`에는 파일 이름만 들어 있어(바이너리와 함께 옮겨 그 옆에서 검사한다) `dist/` 안에서 검사한다 —
 저장소 루트에서 `sha256sum -c dist/…`를 돌리면 파일을 찾지 못한다. gnu 바이너리가 타깃에서

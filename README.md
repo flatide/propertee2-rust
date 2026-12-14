@@ -110,9 +110,9 @@ debugger-console sessions, and an independent review round of 5,261 cases; relea
 validated the same way against the 0.35.0 jar ([`CHANGELOG.md`](CHANGELOG.md)).
 
 Not yet checked by a person: the playground in Safari and Firefox, a real VS Code session against
-the binary, the Linux binaries on a Linux host (the musl build is cross-built on macOS; the gnu
-build needs a Linux build machine), and `--show-shell` and `:list` at `debug>` on a real terminal
-(both were compared with the jar through pipes and a pseudo-terminal). The 0.2.0 playground was checked in Chrome 154 on macOS, but
+the binary, the Linux binaries on a Linux host (the x86_64 and aarch64 musl builds are cross-built
+on macOS; the gnu build needs a Linux build machine), and `--show-shell` and `:list` at `debug>` on
+a real terminal (both were compared with the jar through pipes and a pseudo-terminal). The 0.2.0 playground was checked in Chrome 154 on macOS, but
 by Claude, the agent that led that update, through browser automation — not by a person: every
 sample, an `on error` handler and Stop inside it, columns counted from 1, the debugger, the help
 in English and Korean, wide characters lining up, and the stack budgets on the main thread and in
@@ -158,8 +158,8 @@ Build a binary to hand out with `sh build-linux.sh` instead: it remaps both, so 
 `dist/` (`propertee2-macos-<arch>` on macOS, the Linux binaries) contain no local path.
 
 A closed network gets the built binary, not the source: the Linux deployables (a glibc build made
-on Linux, and a fully static musl build that also cross-builds on macOS) and the wasm build are
-described in [`BUILD.md`](BUILD.md).
+on Linux, and fully static musl builds for x86_64 and aarch64 that cross-build on any build
+machine, macOS included) and the wasm build are described in [`BUILD.md`](BUILD.md).
 
 ### Run a script
 
@@ -486,12 +486,12 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 BSD 3-Clause License. See [`LICENSE`](LICENSE).
 
 The build outputs also contain third-party code: the five crates from crates.io and the Rust
-standard library, and in the static Linux binary LLVM's libunwind and musl libc. Their license
-notices are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES), which `build-linux.sh` and
+standard library, and in the static Linux binaries (x86_64, aarch64) LLVM's libunwind and musl
+libc. Their license notices are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES), which `build-linux.sh` and
 `build-wasm.sh` copy next to their outputs (`dist/`, `dist/wasm/`); distribute it with them.
 `tools/third-party-notices.py` writes `THIRD-PARTY-NOTICES` from the license files of the crates
 `Cargo.lock` pins and the Rust toolchain's notices. The Rust toolchain does not ship musl's own
-`COPYRIGHT` file, so before the static binary is handed out, add it with `python3
+`COPYRIGHT` file, so before the static binaries are handed out, add it with `python3
 tools/third-party-notices.py --musl-copyright <musl 1.2.5's COPYRIGHT>` before `sh build-linux.sh`,
 or run `sh build-linux.sh` again afterwards: the tool rewrites only the root file, and the script
 copies it into `dist/`.

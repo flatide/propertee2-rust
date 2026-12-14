@@ -90,9 +90,9 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 비교해 검증했다. 0.1.0도 0.35.0 jar와 같은 방식으로 검증했다([`CHANGELOG.md`](CHANGELOG.md)).
 
 사람이 아직 확인하지 않은 것: Safari와 Firefox에서의 플레이그라운드, 바이너리를 쓰는 실제 VS Code 세션, Linux
-호스트에서의 Linux 바이너리(musl 빌드는 macOS에서 교차 빌드했고, gnu 빌드는 Linux 빌드 머신이 필요하다), 그리고
-실제 터미널에서의 `--show-shell`과 `debug>`의 `:list`(둘 다 파이프와 의사 터미널로 jar와 비교했다). 0.2.0
-플레이그라운드는 macOS의 Chrome 154에서 확인했지만, 사람이 아니라 그 갱신을 이끈 에이전트(Claude)가 브라우저
+호스트에서의 Linux 바이너리(x86_64·aarch64 musl 빌드는 macOS에서 교차 빌드했고, gnu 빌드는 Linux 빌드 머신이
+필요하다), 그리고 실제 터미널에서의 `--show-shell`과 `debug>`의 `:list`(둘 다 파이프와 의사 터미널로 jar와
+비교했다). 0.2.0 플레이그라운드는 macOS의 Chrome 154에서 확인했지만, 사람이 아니라 그 갱신을 이끈 에이전트(Claude)가 브라우저
 자동화로 했다: 모든 샘플, `on error` 핸들러와 그 안에서의 Stop, 1부터 세는 열, 디버거, 영어·한국어 도움말, 넓은
 문자의 줄 맞춤, 메인 스레드와 전용 워커의 스택 예산. 0.3.0에서 플레이그라운드는 함수 설명과 강조할 빌트인
 목록(`HAS_KEY`, `GET`)만, 0.4.0에서는 같은 곳(`STOP_THREAD`, `KILL_THREAD`)과 키워드 바(`on stop`)만 바뀌었고,
@@ -132,7 +132,7 @@ cargo build --release --locked -p propertee-cli   # -> target/release/propertee2
 `propertee2-macos-<arch>`, 그리고 Linux 바이너리)에는 로컬 경로가 없다.
 
 폐쇄망에는 소스가 아니라 빌드한 바이너리를 반입한다. Linux 배포용 산출물(Linux에서 만드는 glibc 동적 빌드,
-macOS에서도 교차 빌드되는 완전 정적 musl 빌드)과 wasm 빌드는 [`BUILD.md`](BUILD.md)에 있다.
+어느 빌드 머신에서나 교차 빌드되는 x86_64·aarch64 완전 정적 musl 빌드)과 wasm 빌드는 [`BUILD.md`](BUILD.md)에 있다.
 
 ### 스크립트 실행
 
@@ -429,7 +429,7 @@ fixture 189개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
 BSD 3-Clause License. [`LICENSE`](LICENSE) 참고.
 
 빌드 산출물에는 서드파티 코드도 들어 있다: crates.io의 크레이트 5개와 Rust 표준 라이브러리, 그리고 정적 Linux
-바이너리에는 LLVM libunwind와 musl libc. 그 라이선스 고지는 [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES)에
+바이너리(x86_64, aarch64)에는 LLVM libunwind와 musl libc. 그 라이선스 고지는 [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES)에
 있고, `build-linux.sh`와 `build-wasm.sh`가 산출물 옆(`dist/`, `dist/wasm/`)에 복사한다 — 배포할 때 함께
 넘긴다. `tools/third-party-notices.py`가 `Cargo.lock`이 고정한 크레이트의 라이선스 파일과 Rust 툴체인의 고지로 만든다. Rust
 툴체인에는 musl 자신의 `COPYRIGHT` 파일이 없으므로, 정적 바이너리를 넘기기 전에

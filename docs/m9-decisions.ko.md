@@ -226,8 +226,11 @@ sh build-wasm.sh && python3 -m http.server 8000   # 저장소 루트에서
 
 ### 3. musl 바이너리를 Linux 호스트에서
 
-musl 바이너리(`build-linux.sh`가 `dist/propertee2-linux-x86_64`로 복사한다)는 macOS에서 rust-lld로 교차
-빌드되고 `file`로 `static-pie`임을 확인했을 뿐, 한 번도 실행하지 않았다.
+musl 바이너리(`build-linux.sh`가 `dist/propertee2-linux-x86_64`와 `dist/propertee2-linux-aarch64`로 복사한다)는
+macOS에서 rust-lld로 교차 빌드되고 `file`로 형식(x86_64는 `static-pie`, aarch64는 `statically linked`)을
+확인했을 뿐, 한 번도 실행하지 않았다. aarch64 바이너리(2026-12-14 추가)는 테스트까지 aarch64 musl로
+컴파일되는 것(`cargo check --workspace --all-targets --target aarch64-unknown-linux-musl`)도 확인했다. 아래를
+x86_64 서버와 aarch64 서버에서 각각 그 아키텍처의 바이너리로 돌린다.
 
 ```sh
 file propertee2-linux-x86_64              # ELF 64-bit ... static-pie linked

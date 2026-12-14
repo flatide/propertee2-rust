@@ -19,9 +19,9 @@ Everything comes from local files (no network):
     that file leaves out, from COPYRIGHT.html;
   - libm's notice (COPYRIGHT.html's newest libm entry) when compiler_builtins, an in-tree crate,
     has libm's math routines in it;
-  - for the static musl binary, COPYRIGHT.html's src/llvm-project entry (the self-contained
-    libunwind.a it links);
-- musl libc's COPYRIGHT (the static binary links the toolchain's self-contained libc.a): the Rust
+  - for the static musl binaries, COPYRIGHT.html's src/llvm-project entry (the self-contained
+    libunwind.a they link);
+- musl libc's COPYRIGHT (the static binaries link the toolchain's self-contained libc.a): the Rust
   toolchain does not ship it. Pass the file of the musl release libc.a reports (its
   __libc_version) with --musl-copyright; without it, that section says the file is missing.
 
@@ -42,9 +42,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'THIRD-PARTY-NOTICES')
 WIDTH = 80
 # The targets of the outputs: build-linux.sh's host binary (macOS or Linux), its static musl
-# binary, and build-wasm.sh's engine. The standard library of every one installed is read.
-HOSTS = ['aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu']
-MUSL = 'x86_64-unknown-linux-musl'
+# binaries, and build-wasm.sh's engine. The standard library of every one installed is read.
+HOSTS = ['aarch64-apple-darwin', 'x86_64-apple-darwin', 'x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu']
+MUSL = ['x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl']
+# build-linux.sh's name of each static binary: propertee2-linux-<arch>
+STATIC = [f'propertee2-linux-{t.split("-")[0]}' for t in MUSL]
+STATIC_ONLY = ' and '.join(STATIC) + ' only'
 WASM = 'wasm32-unknown-unknown'
 LICENSE_FILE = re.compile(r'^(COPYING|COPYRIGHT|LICEN[CS]E|NOTICE|UNLICENSE)', re.I)
 
@@ -275,8 +278,8 @@ def main():
         full_page = f.read()
     library, full = crate_entries(library_page), crate_entries(full_page)
 
-    installed = [t for t in HOSTS + [MUSL, WASM] if os.path.isdir(os.path.join(sysroot, 'lib', 'rustlib', t, 'lib'))]
-    for t in (MUSL, WASM):
+    installed = [t for t in HOSTS + MUSL + [WASM] if os.path.isdir(os.path.join(sysroot, 'lib', 'rustlib', t, 'lib'))]
+    for t in MUSL + [WASM]:
         if t not in installed:
             fail(f'the toolchain has no standard library for {t} (rustup target add {t})')
     if not any(t in installed for t in HOSTS):
@@ -309,11 +312,20 @@ def main():
             fail(f'{p["name"]} {p["version"]} has no license file')
         deps.append((p['name'], p['version'], p['license'], d, files))
 
-    libc = os.path.join(sysroot, 'lib', 'rustlib', MUSL, 'lib', 'self-contained', 'libc.a')
-    member = os.path.exists(libc) and (ar_member(libc, 'version.lo') or ar_member(libc, 'version.o'))
-    m = member and re.search(rb'(\d+\.\d+\.\d+)\x00', member)
-    musl_version = m.group(1).decode() if m else 'of an unknown version'
-    libunwind = os.path.exists(os.path.join(sysroot, 'lib', 'rustlib', MUSL, 'lib', 'self-contained', 'libunwind.a'))
+    def self_contained(target, name):
+        return os.path.join(sysroot, 'lib', 'rustlib', target, 'lib', 'self-contained', name)
+
+    def musl_version_of(target):
+        libc = self_contained(target, 'libc.a')
+        member = os.path.exists(libc) and (ar_member(libc, 'version.lo') or ar_member(libc, 'version.o'))
+        m = member and re.search(rb'(\d+\.\d+\.\d+)\x00', member)
+        return m.group(1).decode() if m else 'of an unknown version'
+
+    musl_versions = {musl_version_of(t) for t in MUSL}
+    if len(musl_versions) > 1:
+        fail(f'the self-contained libc.a of {" and ".join(MUSL)} are different musl releases: {", ".join(sorted(musl_versions))}')
+    musl_version = musl_versions.pop()
+    libunwind = all(os.path.exists(self_contained(t, 'libunwind.a')) for t in MUSL)
     llvm = None
     if libunwind:
         i = full_page.find('<code>src/llvm-project</code>')
@@ -326,7 +338,7 @@ def main():
     n.add(heading(title, '='))
     n.add(wrap('These are the license notices of the code in the build outputs of propertee-rust: '
                'the propertee2 binaries that build-linux.sh writes to dist/ (propertee2-linux-gnu, '
-               'propertee2-linux-x86_64, propertee2-macos-<arch>) and the wasm engine that build-wasm.sh '
+               f'{", ".join(STATIC)}, propertee2-macos-<arch>) and the wasm engine that build-wasm.sh '
                'writes to dist/wasm/ (propertee.wasm; the glue propertee.js is propertee-rust\'s own '
                'code). Both scripts copy this file next to their outputs. The license files of each '
                'component follow verbatim; a text that appears more than once is given once and referred to.') + '\n')
@@ -334,9 +346,9 @@ def main():
     contents += [f'       {name} {ver} ({lic})' for name, ver, lic, _, _ in deps]
     contents.append(f'  3. The Rust standard library {rust_version} and its crates, every output')
     if libunwind:
-        contents.append('  4. LLVM libunwind, propertee2-linux-x86_64 only')
+        contents.append(f'  4. LLVM libunwind, {STATIC_ONLY}')
     musl_section = 5 if libunwind else 4
-    contents.append(f'  {musl_section}. musl libc {musl_version}, propertee2-linux-x86_64 only')
+    contents.append(f'  {musl_section}. musl libc {musl_version}, {STATIC_ONLY}')
     n.add('\n'.join(contents) + '\n')
     n.add(wrap(f'Generated by tools/third-party-notices.py from LICENSE, the license files of the crates '
                f'Cargo.lock pins and the share/doc/rust/ directory of the Rust {rust_version} toolchain '
@@ -417,9 +429,9 @@ def main():
 
     if libunwind:
         n.add(heading(f'4. LLVM libunwind (Rust {rust_version})', '='))
-        n.add(wrap(f'propertee2-linux-x86_64 links the libunwind.a of the toolchain\'s self-contained objects for '
-                   f'{MUSL} (LLVM\'s libunwind). The toolchain\'s share/doc/rust/COPYRIGHT.html states for '
-                   f'its source, src/llvm-project:') + '\n')
+        n.add(wrap(f'{" and ".join(STATIC)} link the libunwind.a of the toolchain\'s self-contained objects for '
+                   f'{" and ".join(MUSL)} (LLVM\'s libunwind). The toolchain\'s share/doc/rust/COPYRIGHT.html '
+                   f'states for its source, src/llvm-project:') + '\n')
         n.add('\n'.join('    ' + line if line else '' for line in llvm) + '\n')
         for spdx in spdx_ids([line.split('License: ', 1)[1] for line in llvm if 'License: ' in line]):
             path = os.path.join(doc, 'licenses', f'{spdx}.txt')
@@ -428,9 +440,9 @@ def main():
             n.license_text(f'licenses/{spdx}.txt', text_of(path))
 
     n.add(heading(f'{musl_section}. musl libc {musl_version}', '='))
-    n.add(wrap(f'propertee2-linux-x86_64 links musl libc {musl_version} statically: the libc.a and crt '
-               f'objects of the toolchain\'s self-contained objects for {MUSL} (the version is libc.a\'s '
-               f'__libc_version).') + '\n')
+    n.add(wrap(f'{" and ".join(STATIC)} link musl libc {musl_version} statically: the libc.a and crt '
+               f'objects of the toolchain\'s self-contained objects for {" and ".join(MUSL)} (the version is '
+               f'libc.a\'s __libc_version).') + '\n')
     if args.musl_copyright:
         n.license_text('COPYRIGHT of musl', text_of(args.musl_copyright))
     else:
