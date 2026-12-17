@@ -16,8 +16,8 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.6.1`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.41.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.55.0`).
+  language specification it implements (`0.42.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.56.0`).
 
 ## Adding the dependency
 
@@ -461,19 +461,24 @@ the potentially blocking ones through its blocking path (off the baton natively)
   throws no `AccessDeniedException` for it).
 - **Listings.** `LIST_DIR(path)` calls `list_dir`; `LIST_DIR(path, pattern)` calls
   `list_dir_matching(path, Some(pattern))`; `LIST_DIR_NAMES(path[, pattern])` calls
-  `list_dir_names(path, None | Some(pattern))`. The builtins check the pattern first (an empty
-  one, one with a `/`, one that is not a glob are error Results before the provider is asked).
-  The default `list_dir_matching` keeps, in the provider's order, the entries of `list_dir` whose
-  name — normalized as Java's `Path.of` does, so `a//b` is `a/b` and a trailing `/` goes —
-  matches `host::Glob::new(pattern)` (Java's glob syntax; `*` goes through the matcher like any
-  pattern; a name containing NUL is an `InvalidInput` error), and the default `list_dir_names`
+  `list_dir_names(path, None | Some(pattern))`. A pattern can hold several globs separated by `,`
+  or `;` (spec v0.42.0), and the provider receives the script's string as it is. The builtins
+  check the pattern first (an empty one, one with a `/`, one of several left empty, one that is
+  not a glob are error Results before the provider is asked). The default `list_dir_matching`
+  keeps, in the provider's order, the entries of `list_dir` whose name — normalized as Java's
+  `Path.of` does, so `a//b` is `a/b` and a trailing `/` goes — matches
+  `host::NamePattern::new(pattern)`: any one of the globs `NamePattern::split` finds in it, each a
+  `host::Glob::new` (Java's glob syntax; `*` goes through the matcher like any pattern; a name
+  containing NUL is an `InvalidInput` error), and the default `list_dir_names`
   returns those entries, links followed. So a provider written for 0.1.0, which implements only
   `list_dir`, keeps working; `DefaultPlatform` overrides both (one examination per entry, an
   `lstat` only for the names). A `DirEntry`'s `kind` is `"file"`, `"dir"` or `"link"`: a link
   `LIST_DIR` cannot follow, or any link in `LIST_DIR_NAMES` (`size` is not used there). A
-  provider that restricts paths overrides the two as well, as it does `read_at`. `host::Glob`
+  provider that restricts paths overrides the two as well, as it does `read_at`.
+  `host::NamePattern` (`new`, `matches`, `split` — Java's `host/NamePattern`), `host::Glob`
   (`new`, `plain`, `matches`; `canonical`, not on wasm32) and `host::GlobError` (`description()`)
-  are public for a provider that matches names itself.
+  are public for a provider that matches names itself: it reads the pattern with
+  `NamePattern::new`, as `DefaultPlatform` does.
 - **Clock.** `VirtualClock::new(wall_base_ms, offset_minutes)` makes `SLEEP` instant and
   deterministic (the executor jumps it forward whenever only sleepers can move the run): handy
   for tests. `SystemClock` resolves the zone from `TZ`, else `/etc/localtime`, else UTC.

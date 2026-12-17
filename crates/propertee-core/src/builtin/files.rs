@@ -22,7 +22,7 @@ use super::args::{arg, array, elements, string, text};
 use super::json::{json_text, parsed_json};
 use super::{Builtins, BuiltinsConfig, Kind};
 use crate::error::TeeError;
-use crate::host::{file_error_message, DirEntry, Glob, PlatformProvider};
+use crate::host::{file_error_message, DirEntry, Glob, NamePattern, PlatformProvider};
 use crate::value::lines::{LazyLines, LinesIo, LinesStat, DEFAULT_LOAD_LIMIT, DEFAULT_MAX_LINE};
 use crate::value::text::fits;
 use crate::value::{result, Obj, Text, Value};
@@ -156,7 +156,9 @@ fn io_result(r: io::Result<Value>) -> Value {
 
 /// Java `patternProblem`: why a `LIST_DIR` / `LIST_DIR_NAMES` name pattern cannot be used, or
 /// `None` when it can. A pattern is a glob over entry names, so an empty one or one with `/`
-/// could never match: an error Result says so rather than an empty listing.
+/// could never match: an error Result says so rather than an empty listing. It may hold several
+/// patterns separated by `,` or `;` (spec v0.42.0, [`NamePattern`]); none of them may be empty,
+/// and one that is not well formed is named alone.
 fn pattern_problem(name: &str, pattern: &str) -> Option<String> {
     if pattern.is_empty() {
         return Some(format!("{name}() pattern must not be empty"));
@@ -164,7 +166,15 @@ fn pattern_problem(name: &str, pattern: &str) -> Option<String> {
     if pattern.contains('/') {
         return Some(format!("{name}() pattern is matched against entry names and cannot contain a slash: {pattern}"));
     }
-    Glob::new(pattern).err().map(|e| format!("{name}() invalid pattern {pattern}: {}", e.description()))
+    for one in NamePattern::split(pattern) {
+        if one.is_empty() {
+            return Some(format!("{name}() pattern holds an empty pattern: {pattern}"));
+        }
+        if let Err(e) = Glob::new(&one) {
+            return Some(format!("{name}() invalid pattern {one}: {}", e.description()));
+        }
+    }
+    None
 }
 
 /// The optional pattern argument of `LIST_DIR` / `LIST_DIR_NAMES`: a string (a runtime error

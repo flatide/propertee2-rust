@@ -5,8 +5,29 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows `propertee2-java` Release 0.56.0 (`fb7d54a`), which implements specification v0.42.0
+(ProperTee `52c0c20`): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in one. No
+grammar change; 190 fixtures (`196_list_dir_patterns` new).
+
 ### Added
 
+- **Several name patterns in one (spec v0.42.0).** The `pattern` of `LIST_DIR` and
+  `LIST_DIR_NAMES` can hold several globs separated by `,` or `;` —
+  `LIST_DIR("/some", "*.txt, *.png")` — and an entry is kept when its name matches any one of
+  them, listed once and sorted by name. Spaces next to a separator belong to neither pattern;
+  inside `{...}` a comma still separates alternatives and `;` is a character, inside `[...]` both
+  are characters; `\,` and `\;` match the characters themselves. One of them left empty is an error
+  Result (`LIST_DIR() pattern holds an empty pattern: *.txt,`), and one that is not well formed is
+  named alone (`LIST_DIR() invalid pattern [a-: Missing ']`). This changes an existing script only
+  if its pattern used `,` or `;` outside braces and sets to match that character in a name.
+- **`host::NamePattern`** (Java `host/NamePattern`): `split`, `new` and `matches`. The builtins'
+  check, the default `PlatformProvider::list_dir_matching` and `DefaultPlatform`'s listing use it.
+  A provider that overrides `list_dir_matching` receives the script's string as it is; one that
+  matches names itself reads it with `NamePattern::new`.
+- The playground's function reference describes the new form (English and Korean, from
+  propertee-js `7204768`).
+- Tests: fixture `196_list_dir_patterns`, Java's `NamePatternTest` (`tests/host_name_pattern.rs`)
+  and its two new `ListDirTest` tests; the parser references regenerated with the 0.56.0 jar.
 - **A static binary for aarch64 (arm64) Linux, `dist/propertee2-linux-aarch64`.** `build-linux.sh`
   (and `--musl-only`) now cross-builds `aarch64-unknown-linux-musl` next to
   `x86_64-unknown-linux-musl` on every build machine, linked by rust-lld as the x86_64 binary is
@@ -19,6 +40,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **On macOS, `LIST_DIR(d, "*")` leaves out a name holding a cluster with no composed form of
+  one character** (`x` + U+0301, an emoji with a skin tone), as `"*.txt"` always did: as in Java
+  0.56.0, `*` now goes through the matcher like any pattern, where before Java's
+  `Files.newDirectoryStream` (and this runtime with it) listed every entry for it.
+  `LIST_DIR(d)` still lists every name, and nothing changes on Linux.
+- `SPEC_VERSION` is 0.42.0 and `JAVA_BASELINE` 0.56.0. `dist/wasm` is rebuilt, so the playground
+  runs the new engine; the native binaries in `dist/` are 0.6.1's until the next release.
 - `THIRD-PARTY-NOTICES` names both static binaries for LLVM libunwind and musl libc, and reads the
   standard library of `aarch64-unknown-linux-musl` (and of `aarch64-unknown-linux-gnu`, where it
   is installed) with the other targets; `tools/third-party-notices.py` needs both musl targets

@@ -22,8 +22,14 @@
 //!   a grapheme cluster by its composed form: `한*` finds the name whether it is stored composed
 //!   or as jamo, and `?` takes `e` + U+0301 as one character — but a cluster with no composed
 //!   form of one character (`x` + U+0301, an emoji with a skin tone, `\r\n`) matches no class
-//!   at all, so on macOS `*.txt` does not list such a name, while `*` alone, for which Java
-//!   builds no matcher, does. The module `canon` has the details, and the oddities.
+//!   at all, so on macOS `*.txt` does not list such a name, and since Java 0.56.0 `*` alone
+//!   does not either (`LIST_DIR` without a pattern does; before 0.56.0 Java built no matcher
+//!   for `*` and listed everything). The module `canon` has the details, and the oddities.
+//!
+//! A `LIST_DIR` pattern can hold several globs (spec v0.42.0): [`NamePattern`] splits it and
+//! matches a name against each.
+//!
+//! [`NamePattern`]: super::NamePattern
 //!
 //! Deviations from Java, all in patterns whose expression is read as something else than the
 //! glob says, or that Java cannot get through:

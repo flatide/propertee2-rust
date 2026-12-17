@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wasm conformance harness: the 189 fixtures of crates/propertee-core/tests/fixtures run through
+// Wasm conformance harness: the 190 fixtures of crates/propertee-core/tests/fixtures run through
 // web/propertee.js + propertee.wasm in Node, compared byte for byte with `.expected` — the same
 // files and host injections as crates/propertee-core/tests/conformance.rs (`engine_for`), with
 // file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util.
@@ -117,10 +117,13 @@ const FIXTURE_LIST = [
     // what every runtime must agree on though no spec version changed it (Java 0.53.0): TO_STRING
     // and a computed key are the value's display text; type errors name types as TYPE_OF does
     '194_value_text', '195_error_operand_types',
+    // spec v0.42.0: several LIST_DIR / LIST_DIR_NAMES name patterns in one (host-injected testDir)
+    '196_list_dir_patterns',
 ];
 
 /** Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property. */
-const TEMP_DIR_FIXTURES = ['85_file_io', '124_read_json_file', '125_read_file_write_json', '138_file_lines', '140_list_dir_pattern'];
+const TEMP_DIR_FIXTURES = ['85_file_io', '124_read_json_file', '125_read_file_write_json', '138_file_lines', '140_list_dir_pattern',
+    '196_list_dir_patterns'];
 /** The only fixture saved without a final newline (a file artifact, not a behavior difference). */
 const NO_TRAILING_NEWLINE_ARTIFACT = '86_props_object';
 /** conformance.rs `VirtualClock::new(1_760_000_000_000, 540)`. */
@@ -483,8 +486,8 @@ const SMOKE = {
         eq(again.ok, outcome.ok, 'second run behaves the same');
     },
 
-    'all 189 fixtures are listed': async () => {
-        eq(FIXTURE_LIST.length, 189, 'count');
+    'all 190 fixtures are listed': async () => {
+        eq(FIXTURE_LIST.length, 190, 'count');
         const onDisk = fs.readdirSync(FIXTURES).filter(f => f.endsWith('.tee')).map(f => f.slice(0, -4)).sort();
         eq(onDisk, [...FIXTURE_LIST].sort(), 'directory vs list');
         for (const name of FIXTURE_LIST) assert(fs.existsSync(path.join(FIXTURES, `${name}.expected`)), `${name}.expected`);

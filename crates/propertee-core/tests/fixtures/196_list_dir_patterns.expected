@@ -1,0 +1,25 @@
+[ ' lead.txt', '[x].png', 'a.txt', 'b.png', 'e,f.txt', 'g;h.txt' ]
+[ '[x].png', 'b.png', 'c.jpg' ]
+[ 'c.jpg', 'd.csv', 'sub' ]
+d.csv file 5
+sub dir 0
+[ 'a.txt', 'c.jpg' ]
+[ '[x].png', 'b.png', 'c.jpg', 'd.csv' ]
+[ ' lead.txt' ]
+[ ' lead.txt', 'd.csv' ]
+[ ' lead.txt', 'a.txt', 'd.csv', 'e,f.txt', 'g;h.txt' ]
+[ '[x].png', 'b.png', 'c.jpg', 'd.csv' ]
+[ 'g;h.txt' ]
+[ 'e,f.txt', 'g;h.txt' ]
+[ 'e,f.txt', 'g;h.txt' ]
+[]
+[ '[x].png', 'notes' ]
+[ 'd.csv' ]
+[]
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() pattern holds an empty pattern: *.txt,' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR_NAMES() pattern holds an empty pattern: ;*.txt' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() pattern holds an empty pattern: *.txt, ,*.png' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() pattern holds an empty pattern: ,' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() invalid pattern [a-: Missing ']' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR_NAMES() invalid pattern {a,b: Missing '}' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR_NAMES() pattern is matched against entry names and cannot contain a slash: *.txt,in/*.png' }

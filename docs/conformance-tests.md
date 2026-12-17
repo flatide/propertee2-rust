@@ -1,11 +1,11 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.55.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.56.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **189쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **190쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 189개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 189개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 190개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 190개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 193개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 194개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 189개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 190개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-12, 0.6.1 — Java 0.55.0을 따름; jar 0.55.0):
+현재 결과(2026-12-17, 0.6.1 뒤의 `main` — Java 0.56.0을 따름; jar 0.56.0):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.6 s)과
+  `--test-threads=1`(48.6 s) 모두 194/194 통과(fixture 196이 늘었다).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
+  검사 380/380(1,900 run, 43 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.56.0과 release `propertee2`로 `.tee` 192개(fixture 190개와 모듈 2개) 모두
+  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL 시나리오와 `--check`·`--show-result` 테스트 258개가 jar에
+  대고도 통과한다. 기록 말뭉치 126개가 그대로이고, 파서 참조 덤프 192개와 묶음 넷이 0.56.0 jar의 것과 같다.
+
+0.6.1 때의 결과(2026-12-12, 0.6.1 — Java 0.55.0을 따름; jar 0.55.0):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.4 s)과
   `--test-threads=1`(47.5 s) 모두 193/193 통과(Java 0.54.0의 `--check` 검사가 하나 늘었다).
@@ -128,7 +138,7 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 | `71_async_external` | 외부 함수 `SLOW_FETCH`, `SLOW_COMPUTE`, `SLOW_TIMEOUT` | `register_external_async`(바톤 반납 계약) | `host.external`(Promise로 응답) |
 | `72_shell`, `78_task_basic`, `80_task_unique_ids` | TaskRunner 없음 — `SHELL() requires a host-provided TaskRunner in this environment` | `Engine` 기본값 `UnsupportedTaskRunner` | 같은 기본값 |
 | `83_type_env` | ENV | 기본 플랫폼(`DefaultPlatform`) | `host.env` = `process.env` |
-| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
+| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern`, `196_list_dir_patterns` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
 | `73_keyword_ignore` | `if` 숨김 | `set_hidden_keywords(["if"])` | `cfg.hidden` |
 | `74_function_ignore`, `112_load_reject_dead_branch` | `SHELL` 무시 | `set_ignored_functions(["SHELL"])` | `cfg.ignored` |
 | `111_thread_ignored_function` | `blocked_fn` 무시 | `set_ignored_functions(["blocked_fn"])` | `cfg.ignored` |
@@ -621,6 +631,37 @@ Rust 쪽:
   `dap::a_null_message_is_skipped`는 0.53.0 jar에 대고도 통과한다). wasm 엔진이 JavaScript 호스트의 JSON에 답하는
   메시지(`cfg must be a JSON object, got null` 등)는 언어의 타입 이름이 아니라 JSON의 `null`로 적는다
   (`codec::kind`).
+
+## spec v0.42.0 `LIST_DIR` 이름 패턴 여러 개 (196)
+
+Java 0.56.0(`fb7d54a`)의 묶음이다(스펙은 ProperTee `52c0c20`). 문법은 바뀌지 않았다. `LIST_DIR`·
+`LIST_DIR_NAMES`의 `pattern`에 `,`나 `;`로 나눈 패턴 여러 개를 넣을 수 있고, 항목은 그중 하나에라도 맞으면
+한 번, 이름순으로 남는다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `196_list_dir_patterns` | (85처럼 `testDir` 주입) `,`·`;`로 나눈 패턴의 `LIST_DIR`(type·size)와 `LIST_DIR_NAMES`; 여러 패턴에 맞는 항목도 한 번, 이름순; 구분자 옆의 공백은 어느 패턴에도 속하지 않고, 그 밖의 공백(패턴 맨 앞, `\ `)은 이름의 글자; `{...}` 안의 `,`는 여전히 대안이고 `;`는 글자, `[...]` 안에서는 둘 다 글자; `\,`·`\;`는 그 글자; 맞는 것 없는 패턴은 아무것도 더하지 않음; 비어 있는 패턴(`*.txt,`, `;*.txt`, `*.txt, ,*.png`, `,`)은 `pattern holds an empty pattern: <전체>`, 형식이 틀린 패턴은 그 하나만 이름(`invalid pattern [a-: Missing ']`, `{a,b: Missing '}`), `/`는 전체를 이름 |
+
+Rust 쪽:
+
+- **`host::NamePattern`**(`host/name_pattern.rs`)이 Java `host/NamePattern`을 옮긴 것이다: `split`(구분자는
+  역슬래시 뒤나 `[...]`·`{...}` 안이 아닐 때만 — glob이 읽는 대로 역슬래시는 다음 글자를 가져가고, 집합은 첫 `]`까지,
+  중괄호는 중첩되지 않는다; 구분자 옆의 공백 U+0020만 버린다), `new`(패턴마다 이 플랫폼의 `Glob::new`), `matches`
+  (어느 하나라도). 빌트인의 패턴 검사(`builtin/files.rs`의 `pattern_problem`), `PlatformProvider`의 기본
+  `list_dir_matching`, 기본 플랫폼의 목록(`host/default/listing.rs`)이 모두 이것을 쓴다.
+- **`*`(macOS).** Java 0.56.0의 `DirListing`은 패턴을 `Files.newDirectoryStream(dir, glob)`에 넘기지 않고
+  `NamePattern`을 필터로 쓰므로, 매처를 만들지 않던 `*`도 이제 매처를 거친다. 정준 등가로 맞추는 macOS에서는
+  한 글자로 합쳐지는 형태가 없는 묶음(`x` + U+0301 등)이 든 이름이 `LIST_DIR(d, "*")`에서 빠진다(`LIST_DIR(d)`에는
+  나온다; 0.55.0 jar는 둘 다 나열했다). Rust도 그 지름길을 뺐다 — Java CHANGELOG에는 없는 변화지만 jar를 따른다
+  (`builtins_listdir.rs`의 `the_pattern_is_matched_as_the_platforms_jdk_does`). Linux의 매처에서 `*`는 모든 이름에
+  맞으므로 달라지는 것이 없다.
+- **검사.** Java `NamePatternTest`를 `tests/host_name_pattern.rs`로 옮기고(탭·NBSP, 중첩된 중괄호, 중괄호 안의 집합,
+  BMP 밖 글자를 더함), `ListDirTest`의 두 테스트를 `tests/builtins_listdir.rs`로 옮겼다(기본 플랫폼과 목록만 주는
+  provider가 같은 결과; 그 provider가 여러 패턴으로 거름). 0.56.0 jar와의 비교(macOS, 2026-12-17): 무작위 패턴
+  200,003개에서 Java `NamePattern.split`과 Rust `split`의 결과가 같았고, 특수 문자가 든 이름 20개짜리 디렉터리에
+  무작위 패턴 6,015개를 `LIST_DIR_NAMES`(그중 860개는 `LIST_DIR`도)로 돌린 6,875줄이 CLI에서 같았다(빈 패턴 에러
+  2,262, 형식 에러 1,864, 빈 `pattern` 642, `/` 2, 둘 이상 맞음 371). 파서 참조는 0.56.0 jar로 다시 만들었고
+  fixture 190개의 덤프와 묶음 셋은 그대로, 196의 덤프가 새로, fixture를 표본으로 쓰는 `adversarial`이 바뀌었다.
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 

@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.55.0(HEAD `85cf487`)을 옮긴 것으로,
-언어 명세 **v0.41.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.56.0(HEAD `fb7d54a`)을 옮긴 것으로,
+언어 명세 **v0.42.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,14 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.6.1 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.56.0(명세 v0.42.0)을 따른다. `LIST_DIR`와
+`LIST_DIR_NAMES`가 이름 패턴 여러 개를 한 번에 받는다 — `LIST_DIR("/some", "*.txt, *.png")` — 그 패턴은
+`host::NamePattern`이 Java의 `NamePattern`처럼 읽는다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-17에 0.56.0 jar와
+비교했다: fixture 190/190(네이티브와 wasm32 — 검사 380/380), CLI로 스크립트 192개 전부, CLI·REPL·`--check`·
+`--show-result` 시나리오 258개, 기록 말뭉치 126개, 파서 참조, 테스트 1,599개(doctest 20개). `NamePattern::split`은
+무작위 패턴 200,003개에서 Java와 같은 패턴을 주고, 무작위 패턴 6,015개의 목록이 jar와 같았다. 아래 목록은 0.6.1의
+것이다.
 
 **0.6.1**(2026-12-12). propertee2-java를 Release 0.53.0에서 0.55.0까지 따라간 판으로, 언어는 바뀌지 않았다(명세
 v0.41.0). Java 0.54.0이 0.6.0의 `propertee2 --check`를 사용법 텍스트까지 그대로 옮겨 갔고, 0.55.0은
@@ -356,7 +364,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 
 ```sh
 cargo test --workspace                                                # 모든 crate (테스트 1,551개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 189개: 실시간·가상 시계, poll 예산 1-16
+cargo test -p propertee-core --test conformance                       # fixture 190개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -380,7 +388,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 189개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 190개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

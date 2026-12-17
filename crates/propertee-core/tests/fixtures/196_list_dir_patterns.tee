@@ -1,0 +1,58 @@
+// LIST_DIR / LIST_DIR_NAMES: several name patterns in one, separated by , or ; (spec v0.42.0)
+// Uses ::testDir injected as builtin property
+
+dir = ::testDir + "/in"
+MKDIR(dir + "/sub")
+loop name in ["a.txt", "b.png", "c.jpg", "d.csv", "e,f.txt", "g;h.txt", " lead.txt", "[x].png", "notes"] do
+    WRITE_FILE(dir + "/" + name, name)
+end
+
+function names(entries) do
+    out = []
+    loop e in entries do
+        out = PUSH(out, e.name)
+    end
+    return out
+end
+
+// An entry is kept when its name matches any one of the patterns
+PRINT(names(UNWRAP(LIST_DIR(dir, "*.txt,*.png"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.png;*.jpg"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.csv,*.jpg;sub"))))
+loop e in UNWRAP(LIST_DIR(dir, "d.*;s*")) do
+    PRINT(e.name, e.type, e.size)
+end
+
+// It is listed once, in name order, however many of them match it
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.jpg,a.*,?.txt,*.j*"))))
+
+// Spaces next to a separator belong to neither pattern
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.png , *.jpg ;  *.csv"))))
+// Anywhere else a space is a character of the name, as it is after a backslash
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, " *.txt"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.csv, \\ *.txt"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.csv,  *.txt"))))
+
+// Inside braces a comma separates alternatives, as before, and a semicolon is a character;
+// inside a set both are characters
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.{png,jpg},d.*"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "{e;f,g;h}.txt"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "?[,;]?.txt"))))
+
+// After a backslash , and ; are the characters themselves
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "e\\,f.txt;g\\;h.txt"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "e,f.txt"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "\\[x].png,notes"))))
+
+// A pattern that matches nothing adds nothing
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.gif,*.csv"))))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "*.gif;*.bmp")))
+
+// One of them left empty, or not well formed, is an error Result
+PRINT(LIST_DIR(dir, "*.txt,"))
+PRINT(LIST_DIR_NAMES(dir, ";*.txt"))
+PRINT(LIST_DIR(dir, "*.txt, ,*.png"))
+PRINT(LIST_DIR(dir, ","))
+PRINT(LIST_DIR(dir, "*.txt,[a-"))
+PRINT(LIST_DIR_NAMES(dir, "*.txt; {a,b"))
+PRINT(LIST_DIR_NAMES(dir, "*.txt,in/*.png"))

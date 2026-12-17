@@ -95,7 +95,7 @@ fn check_agrees_with_start_on_every_fixture() {
         .filter_map(|file| file.strip_suffix(".tee").map(str::to_string))
         .collect();
     names.sort();
-    assert!(names.len() >= 189, "{} fixtures", names.len());
+    assert!(names.len() >= 190, "{} fixtures", names.len());
     let mut refused = 0;
     for name in &names {
         let source = std::fs::read_to_string(fixtures_dir().join(format!("{name}.tee"))).expect("fixture");

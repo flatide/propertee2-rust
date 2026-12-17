@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.55.0 (HEAD `85cf487`), implementing the language specification **v0.41.0** (the
+Release 0.56.0 (HEAD `fb7d54a`), implementing the language specification **v0.42.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +29,15 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.6.1 (unreleased, on `main`):** this tree follows propertee2-java Release 0.56.0
+(specification v0.42.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in
+one — `LIST_DIR("/some", "*.txt, *.png")` — read by `host::NamePattern` as Java's `NamePattern`
+reads them ([`CHANGELOG.md`](CHANGELOG.md)). Checked against the 0.56.0 jar on 2026-12-17: 190/190
+fixtures natively and on wasm32 (380/380 checks), all 192 scripts through the CLI, the 258 CLI,
+REPL, `--check` and `--show-result` scenarios, the 126 recorded corpora, the parser references,
+1,599 tests (20 doctests); `NamePattern::split` gives Java's patterns for 200,003 random ones, and
+6,015 random patterns list the same as the jar. The list below is 0.6.1's.
 
 Version **0.6.1** (2026-12-12) follows propertee2-java from Release 0.53.0 to 0.55.0, with no
 language change (specification v0.41.0). Java 0.54.0 took `propertee2 --check` over from 0.6.0,
@@ -402,7 +411,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 
 ```sh
 cargo test --workspace                                                # every crate (1,551 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 189 fixtures: real and virtual clock, poll budgets 1-16
+cargo test -p propertee-core --test conformance                       # the 190 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -429,7 +438,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 189 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 190 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both

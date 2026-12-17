@@ -18,10 +18,12 @@ pub mod default;
 pub mod glob;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod http;
+pub mod name_pattern;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use default::DefaultPlatform;
 pub use glob::{Glob, GlobError};
+pub use name_pattern::NamePattern;
 
 /// `FILE_INFO` data (Java `PlatformProvider.FileStat`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -237,23 +239,25 @@ pub trait PlatformProvider: Send + Sync {
     /// Sorted by name ascending.
     fn list_dir(&self, path: &str) -> io::Result<Vec<DirEntry>>;
     /// `LIST_DIR` with a name pattern (Java `listDir(path, pattern)`, spec v0.27.0): the entries
-    /// whose names match the glob `pattern` ([`Glob`]), or all of them for `None`. The default
-    /// filters [`list_dir`](Self::list_dir), so a provider that only lists keeps working;
+    /// whose names match `pattern` — a glob ([`Glob`]), or several separated by `,` or `;` (spec
+    /// v0.42.0; [`NamePattern`]) — or all of them for `None`. The default filters
+    /// [`list_dir`](Self::list_dir), so a provider that only lists keeps working;
     /// `DefaultPlatform` matches while it reads. `LIST_DIR` without a pattern still calls
     /// `list_dir`; a provider that restricts paths there overrides this and
-    /// [`list_dir_names`](Self::list_dir_names) too, as it does [`read_at`](Self::read_at).
-    /// The builtins have checked the pattern: one that is not a glob is an `InvalidInput` error
-    /// here.
+    /// [`list_dir_names`](Self::list_dir_names) too, as it does [`read_at`](Self::read_at). Such a
+    /// provider receives the script's `pattern` string as it is, so one that matches names itself
+    /// reads it with [`NamePattern::new`]. The builtins have checked the pattern: one that is not
+    /// well formed is an `InvalidInput` error here.
     fn list_dir_matching(&self, path: &str, pattern: Option<&str>) -> io::Result<Vec<DirEntry>> {
         let all = self.list_dir(path)?;
         let Some(pattern) = pattern else {
             return Ok(all);
         };
-        let glob = Glob::new(pattern).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
+        let names = NamePattern::new(pattern).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let mut out = Vec::with_capacity(all.len());
         for entry in all {
             // Java matches `Path.of(name)`
-            if glob.matches(&path_string(&entry.name)?) {
+            if names.matches(&path_string(&entry.name)?) {
                 out.push(entry);
             }
         }

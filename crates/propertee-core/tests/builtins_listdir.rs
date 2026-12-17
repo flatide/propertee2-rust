@@ -261,6 +261,43 @@ fn a_provider_that_only_lists_still_filters_and_names() {
     assert_eq!(calls, ["/virtual"; 4]);
 }
 
+/// Spec v0.42.0 (Java `severalPatternsListTheSameThroughBothProviders`): several patterns in
+/// one list the same through the default platform, which matches while it reads, and through
+/// a provider that only lists the same entries (the trait's default `list_dir_matching`).
+#[test]
+fn several_patterns_list_the_same_through_both_ways_of_matching() {
+    let dir = Dir::new();
+    for name in ["a.txt", "b.png", "c.csv", "d,e.txt"] {
+        fs::write(dir.path.join(name), name).unwrap();
+    }
+    fs::create_dir(dir.path.join("sub")).unwrap();
+    let script = "PRINT(UNWRAP(LIST_DIR(d, \"*.txt, *.png\")))\n\
+                  PRINT(UNWRAP(LIST_DIR_NAMES(d, \"s*;*.csv;d\\\\,e.*\")))\n\
+                  PRINT(LIST_DIR_NAMES(d, \"*.txt,\"))\n\
+                  PRINT(LIST_DIR(d, \"*.txt;[a-\"))\n";
+    let expected = "[ { \"name\": 'a.txt', \"type\": 'file', \"size\": 5 }, { \"name\": 'b.png', \"type\": 'file', \"size\": 5 }, { \"name\": 'd,e.txt', \"type\": 'file', \"size\": 7 } ]\n\
+                    [ { \"name\": 'c.csv', \"type\": 'file' }, { \"name\": 'd,e.txt', \"type\": 'file' }, { \"name\": 'sub', \"type\": 'dir' } ]\n\
+                    { \"status\": 'error', \"ok\": false, \"value\": 'LIST_DIR_NAMES() pattern holds an empty pattern: *.txt,' }\n\
+                    { \"status\": 'error', \"ok\": false, \"value\": 'LIST_DIR() invalid pattern [a-: Missing ']' }\n";
+    assert_eq!(dir.run(script), expected);
+    let listed = propertee_core::host::DefaultPlatform::new().list_dir(&dir.path.to_string_lossy()).unwrap();
+    let entries: Vec<(&str, &str, u64)> = listed.iter().map(|e| (e.name.as_str(), e.kind.as_str(), e.size)).collect();
+    let (out, _) = run_on(OnlyListDir::new(&entries), script);
+    assert_eq!(out, expected);
+}
+
+/// Java `aProviderThatOnlyListsFiltersBySeveralPatterns`.
+#[test]
+fn a_provider_that_only_lists_filters_by_several_patterns() {
+    let provider = OnlyListDir::new(&[("a.ice", "file", 1), ("b.txt", "file", 2), ("c.tee", "file", 3)]);
+    let (out, _) = run_on(provider, "PRINT(UNWRAP(LIST_DIR(d, \"*.ice; *.tee\")))\nPRINT(UNWRAP(LIST_DIR_NAMES(d, \"c*,b*\")))\n");
+    assert_eq!(
+        out,
+        "[ { \"name\": 'a.ice', \"type\": 'file', \"size\": 1 }, { \"name\": 'c.tee', \"type\": 'file', \"size\": 3 } ]\n\
+         [ { \"name\": 'b.txt', \"type\": 'file' }, { \"name\": 'c.tee', \"type\": 'file' } ]\n"
+    );
+}
+
 /// Spec v0.33.0: a file size or time past 32 bits is an integer, so sizes add up from 0 —
 /// before, a total over 2 GiB of files under 2 GiB each was "Integer overflow" unless it began
 /// at 0.0.
@@ -456,8 +493,10 @@ fn listings_sort_in_utf16_order() {
 /// The pattern is matched as the platform's JDK matches it: on macOS with canonical
 /// equivalence — a pattern finds a name whether it is stored composed or decomposed, `?` and
 /// `*` take a grapheme cluster by its composed form and do not get past one that has none of
-/// one character — and `*` alone, for which Java builds no matcher, lists everything. The
-/// macOS expectations are the jar's for the same directory; elsewhere a name is its code points.
+/// one character. Since Java 0.56.0 that holds for `*` alone too (it is matched like any other
+/// pattern; before, Java built no matcher for it and listed everything), and each of several
+/// patterns is matched so (spec v0.42.0). The macOS expectations are the 0.56.0 jar's for the
+/// same directory; elsewhere a name is its code points.
 #[test]
 fn the_pattern_is_matched_as_the_platforms_jdk_does() {
     let dir = Dir::new();
@@ -468,18 +507,20 @@ fn the_pattern_is_matched_as_the_platforms_jdk_does() {
         fs::write(dir.path.join(name), "").unwrap();
     }
     let script = "function names(r) do\n    out = []\n    loop e in UNWRAP(r) do\n        out = PUSH(out, e.name)\n    end\n    return JOIN(out, \"|\")\nend\n\
-                  loop p in [\"*\", \"*.txt\", \"\u{d55c}*\", \"\u{e9}*\", \"?.txt\", \"??.txt\", \"x*\", \"[!a-z]*\"] do\n    PRINT(p, names(LIST_DIR_NAMES(d, p)))\nend\n";
+                  loop p in [\"*\", \"*.txt\", \"\u{d55c}*\", \"\u{e9}*\", \"?.txt\", \"??.txt\", \"x*\", \"[!a-z]*\", \"*,x*\", \"plain.txt;x*\"] do\n    PRINT(p, names(LIST_DIR_NAMES(d, p)))\nend\n";
     if let Ok(path) = std::env::var("PROPERTEE_LISTDIR_SCRIPT") {
         fs::write(format!("{path}.canon"), script).unwrap(); // for running the same script through the jar
     }
     let [hangul, e, x, thumb, _] = names;
     let expected = if cfg!(target_os = "macos") {
         format!(
-            "* {e}|plain.txt|{x}|{hangul}|{thumb}\n*.txt {e}|plain.txt|{hangul}\n\u{d55c}* {hangul}\n\u{e9}* {e}\n?.txt {e}\n??.txt {hangul}\nx* {x}\n[!a-z]* {e}|{hangul}\n"
+            "* {e}|plain.txt|{hangul}\n*.txt {e}|plain.txt|{hangul}\n\u{d55c}* {hangul}\n\u{e9}* {e}\n?.txt {e}\n??.txt {hangul}\nx* {x}\n[!a-z]* {e}|{hangul}\n\
+             *,x* {e}|plain.txt|{x}|{hangul}\nplain.txt;x* plain.txt|{x}\n"
         )
     } else {
         format!(
-            "* {e}|plain.txt|{x}|{hangul}|{thumb}\n*.txt {e}|plain.txt|{x}|{hangul}|{thumb}\n\u{d55c}* \n\u{e9}* \n?.txt \n??.txt {e}|{x}|{thumb}\nx* {x}\n[!a-z]* {hangul}|{thumb}\n"
+            "* {e}|plain.txt|{x}|{hangul}|{thumb}\n*.txt {e}|plain.txt|{x}|{hangul}|{thumb}\n\u{d55c}* \n\u{e9}* \n?.txt \n??.txt {e}|{x}|{thumb}\nx* {x}\n[!a-z]* {hangul}|{thumb}\n\
+             *,x* {e}|plain.txt|{x}|{hangul}|{thumb}\nplain.txt;x* plain.txt|{x}\n"
         )
     };
     assert_eq!(dir.run(script), expected);

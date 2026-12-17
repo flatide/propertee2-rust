@@ -1,11 +1,13 @@
 //! `LIST_DIR` / `LIST_DIR_NAMES` over the real file system (Java `host/DirListing`, spec
-//! v0.27.0, v0.28.0): `Files.newDirectoryStream(dir[, glob])` and one `Files.readAttributes`
-//! per entry.
+//! v0.27.0, v0.28.0; several name patterns since v0.42.0): `Files.newDirectoryStream(dir[,
+//! filter])` and one `Files.readAttributes` per entry.
 //!
-//! - The stream's filter matches each entry's name ([`Glob`]) before anything of the entry is
-//!   read. The pattern `*` is no filter at all (`Files.newDirectoryStream` returns every entry
-//!   without building a matcher), which is not the same as matching `*` where the matcher
-//!   works on canonical equivalence (macOS).
+//! - The stream's filter matches each entry's name ([`NamePattern`]) before anything of the
+//!   entry is read. Since Java 0.56.0 every pattern is such a filter, `*` too: before, Java
+//!   passed the glob to `Files.newDirectoryStream(dir, glob)`, which builds no matcher for `*`
+//!   and returns every entry. Where the matcher works on canonical equivalence (macOS) `*` does
+//!   not match a name with a cluster that has no composed form of one character, so on macOS
+//!   `LIST_DIR(d, "*")` now leaves out such a name, which `LIST_DIR(d)` lists.
 //! - Java opens the directory with `open(O_RDONLY)` and `fdopendir`: a file where a directory
 //!   is expected is `NotDirectoryException`, unless it cannot even be opened for reading — then
 //!   that failure is the error. `std::fs::read_dir` asks the system for a directory, and Linux
@@ -17,7 +19,7 @@
 //! permission to read it) before `fdopendir` fails; here a FIFO is `Not a directory` at once.
 
 use super::nio::{self, Errno};
-use crate::host::{DirEntry, Glob};
+use crate::host::{DirEntry, NamePattern};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -60,10 +62,10 @@ fn each_entry(
     pattern: Option<&str>,
     mut examine: impl FnMut(String, &Path, &str) -> io::Result<()>,
 ) -> io::Result<()> {
-    // Files.newDirectoryStream(dir, glob): no matcher if all entries are required
-    let glob = match pattern {
-        None | Some("*") => None,
-        Some(pattern) => Some(Glob::new(pattern).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?),
+    // Java `DirListing.open`: Files.newDirectoryStream(dir), or with a filter of the NamePattern
+    let names = match pattern {
+        None => None,
+        Some(pattern) => Some(NamePattern::new(pattern).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?),
     };
     let read = fs::read_dir(nio::sys_path(normalized)).map_err(|e| {
         if nio::errno_is(&e, Errno::NotDirectory) {
@@ -75,7 +77,7 @@ fn each_entry(
     for entry in read {
         let entry = entry.map_err(|e| nio::path_error(&e, normalized))?;
         let name = nio::file_name_string(&entry.file_name());
-        if glob.as_ref().is_some_and(|glob| !glob.matches(&name)) {
+        if names.as_ref().is_some_and(|names| !names.matches(&name)) {
             continue;
         }
         let shown = nio::resolve(normalized, &name);

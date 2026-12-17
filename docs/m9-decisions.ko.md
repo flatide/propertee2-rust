@@ -10,6 +10,7 @@ B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
 (g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서, (k)는 그 뒤 스펙 v0.41.0(propertee2-java
 0.53.0)을 따라갈 때 정한 것의 기록이고, (l)은 `propertee2 --check`를 더할 때 정한 것이다(Java 0.54.0이 뒤따랐다).
+(m)은 스펙 v0.42.0(propertee2-java 0.56.0, `LIST_DIR` 이름 패턴 여러 개)을 따라갈 때 정한 것이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -962,3 +963,26 @@ HTTP의 `{"headers": null, "header": {...}}`는 더 이상 `header`로 넘어가
    `--check`와 함께 쓰면 `--show-result`의 사용법 에러가 난다. `JAVA_BASELINE`은 0.55.0이다.
 9. **버전 0.6.1 (2026-12-12).** 7과 8을 담은 포팅 커밋(`a86883e`)을 사용자 요청("릴리즈해줘")으로 0.6.1로
    릴리스했다. 언어도 공개 API도 깨지지 않고 CLI에 옵션이 하나 늘 뿐이라 패치 판이다. `dist/`는 모두 다시 빌드했다.
+
+## (m) 스펙 v0.42.0: `LIST_DIR` 이름 패턴 여러 개 (propertee2-java 0.56.0, 2026-12-17)
+
+사용자 요청("NamePattern.split과 fixture 196을 확인해서 반영")으로 옮겼다. 기준은 작업 중에 커밋·푸시된 스펙
+v0.42.0(ProperTee `52c0c20`), Java Release 0.56.0(`fb7d54a`, `dist/propertee2.jar`는 `dist/propertee2-0.56.0.jar`와
+같다), propertee-js `7204768`(플레이그라운드)이다. 시작할 때 떠 둔 세 저장소의 커밋 전 작업 사본과 내용이 같음을
+확인했다. 문법은 바뀌지 않았다.
+
+1. **`host::NamePattern`.** Java `host/NamePattern`을 같은 이름·같은 세 동작(`split`, `new`, `matches`)으로 옮겼다.
+   `split`은 Java처럼 글자 단위로 읽는다(Java의 UTF-16 단위와 결과가 같다 — 구분자와 괄호가 모두 ASCII라서).
+   `new`는 첫 번째 형식 에러를 `GlobError`로 돌려주고, 빈 패턴은 거부하지 않는다(Java처럼 — 빌트인이 먼저
+   거부한다). 빌트인 검사, `PlatformProvider`의 기본 `list_dir_matching`, 기본 플랫폼의 목록이 이것을 쓴다.
+2. **macOS의 `*`도 jar를 따른다.** Java 0.56.0은 `Files.newDirectoryStream(dir, glob)`(매처 없이 모두 돌려주는
+   `*` 지름길이 있다) 대신 `NamePattern` 필터를 쓰므로, macOS에서 `LIST_DIR(d, "*")`가 한 글자로 합쳐지지 않는
+   묶음이 든 이름을 빼게 되었다(0.55.0은 나열했다; 0.55.0·0.56.0 jar로 같은 디렉터리를 돌려 확인). Java
+   CHANGELOG에는 없는 변화이고, Rust도 지름길(`listing.rs`의 `Some("*") => None`)을 빼서 같아졌다. Linux에서는
+   달라지지 않는다. 의도한 것인지는 Java 쪽이 정할 일이라 사용자에게 알렸다.
+3. **플레이그라운드.** 매칭은 wasm 엔진(`Glob::plain`)이 하므로 페이지에는 JS `7204768`의 `LIST_DIR` 설명(영·한)과
+   예제만 옮겼다(JS 페이지의 `splitPatterns`는 JS 가상 파일 시스템의 것이라 옮길 것이 없다). 예제의 출력은
+   `true a.txt c.png`(네이티브로 확인).
+4. **릴리스가 아니다.** crate 버전은 0.6.1 그대로이고 `JAVA_BASELINE`은 0.56.0, `SPEC_VERSION`은 0.42.0이다.
+   `dist/wasm`은 다시 빌드했고(`pt_version`이 두 값을 담는다; Pages가 그것을 쓴다), 네이티브 `dist/` 바이너리는
+   다음 릴리스에서 다시 빌드한다.
