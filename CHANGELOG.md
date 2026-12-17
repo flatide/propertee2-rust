@@ -5,11 +5,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows `propertee2-java` Release 0.58.0 (`8c31a6f`). Its 0.57.0 (`00b2dfb`) implements
-specification v0.43.0 (ProperTee `99b48c5`): text files in an encoding other than UTF-8. No
-grammar change; 191 fixtures (`197_file_encodings` new). 0.58.0 changes no language: the
-debugger front ends catch up with script mode — `--show-shell` under `--dap`, `--show-result`
-under `-i`, in the REPL and under `--dap`, and values shown as JSON.
+## [0.8.0] - 2026-12-17
+
+Follows `propertee2-java` Release 0.58.0 (`8c31a6f`). Its 0.57.0 (`00b2dfb`) implements the
+language specification v0.43.0 (was v0.42.0; ProperTee `99b48c5`): text files in an encoding
+other than UTF-8. No grammar change; the conformance suite has the 191 fixtures of 0.57.0 (was
+190, `197_file_encodings` new), all passing byte for byte natively and on wasm32. 0.58.0 changes
+no language: the debugger front ends catch up with script mode — `--show-shell` under `--dap`,
+`--show-result` under `-i`, in the REPL and under `--dap`, and values shown as JSON. `dist/` is
+rebuilt: the two static Linux binaries, the macOS binary and the wasm engine are 0.8.0, and the
+playground on GitHub Pages runs that engine. The minor version goes up because scripts and tools
+can see the change: the last argument of the six text-file built-ins is now read (it was
+ignored), a file that is not valid UTF-8 fails with a new message, the REPL and the DAP server
+show values as JSON, and `--dap` no longer ignores what follows it.
 
 ### Added
 
@@ -90,9 +98,8 @@ under `-i`, in the REPL and under `--dap`, and values shown as JSON.
   (`propertee2: cannot read bad.tee: Input length = 1`).
 - On wasm the engine reads text files as bytes with `file.readAt` and decodes them itself (it no
   longer sends `file.read`), so a host's file that is not valid UTF-8 is reported as natively.
-- `SPEC_VERSION` is 0.43.0 and `JAVA_BASELINE` 0.58.0. `dist/wasm` is rebuilt (the encoding tables
-  make it about 48 KB larger, 30 KB with gzip), so the playground runs the new engine; the native
-  binaries in `dist/` are 0.7.0's until the next release.
+- `SPEC_VERSION` is 0.43.0 and `JAVA_BASELINE` 0.58.0; the crates are 0.8.0. The encoding tables
+  make the wasm engine about 48 KB larger (30 KB with gzip) and the native binaries about 75 KB.
 - Tests: Java 0.58.0's new `ReplTest`, `DapTest`, `CliTest` and `EngineSessionTest` cases, and
   the REPL, debugger and DAP expectations that showed values in the display form, re-recorded with
   the 0.58.0 jar; the DAP tests run against the jar too.

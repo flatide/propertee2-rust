@@ -30,55 +30,52 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.7.0 (unreleased, on `main`):** this tree follows propertee2-java Release 0.58.0. Its
-0.57.0 implements specification v0.43.0, in which `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
-`WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument —
+Version **0.8.0** (2026-12-17) follows propertee2-java from Release 0.56.0 to 0.58.0
+(specification v0.42.0 to v0.43.0). With 0.57.0, `READ_FILE`, `READ_LINES`, `FILE_LINES`,
+`WRITE_FILE`, `WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument —
 `READ_FILE(path, "EUC-KR")` — and nothing is replaced on the way: a file that is not valid in its
 encoding, UTF-8 included, is an error naming the line, and text the encoding cannot hold is not
-written ([`CHANGELOG.md`](CHANGELOG.md)). This runtime knows the six encodings every runtime
-knows (UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949), with the JDK's bytes for each;
-the jar takes about a hundred more (R-HOST-14). 0.58.0 changes no language: `--show-shell` works
-under `--dap` (`stderr` output events), `--show-result` under `-i`, in the REPL and under `--dap`,
-and the REPL, its debugger and the DAP server show values as JSON (`{"test":"hello"}`, `"hello"`)
-instead of in `PRINT`'s form. Checked against the 0.58.0 jar on 2026-12-17: 191/191 fixtures
-natively and on wasm32 (382/382 checks), all 193 scripts through the CLI, 311 CLI, REPL, debugger,
-`--check`, `--show-result` and DAP scenarios, every fixture through the REPL three ways (573
-cases: `-i --show-result`, and its lines typed in with and without `--show-result`), the 126
-recorded corpora, the parser references, 1,641 tests (23 doctests); and, for the encodings against
-the 0.57.0 jar, every one- and two-byte input and every BMP character of the five tables, 83,904
-random decodings, encodings and names against the jar's `TextEncoding`, and 447 random scripts
-through both command lines (their output and the 1,765 files they left). The list below is 0.7.0's.
+written ([`CHANGELOG.md`](CHANGELOG.md)). This runtime knows the six encodings every runtime knows
+(UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949), with the JDK's bytes for each; the jar
+takes about a hundred more (R-HOST-14). 0.58.0 changes no language: `--show-shell` works under
+`--dap` (`stderr` output events), `--show-result` under `-i`, in the REPL and under `--dap`, and
+the REPL, its debugger and the DAP server show values as JSON (`{"test":"hello"}`, `"hello"`)
+instead of in `PRINT`'s form. Measured on macOS arm64 against the 0.58.0 jar on OpenJDK 25.0.4.1
+(Homebrew), on 2026-12-17:
 
-Version **0.7.0** (2026-12-17) follows propertee2-java from Release 0.55.0 to 0.56.0
-(specification v0.41.0 to v0.42.0): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in
-one, separated by `,` or `;` — `LIST_DIR("/some", "*.txt, *.png")` — read by `host::NamePattern`
-as Java's `NamePattern` reads them ([`CHANGELOG.md`](CHANGELOG.md)). A pattern whose `,` or `;`
-was meant to match that character in a name now separates two patterns (`\,` and `\;` match it),
-and on macOS `LIST_DIR(d, "*")` now leaves out names whose clusters have no one-character composed
-form, as the 0.56.0 jar does (`LIST_DIR(d)` lists them). This release is also the first with a
-static binary for aarch64 Linux. Measured on macOS arm64 against the 0.56.0 jar on OpenJDK
-25.0.4.1 (Homebrew), on 2026-12-17:
-
-- **Conformance:** 190/190 fixtures byte-exact natively (the 194 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (380/380 checks in 1,900 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 192
+- **Conformance:** 191/191 fixtures byte-exact natively (the 195 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (382/382 checks in 1,910 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 193
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 192 fixture scripts and the adversarial set) are the 0.56.0 jar's
+  references (the dumps of the 193 fixture scripts and the adversarial set) are the 0.58.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,599 tests pass in the workspace, 20 of them doctests (4 more are ignored), with
-  Java's `NamePatternTest` and its new `ListDirTest` tests among them; the CLI, REPL,
-  debugger-console, `--check` and `--show-result` scenarios (258) also pass against the jar.
-- **Differential testing against Java:** `NamePattern::split` gives the parts Java's
-  `NamePattern.split` gives for 200,003 random patterns, and `LIST_DIR` and `LIST_DIR_NAMES` print
-  what the jar prints for 6,015 random patterns over a directory of awkward names (6,875 lines:
-  the lists, and every kind of error).
+- **Tests:** 1,641 tests pass in the workspace, 23 of them doctests (4 more are ignored), with
+  Java's `TextEncodingTest` and `FileEncodingTest` and the new cases of its `ReplTest`, `DapTest`,
+  `CliTest` and `EngineSessionTest` among them; the CLI, REPL, debugger-console, `--check`,
+  `--show-result` and DAP scenarios (311) also pass against the jar.
+- **Differential testing against Java:** every one- and two-byte input and every BMP character of
+  the five encoding tables against the JDK; 83,904 random decodings, encodings and names against
+  the 0.57.0 jar's `TextEncoding` (the names only Java knows aside, R-HOST-14); 447 random scripts
+  reading and writing files through both command lines (their output and the 1,765 files they
+  left); and every fixture through the REPL three ways (573 cases: `-i --show-result`, and its
+  lines typed in with and without `--show-result`) against the 0.58.0 jar.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
-  of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl
-  builds about 4.8 MB (x86_64) and 4.5 MB (aarch64), as `build-linux.sh` builds them;
-  `propertee.wasm` is about 1.92 MB, 656 KB with `gzip -9`.
+  of 3.9 MB against 66 MB; the macOS binary is about 4.1 MB (3.5 MB stripped), the static musl
+  builds about 4.9 MB (x86_64) and 4.5 MB (aarch64), as `build-linux.sh` builds them;
+  `propertee.wasm` is about 1.97 MB, 687 KB with `gzip -9` (the encoding tables add about 48 KB,
+  30 KB with gzip).
+
+Release 0.7.0 (2026-12-17) followed propertee2-java from Release 0.55.0 to 0.56.0 (specification
+v0.41.0 to v0.42.0): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in one, separated
+by `,` or `;` — `LIST_DIR("/some", "*.txt, *.png")` — read by `host::NamePattern`, and on macOS
+`LIST_DIR(d, "*")` leaves out names whose clusters have no one-character composed form, as the
+0.56.0 jar does. It was the first release with a static binary for aarch64 Linux. It was checked
+against the 0.56.0 jar: 190/190 fixtures natively and on wasm32, all 192 scripts through the CLI
+and the `dist/` macOS binary, 258 CLI, REPL, `--check` and `--show-result` scenarios, 1,599 tests,
+`NamePattern::split` on 200,003 random patterns and `LIST_DIR` on 6,015.
 
 Release 0.6.1 (2026-12-12) followed propertee2-java from Release 0.53.0 to 0.55.0, with no
 language change: Java 0.54.0 took `propertee2 --check` over from 0.6.0, and 0.55.0 added
@@ -154,8 +151,10 @@ and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 15
 browser automation (both samples run, the keywords colored, the reference in English and Korean,
 no failed request), again not a person; the 0.5.1 one changes only in that reference's text, and
 the 0.6.0 one only in the `TYPE_OF` and `JSON_PARSE` reference, both checked by the Node page
-harness; the 0.6.1 page is the 0.6.0 one with the new engine, and the 0.7.0 one changes only in
-the `LIST_DIR` reference and its new sample, checked by the Node page harness too. See
+harness; the 0.6.1 page is the 0.6.0 one with the new engine, the 0.7.0 one changes only in the
+`LIST_DIR` reference and its new sample, and the 0.8.0 one keeps its files as bytes and gains the
+encoding argument in its File I/O reference (English and Korean) and EUC-KR lines in sample 17,
+both checked by the Node page harness too. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -217,7 +216,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used |
-| `-v`, `--version` | print `propertee2 0.7.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.8.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

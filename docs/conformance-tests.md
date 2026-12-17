@@ -42,18 +42,20 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-17, 0.7.0 뒤의 `main` — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 8–14):
+현재 결과(2026-12-17, 0.8.0 — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 10–15):
 
-- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.9 s)과
-  `--test-threads=1`(53.5 s) 모두 195/195 통과(0.7.0보다 fixture 197이 늘었다).
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
-  검사 382/382(1,910 run, 50 s), `--smoke` 82/82.
-- CLI: `tools/diff-run.sh`가 jar 0.58.0과 release `propertee2`로 `.tee` 193개(fixture 191개와 모듈 2개) 모두
-  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개
-  (`tests/cli.rs`·`repl.rs`·`check.rs`·`dap.rs`·`dap_vscode.rs`)가 jar에 대고도 통과한다. fixture 191개 전부를 REPL로
-  세 가지 — `--show-result -i F.tee`, `F.tee`의 줄들을 REPL 입력으로, 같은 입력을 `--show-result`로 — 돌린 573건이
-  jar와 byte 단위로 같다(jar는 두 번씩 돌려 jar 자신이 달라지는 경우를 가렸는데 없었다). 기록 말뭉치 126개가
-  그대로이고, 파서 참조 덤프 193개와 묶음 넷이 0.58.0 jar의 것과 같다.
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(11.3 s)과
+  `--test-threads=1`(58.1 s) 모두 195/195 통과(fixture 197이 늘었다). 같은 날 릴리스 전 트리에서는 10.9 s와
+  53.5 s였다.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.8.0)으로
+  검사 382/382(1,910 run, 47 s), `--smoke` 82/82.
+- CLI: `tools/diff-run.sh`가 jar 0.58.0과 release `propertee2` 0.8.0으로 `.tee` 193개(fixture 191개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0), `dist/`의 macOS 바이너리로도 193개 모두 `SAME`.
+  CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개(`tests/cli.rs`·`repl.rs`·`check.rs`·`dap.rs`·
+  `dap_vscode.rs`)가 jar에 대고도 통과한다. 릴리스 전 트리에서 fixture 191개 전부를 REPL로 세 가지 —
+  `--show-result -i F.tee`, `F.tee`의 줄들을 REPL 입력으로, 같은 입력을 `--show-result`로 — 돌린 573건이 jar와
+  byte 단위로 같았다(jar는 두 번씩 돌려 jar 자신이 달라지는 경우를 가렸는데 없었다). 기록 말뭉치 126개가 그대로이고,
+  파서 참조 덤프 193개와 묶음 넷이 0.58.0 jar의 것과 같다.
 - 인코딩(0.57.0 jar에 대고, 아래 v0.43.0 절): 변환표 다섯 개의 1·2바이트 입력과 BMP 글자 전부, 무작위 디코딩·인코딩·
   이름 83,904건, 무작위 스크립트 447개.
 

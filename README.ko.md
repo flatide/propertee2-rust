@@ -28,44 +28,42 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.7.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.58.0을 따른다. 그중 0.57.0이 명세 v0.43.0을
-구현한다: `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`, `WRITE_LINES`, `APPEND_FILE`가 파일의 인코딩을
-마지막 인자로 받고 — `READ_FILE(path, "EUC-KR")` — 그 사이에 바뀌는 것이 없다: 그 인코딩으로 유효하지 않은 파일은
-UTF-8도 그 줄을 밝히는 에러이고, 그 인코딩에 없는 글자가 든 텍스트는 쓰지 않는다([`CHANGELOG.md`](CHANGELOG.md)).
-이 런타임은 모든 런타임이 아는 인코딩 여섯 개(UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949)를 JDK와
-같은 바이트로 알고, jar는 백 개쯤을 더 받는다(R-HOST-14). 0.58.0은 언어를 바꾸지 않는다: `--show-shell`이
-`--dap`에서도(`stderr` output 이벤트로), `--show-result`가 `-i`·REPL·`--dap`에서도 동작하고, REPL·디버거·DAP
-서버가 값을 `PRINT`의 표시형 대신 JSON으로 보여 준다(`{"test":"hello"}`, `"hello"`). 2026-12-17에 0.58.0 jar와
-비교했다: fixture 191/191(네이티브와 wasm32 — 검사 382/382), CLI로 스크립트 193개 전부, CLI·REPL·디버거·`--check`·
-`--show-result`·DAP 시나리오 311개, fixture 전부를 REPL로 세 가지(`-i --show-result`, 그 줄들을 입력으로
-`--show-result` 있이·없이 — 573건), 기록 말뭉치 126개, 파서 참조, 테스트 1,641개(doctest 23개); 인코딩은 0.57.0
-jar에 대고 변환표 다섯 개의 1·2바이트 입력 전부와 BMP 글자 전부, jar의 `TextEncoding`에 대고 무작위
-디코딩·인코딩·이름 83,904건, 무작위 스크립트 447개를 두 CLI로(출력과 남긴 파일 1,765개). 아래 목록은 0.7.0의 것이다.
+**0.8.0**(2026-12-17). propertee2-java를 Release 0.56.0에서 0.58.0까지(명세 v0.42.0에서 v0.43.0까지) 따라간
+판이다. 0.57.0으로 `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`, `WRITE_LINES`, `APPEND_FILE`가 파일의
+인코딩을 마지막 인자로 받고 — `READ_FILE(path, "EUC-KR")` — 그 사이에 바뀌는 것이 없다: 그 인코딩으로 유효하지
+않은 파일은 UTF-8도 그 줄을 밝히는 에러이고, 그 인코딩에 없는 글자가 든 텍스트는 쓰지 않는다
+([`CHANGELOG.md`](CHANGELOG.md)). 이 런타임은 모든 런타임이 아는 인코딩 여섯 개(UTF-8, US-ASCII, ISO-8859-1,
+windows-1252, EUC-KR, CP949)를 JDK와 같은 바이트로 알고, jar는 백 개쯤을 더 받는다(R-HOST-14). 0.58.0은 언어를
+바꾸지 않는다: `--show-shell`이 `--dap`에서도(`stderr` output 이벤트로), `--show-result`가 `-i`·REPL·`--dap`에서도
+동작하고, REPL·디버거·DAP 서버가 값을 `PRINT`의 표시형 대신 JSON으로 보여 준다(`{"test":"hello"}`, `"hello"`).
+2026-12-17에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.58.0 jar와 비교해 측정했다:
 
-**0.7.0**(2026-12-17). propertee2-java를 Release 0.55.0에서 0.56.0까지(명세 v0.41.0에서 v0.42.0까지) 따라간
-판이다: `LIST_DIR`와 `LIST_DIR_NAMES`가 `,`나 `;`로 나눈 이름 패턴 여러 개를 한 번에 받는다 —
-`LIST_DIR("/some", "*.txt, *.png")` — 그 패턴은 `host::NamePattern`이 Java의 `NamePattern`처럼 읽는다
-([`CHANGELOG.md`](CHANGELOG.md)). 이름 속의 `,`나 `;`를 찾으려던 패턴은 이제 패턴 둘로 나뉘고(`\,`와 `\;`가 그
-글자를 찾는다), macOS에서 `LIST_DIR(d, "*")`는 이제 0.56.0 jar처럼 한 글자짜리 합성형이 없는 글자 묶음을 가진
-이름을 뺀다(`LIST_DIR(d)`는 그런 이름도 나열한다). aarch64 Linux용 정적 바이너리가 처음 들어간 판이기도 하다.
-2026-12-17에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.56.0 jar와 비교해 측정했다:
-
-- **Conformance:** fixture 190/190이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 194개, 5회
-  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,900 run에서 검사 380/380) 모두이고, CLI로도 release
-  바이너리가 스크립트 192개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
+- **Conformance:** fixture 191/191이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 195개, 5회
+  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,910 run에서 검사 382/382) 모두이고, CLI로도 release
+  바이너리가 스크립트 193개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
   같다).
-- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 192개와
-  adversarial 묶음의 덤프)는 0.56.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,599개가 통과한다(doctest 20개 포함, 4개는 제외). Java의 `NamePatternTest`와
-  새 `ListDirTest` 테스트도 그 안에 있다. CLI·REPL·디버거 콘솔·`--check`·`--show-result` 시나리오(258개)는 jar에
-  대고 돌려도 통과한다.
-- **Java와의 차등 실행:** `NamePattern::split`은 무작위 패턴 200,003개에서 Java `NamePattern.split`과 같은 조각을
-  주고, `LIST_DIR`와 `LIST_DIR_NAMES`는 까다로운 이름이 든 디렉터리에 대한 무작위 패턴 6,015개에서 jar와 같은 것을
-  찍는다(목록과 모든 종류의 에러, 6,875줄).
+- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 193개와
+  adversarial 묶음의 덤프)는 0.58.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,641개가 통과한다(doctest 23개 포함, 4개는 제외). Java의 `TextEncodingTest`·
+  `FileEncodingTest`와 `ReplTest`·`DapTest`·`CliTest`·`EngineSessionTest`의 새 경우도 그 안에 있다. CLI·REPL·디버거
+  콘솔·`--check`·`--show-result`·DAP 시나리오(311개)는 jar에 대고 돌려도 통과한다.
+- **Java와의 차등 실행:** 인코딩 변환표 다섯 개의 1·2바이트 입력 전부와 BMP 글자 전부를 JDK와; 무작위 디코딩·
+  인코딩·이름 83,904건을 0.57.0 jar의 `TextEncoding`과(Java만 아는 이름은 R-HOST-14로 제외); 파일을 읽고 쓰는
+  무작위 스크립트 447개를 두 CLI로(출력과 남긴 파일 1,765개); fixture 전부를 REPL로 세 가지(`-i --show-result`,
+  그 줄들을 입력으로 `--show-result` 있이·없이 — 573건) 0.58.0 jar와 비교했다.
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
-  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB(x86_64)와
-  4.5 MB(aarch64)다(`build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.92 MB(`gzip -9` 656 KB).
+  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.1 MB(strip하면 3.5 MB), 정적 musl 빌드는 약 4.9 MB(x86_64)와
+  4.5 MB(aarch64)다(`build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.97 MB(`gzip -9` 687 KB; 인코딩 변환표가
+  약 48 KB, gzip으로 30 KB를 차지한다).
+
+0.7.0(2026-12-17)은 propertee2-java를 Release 0.55.0에서 0.56.0까지(명세 v0.41.0에서 v0.42.0까지) 따라간 판으로,
+`LIST_DIR`와 `LIST_DIR_NAMES`가 `,`나 `;`로 나눈 이름 패턴 여러 개를 한 번에 받고 — `LIST_DIR("/some", "*.txt,
+*.png")`, `host::NamePattern`이 읽는다 — macOS에서 `LIST_DIR(d, "*")`가 0.56.0 jar처럼 한 글자짜리 합성형이 없는
+글자 묶음을 가진 이름을 뺀다. aarch64 Linux용 정적 바이너리가 처음 들어간 판이다. 0.56.0 jar와 비교해 fixture
+190/190(네이티브와 wasm32), CLI와 `dist/`의 macOS 바이너리로 스크립트 192개, CLI·REPL·`--check`·`--show-result`
+시나리오 258개, 테스트 1,599개, 무작위 패턴 200,003개에서의 `NamePattern::split`과 6,015개에서의 `LIST_DIR`로
+검증했다.
 
 0.6.1(2026-12-12)은 propertee2-java를 Release 0.53.0에서 0.55.0까지 따라간 판으로, 언어는 바뀌지 않았다: Java
 0.54.0이 0.6.0의 `propertee2 --check`를 옮겨 갔고, 0.55.0은 스크립트를 평소처럼 실행한 뒤 `--result-only`가 찍는
@@ -121,7 +119,8 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. 0.5.0에서는 레이아웃(출력이 편집기 아래로, 함수 패널이
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
-요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이고, 0.7.0에서는 `LIST_DIR` 설명과 새 예제만 바뀌었으며 역시 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이고, 0.7.0에서는 `LIST_DIR` 설명과 새 예제만, 0.8.0에서는 파일을 바이트로 두고 파일 I/O 설명(영·한)에 인코딩
+인자를, 예제 17에 EUC-KR 줄을 더했으며 둘 다 역시 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -182,7 +181,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다 |
-| `-v`, `--version` | `propertee2 0.7.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.8.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이
