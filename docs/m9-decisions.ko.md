@@ -11,8 +11,8 @@ B2로 정해 배포했다. (c)는
 (g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서, (k)는 그 뒤 스펙 v0.41.0(propertee2-java
 0.53.0)을 따라갈 때 정한 것의 기록이고, (l)은 `propertee2 --check`를 더할 때 정한 것이다(Java 0.54.0이 뒤따랐다).
 (m)은 스펙 v0.42.0(propertee2-java 0.56.0, `LIST_DIR` 이름 패턴 여러 개)을, (n)은 스펙 v0.43.0(propertee2-java
-0.57.0, 파일 인코딩)을, (o)는 propertee2-java 0.58.0(디버거 쪽 CLI의 `--show-shell`·`--show-result`와 JSON 표시)을
-따라갈 때 정한 것이다.
+0.57.0, 파일 인코딩)을, (o)는 propertee2-java 0.58.0(디버거 쪽 CLI의 `--show-shell`·`--show-result`와 JSON 표시)을,
+(p)는 스펙 v0.44.0(인코딩 목록을 닫음)을 따라갈 때 정한 것이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -1066,3 +1066,23 @@ README만 바뀜)이다 — 둘 다 이 작업을 시작할 때 커밋되어 있
    바이트의 새 파일로 바꿔 두었다(해시 그대로). 릴리스 뒤 사용자 요청("build-linux.sh도 rm -f 하도록 고쳐줘")으로
    스크립트가 `cp` 전에 `rm -f`로 지우게 고쳤고(`build-scripts.mjs`가 하드 링크로 새 파일인지 검사한다), 실제 macOS
    재빌드에서 새 inode의 바이너리가 바로 실행됨을 확인했다(바이트는 같아 `dist/`는 그대로).
+
+## (p) 스펙 v0.44.0: 인코딩 목록을 닫음 (2026-12-18)
+
+사용자 요청("인코딩 별칭 제한등 변경이 있으니 확인해서 반영")으로 옮겼다. 기준은 세 저장소의 **커밋 전 작업 사본**
+(2026-12-18 00:28에 뜬 스냅숏): ProperTee(`7aca297` 위, `LANGUAGE.md` v0.44.0), propertee2-java(`8c31a6f` 위,
+CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./gradlew --offline :propertee-cli:fatJar`로 빌드했고
+버전 표기는 아직 0.58.0), propertee-js(`e32d3c8` 위, 플레이그라운드 설명과 대소문자 비교만). (n) 1에서 내린 결정 —
+"여섯 개만, 대신 JDK와 바이트까지 같게" — 이 스펙이 되었다(design-notes에 "Rust로 옮기다 사용자가 제기"로 적혀 있다).
+
+1. **이름은 열한 개.** 인코딩 여섯은 그대로이고, 이름표를 JDK 별칭 52개와 `CP949`에서 스펙의 열한 개(`UTF-8`/`UTF8`,
+   `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`, `CP949`/`MS949`)로 줄였다. 대소문자는
+   전처럼 ASCII의 것(`eq_ignore_ascii_case`)이라 Java의 새 `asciiUpperCase`와 같다. 그 밖의 이름은 모르는 이름과 같은
+   `unsupported encoding`이다. R-HOST-14가 없어졌다(Java도 같은 여섯·열한 개만 받는다).
+2. **깨지는 변화.** 0.8.0에서 `l1`, `ISO8859-1`, `euckr`, `ksc5601`, `x-windows-949` 같은 JDK 별칭을 쓰던 스크립트는 이제
+   error Result를 받는다(스펙 changelog가 Rust 0.8.0을 이름으로 적었다). 릴리스하면 마이너 판(0.9.0)이 맞다.
+3. **`SPEC_VERSION`은 0.44.0, `JAVA_BASELINE`은 0.58.0 그대로.** Java가 아직 이 변경을 릴리스하지 않았으므로 기준 릴리스는
+   0.58.0으로 두고, 이 절과 crate 문서 첫 줄에 이름표만 Java 작업 사본을 따랐다고 적었다. Java가 0.59.0으로 릴리스하면
+   `JAVA_BASELINE`을 올리고 그 jar로 다시 확인한다. `pt_version`이 스펙 버전을 담으므로 `dist/wasm`은 다시 빌드했다.
+4. **플레이그라운드.** 인코딩은 wasm 엔진이 하므로 페이지에는 JS 작업 사본의 `READ_FILE` 설명(영·한)만 옮겼다(JS의
+   `encodingOf`가 ASCII 대문자로 바꾼 것은 JS 가상 파일 시스템의 일이다).

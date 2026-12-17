@@ -105,10 +105,15 @@ WRITE_FILE(dir + "/j.json", JSON_FORMAT({ "name": "홍길동" }), "EUC-KR")
 PRINT(UNWRAP(JSON_PARSE(UNWRAP(READ_FILE(dir + "/j.json", "EUC-KR")))).name)
 PRINT(show(READ_JSON_FILE(dir + "/j.json")))
 
-// An encoding in which ASCII text is not the same bytes, or a name that is none, is not used
+// The list is closed (spec v0.44.0): no other encoding is taken, and no other name for one of the six
 PRINT(show(READ_FILE(dir + "/k.txt", "UTF-16")))
 PRINT(show(READ_LINES(dir + "/k.txt", 1, 1, "UTF-16LE")))
 PRINT(show(WRITE_FILE(dir + "/n.txt", "x", "UTF-32")))
 PRINT(show(WRITE_LINES(dir + "/n.txt", ["x"], "no-such-encoding")))
 PRINT(show(APPEND_FILE(dir + "/n.txt", "x", "")))
+PRINT(show(READ_FILE(dir + "/k.txt", "Shift_JIS")), show(WRITE_FILE(dir + "/n.txt", "x", "GBK")))
+PRINT(show(READ_LINES(dir + "/k.txt", "ISO-8859-15")), show(WRITE_LINES(dir + "/n.txt", ["x"], "windows-1251")))
+PRINT(show(READ_FILE(dir + "/k.txt", "euckr")), show(READ_FILE(dir + "/k.txt", "ks_c_5601-1987")))
+PRINT(show(READ_FILE(dir + "/k.txt", "latin-1")), show(READ_FILE(dir + "/k.txt", "ISO8859-1")))
+PRINT(show(READ_FILE(dir + "/k.txt", "windows-949")), show(APPEND_FILE(dir + "/n.txt", "x", "utf_8")))
 PRINT(FILE_EXISTS(dir + "/n.txt"))

@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows specification v0.44.0 (ProperTee's working tree, not yet committed): the file encodings
+are a closed list. propertee2-java implements it in its working tree (to be 0.59.0);
+`JAVA_BASELINE` stays 0.58.0 until that release. No grammar change; fixture `197_file_encodings`
+grows by five lines from Java.
+
+### Changed
+
+- **The encodings take only the spec's eleven names** (spec v0.44.0): `UTF-8`/`UTF8`,
+  `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`, `CP949`/`MS949`,
+  in any ASCII letter case. 0.8.0 also took the JDK's other aliases of the six (`l1`,
+  `ISO8859-1`, `euckr`, `ksc5601`, `ks_c_5601-1987`, `x-windows-949`, `us`, `646`, …, 42 more);
+  they are now `READ_FILE() unsupported encoding 'euckr'`, as any unknown name is. No other
+  encoding is taken in any runtime now, so the difference R-HOST-14 recorded (the jar took about a
+  hundred more charsets) is gone. A file in another encoding is still read and written back byte
+  for byte as `ISO-8859-1`.
+- `SPEC_VERSION` is 0.44.0; `dist/wasm` is rebuilt, so the playground runs the new engine, and its
+  `READ_FILE` reference (English and Korean) lists the eleven names, from propertee-js's working
+  tree.
+- Tests: fixture 197 from Java, Java's new `TextEncodingTest.noOtherEncodingAndNoOtherNameIsTaken`
+  (`tests/value_encoding.rs`); the parser reference of 197 regenerated with a jar built from Java's
+  working tree.
+
 ### Fixed
 
 - `build-linux.sh` puts each binary in a new file instead of writing over the one already in

@@ -4,7 +4,8 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.58.0 (HEAD `8c31a6f`), implementing the language specification **v0.43.0** (the
+Release 0.58.0 (HEAD `8c31a6f`), implementing the language specification **v0.44.0** — its closed
+list of file encodings as propertee2-java's working tree has it, ahead of that runtime's release (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +30,20 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.8.0 (unreleased, on `main`):** this tree follows specification v0.44.0, in which the
+file encodings are a closed list: the six encodings, under the eleven names of the spec's table
+(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`,
+`CP949`/`MS949`), in any ASCII letter case, and nothing else in any runtime. 0.8.0 also took the
+JDK's other aliases of the six (`l1`, `euckr`, `ksc5601`, …), which are now
+`unsupported encoding`; and the difference R-HOST-14 recorded is gone, since the Java runtime no
+longer takes its JDK's other charsets ([`CHANGELOG.md`](CHANGELOG.md)). The specification and
+propertee2-java make the change in their working trees, not yet committed; checked on 2026-12-18
+against a jar built from Java's: 191/191 fixtures natively and on wasm32, all 193 scripts through
+the CLI, the 311 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios, the 126
+recorded corpora, the parser references, 1,641 tests, and 124,624 decodings, encodings and names
+against the jar's `TextEncoding` (every name and alias of every JDK charset in several letter
+cases, near misses of the eleven, 20,000 random names). The list below is 0.8.0's.
 
 Version **0.8.0** (2026-12-17) follows propertee2-java from Release 0.56.0 to 0.58.0
 (specification v0.42.0 to v0.43.0). With 0.57.0, `READ_FILE`, `READ_LINES`, `FILE_LINES`,
@@ -484,10 +499,6 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 - **The default platform has no HTTPS**: `https://` gives
   `HTTP request failed: https is not supported by the default platform`; an embedder supplies its
   own `PlatformProvider`, and the wasm engine uses `fetch` (R-HOST-1).
-- **Six file encodings.** The text file built-ins know the six encodings the spec requires of
-  every runtime (UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949, under the JDK's names
-  and aliases); the jar takes every ASCII-compatible charset of its JDK (`Shift_JIS`, `GBK`,
-  `Big5`, `ISO-8859-15`, …), for which this runtime gives `unsupported encoding` (R-HOST-14).
 - **The wasm engine reaches the outside only through host requests** (files, `ENV`, HTTP,
   externals, debugger), with `fetch`'s own limits on HTTP (R-WASM-1, R-WASM-2).
 - **Where the jar crashes** with an uncaught JVM exception (a stack overflow, an invalid path, out

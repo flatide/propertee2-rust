@@ -4,7 +4,7 @@
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
 [`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.58.0(HEAD `8c31a6f`)을 옮긴 것으로,
-언어 명세 **v0.43.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+언어 명세 **v0.44.0**을 구현한다 — 닫힌 파일 인코딩 목록은 그 런타임의 릴리스보다 앞서 propertee2-java 작업 사본대로다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,16 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.8.0 뒤(릴리스 전, `main`):** 이 트리는 명세 v0.44.0을 따른다: 파일 인코딩은 닫힌 목록이다 — 여섯 인코딩을
+명세 표의 이름 열한 개(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`,
+`CP949`/`MS949`)로만, ASCII 대소문자 무관으로 받고, 어떤 런타임도 그 밖의 것을 받지 않는다. 0.8.0은 여섯의 JDK 별칭
+(`l1`, `euckr`, `ksc5601`, …)도 받았는데 이제 `unsupported encoding`이고, Java 런타임이 JDK의 다른 charset을 더는
+받지 않으므로 R-HOST-14의 차이도 없어졌다([`CHANGELOG.md`](CHANGELOG.md)). 명세와 propertee2-java는 이 변경을 작업
+사본에서 하고 있고 아직 커밋 전이다. 2026-12-18에 Java 작업 사본으로 빌드한 jar와 비교했다: fixture
+191/191(네이티브와 wasm32), CLI로 스크립트 193개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오 311개,
+기록 말뭉치 126개, 파서 참조, 테스트 1,641개, jar의 `TextEncoding`에 대고 디코딩·인코딩·이름 124,624건(JDK의 모든
+charset 이름과 별칭을 여러 대소문자로, 열한 이름의 근접 오답, 무작위 이름 20,000개). 아래 목록은 0.8.0의 것이다.
 
 **0.8.0**(2026-12-17). propertee2-java를 Release 0.56.0에서 0.58.0까지(명세 v0.42.0에서 v0.43.0까지) 따라간
 판이다. 0.57.0으로 `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`, `WRITE_LINES`, `APPEND_FILE`가 파일의
@@ -419,10 +429,6 @@ fixture 191개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
   매치한다(R-BI-1).
 - **기본 플랫폼에는 HTTPS가 없다.** `https://`는 `HTTP request failed: https is not supported by the default
   platform`이다. 임베더는 자기 `PlatformProvider`를 쓰고, wasm 엔진은 `fetch`를 쓴다(R-HOST-1).
-- **파일 인코딩 여섯 개.** 텍스트 파일 빌트인은 명세가 모든 런타임에 요구하는 여섯 개(UTF-8, US-ASCII,
-  ISO-8859-1, windows-1252, EUC-KR, CP949, JDK의 이름과 별칭으로)를 안다. jar는 JDK에서 ASCII를 ASCII로 쓰는
-  charset을 모두 받으므로(`Shift_JIS`, `GBK`, `Big5`, `ISO-8859-15`, …) 그런 이름에 이 런타임은
-  `unsupported encoding`을 낸다(R-HOST-14).
 - **wasm 엔진은 호스트 요청으로만 밖과 닿는다**(파일, `ENV`, HTTP, 외부 함수, 디버거). HTTP에는 `fetch`
   자체의 제약이 따른다(R-WASM-1, R-WASM-2).
 - **jar가 잡히지 않은 JVM 예외로 죽는 곳**(스택 넘침, 잘못된 경로, 메모리 부족, Java의 가장 긴 문자열(UTF-16

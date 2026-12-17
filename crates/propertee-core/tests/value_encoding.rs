@@ -1,10 +1,8 @@
-//! File encodings (spec v0.43.0): which names are taken, and that bytes and text are turned into
-//! each other without anything being replaced; and `READ_LINES`' window — a file split into lines
-//! before it is decoded. Port of Java `TextEncodingTest` (0.57.0); `FILE_LINES`' reader is in
-//! `value_lines.rs` and `interp_file_lines.rs`.
-//!
-//! Where Java takes a charset this runtime does not know (R-HOST-14: `CP932`, `CP950`, `Shift_JIS`,
-//! …) the test says so.
+//! File encodings (spec v0.43.0, the list closed in v0.44.0): which names are taken, and that bytes
+//! and text are turned into each other without anything being replaced; and `READ_LINES`' window
+//! — a file split into lines before it is decoded. Port of Java `TextEncodingTest` (0.57.0, its
+//! names as of spec v0.44.0); `FILE_LINES`' reader is in `value_lines.rs` and
+//! `interp_file_lines.rs`.
 
 use propertee_core::value::encoding::{Mismatch, TextEncoding};
 use propertee_core::value::lines::window;
@@ -38,7 +36,7 @@ fn the_names_every_runtime_knows_in_any_letter_case() {
     assert_eq!(TextEncoding::UTF_8.label(), "UTF-8");
 }
 
-/// The JDK gives the names CP949, CP932 and CP950 to IBM's code pages; a script means Windows'.
+/// The JDK gives the name CP949 to IBM's code page; a script means Windows'.
 #[test]
 fn cp949_is_the_windows_code_page() {
     let cp949 = of("CP949");
@@ -47,21 +45,34 @@ fn cp949_is_the_windows_code_page() {
     assert_eq!(cp949.encode(&text("똠방각하")).unwrap(), of("ms949").encode(&text("똠방각하")).unwrap());
     assert_eq!(cp949.decode(&of("EUC-KR").encode(&text("한글")).unwrap()).unwrap(), "한글"); // it holds all of EUC-KR
     assert_eq!(cp949.charset_name(), "x-windows-949");
-    // Java maps CP932 and CP950 to windows-31j and x-windows-950, which this runtime does not know
-    assert!(TextEncoding::of("cp932").is_none() && TextEncoding::of("CP950").is_none());
+    assert_eq!(of("ms949").charset_name(), "x-windows-949");
 }
 
+/// The list is closed (spec v0.44.0): the JDK knows many more charsets and names, and none is
+/// taken — in Java as here.
 #[test]
-fn only_encodings_that_write_ascii_as_ascii() {
+fn no_other_encoding_and_no_other_name_is_taken() {
+    // other encodings, whether or not they keep ASCII as it is
     for name in [
-        "UTF-16", "UTF-16LE", "utf-16be", "UTF-32", "IBM037", "ISO-2022-KR", "ISO-2022-JP", "x-IBM949", "", " EUC-KR", "no-such-encoding", "한글",
+        "Shift_JIS", "EUC-JP", "GBK", "GB18030", "Big5", "ISO-8859-15", "ISO-8859-2", "windows-1251", "windows-1250", "KOI8-R", "CP932",
+        "CP950", "x-IBM949", "UTF-16", "UTF-16LE", "utf-16be", "UTF-32", "IBM037", "ISO-2022-KR", "ISO-2022-JP",
     ] {
         assert!(TextEncoding::of(name).is_none(), "{name}");
     }
-    // Java takes these (they write ASCII as ASCII); this runtime knows only the six of the spec
-    for name in ["Shift_JIS", "EUC-JP", "GBK", "GB18030", "Big5", "ISO-8859-15", "windows-1251", "KOI8-R"] {
+    // the JDK's other names for the six (this runtime took them under spec v0.43.0)
+    for name in [
+        "unicode-1-1-utf-8", "us", "646", "ISO646-US", "l1", "latin-1", "ISO8859-1", "ISO8859_1", "8859_1", "IBM819", "cp819", "ibm-1252",
+        "cp5348", "euckr", "euc_kr", "ksc5601", "ks_c_5601-1987", "5601", "windows-949", "x-windows-949", "ms_949", "Cp1252 ",
+    ] {
         assert!(TextEncoding::of(name).is_none(), "{name}");
     }
+    for name in ["", " EUC-KR", "EUC-KR ", "no-such-encoding", "한글", "UTF_8", "utf 8"] {
+        assert!(TextEncoding::of(name).is_none(), "{name}");
+    }
+    // letter case is ASCII's: a character that only Unicode case mapping turns into a letter is not one
+    assert!(TextEncoding::of("a\u{17F}cii").is_none()); // long s, whose upper case is S
+    assert!(TextEncoding::of("lat\u{131}n1").is_none()); // dotless i, whose upper case is I
+    assert!(TextEncoding::of("LaTiN1").is_some());
 }
 
 #[test]

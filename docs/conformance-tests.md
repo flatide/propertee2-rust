@@ -42,6 +42,14 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
+현재 결과(2026-12-18, 0.8.0 뒤의 `main` — 스펙 v0.44.0; 기준은 Java 작업 사본으로 빌드한 jar, load average 약 6–10):
+게이트 22개 모두 통과 — 네이티브 195/195(병렬 11 s, 스레드 하나 52 s), wasm 검사 382/382(1,910 run, 43 s), `tools/diff-run.sh`
+193개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과, 기록 말뭉치 126개와 파서
+참조 덤프 193개·묶음 넷이 그대로, 테스트 1,641개(debug·release). jar의 `TextEncoding`에 대고 디코딩 20,000건·인코딩
+20,000건·이름 84,624건(JDK의 모든 charset 이름과 별칭을 그대로·대문자·소문자·섞어서, 열한 이름의 근접 오답 — 공백,
+`_`/`-` 바꿈, 전각, `ſ`·`ı`·`İ`·`K`(켈빈) — 와 무작위 이름 20,000개)이 모두 같았다(jar와 이 런타임 모두 받는 이름은 열한
+이름의 대소문자 변형 167건).
+
 현재 결과(2026-12-17, 0.8.0 — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 10–15):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(11.3 s)과
@@ -690,15 +698,16 @@ Java 0.57.0(`00b2dfb`)의 묶음이다(스펙은 ProperTee `99b48c5`). 문법은
 
 | fixture | 검증 내용 |
 |---|---|
-| `197_file_encodings` | (85처럼 `testDir` 주입) 같은 텍스트가 EUC-KR로 18바이트, UTF-8로 23바이트; 쓴 인코딩으로 읽으면 내용 그대로(대소문자 무관, `CP949`·`ms949`로도); `READ_LINES`의 인코딩은 언제나 마지막 인자(`READ_LINES(p, "EUC-KR", 1)`은 start 에러); `FILE_LINES`; UTF-8을 이름으로 줘도 같음; 다른 인코딩의 파일은 깨진 텍스트로 읽지 않고 처음 유효하지 않은 줄을 밝힘(`line 1 is not valid UTF-8`, 인코딩은 스크립트가 쓴 대로 — `ascii`); `READ_LINES`는 돌려줄 줄만 봄; ISO-8859-1은 어떤 파일이든 읽고 바이트 그대로 씀; windows-1252의 `€`, ISO-8859-1·ASCII에 없는 글자는 쓰지 않음(`'€' (U+20AC) is not in ISO-8859-1`, 파일은 그대로, 새 파일은 생기지 않음); CP949에만 있는 한글(`똠`); `WRITE_LINES`·`APPEND_FILE`(`😀`는 `U+1F600`); 줄 끝은 모든 인코딩에서 `\n`·`\r\n`·`\r`; BOM은 UTF-8의 것; JSON 파일은 UTF-8; ASCII가 ASCII의 바이트가 아닌 인코딩(`UTF-16`, `UTF-16LE`, `UTF-32`)이나 없는 이름(`no-such-encoding`, `""`)은 `unsupported encoding`이고 아무것도 쓰지 않음 |
+| `197_file_encodings` | (85처럼 `testDir` 주입) 같은 텍스트가 EUC-KR로 18바이트, UTF-8로 23바이트; 쓴 인코딩으로 읽으면 내용 그대로(대소문자 무관, `CP949`·`ms949`로도); `READ_LINES`의 인코딩은 언제나 마지막 인자(`READ_LINES(p, "EUC-KR", 1)`은 start 에러); `FILE_LINES`; UTF-8을 이름으로 줘도 같음; 다른 인코딩의 파일은 깨진 텍스트로 읽지 않고 처음 유효하지 않은 줄을 밝힘(`line 1 is not valid UTF-8`, 인코딩은 스크립트가 쓴 대로 — `ascii`); `READ_LINES`는 돌려줄 줄만 봄; ISO-8859-1은 어떤 파일이든 읽고 바이트 그대로 씀; windows-1252의 `€`, ISO-8859-1·ASCII에 없는 글자는 쓰지 않음(`'€' (U+20AC) is not in ISO-8859-1`, 파일은 그대로, 새 파일은 생기지 않음); CP949에만 있는 한글(`똠`); `WRITE_LINES`·`APPEND_FILE`(`😀`는 `U+1F600`); 줄 끝은 모든 인코딩에서 `\n`·`\r\n`·`\r`; BOM은 UTF-8의 것; JSON 파일은 UTF-8; ASCII가 ASCII의 바이트가 아닌 인코딩(`UTF-16`, `UTF-16LE`, `UTF-32`)이나 없는 이름(`no-such-encoding`, `""`)은 `unsupported encoding`이고 아무것도 쓰지 않음; v0.44.0부터 목록에 없는 인코딩(`Shift_JIS`, `GBK`, `ISO-8859-15`, `windows-1251`)과 여섯의 다른 이름(`euckr`, `ks_c_5601-1987`, `latin-1`, `ISO8859-1`, `windows-949`, `utf_8`)도 `unsupported encoding` |
 
 Rust 쪽:
 
-- **`value::encoding`**(`value/encoding.rs`)이 Java `value/TextEncoding`을 옮긴 것이다: `TextEncoding::of`(이름과 JDK
-  별칭, ASCII 대소문자 무관; `CP949`는 Java처럼 Windows 코드 페이지), `decode`(처음 유효하지 않은 바이트가 있는 줄 —
+- **`value::encoding`**(`value/encoding.rs`)이 Java `value/TextEncoding`을 옮긴 것이다: `TextEncoding::of`(스펙의 이름
+  열한 개, ASCII 대소문자 무관 — 스펙 v0.44.0; 0.8.0까지는 JDK의 이름과 별칭 52개와 `CP949`였다; `CP949`는 Java처럼
+  Windows 코드 페이지), `decode`(처음 유효하지 않은 바이트가 있는 줄 —
   `\r\n`은 한 줄 끝), `encode`(처음 쓸 수 없는 글자 — 짝 없는 반쪽도; 메시지는 그 반쪽을 담은 문자열 값),
   `Mismatch`(호스트 provider가 UTF-8이 아닌 파일을 이것으로 알리면 빌트인이 스펙의 문구로 바꾼다). 이 런타임은
-  여섯 개만 안다(R-HOST-14). 변환표는 JDK에서 뽑는다: `tools/encodings/GenTables.java`가 KS X 1001 표(EUC-KR)와
+  여섯 개만 안다(0.8.0까지는 R-HOST-14였고, 스펙 v0.44.0부터는 모든 런타임이 그렇다). 변환표는 JDK에서 뽑는다: `tools/encodings/GenTables.java`가 KS X 1001 표(EUC-KR)와
   windows-1252의 0x80–0x9F를 `value/encoding/tables.rs`로 쓰고, 그 전에 나머지 — CP949는 EUC-KR에서 0xA2E8을 뺀 것,
   EUC-KR에 없는 한글 8,822자를 코드 포인트 순으로 리드 바이트 0x81–0xC6에, 0xC9·0xFE 행을 U+E000–U+E0BB로 — 가
   JDK의 `x-windows-949`와 같은지, 인코더가 디코더의 역인지 JDK에 대고 확인한다. 단위 테스트가 다섯 인코딩의 1·2바이트
@@ -723,6 +732,22 @@ Rust 쪽:
   두 CLI로 돌린 출력 3,472줄과 남은 파일 1,765개가 같았다. `READ_LINES`의 창 규칙(앞 줄을 디코딩하지 않음, 64 KiB를 넘는
   줄, 잘린 문자)과 디렉터리·없는 파일의 에러도 jar와 같다. 파서 참조는 0.57.0 jar로 다시 만들었고 fixture 191개의 덤프와
   묶음 셋은 그대로, 197의 덤프가 새로, `adversarial`이 바뀌었다.
+
+## spec v0.44.0 인코딩 목록을 닫음 (197)
+
+ProperTee 작업 사본(v0.44.0, 커밋 전)과 propertee2-java 작업 사본(`8c31a6f` 위, CHANGELOG `Unreleased` — 0.59.0 예정)의
+묶음이다. 문법은 바뀌지 않았고 fixture도 늘지 않았다: v0.43.0이 런타임에 맡겼던 "더 알 수도 있다"를 없애, 인코딩은
+여섯, 이름은 표의 열한 개(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`,
+`CP949`/`MS949`)뿐이고 대소문자는 ASCII의 것이다. 그 밖의 이름은 모르는 이름과 같은 `unsupported encoding`이다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `197_file_encodings` | 위 v0.43.0 절의 내용에 다섯 줄을 더했다: 다른 인코딩(`Shift_JIS`, `GBK`, `ISO-8859-15`, `windows-1251`)과 여섯의 JDK 별칭(`euckr`, `ks_c_5601-1987`, `latin-1`, `ISO8859-1`, `windows-949`, `utf_8`)이 읽기·쓰기 모두 `unsupported encoding`이고, 그 뒤에도 쓰인 파일이 없다 |
+
+Rust 쪽은 `value::encoding`의 이름표를 JDK 별칭 52개와 `CP949`에서 스펙의 열한 개로 줄인 것이 전부다(Java처럼
+`a\u017Fcii`·`lat\u0131n1` 같은, 유니코드 대소문자 변환으로만 글자가 되는 문자는 글자가 아니다). 변환표와 디코딩·인코딩은
+그대로다. Java `TextEncodingTest`의 새 `noOtherEncodingAndNoOtherNameIsTaken`을 `tests/value_encoding.rs`로 옮겼고,
+플레이그라운드의 `READ_FILE` 설명(영·한)은 propertee-js 작업 사본의 것이다. 이로써 R-HOST-14가 없어졌다.
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -811,7 +836,7 @@ W4b와 W4b-2b에서 더한 그 밖의 회귀 테스트:
 | `src/parser/memo_tests.rs` | 프로세스 전체 풀에서 데운 예측 메모가 차가운 메모와 같은 트리·에러·결정을 낸다(R-IMPL-1) |
 | `crates/propertee-cli/tests/fd_limit.rs` | CLI가 HotSpot처럼 `RLIMIT_NOFILE` soft 한도를 올린다(R-CLI-8) |
 | `crates/propertee-cli/tests/os_errors.rs` | OS 에러 문구가 jar와 같다: 모듈 루트와 `FILE_LINES`의 `<path>: <strerror>`(ELOOP 접미사 포함), 0.2.0부터 Result를 돌려주는 파일 빌트인의 `<strerror>: <path>`(Java `FileErrors.message`) |
-| `tests/value_encoding.rs` | Java `TextEncodingTest`(0.57.0): 이름(대소문자, `CP949`는 Windows 코드 페이지, ASCII가 ASCII의 바이트가 아닌 것은 받지 않음 — Java만 아는 이름은 R-HOST-14), 줄을 밝히는 디코딩 에러, 글자를 밝히는 인코딩 에러(짝 없는 반쪽도), ISO-8859-1의 왕복, `READ_LINES`의 창(1–7바이트씩 주는 원천, 창 밖의 줄은 보지 않음, BOM은 남김) |
+| `tests/value_encoding.rs` | Java `TextEncodingTest`(0.57.0, 이름은 스펙 v0.44.0의 작업 사본대로): 이름(스펙의 열한 개를 ASCII 대소문자 무관으로, `CP949`·`MS949`는 Windows 코드 페이지, 다른 인코딩과 여섯의 JDK 별칭·공백 붙은 이름은 받지 않음, 유니코드 대소문자로만 글자가 되는 `ſ`·`ı`는 글자가 아님), 줄을 밝히는 디코딩 에러, 글자를 밝히는 인코딩 에러(짝 없는 반쪽도), ISO-8859-1의 왕복, `READ_LINES`의 창(1–7바이트씩 주는 원천, 창 밖의 줄은 보지 않음, BOM은 남김) |
 | `tests/builtins_encoding.rs` | Java `FileEncodingTest`(0.57.0)의 CLI provider 쪽: 디스크의 바이트, 실패한 쓰기는 아무것도 쓰지 않음, `FILE_LINES`의 런타임 에러, 없는 파일·디렉터리, UTF-8의 엄격한 읽기, 문자열이 아닌 인코딩, 다른 인코딩은 provider의 `read_at`·`write_bytes`로만 가고 UTF-8은 텍스트 메서드로 감; trait의 기본 `write_bytes` |
 | `src/value/encoding.rs`의 `every_short_input_and_every_character_as_the_jdk` | 다섯 인코딩의 1·2바이트 입력 전부(디코딩)와 BMP 글자 전부(인코딩)가 JDK와 같다 — `tools/encodings/GenTables.java`가 JDK에서 계산한 체크섬과 비교 |
 | `crates/propertee-cli/tests/read_limits.rs` | 크기를 모르는 원천(`/dev/zero`)의 `READ_FILE`·`READ_JSON_FILE`과 CLI의 스크립트 읽기가 Java의 배열 한계에서 `Required array size too large`로 멈춘다 — 메모리 감시 아래 실제 한계로(R-HOST-4; `READ_LINES`·HTTP 본문·콘솔·DAP 헤더는 작은 한계를 쓰는 단위 테스트) |
@@ -1471,16 +1496,9 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `Pattern`에 직접 물은 410,168개 패턴·45,513,087번의 판정(플래그 없이와 `CANON_EQ`로)과 JDK의 문법 에러 문구
   26가지도 R-HOST-9–13의 갈래 말고 모두 같았다.
 
-- **R-HOST-14 파일 인코딩은 여섯 개.** 텍스트 파일 빌트인의 인코딩 인자(스펙 v0.43.0)로 이 런타임은 명세가 모든
-  런타임에 요구하는 여섯 개 — UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949(Windows의 949, JDK의
-  `x-windows-949`) — 를 JDK가 그것들에 주는 이름과 별칭 52개와 `CP949`(대소문자 무관)로 안다. Java 0.57.0은 `Charset.forName`으로
-  JDK의 charset 중 ASCII를 ASCII로 쓰는 것을 모두 받는다(`Shift_JIS`, `EUC-JP`, `GBK`, `GB18030`, `Big5`,
-  `ISO-8859-15`, `windows-1251`, `KOI8-R` 등 백 개쯤; `CP932`·`CP950`은 Java가 Windows 코드 페이지로 바꾼다). 그런
-  이름에 이 런타임은 `READ_FILE() unsupported encoding 'Shift_JIS'`(`FILE_LINES`는 같은 문구의 런타임 에러)를 내고
-  아무것도 읽거나 쓰지 않는다. 명세는 런타임이 더 알 수도 있다고 할 뿐이고, propertee-js 플레이그라운드도 여섯 개만
-  안다. 여섯 개 안에서는 바이트까지 jar와 같다(JDK에서 뽑은 표, 1·2바이트 입력 전부와 BMP 글자 전부의 체크섬, 무작위
-  비교 — 위 v0.43.0 절). 확인(2026-12-17, jar 0.57.0): 이름 3,904건 중 jar가 다른 charset으로 받는 2,076건만 다르다.
-  영향: 이 여섯 밖의 인코딩으로 된 파일을 읽고 쓰는 스크립트.
+- **R-HOST-14 파일 인코딩은 여섯 개.** 없어짐 (스펙 v0.44.0): 0.8.0까지 이 런타임은 여섯 인코딩을 JDK의 이름과 별칭
+  52개와 `CP949`로 받고, Java 0.57.0·0.58.0은 JDK의 charset 중 ASCII를 ASCII로 쓰는 것을 모두(백 개쯤) 받았다.
+  스펙 v0.44.0이 목록을 닫아 두 런타임 모두 여섯 인코딩을 스펙의 이름 열한 개로만 받는다(이 절 위의 v0.44.0 절).
 
 ### 디버거와 임베딩 API (R-DBG, R-API)
 

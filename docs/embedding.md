@@ -16,7 +16,7 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.8.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.43.0`), for an About screen or `--version`;
+  language specification it implements (`0.44.0`), for an About screen or `--version`;
   `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.58.0`).
 
 ## Adding the dependency
@@ -460,12 +460,12 @@ the potentially blocking ones through its blocking path (off the baton natively)
   makes such an error from an OS error, as `DefaultPlatform` does: its `to_string()` stays
   `<path>` or `<path>: <strerror>`, and EPERM's kind is `Other`, not `PermissionDenied` (Java
   throws no `AccessDeniedException` for it).
-- **Text and encodings** (spec v0.43.0). `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
+- **Text and encodings** (spec v0.43.0; the list closed in v0.44.0). `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
   `WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument. In UTF-8 — named
   or not — they call the provider's text methods (`read_file`, `read_lines`, `write_file`,
   `append_file`); in another encoding the core decodes and encodes
-  (`value::encoding::TextEncoding`: UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949, by
-  the JDK's names) and the provider only moves bytes: reads go through `read_at`, writes through
+  (`value::encoding::TextEncoding`: UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949,
+  under the spec's eleven names and no others) and the provider only moves bytes: reads go through `read_at`, writes through
   `write_bytes(path, bytes, append)`, whose default writes the file directly as Java's default
   `writeBytes` does. A provider that keeps files elsewhere or restricts paths overrides
   `write_bytes` as it does `read_at`. Text is encoded before `write_bytes` is called, so a
