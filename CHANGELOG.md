@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- `build-linux.sh` puts each binary in a new file instead of writing over the one already in
+  `dist/`. On macOS a binary rebuilt in place over one that had already run could be killed as
+  soon as it ran (SIGKILL, exit code 137): the system keeps what it checked of a signed binary's
+  code signature with the file. Only a rebuild in the same checkout was affected; the binaries in
+  the repository are new files in every clone. `web/test/build-scripts.mjs` checks it.
+
 ## [0.8.0] - 2026-12-17
 
 Follows `propertee2-java` Release 0.58.0 (`8c31a6f`). Its 0.57.0 (`00b2dfb`) implements the

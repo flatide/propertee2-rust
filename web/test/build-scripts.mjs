@@ -303,6 +303,29 @@ function cases(tmp, realCargo, realRustc, host) {
             throw new Error(`build-linux.sh --musl: exit ${bad.status}, stderr ${JSON.stringify(bad.stderr)}`);
         }
     });
+    // a binary already in dist/ is replaced by a new file, not written over: macOS kills a process
+    // started from a signed binary whose bytes changed in place (SIGKILL, exit 137). A hard link to
+    // the old file keeps the old bytes only when the script made a new one.
+    check('build-linux.sh puts each binary in a new file, not over the old one', () => {
+        reset();
+        const dir = path.join(checkout, 'target');
+        const binaries = [hostDist, ...MUSL.map(staticDist)];
+        fs.mkdirSync(path.join(checkout, 'dist'));
+        const kept = path.join(tmp, 'kept');
+        fs.rmSync(kept, { recursive: true, force: true });
+        fs.mkdirSync(kept);
+        binaries.forEach((b, i) => {
+            fs.writeFileSync(path.join(checkout, b), 'OLD\n', { mode: 0o755 });
+            fs.linkSync(path.join(checkout, b), path.join(kept, String(i)));
+        });
+        const r = sh('build-linux.sh', { PT_TARGET_DIR: dir });
+        expect(`exit (stderr: ${r.stderr.trim()})`, r.status, 0);
+        binaries.forEach((b, i) => {
+            expect(`${b}'s old file`, fs.readFileSync(path.join(kept, String(i)), 'utf8'), 'OLD\n');
+            if (read(b) === 'OLD\n') throw new Error(`${b} was not rebuilt`);
+        });
+        fs.rmSync(kept, { recursive: true, force: true });
+    });
     check('build-wasm.sh --probe also builds the depth probe, and any other argument stops it', () => {
         reset();
         const dir = path.join(checkout, 'target');

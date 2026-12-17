@@ -21,7 +21,10 @@
 경로에 JSON이 이스케이프하는 문자, 곧 역슬래시·따옴표·제어 문자가 있으면 빌드를 멈춘다). 호스트
 바이너리도 `--target <호스트>`로 빌드하므로(`<target 디렉터리>/<호스트>/release`) 설정의
 `build.target`이 그 빌드를 다른 대상으로 돌리지 못한다. 그래서 예전 빌드가 남긴 파일이 `dist/`로
-복사되는 일이 없다(`node web/test/build-scripts.mjs`가 이 경우들을 검사한다). 산출물은
+복사되는 일이 없다(`node web/test/build-scripts.mjs`가 이 경우들을 검사한다). `build-linux.sh`는 `dist/`에 있던
+바이너리를 지우고 새 파일로 복사한다 — macOS는 서명된 실행 파일의 바이트가 제자리에서 바뀌면 그 파일로 띄운
+프로세스를 바로 죽이므로(SIGKILL, 종료 코드 137; 0.8.0까지는 이미 실행해 본 `dist/propertee2-macos-*` 위에 다시
+빌드하면 그랬다) 덮어쓰지 않는다. 산출물은
 체크아웃 위치와도, 빌드한 사람의 홈 디렉터리와도 무관하다. cargo는 이 체크아웃의 크레이트와 cargo의 레지스트리
 캐시(`$CARGO_HOME/registry/src`)에 받아 둔 의존 크레이트를 절대 경로로 컴파일하므로, 그대로 두면 그 패닉 위치
 문자열에 두 디렉터리가 박혀 크기와 해시가 머신마다 달라지고 빌드한 사람의 홈 경로가 배포된다. 그래서 스크립트는
@@ -342,7 +345,7 @@ node web/test/glue-run.mjs                           # 글루 poll 루프(모의
 node web/test/depth-probe.mjs                        # 측정: A 값 중첩, B 가드 없는 사용자 재귀, C 깊은 값 경로, D 스택 예산 (S 단계당 그림자 스택: --part s; --table N: 위의 표 — 세 tier·두 스택마다 프로세스 N개의 최솟값, --raw/--report로 여러 번을 합친다)
 node web/test/poll-budget-probe.mjs                  # 측정: step 비용, 예산별 poll 시간, Stop 지연
 node web/test/width-table.mjs                        # 출력 창의 폭 표(엔진의 width.rs에서 만든다; --write면 index.html에 넣는다 — playground-page.mjs가 같은지 검사)
-node web/test/build-scripts.mjs                      # build-wasm.sh·build-linux.sh가 cargo가 만든 것을 dist/로 복사하는지(target 디렉터리 설정 방식별, build.target; 가짜 cargo build, 컴파일 없음), 리매핑·THIRD-PARTY-NOTICES·dist 안에서 검사되는 .sha256, RUSTFLAGS 거부, --musl-only, build-wasm.sh --probe(그 밖의 인자는 사용법 오류), PATH의 cargo 우선, 가짜 wasm-opt(기능 인자, 실패 시 dist/wasm 그대로)
+node web/test/build-scripts.mjs                      # build-wasm.sh·build-linux.sh가 cargo가 만든 것을 dist/로 복사하는지(target 디렉터리 설정 방식별, build.target; 가짜 cargo build, 컴파일 없음), 리매핑·THIRD-PARTY-NOTICES·dist 안에서 검사되는 .sha256, RUSTFLAGS 거부, --musl-only, dist/의 바이너리를 덮어쓰지 않고 새 파일로, build-wasm.sh --probe(그 밖의 인자는 사용법 오류), PATH의 cargo 우선, 가짜 wasm-opt(기능 인자, 실패 시 dist/wasm 그대로)
 cargo test -p propertee-wasm                         # 같은 smoke와 fixture를 cargo test로 (node·dist/wasm 없으면 skip)
 ```
 

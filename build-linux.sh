@@ -108,6 +108,10 @@ copy_binaries() {
     source_dir=$2
     for binary in $BINS; do
         output="dist/$binary-$suffix"
+        # a new file, not the old one written over: macOS keeps what it checked of a signed
+        # binary's code signature with the file, and a process started from one whose bytes
+        # changed in place is killed at once (SIGKILL, exit 137)
+        rm -f "$output"
         cp "$source_dir/$binary" "$output"
         (cd dist && sha256sum "$binary-$suffix" \
             > "$binary-$suffix.sha256" 2>/dev/null \
