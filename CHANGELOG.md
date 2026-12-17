@@ -5,9 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows `propertee2-java` Release 0.56.0 (`fb7d54a`), which implements specification v0.42.0
-(ProperTee `52c0c20`): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in one. No
-grammar change; 190 fixtures (`196_list_dir_patterns` new).
+## [0.7.0] - 2026-12-17
+
+Follows `propertee2-java` Release 0.56.0 (`fb7d54a`), implementing the language specification
+v0.42.0 (was v0.41.0; ProperTee `52c0c20`): `LIST_DIR` and `LIST_DIR_NAMES` take several name
+patterns in one. No grammar change; the conformance suite has the 190 fixtures of 0.56.0 (was
+189, `196_list_dir_patterns` new), all passing byte for byte natively and on wasm32. `dist/` is
+rebuilt: the two static Linux binaries (x86_64, and aarch64 for the first time), the macOS
+binary and the wasm engine are 0.7.0, and the playground on GitHub Pages runs that engine. The
+minor version goes up because the change can break scripts: a pattern whose `,` or `;` matched
+that character in a name now separates two patterns, and on macOS `"*"` no longer lists every
+name (below).
 
 ### Added
 
@@ -45,8 +53,7 @@ grammar change; 190 fixtures (`196_list_dir_patterns` new).
   0.56.0, `*` now goes through the matcher like any pattern, where before Java's
   `Files.newDirectoryStream` (and this runtime with it) listed every entry for it.
   `LIST_DIR(d)` still lists every name, and nothing changes on Linux.
-- `SPEC_VERSION` is 0.42.0 and `JAVA_BASELINE` 0.56.0. `dist/wasm` is rebuilt, so the playground
-  runs the new engine; the native binaries in `dist/` are 0.6.1's until the next release.
+- `SPEC_VERSION` is 0.42.0 and `JAVA_BASELINE` 0.56.0; the crates are 0.7.0.
 - `THIRD-PARTY-NOTICES` names both static binaries for LLVM libunwind and musl libc, and reads the
   standard library of `aarch64-unknown-linux-musl` (and of `aarch64-unknown-linux-gnu`, where it
   is installed) with the other targets; `tools/third-party-notices.py` needs both musl targets

@@ -30,43 +30,44 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.6.1 (unreleased, on `main`):** this tree follows propertee2-java Release 0.56.0
-(specification v0.42.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in
-one — `LIST_DIR("/some", "*.txt, *.png")` — read by `host::NamePattern` as Java's `NamePattern`
-reads them ([`CHANGELOG.md`](CHANGELOG.md)). Checked against the 0.56.0 jar on 2026-12-17: 190/190
-fixtures natively and on wasm32 (380/380 checks), all 192 scripts through the CLI, the 258 CLI,
-REPL, `--check` and `--show-result` scenarios, the 126 recorded corpora, the parser references,
-1,599 tests (20 doctests); `NamePattern::split` gives Java's patterns for 200,003 random ones, and
-6,015 random patterns list the same as the jar. The list below is 0.6.1's.
+Version **0.7.0** (2026-12-17) follows propertee2-java from Release 0.55.0 to 0.56.0
+(specification v0.41.0 to v0.42.0): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in
+one, separated by `,` or `;` — `LIST_DIR("/some", "*.txt, *.png")` — read by `host::NamePattern`
+as Java's `NamePattern` reads them ([`CHANGELOG.md`](CHANGELOG.md)). A pattern whose `,` or `;`
+was meant to match that character in a name now separates two patterns (`\,` and `\;` match it),
+and on macOS `LIST_DIR(d, "*")` now leaves out names whose clusters have no one-character composed
+form, as the 0.56.0 jar does (`LIST_DIR(d)` lists them). This release is also the first with a
+static binary for aarch64 Linux. Measured on macOS arm64 against the 0.56.0 jar on OpenJDK
+25.0.4.1 (Homebrew), on 2026-12-17:
 
-Version **0.6.1** (2026-12-12) follows propertee2-java from Release 0.53.0 to 0.55.0, with no
-language change (specification v0.41.0). Java 0.54.0 took `propertee2 --check` over from 0.6.0,
-usage text and all, and 0.55.0 adds `propertee2 --show-result`, which runs the script as usual and
-then prints its result as `--result-only` would, as the last line of stdout
-([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.55.0 jar on OpenJDK
-25.0.4.1 (Homebrew), on 2026-12-12:
-
-- **Conformance:** 189/189 fixtures byte-exact natively (the 193 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (378/378 checks in 1,890 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 191
+- **Conformance:** 190/190 fixtures byte-exact natively (the 194 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (380/380 checks in 1,900 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 192
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 191 fixture scripts and the adversarial set) are unchanged
+  references (the dumps of the 192 fixture scripts and the adversarial set) are the 0.56.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,588 tests pass in the workspace, 19 of them doctests (4 more are ignored); the
-  CLI, REPL, debugger-console and `--check` scenarios (258) also pass against the jar, with
-  Java's tests of both options among them.
-- **Differential testing against the jar:** `--check` gives the 0.54.0 jar's exit code, stdout
-  and stderr on all 2,653 scripts of the 0.6.0 check (1,961 that would run, 692 refused);
-  `--show-result` gives the 0.55.0 code's in 32 command lines but two documented ones: `-v`
-  names this build, and a handler's value JSON cannot hold is refused on stderr where the jar
-  dies of an exception (R-CLI-9, as under `--result-only`).
+- **Tests:** 1,599 tests pass in the workspace, 20 of them doctests (4 more are ignored), with
+  Java's `NamePatternTest` and its new `ListDirTest` tests among them; the CLI, REPL,
+  debugger-console, `--check` and `--show-result` scenarios (258) also pass against the jar.
+- **Differential testing against Java:** `NamePattern::split` gives the parts Java's
+  `NamePattern.split` gives for 200,003 random patterns, and `LIST_DIR` and `LIST_DIR_NAMES` print
+  what the jar prints for 6,015 random patterns over a directory of awkward names (6,875 lines:
+  the lists, and every kind of error).
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
-  of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl build
-  about 4.8 MB (both as `build-linux.sh` builds them); `propertee.wasm` is about 1.92 MB, 654 KB
-  with `gzip -9`.
+  of 3.9 MB against 66 MB; the macOS binary is about 4.0 MB (3.4 MB stripped), the static musl
+  builds about 4.8 MB (x86_64) and 4.5 MB (aarch64), as `build-linux.sh` builds them;
+  `propertee.wasm` is about 1.92 MB, 656 KB with `gzip -9`.
+
+Release 0.6.1 (2026-12-12) followed propertee2-java from Release 0.53.0 to 0.55.0, with no
+language change: Java 0.54.0 took `propertee2 --check` over from 0.6.0, and 0.55.0 added
+`propertee2 --show-result`, which runs the script as usual and then prints its result as
+`--result-only` would. It was checked against the 0.55.0 jar: 189/189 fixtures natively and on
+wasm32, all 191 scripts through the CLI, 258 CLI, REPL, `--check` and `--show-result` scenarios,
+1,588 tests, `--check` against the 0.54.0 jar on 2,653 scripts and `--show-result` in 32 command
+lines (no difference but `-v` and R-CLI-9).
 
 Release 0.6.0 (2026-12-05) followed propertee2-java from `634443f` (released since as 0.52.1) to
 Release 0.53.0 (specification v0.40.0 to v0.41.0): `null` is the empty object `{}`, written the
@@ -134,7 +135,8 @@ and the `STOP_THREAD`/`KILL_THREAD` reference; Claude checked those in Chrome 15
 browser automation (both samples run, the keywords colored, the reference in English and Korean,
 no failed request), again not a person; the 0.5.1 one changes only in that reference's text, and
 the 0.6.0 one only in the `TYPE_OF` and `JSON_PARSE` reference, both checked by the Node page
-harness; the 0.6.1 page is the 0.6.0 one with the new engine. See
+harness; the 0.6.1 page is the 0.6.0 one with the new engine, and the 0.7.0 one changes only in
+the `LIST_DIR` reference and its new sample, checked by the Node page harness too. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -196,7 +198,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
-| `-v`, `--version` | print `propertee2 0.6.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.7.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,
@@ -410,7 +412,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,551 tests, 4 ignored)
+cargo test --workspace                                                # every crate (1,599 tests, 4 ignored)
 cargo test -p propertee-core --test conformance                       # the 190 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture

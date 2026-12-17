@@ -42,15 +42,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-17, 0.6.1 뒤의 `main` — Java 0.56.0을 따름; jar 0.56.0):
+현재 결과(2026-12-17, 0.7.0 — 스펙 v0.42.0, Java 0.56.0을 따름; jar 0.56.0; load average 약 10–15):
 
-- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.6 s)과
-  `--test-threads=1`(48.6 s) 모두 194/194 통과(fixture 196이 늘었다).
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
-  검사 380/380(1,900 run, 43 s), `--smoke` 81/81.
-- CLI: `tools/diff-run.sh`가 jar 0.56.0과 release `propertee2`로 `.tee` 192개(fixture 190개와 모듈 2개) 모두
-  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL 시나리오와 `--check`·`--show-result` 테스트 258개가 jar에
-  대고도 통과한다. 기록 말뭉치 126개가 그대로이고, 파서 참조 덤프 192개와 묶음 넷이 0.56.0 jar의 것과 같다.
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.9 s)과
+  `--test-threads=1`(65.0 s) 모두 194/194 통과(fixture 196이 늘었다). 같은 날 릴리스 전 트리에서는 10.6 s와
+  48.6 s였다.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.7.0)으로
+  검사 380/380(1,900 run, 51 s), `--smoke` 81/81.
+- CLI: `tools/diff-run.sh`가 jar 0.56.0과 release `propertee2` 0.7.0으로 `.tee` 192개(fixture 190개와 모듈 2개)
+  모두 `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0), `dist/`의 macOS 바이너리로도 192개 모두 `SAME`. CLI·REPL
+  시나리오와 `--check`·`--show-result` 테스트 258개가 jar에 대고도 통과한다. 기록 말뭉치 126개가 그대로이고, 파서
+  참조 덤프 192개와 묶음 넷이 0.56.0 jar의 것과 같다.
 
 0.6.1 때의 결과(2026-12-12, 0.6.1 — Java 0.55.0을 따름; jar 0.55.0):
 

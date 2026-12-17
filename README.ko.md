@@ -28,36 +28,36 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.6.1 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.56.0(명세 v0.42.0)을 따른다. `LIST_DIR`와
-`LIST_DIR_NAMES`가 이름 패턴 여러 개를 한 번에 받는다 — `LIST_DIR("/some", "*.txt, *.png")` — 그 패턴은
-`host::NamePattern`이 Java의 `NamePattern`처럼 읽는다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-17에 0.56.0 jar와
-비교했다: fixture 190/190(네이티브와 wasm32 — 검사 380/380), CLI로 스크립트 192개 전부, CLI·REPL·`--check`·
-`--show-result` 시나리오 258개, 기록 말뭉치 126개, 파서 참조, 테스트 1,599개(doctest 20개). `NamePattern::split`은
-무작위 패턴 200,003개에서 Java와 같은 패턴을 주고, 무작위 패턴 6,015개의 목록이 jar와 같았다. 아래 목록은 0.6.1의
-것이다.
+**0.7.0**(2026-12-17). propertee2-java를 Release 0.55.0에서 0.56.0까지(명세 v0.41.0에서 v0.42.0까지) 따라간
+판이다: `LIST_DIR`와 `LIST_DIR_NAMES`가 `,`나 `;`로 나눈 이름 패턴 여러 개를 한 번에 받는다 —
+`LIST_DIR("/some", "*.txt, *.png")` — 그 패턴은 `host::NamePattern`이 Java의 `NamePattern`처럼 읽는다
+([`CHANGELOG.md`](CHANGELOG.md)). 이름 속의 `,`나 `;`를 찾으려던 패턴은 이제 패턴 둘로 나뉘고(`\,`와 `\;`가 그
+글자를 찾는다), macOS에서 `LIST_DIR(d, "*")`는 이제 0.56.0 jar처럼 한 글자짜리 합성형이 없는 글자 묶음을 가진
+이름을 뺀다(`LIST_DIR(d)`는 그런 이름도 나열한다). aarch64 Linux용 정적 바이너리가 처음 들어간 판이기도 하다.
+2026-12-17에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.56.0 jar와 비교해 측정했다:
 
-**0.6.1**(2026-12-12). propertee2-java를 Release 0.53.0에서 0.55.0까지 따라간 판으로, 언어는 바뀌지 않았다(명세
-v0.41.0). Java 0.54.0이 0.6.0의 `propertee2 --check`를 사용법 텍스트까지 그대로 옮겨 갔고, 0.55.0은
-`propertee2 --show-result`를 더한다: 스크립트를 평소처럼 실행하고, 끝나면 `--result-only`가 찍는 결과값을 stdout의
-마지막 줄로 덧붙인다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-12에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의
-0.55.0 jar와 비교해 측정했다:
-
-- **Conformance:** fixture 189/189가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 193개, 5회
-  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,890 run에서 검사 378/378) 모두이고, CLI로도 release
-  바이너리가 스크립트 191개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
+- **Conformance:** fixture 190/190이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 194개, 5회
+  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,900 run에서 검사 380/380) 모두이고, CLI로도 release
+  바이너리가 스크립트 192개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
   같다).
-- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 191개와
-  adversarial 묶음의 덤프)도 바뀌지 않았다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,588개가 통과한다(doctest 19개 포함, 4개는 제외). CLI·REPL·디버거 콘솔·
-  `--check` 시나리오(258개)는 jar에 대고 돌려도 통과하며, 두 옵션에 대한 Java의 테스트도 그 안에 있다.
-- **jar와의 차등 실행:** `--check`는 0.6.0 때의 스크립트 2,653개(실행될 것 1,961개, 거부될 것 692개) 모두에서
-  0.54.0 jar와 종료 코드·stdout·stderr가 같다. `--show-result`는 명령줄 32가지에서 0.55.0 코드와 같고, 다른 둘은
-  문서에 적은 차이다: `-v`가 이 빌드를 밝히고, JSON으로 쓸 수 없는 핸들러 값을 jar는 예외로 죽는 자리에서 stderr에
-  거절한다(R-CLI-9, `--result-only`와 같다).
+- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 192개와
+  adversarial 묶음의 덤프)는 0.56.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,599개가 통과한다(doctest 20개 포함, 4개는 제외). Java의 `NamePatternTest`와
+  새 `ListDirTest` 테스트도 그 안에 있다. CLI·REPL·디버거 콘솔·`--check`·`--show-result` 시나리오(258개)는 jar에
+  대고 돌려도 통과한다.
+- **Java와의 차등 실행:** `NamePattern::split`은 무작위 패턴 200,003개에서 Java `NamePattern.split`과 같은 조각을
+  주고, `LIST_DIR`와 `LIST_DIR_NAMES`는 까다로운 이름이 든 디렉터리에 대한 무작위 패턴 6,015개에서 jar와 같은 것을
+  찍는다(목록과 모든 종류의 에러, 6,875줄).
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
-  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB다(둘 다
-  `build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.92 MB(`gzip -9` 654 KB).
+  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.0 MB(strip하면 3.4 MB), 정적 musl 빌드는 약 4.8 MB(x86_64)와
+  4.5 MB(aarch64)다(`build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.92 MB(`gzip -9` 656 KB).
+
+0.6.1(2026-12-12)은 propertee2-java를 Release 0.53.0에서 0.55.0까지 따라간 판으로, 언어는 바뀌지 않았다: Java
+0.54.0이 0.6.0의 `propertee2 --check`를 옮겨 갔고, 0.55.0은 스크립트를 평소처럼 실행한 뒤 `--result-only`가 찍는
+결과값을 덧붙이는 `propertee2 --show-result`를 더했다. 0.55.0 jar와 비교해 fixture 189/189(네이티브와 wasm32),
+CLI 스크립트 191개, CLI·REPL·`--check`·`--show-result` 시나리오 258개, 테스트 1,588개, 0.54.0 jar에 대고 스크립트
+2,653개에서의 `--check`, 명령줄 32가지에서의 `--show-result`(`-v`와 R-CLI-9 말고는 차이 없음)로 검증했다.
 
 0.6.0(2026-12-05)은 propertee2-java를 `634443f`(그 뒤 0.52.1로 릴리스)에서 Release 0.53.0까지(명세 v0.40.0에서
 v0.41.0까지) 따라갔다: `null`은 빈 객체 `{}`이고 JSON처럼 `null`로 적힐 뿐이라, `null == {}`이고 `TYPE_OF(null)`은
@@ -107,7 +107,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 이는 브라우저가 아니라 Node의 페이지 하네스로 확인했다. 0.5.0에서는 레이아웃(출력이 편집기 아래로, 함수 패널이
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
-요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이고, 0.7.0에서는 `LIST_DIR` 설명과 새 예제만 바뀌었으며 역시 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -168,7 +168,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
-| `-v`, `--version` | `propertee2 0.6.1 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.7.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이
@@ -363,7 +363,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,551개, ignore 4개)
+cargo test --workspace                                                # 모든 crate (테스트 1,599개, ignore 4개)
 cargo test -p propertee-core --test conformance                       # fixture 190개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
