@@ -32,10 +32,12 @@ pub fn main(argv: &[String], stack_bytes: usize) -> i32 {
             err.println(args::USAGE);
             2
         }
-        Invocation::Dap => {
+        Invocation::Dap { show_shell, show_result } => {
             // Debug Adapter Protocol server on stdio (0.24.0) — spawned by the VS Code extension;
-            // the script and its options arrive in the DAP launch request.
-            match dap::serve_stdio(stack_bytes) {
+            // the script, its props and its arguments arrive in the DAP launch request.
+            // --show-shell and --show-result (Java 0.58.0) are read from this command line: an
+            // IDE keeps them among the runtime's arguments, where its plain run finds them too.
+            match dap::serve_stdio(stack_bytes, dap::DapOptions { show_shell, show_result }) {
                 Ok(()) => 0,
                 Err(message) => {
                     err.println(&format!("propertee2: --dap: {message}"));
@@ -93,6 +95,7 @@ pub fn run_repl(opts: Options, io: ReplIo, err: &Output) -> i32 {
         module_root,
         version: args::VERSION.to_string(),
         show_shell: opts.show_shell,
+        show_result: opts.show_result,
     };
     match repl::run(options, io) {
         Ok(()) => 0,

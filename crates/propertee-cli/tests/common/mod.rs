@@ -235,7 +235,18 @@ impl DapClient {
 
     /// [`DapClient::spawn`] with extra environment variables.
     pub fn spawn_env(cwd: &Path, env: &[(&str, &str)]) -> DapClient {
+        DapClient::spawn_with(cwd, &[], env)
+    }
+
+    /// A server started as `propertee2 <options...> --dap` (Java 0.58.0: `--show-shell` and
+    /// `--show-result` come from the command line).
+    pub fn spawn_options(cwd: &Path, options: &[&str]) -> DapClient {
+        DapClient::spawn_with(cwd, options, &[])
+    }
+
+    fn spawn_with(cwd: &Path, options: &[&str], env: &[(&str, &str)]) -> DapClient {
         let mut cmd = command();
+        cmd.args(options);
         cmd.arg("--dap").current_dir(cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         cmd.env_remove("PROPERTEE_STACK_MB");
         for (k, v) in env {
@@ -312,6 +323,40 @@ impl DapClient {
             }
         }
         text
+    }
+
+    /// The `output` events received so far, in order: `(category, output)`.
+    pub fn output_events(&self) -> Vec<(String, String)> {
+        let mut events = Vec::new();
+        for body in &self.received {
+            let Ok(Value::Object(ref m)) = json::parse(body) else { continue };
+            if !matches!(m.get("event").as_ref(), Some(Value::Str(e)) if &**e == "output") {
+                continue;
+            }
+            if let Some(Value::Object(b)) = m.get("body").as_ref() {
+                if let (Some(Value::Str(c)), Some(Value::Str(o))) = (b.get("category").as_ref(), b.get("output").as_ref()) {
+                    events.push((c.to_string(), o.to_string()));
+                }
+            }
+        }
+        events
+    }
+
+    /// The `exitCode` of the `exited` event received so far, if one came.
+    pub fn exit_code_event(&self) -> Option<i64> {
+        self.received.iter().find_map(|body| {
+            let Ok(Value::Object(ref m)) = json::parse(body) else { return None };
+            if !matches!(m.get("event").as_ref(), Some(Value::Str(e)) if &**e == "exited") {
+                return None;
+            }
+            match m.get("body").as_ref() {
+                Some(Value::Object(b)) => match b.get("exitCode").as_ref() {
+                    Some(Value::Int(code)) => Some(*code),
+                    _ => None,
+                },
+                _ => None,
+            }
+        })
     }
 
     /// Close the server's stdin (end of input).

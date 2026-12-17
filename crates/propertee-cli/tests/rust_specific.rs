@@ -171,17 +171,6 @@ fn malformed_dap_frames_exit_one() {
     assert_eq!(r, Run { code: 0, stdout: String::new(), stderr: String::new() });
 }
 
-/// `-p` and `--dap`: options before `--dap` are parsed (and can fail), what follows is ignored.
-#[test]
-fn dap_flag_ends_option_parsing() {
-    let dir = TempDir::new("dap-flag");
-    let r = run(&dir.path, &["--dap".to_string(), "--bogus".to_string()], b"");
-    assert_eq!(r, Run { code: 0, stdout: String::new(), stderr: String::new() });
-    let r = run(&dir.path, &["-p".to_string(), "[1]".to_string(), "--dap".to_string()], b"");
-    assert_eq!(r.code, 2);
-    assert!(r.stderr.starts_with("propertee2: -p value must be a JSON object\nusage: "));
-}
-
 /// Absurd paths Java crashes on with an uncaught exception (exit 1, stack trace) are ordinary
 /// errors here and the REPL goes on: a `:load`/`:run`/`:debug`/`:list` path with a NUL character
 /// (Java: `InvalidPathException` out of `Path.of`), and `-i` with a script path that normalizes
@@ -265,4 +254,48 @@ fn show_result_refuses_a_handler_value_json_cannot_hold() {
             "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n"
         )
     );
+}
+
+
+/// R-CLI-9 in a REPL session and under `--dap` (`--show-result`, Java 0.58.0): after a script whose
+/// `onerror` handler returned a value JSON cannot hold, the same refusal goes to stderr (an
+/// output event of category `stderr` under `--dap`, exit code 1 as the failure's), and the session
+/// goes on. The 0.58.0 jar dies there of the uncaught `NotJsonException`: its REPL at
+/// `Repl.evalAndReport` (exit 1), its DAP script thread before the `exited` event.
+#[test]
+fn show_result_refuses_a_handler_value_json_cannot_hold_in_a_session() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("handler-infinity-session");
+    let big = format!("1{}.0", "0".repeat(400));
+    dir.write("s.tee", format!("onerror failure do\n    return [1, {big}]\nend\nPRINT(\"s\")\nq = 1 / 0\n"));
+    let args: Vec<String> = ["--show-result", "-i", "s.tee"].iter().map(|a| a.to_string()).collect();
+    let r = run(&dir.path, &args, b"\"still here\"\n");
+    assert_eq!(
+        (r.code, r.stdout.as_str(), r.stderr.as_str()),
+        (
+            0,
+            "s\nRuntime error: Runtime Error at line 5:5: Division by zero\n\"still here\"\n",
+            "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n"
+        )
+    );
+
+    let mut c = DapClient::spawn_options(&dir.path, &["--show-result"]);
+    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"launch","arguments":{"program":"{DIR}/s.tee"}}"#));
+    c.until(&[("command", "launch")]);
+    c.send(&dir.fill(r#"{"seq":2,"type":"request","command":"configurationDone","arguments":{}}"#));
+    c.until(&[("event", "terminated")]);
+    c.close();
+    assert_eq!(c.wait_exit(), 0);
+    assert_eq!(c.exit_code_event(), Some(1));
+    assert_eq!(
+        c.output_events(),
+        vec![
+            ("stdout".to_string(), "s\n".to_string()),
+            ("stdout".to_string(), "Runtime error: Runtime Error at line 5:5: Division by zero\n".to_string()),
+            ("stderr".to_string(), "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n".to_string()),
+        ]
+    );
+    assert_eq!(c.stderr(), "");
 }

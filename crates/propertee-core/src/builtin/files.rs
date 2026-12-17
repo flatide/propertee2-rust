@@ -11,6 +11,15 @@
 //! Java: a path is refused as Java's `Path.of` refuses it (Java lets that exception end the run:
 //! documented deviation, as for a NUL character), content as `Files.writeString` refuses it.
 //!
+//! The text file builtins take the file's encoding as their last argument (spec v0.43.0; Java
+//! `encoding`/`textResult`/`readBytes`/`writeText`): UTF-8 — named or not — goes through the
+//! provider's own text methods, as it always has; another encoding is the runtime's to decode
+//! and encode ([`TextEncoding`]), and the provider only moves the bytes (`read_at`,
+//! `write_bytes`). Text is encoded before anything is written, so a character the encoding lacks
+//! leaves the file as it was. A file that is not valid in its encoding, or text the encoding
+//! cannot write, is an error Result naming the call and the path:
+//! `READ_FILE() cannot read '/data/old.txt': line 3 is not valid EUC-KR`.
+//!
 //! The per-run rewrite counters (Java `Builtins.rewrites`) let a `FILE_LINES` array notice that
 //! this run rewrote its file even when size and modification time came out the same:
 //! `WRITE_FILE`, `WRITE_LINES`, `WRITE_JSON_FILE` and `DELETE_FILE` bump the count of their path
@@ -23,8 +32,9 @@ use super::json::{json_text, parsed_json};
 use super::{Builtins, BuiltinsConfig, Kind};
 use crate::error::TeeError;
 use crate::host::{file_error_message, DirEntry, Glob, NamePattern, PlatformProvider};
-use crate::value::lines::{LazyLines, LinesIo, LinesStat, DEFAULT_LOAD_LIMIT, DEFAULT_MAX_LINE};
-use crate::value::text::fits;
+use crate::value::encoding::{Mismatch, TextEncoding};
+use crate::value::lines::{window, LazyLines, LinesIo, LinesStat, DEFAULT_LOAD_LIMIT, DEFAULT_MAX_LINE};
+use crate::value::text::{fits, TextBuf};
 use crate::value::{result, Obj, Text, Value};
 use std::collections::HashMap;
 use std::io;
@@ -154,6 +164,84 @@ fn io_result(r: io::Result<Value>) -> Value {
     }
 }
 
+/// Java `textResult`: [`io_result`] for reading or writing text, where a file that is not valid
+/// in its encoding, or text the encoding cannot write, is
+/// `<fn>() cannot <verb> '<path>': <mismatch>` (the path and the message as the strings they are).
+fn text_result(name: &str, verb: &str, path: &Text, r: io::Result<Value>) -> Result<Value, TeeError> {
+    let e = match r {
+        Ok(v) => return Ok(v),
+        Err(e) => e,
+    };
+    let Some(m) = Mismatch::of(&e) else {
+        return Ok(io_result(Err(e)));
+    };
+    let mut message = TextBuf::new();
+    message.push_str(&format!("{name}() cannot {verb} '"));
+    message.push_text(path);
+    message.push_str("': ");
+    message.push_text(m.message());
+    Ok(result::error_value(Value::Str(message.finish()?)))
+}
+
+/// Java `encoding(fn, args, i)`: the encoding a text file builtin names in `a[i]` — UTF-8 when
+/// the call names none, `None` when it names one this runtime cannot use. A name that is not a
+/// string is a runtime error.
+fn encoding(name: &str, a: &[Value], i: usize) -> Result<Option<TextEncoding>, TeeError> {
+    match a.get(i) {
+        None => Ok(Some(TextEncoding::UTF_8)),
+        Some(v) => Ok(TextEncoding::of(string(name, v)?)),
+    }
+}
+
+/// Java `unsupportedEncoding`: `<fn>() unsupported encoding '<name>'`.
+fn unsupported(name: &str, encoding: &Value) -> Result<Text, TeeError> {
+    let mut message = TextBuf::new();
+    message.push_str(&format!("{name}() unsupported encoding '"));
+    message.push_text(text(name, encoding)?);
+    message.push_str("'");
+    message.finish()
+}
+
+/// [`unsupported`] as the error Result the Result builtins return.
+fn unsupported_result(name: &str, encoding: &Value) -> Result<Value, TeeError> {
+    Ok(result::error_value(Value::Str(unsupported(name, encoding)?)))
+}
+
+/// Java `readBytes`: a whole file's bytes, through the provider's byte-level read (1 MiB at a
+/// time). Java's growing array dies of `OutOfMemoryError` past its limit; here that is an error.
+fn read_bytes(platform: &dyn PlatformProvider, path: &str) -> io::Result<Vec<u8>> {
+    const MAX: usize = i32::MAX as usize - 8;
+    let mut out = Vec::new();
+    let mut buf = vec![0u8; 1 << 20];
+    let mut offset = 0u64;
+    while let Some(n) = platform.read_at(path, offset, &mut buf)?.filter(|&n| n > 0) {
+        let n = n.min(buf.len());
+        if out.len() + n > MAX {
+            return Err(io::Error::new(io::ErrorKind::OutOfMemory, "Required array size too large"));
+        }
+        out.extend_from_slice(&buf[..n]);
+        offset += n as u64;
+    }
+    Ok(out)
+}
+
+/// Java `writeText`: text into a file — as UTF-8 through the provider's own writers, in another
+/// encoding as that encoding's bytes, encoded first (a failure writes nothing).
+fn write_text(platform: &dyn PlatformProvider, path: &Text, content: &Text, encoding: &TextEncoding, append: bool) -> io::Result<()> {
+    if !encoding.is_utf8() {
+        let bytes = encoding.encode(content)?;
+        unmappable(path)?;
+        return platform.write_bytes(path, &bytes, append);
+    }
+    unmappable(path)?;
+    encodable(content)?;
+    if append {
+        platform.append_file(path, content)
+    } else {
+        platform.write_file(path, content)
+    }
+}
+
 /// Java `patternProblem`: why a `LIST_DIR` / `LIST_DIR_NAMES` name pattern cannot be used, or
 /// `None` when it can. A pattern is a glob over entry names, so an empty one or one with `/`
 /// could never match: an error Result says so rather than an empty listing. It may hold several
@@ -242,23 +330,29 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
         Ok(io_result(unmappable(path).and_then(|()| p.mkdir(path)).map(|()| done())))
     });
 
+    // The text file builtins take the file's encoding as their last argument (spec v0.43.0).
     let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
     b.add_with("WRITE_FILE", Kind::HostGated, move |a| {
         let path = text("WRITE_FILE", arg("WRITE_FILE", a, 0)?)?;
         let content = text("WRITE_FILE", arg("WRITE_FILE", a, 1)?)?;
-        let written = unmappable(path).and_then(|()| encodable(content)).and_then(|()| p.write_file(path, content));
-        Ok(io_result(written.map(|()| {
+        let Some(encoding) = encoding("WRITE_FILE", a, 2)? else {
+            return unsupported_result("WRITE_FILE", &a[2]);
+        };
+        let written = write_text(p.as_ref(), path, content, &encoding, false);
+        text_result("WRITE_FILE", "write", path, written.map(|()| {
             rw.note_rewrite(path);
             done()
-        })))
+        }))
     });
 
     let p = Arc::clone(&platform);
     b.add_with("APPEND_FILE", Kind::HostGated, move |a| {
         let path = text("APPEND_FILE", arg("APPEND_FILE", a, 0)?)?;
         let content = text("APPEND_FILE", arg("APPEND_FILE", a, 1)?)?;
-        let written = unmappable(path).and_then(|()| encodable(content)).and_then(|()| p.append_file(path, content));
-        Ok(io_result(written.map(|()| done())))
+        let Some(encoding) = encoding("APPEND_FILE", a, 2)? else {
+            return unsupported_result("APPEND_FILE", &a[2]);
+        };
+        text_result("APPEND_FILE", "write", path, write_text(p.as_ref(), path, content, &encoding, true).map(|()| done()))
     });
 
     let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));
@@ -272,26 +366,38 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
             units += text("WRITE_LINES", line)?.len_utf16() + 1;
             fits(units)?;
         }
-        let mut content = String::new();
-        let mut encoded = Ok(());
+        let Some(encoding) = encoding("WRITE_LINES", a, 2)? else {
+            return unsupported_result("WRITE_LINES", &a[2]);
+        };
+        // each line followed by a newline, which keeps halves of pairs in two lines apart
+        let mut content = TextBuf::new();
         for line in &lines {
-            let line = text("WRITE_LINES", line)?;
-            encoded = encoded.and_then(|()| encodable(line)); // a newline keeps halves of lines apart
-            content.push_str(line);
-            content.push('\n'); // each line followed by a newline
+            content.push_text(text("WRITE_LINES", line)?);
+            content.push('\n');
         }
-        let written = unmappable(path).and(encoded).and_then(|()| p.write_file(path, &content));
-        Ok(io_result(written.map(|()| {
+        let content = content.finish()?;
+        let written = write_text(p.as_ref(), path, &content, &encoding, false);
+        text_result("WRITE_LINES", "write", path, written.map(|()| {
             rw.note_rewrite(path);
             done()
-        })))
+        }))
     });
 
     // READ_FILE (spec v0.18.0): the whole file, content-exact (no BOM stripping).
     let p = Arc::clone(&platform);
     b.add_with("READ_FILE", Kind::HostGated, move |a| {
         let path = text("READ_FILE", arg("READ_FILE", a, 0)?)?;
-        Ok(io_result(unmappable(path).and_then(|()| p.read_file(path)).map(|s| result::ok(Value::from(s)))))
+        let Some(encoding) = encoding("READ_FILE", a, 1)? else {
+            return unsupported_result("READ_FILE", &a[1]);
+        };
+        let read = unmappable(path).and_then(|()| {
+            if encoding.is_utf8() {
+                p.read_file(path)
+            } else {
+                Ok(encoding.decode(&read_bytes(p.as_ref(), path)?)?)
+            }
+        });
+        text_result("READ_FILE", "read", path, read.map(|s| result::ok(Value::from(s))))
     });
 
     // WRITE_JSON_FILE (spec v0.18.0): JSON_FORMAT's text plus a trailing newline, overwriting. A
@@ -313,35 +419,55 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
     let p = Arc::clone(&platform);
     b.add_with("READ_JSON_FILE", Kind::HostGated, move |a| {
         let path = text("READ_JSON_FILE", arg("READ_JSON_FILE", a, 0)?)?;
-        Ok(io_result(unmappable(path).and_then(|()| p.read_file(path)).map(|content| {
+        let read = unmappable(path).and_then(|()| p.read_file(path)).map(|content| {
             let content = content.strip_prefix('\u{feff}').unwrap_or(&content);
             parsed_json("READ_JSON_FILE", content)
-        })))
+        });
+        text_result("READ_JSON_FILE", "read", path, read)
     });
 
-    // READ_LINES(path, [start], [count]): a window, 1-based start; invalid bounds are error Results.
+    // READ_LINES(path, [start], [count], [encoding]): a window, 1-based start; invalid bounds
+    // are error Results. The encoding is the last argument wherever that is — READ_LINES(path,
+    // "EUC-KR") reads every line (spec v0.43.0) — so a string in the last place is not a start
+    // or a count.
     let p = Arc::clone(&platform);
     b.add_with("READ_LINES", Kind::HostGated, move |a| {
         let path = text("READ_LINES", arg("READ_LINES", a, 0)?)?;
+        let mut given = a.len();
+        let mut encoding = TextEncoding::UTF_8;
+        if given > 3 || (given > 1 && a[given - 1].as_text().is_some()) {
+            given = given.min(4) - 1;
+            match self::encoding("READ_LINES", a, given)? {
+                Some(e) => encoding = e,
+                None => return unsupported_result("READ_LINES", &a[given]),
+            }
+        }
         let mut start = 1u64;
-        if let Some(s) = a.get(1) {
+        if given > 1 {
+            let s = &a[1];
             match s.as_f64() {
                 Some(d) if is_whole(s) && d >= 1.0 => start = d as i64 as u64, // Java `(long)`
                 _ => return Ok(result::error("READ_LINES start must be a positive integer")),
             }
         }
         let mut count = u64::MAX; // to the end of the file
-        if let Some(c) = a.get(2) {
+        if given > 2 {
+            let c = &a[2];
             match c.as_f64() {
                 Some(d) if is_whole(c) && d >= 1.0 => count = d as i64 as u64,
                 _ => return Ok(result::error("READ_LINES count must be a positive integer")),
             }
         }
-        Ok(io_result(
-            unmappable(path)
-                .and_then(|()| p.read_lines(path, start, count))
-                .map(|lines| result::ok(Value::array(lines.into_iter().map(Value::from).collect()))),
-        ))
+        // The provider streams, skips and limits — a large file is not loaded whole; another
+        // encoding is read through `read_at`, the same way.
+        let read = unmappable(path).and_then(|()| {
+            if encoding.is_utf8() {
+                p.read_lines(path, start, count)
+            } else {
+                window(|offset, buf| p.read_at(path, offset, buf), &encoding, start, count)
+            }
+        });
+        text_result("READ_LINES", "read", path, read.map(|lines| result::ok(Value::array(lines.into_iter().map(Value::from).collect()))))
     });
 
     let p = Arc::clone(&platform);
@@ -394,13 +520,18 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
 
     // FILE_LINES (spec v0.26.0): not a Result — a file that cannot be read is a (positionless)
     // runtime error at the call; the call only checks the file, a loop later streams it.
+    // FILE_LINES(path, encoding) reads a file that is not UTF-8 (spec v0.43.0); a name this
+    // runtime cannot use fails at the call, before the file is looked at.
     let lines_io: Arc<dyn LinesIo> = io;
     b.add_with("FILE_LINES", Kind::HostGated, move |a| {
         let path = text("FILE_LINES", arg("FILE_LINES", a, 0)?)?;
+        let Some(encoding) = encoding("FILE_LINES", a, 1)? else {
+            return Err(TeeError::new(unsupported("FILE_LINES", &a[1])?.as_str()));
+        };
         if let Err(e) = unmappable(path) {
             return Err(TeeError::new(format!("FILE_LINES() cannot read '{path}': {e}")));
         }
-        match LazyLines::open(path, Arc::clone(&lines_io)) {
+        match LazyLines::open_in(path, Arc::clone(&lines_io), encoding) {
             Ok(l) => Ok(Value::file_lines(l)),
             Err(reason) => Err(TeeError::new(format!("FILE_LINES() cannot read '{path}': {reason}"))),
         }

@@ -1,11 +1,12 @@
-//! Java's two UTF-8 decoders, reproduced byte for byte (JDK 25). They accept exactly the same
-//! well-formed input as Rust's `str::from_utf8`, but differ from Rust (and from each other) in
-//! how many U+FFFD a malformed sequence becomes and in the `MalformedInputException` length:
+//! Java's UTF-8 decoding of a whole byte array, reproduced byte for byte (JDK 25):
+//! `java.lang.String.decodeUTF8_UTF16`, with replacement for `new String(bytes, UTF_8)` (HTTP
+//! bodies, process output, env values, file names) and strict for `Files.readString` (the CLI's
+//! own reads of its command line, console, DAP frames and modules). It accepts exactly the same
+//! well-formed input as Rust's `str::from_utf8`, but differs from Rust in how many U+FFFD a
+//! malformed sequence becomes and in the `MalformedInputException` length.
 //!
-//! - `java.lang.String.decodeUTF8_UTF16` — `new String(bytes, UTF_8)` (replacement: HTTP bodies,
-//!   process output, env values, file names) and `Files.readString` (strict);
-//! - `sun.nio.cs.UTF_8.Decoder.decodeArrayLoop` — the `CharsetDecoder` behind `Files.lines`
-//!   (strict, streaming: an incomplete tail waits for more input).
+//! Text files (`READ_FILE`, `READ_LINES`, `FILE_LINES`) are no longer read with these: since spec
+//! v0.43.0 an invalid file is an error naming its line ([`crate::value::encoding`]).
 //!
 //! Valid prefixes are decoded with `str::from_utf8` (identical result); only the bytes from the
 //! first problem on go through the ported scanners.
@@ -258,71 +259,6 @@ pub(crate) fn malformed_input(len: usize) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::InvalidData, format!("Input length = {len}"))
 }
 
-/// Where a `CharsetDecoder` pass over a buffer stopped (Java `CoderResult`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DecoderStop {
-    /// Everything decoded.
-    Complete,
-    /// The tail from the returned position is an incomplete sequence: more input is needed
-    /// (at end of input it becomes `malformedForLength(remaining)`).
-    Underflow,
-    /// `CoderResult.malformedForLength(n)` at the returned position.
-    Malformed(usize),
-}
-
-/// One `UTF_8.Decoder.decodeArrayLoop` pass (not end of input) over `src`: the number of leading
-/// bytes that decode to complete characters (always a valid UTF-8 prefix) and why it stopped.
-pub(crate) fn decoder_scan(src: &[u8]) -> (usize, DecoderStop) {
-    let e = match std::str::from_utf8(src) {
-        Ok(_) => return (src.len(), DecoderStop::Complete),
-        Err(e) => e,
-    };
-    let sp = e.valid_up_to();
-    let rem = src.len() - sp;
-    let b1 = sb(src[sp]);
-    let at = |i: usize| sb(src[sp + i]);
-    let stop = if (b1 >> 5) == -2 && (b1 & 0x1e) != 0 {
-        if rem < 2 {
-            DecoderStop::Underflow
-        } else {
-            // A valid pair would not be an error position; only a bad continuation remains.
-            DecoderStop::Malformed(1)
-        }
-    } else if (b1 >> 4) == -2 {
-        if rem < 3 {
-            if rem > 1 && is_malformed3_2(b1, at(1)) {
-                DecoderStop::Malformed(1)
-            } else {
-                DecoderStop::Underflow
-            }
-        } else if is_malformed3(b1, at(1), at(2)) {
-            // malformedN(src, 3)
-            let b2 = at(1);
-            DecoderStop::Malformed(if (b1 == sb(0xe0) && (b2 & 0xe0) == 0x80) || is_not_continuation(b2) { 1 } else { 2 })
-        } else {
-            // A surrogate code point (`ED A0..BF xx`).
-            DecoderStop::Malformed(3)
-        }
-    } else if (b1 >> 3) == -2 {
-        if rem < 4 {
-            let b1u = b1 & 0xff;
-            if b1u > 0xf4 || (rem > 1 && is_malformed4_2(b1u, src[sp + 1] as i32)) {
-                DecoderStop::Malformed(1)
-            } else if rem > 2 && is_malformed4_3(at(2)) {
-                DecoderStop::Malformed(2)
-            } else {
-                DecoderStop::Underflow
-            }
-        } else {
-            // isMalformed4 or not a supplementary code point: malformedN(src, 4).
-            DecoderStop::Malformed(malformed4(src, sp))
-        }
-    } else {
-        DecoderStop::Malformed(1)
-    };
-    (sp, stop)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -488,19 +424,4 @@ mod tests {
         assert_eq!(decode_strict("a한😀".as_bytes()), Ok("a한😀".to_string()));
     }
 
-    #[test]
-    fn decoder_scan_follows_charset_decoder() {
-        assert_eq!(decoder_scan(b"ab\xc3\x28"), (2, DecoderStop::Malformed(1)));
-        assert_eq!(decoder_scan(b"\xe4\xb8\x41"), (0, DecoderStop::Malformed(2)));
-        assert_eq!(decoder_scan(b"\xe4\x41"), (0, DecoderStop::Malformed(1)));
-        assert_eq!(decoder_scan(b"x\xe4\xb8"), (1, DecoderStop::Underflow));
-        assert_eq!(decoder_scan(b"\xed\xa0"), (0, DecoderStop::Underflow));
-        assert_eq!(decoder_scan(b"\xed\xa0\x80"), (0, DecoderStop::Malformed(3)));
-        assert_eq!(decoder_scan(b"\xf0\x9f\x98\x41"), (0, DecoderStop::Malformed(3)));
-        assert_eq!(decoder_scan(b"\xf0\x9f\x41"), (0, DecoderStop::Malformed(2)));
-        assert_eq!(decoder_scan(b"\xf0\x9f\x98"), (0, DecoderStop::Underflow));
-        assert_eq!(decoder_scan(b"\xf5\x80"), (0, DecoderStop::Malformed(1)));
-        assert_eq!(decoder_scan(b"\x80"), (0, DecoderStop::Malformed(1)));
-        assert_eq!(decoder_scan("é".as_bytes()), (2, DecoderStop::Complete));
-    }
 }

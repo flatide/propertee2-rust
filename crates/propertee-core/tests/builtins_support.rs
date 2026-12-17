@@ -12,6 +12,8 @@ use propertee_core::builtin::{Builtins, BuiltinsConfig};
 use propertee_core::coop::Clock;
 use propertee_core::host::{DirEntry, FileError, FileStat, HttpRequest, HttpResponse, PlatformProvider};
 use propertee_core::task::{TaskRunner, UnsupportedTaskRunner};
+use propertee_core::value::encoding::TextEncoding;
+use propertee_core::value::lines::window;
 use propertee_core::value::{format, json, Obj, Value};
 use propertee_core::TeeError;
 use std::collections::HashMap;
@@ -211,36 +213,8 @@ fn nio(e: io::Error, path: &str) -> io::Error {
         io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied | io::ErrorKind::AlreadyExists => io::Error::new(e.kind(), file),
         io::ErrorKind::NotADirectory => io::Error::new(e.kind(), file.with_reason("Not a directory")),
         io::ErrorKind::IsADirectory => io::Error::new(e.kind(), "Is a directory"),
-        io::ErrorKind::InvalidData => io::Error::new(e.kind(), "Input length = 1"),
         _ => io::Error::new(e.kind(), e.to_string()),
     }
-}
-
-fn utf8(bytes: Vec<u8>) -> io::Result<String> {
-    String::from_utf8(bytes).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Input length = 1"))
-}
-
-/// `Files.lines` splitting: `\n`, `\r\n`, `\r`; no empty last line after a final terminator.
-fn split_lines(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\n' => out.push(std::mem::take(&mut cur)),
-            '\r' => {
-                if chars.peek() == Some(&'\n') {
-                    chars.next();
-                }
-                out.push(std::mem::take(&mut cur));
-            }
-            _ => cur.push(c),
-        }
-    }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
-    out
 }
 
 fn millis(m: &std::fs::Metadata) -> i64 {
@@ -277,15 +251,19 @@ impl PlatformProvider for FsPlatform {
         f.write_all(content.as_bytes()).map_err(|e| nio(e, path))
     }
 
+    /// Java 0.57.0's `readLines`: the window over the file read as a stream.
     fn read_lines(&self, path: &str, start: u64, count: u64) -> io::Result<Vec<String>> {
-        let text = self.read_file(path)?;
-        let skip = usize::try_from(start.saturating_sub(1)).unwrap_or(usize::MAX);
-        let take = usize::try_from(count).unwrap_or(usize::MAX);
-        Ok(split_lines(&text).into_iter().skip(skip).take(take).collect())
+        use std::io::Read;
+        let mut file = std::fs::File::open(p(path)).map_err(|e| nio(e, path))?;
+        let read = |_offset: u64, buf: &mut [u8]| match file.read(buf).map_err(|e| nio(e, path))? {
+            0 => Ok(None),
+            n => Ok(Some(n)),
+        };
+        window(read, &TextEncoding::UTF_8, start, count)
     }
 
     fn read_file(&self, path: &str) -> io::Result<String> {
-        utf8(std::fs::read(p(path)).map_err(|e| nio(e, path))?)
+        Ok(TextEncoding::UTF_8.decode(&std::fs::read(p(path)).map_err(|e| nio(e, path))?)?)
     }
 
     fn file_info(&self, path: &str) -> io::Result<FileStat> {
@@ -378,6 +356,4 @@ impl Drop for TempDir {
 #[test]
 fn support_helpers_render_precisely() {
     assert_eq!(show(&j(r#"{"a":[1,1.0,"x",null,true]}"#)), r#"{"a":[1,d1.0,"x",null,true]}"#);
-    assert_eq!(split_lines("a\r\nb\rc\n\nd"), vec!["a", "b", "c", "", "d"]);
-    assert_eq!(split_lines("a\n"), vec!["a"]);
 }

@@ -461,7 +461,7 @@ export function pageTests(loadEngine) {
             eq([shape(page.nodes.slice(row, row + 2)), shape(page.nodes.filter(n => n.className === 'wide'))], [[['사과', '4ch'], '        12      25,000\n'], [['사과', '4ch']]], 'sample 25');
         },
 
-        'page: the in-memory FS encodes a file once per version (FILE_LINES reads are not quadratic)': async () => {
+        'page: the in-memory FS keeps bytes, encoding text once as it is written (FILE_LINES reads are not quadratic)': async () => {
             const page = openPage(null);
             let encodes = 0;
             page.ctx.TextEncoder = class extends TextEncoder {
@@ -481,7 +481,7 @@ export function pageTests(loadEngine) {
             assert(chunks.length > 64 && Buffer.concat(chunks).equals(Buffer.from(want)), `${chunks.length} chunks`);
             assert(host.fs.info('/data/big.txt').size === want.length && host.fs.list('/data')[0].size === want.length, 'sizes');
             assert(encodes === 1, `${encodes} encodes for one file version`);
-            host.fs.appendFile('/data/big.txt', 'tail\n');   // a new version is encoded again, once
+            host.fs.appendFile('/data/big.txt', 'tail\n');   // only the text appended is encoded
             const tail = host.fs.readAt('/data/big.txt', want.length, 100);
             assert(Buffer.from(tail).toString() === 'tail\n' && encodes === 2, `${encodes} encodes after a write`);
             host.fs.delete('/data/big.txt');
@@ -499,6 +499,22 @@ export function pageTests(loadEngine) {
                 {}, { ...host, out: l => lines.push(l) }).done;
             assert(outcome.ok && lines[0] === String(big.length / line.length), `${JSON.stringify(outcome)} ${lines}`);
             assert(encodes <= 1, `${encodes} encodes for FILE_LINES over ${want.length} bytes (${(performance.now() - started).toFixed(0)} ms)`);
+        },
+
+        'page: the in-memory FS holds files in other encodings as their bytes (fixture 197, spec v0.43.0)': async () => {
+            const engine = await loadEngine();
+            if (!(await interpreterPresent(engine))) return;
+            const page = openPage(null);
+            const host = page.ctx.createPlaygroundHost({ stdout() {}, stderr() {} });
+            const fixture = name => fs.readFileSync(path.join(ROOT, 'crates/propertee-core/tests/fixtures', name), 'utf8');
+            const lines = [];
+            const outcome = await engine.createRun(fixture('197_file_encodings.tee'), { props: { testDir: '/t197' } },
+                { ...host, out: l => lines.push(`${l}\n`), err: l => lines.push(`${l}\n`) }).done;
+            assert(outcome.ok, JSON.stringify(outcome));
+            eq(lines.join(''), fixture('197_file_encodings.expected'), 'fixture 197 through the page host');
+            // the bytes, as Java's x-windows-949 writes them: 한글 in EUC-KR, 똠 beyond it
+            eq(Array.from(host.fs.readAt('/t197/h.txt', 0, 99)), [0x8c, 0x63, 0xb9, 0xe6, 0xb0, 0xa2, 0xc7, 0xcf], 'CP949 bytes');
+            eq(host.fs.info('/t197/k.txt').size, 18, 'a size in bytes');
         },
 
         'page: results print in the script\'s key order and their numbers as the jar\'s JSON_FORMAT writes them': async () => {

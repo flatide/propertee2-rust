@@ -4,7 +4,7 @@
 // repository), compared with the reference runtime: samples 01–16 and 22–26 are the output of
 // propertee2.jar (Java 0.47.0, and 0.52.0 for 24 and 26, written in spec v0.40.0's `onerror` and
 // `onstop`; `--module-root` over the playground modules; the result is what `--result-only` prints); 17–19 the jar on a real directory with the same layout (`/data`
-// exists) and ENV; 20–21 follow the playground mocks. Sample 24 fails on purpose: its `onerror`
+// exists) and ENV — 17 with the 0.57.0 jar since it writes and reads a file in EUC-KR (spec v0.43.0); 20–21 follow the playground mocks. Sample 24 fails on purpose: its `onerror`
 // handler runs, and the error and the handler's value (`--result-only` prints it after a failure)
 // are compared. Err lines are shown as the page shows them (errLineText). The page's inline script
 // is evaluated in a sandbox with DOM stubs, so this checks the page's own code, and the engine is
@@ -157,7 +157,7 @@ const EXPECTED = {
         "result": {}
     },
     "17_file_io": {
-        "out": "exists /data/logs: true\nwrite ok: true\nline count: 3\nfirst line: alpha\nslice: beta\nwhole file chars: 17\nafter append: 4\nlist lines: 3\ntype: file size>0: true\n   list.txt (file)\n   logs (dir)\n   notes.txt (file)\n  txt: list.txt (file)\n  txt: notes.txt (file)\nexists list.txt: false\n",
+        "out": "exists /data/logs: true\nwrite ok: true\nline count: 3\nfirst line: alpha\nslice: beta\nwhole file chars: 17\nEUC-KR bytes: 10\nread as EUC-KR: 한글 text\nread as UTF-8: READ_FILE() cannot read '/data/legacy.txt': line 1 is not valid UTF-8\nafter append: 4\nlist lines: 3\ntype: file size>0: true\n   legacy.txt (file)\n   list.txt (file)\n   logs (dir)\n   notes.txt (file)\n  txt: legacy.txt (file)\n  txt: list.txt (file)\n  txt: notes.txt (file)\nexists list.txt: false\n",
         "result": {}
     },
     "18_env": {

@@ -9,7 +9,7 @@ use common::*;
 macro_rules! usage {
     () => {
         concat!(
-            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]\n",
+            "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [--show-result] [-i | --result-only | --check] [script.tee] [args...]\n",
             "\n",
             "  With no script file, starts an interactive REPL on stdin. In the REPL\n",
             "  (and under -i) a `debug` statement pauses the run and opens a pdb-style\n",
@@ -28,7 +28,9 @@ macro_rules! usage {
             "                       NaN), goes to stderr with exit code 1; after a failure\n",
             "                       the result is what an `onerror` handler returned\n",
             "  --show-result        run as usual, then print the script's result as\n",
-            "                       --result-only prints it, as the last line of stdout\n",
+            "                       --result-only prints it, as the last line of stdout.\n",
+            "                       Under -i and in the REPL, after each script the\n",
+            "                       session runs. Not with --result-only or --check\n",
             "  --show-shell         show what SHELL commands print, on stderr, while they\n",
             "                       run, line by line. SHELL returns the same output as\n",
             "                       without it, and stdout is unchanged\n",
@@ -41,7 +43,8 @@ macro_rules! usage {
             "  --module-root <dir>  root used to resolve imported module paths (defaults\n",
             "                       to the entry file's directory, or the current directory)\n",
             "  --dap                Debug Adapter Protocol server on stdio (for IDEs;\n",
-            "                       the script arrives via the DAP launch request)\n",
+            "                       the script arrives via the DAP launch request).\n",
+            "                       --show-shell and --show-result apply to that script\n",
             "  -v, --version        print version and exit\n",
             "  -h, --help           print this help and exit",
         )
@@ -2591,22 +2594,69 @@ fn show_result_is_a_command_line_option() {
         .check("show_result_after_the_script");
 }
 
-/// `--show-result` needs a script and goes with neither `-i`, `--result-only` nor `--check`; its
-/// check comes first. The options that act at once still do.
+/// `--show-result` goes with neither `--result-only` nor `--check` (Java 0.58.0: `-i` and the REPL
+/// take it now); its check comes first. The options that act at once still do.
 #[test]
 fn show_result_usage() {
-    const ALONE: &str = "propertee2: --show-result needs a script file and cannot be combined with -i, --result-only or --check\n";
+    const ALONE: &str = "propertee2: --show-result cannot be combined with --result-only or --check\n";
     let bad = |name: &str, args: &'static [&'static str]| {
         let stderr: &'static str = Box::leak(format!("{ALONE}{}\n", usage!()).into_boxed_str());
         Case { args, code: 2, stderr, ..Case::EMPTY }.check(name);
     };
-    bad("show_result_alone", &["--show-result"]);
-    bad("show_result_interactive", &["--show-result", "-i", "x.tee"]);
-    bad("show_result_interactive2", &["-i", "--show-result"]);
     bad("show_result_result_only", &["--result-only", "--show-result", "x.tee"]);
+    bad("show_result_result_only_no_file", &["--show-result", "--result-only"]);
+    bad("show_result_interactive_result_only", &["-i", "--show-result", "--result-only", "x.tee"]);
     bad("show_result_check", &["--check", "--show-result", "x.tee"]);
     bad("show_result_check_no_file", &["--show-result", "--check"]);
+    bad("show_result_check_interactive", &["--check", "-i", "--show-result"]);
     Case { args: &["--show-result", "-h"], stdout: concat!(usage!(), "\n"), ..Case::EMPTY }.check("show_result_help");
+}
+
+/// Java 0.58.0 `CliTest.showResultGoesWithInteractive`: under `-i` the script the session runs is
+/// followed by its result, and the REPL goes on (typed input is echoed as JSON, as ever without
+/// the option). A bare `propertee2 --show-result` is a REPL session whose typed input is only
+/// echoed.
+#[test]
+fn show_result_goes_with_interactive() {
+    const SCRIPT: &str = "PRINT(\"hi\")\nresult = {\"n\": 1}\n";
+    Case { files: &[("s.tee", SCRIPT)], args: &["-i", "{DIR}/s.tee"], stdout: "hi\n", ..Case::EMPTY }.check("show_result_i_without");
+    Case { files: &[("s.tee", SCRIPT)], args: &["-i", "--show-result", "{DIR}/s.tee"], stdout: "hi\n{\"n\":1}\n", ..Case::EMPTY }
+        .check("show_result_i");
+    Case {
+        files: &[("s.tee", SCRIPT)],
+        args: &["--show-result", "-i", "{DIR}/s.tee"],
+        stdin: "result.n + 1\n",
+        stdout: "hi\n{\"n\":1}\n2\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_i_then_typed");
+    Case { args: &["--show-result"], stdin: "return [1]\n\"x\"\n", stdout: "[1]\n\"x\"\n", ..Case::EMPTY }.check("show_result_repl");
+}
+
+/// `--dap` is parsed like the other options (Java 0.58.0; until then it started the server and
+/// ignored what followed): an unknown option or a bad `-p` on either side of it is a usage error,
+/// and after the loop it wins over the other modes' checks. The server here gets no input and
+/// ends at once, exit 0; the script after it is the server's to ignore, with its arguments.
+#[test]
+fn dap_is_an_option_like_the_others() {
+    let usage_error = |name: &str, args: &'static [&'static str], message: &str| {
+        let stderr: &'static str = Box::leak(format!("propertee2: {message}\n{}\n", usage!()).into_boxed_str());
+        Case { args, code: 2, stderr, ..Case::EMPTY }.check(name);
+    };
+    usage_error("dap_unknown_option_after", &["--dap", "--bogus"], "unknown option: --bogus");
+    usage_error("dap_unknown_option_before", &["--bogus", "--dap"], "unknown option: --bogus");
+    usage_error("dap_bad_props_before", &["-p", "[1]", "--dap"], "-p value must be a JSON object");
+    usage_error("dap_bad_props_after", &["--dap", "-p", "[1]"], "-p value must be a JSON object");
+    usage_error("dap_missing_props", &["--dap", "-p"], "missing JSON object after -p");
+    Case { args: &["--dap", "-h"], stdout: concat!(usage!(), "\n"), ..Case::EMPTY }.check("dap_help");
+    for (name, args) in [
+        ("dap_alone", &["--dap"][..]),
+        ("dap_with_the_other_modes", &["--show-shell", "--show-result", "--dap", "--check", "-i", "--result-only"][..]),
+        ("dap_with_a_script", &["--dap", "-p", "{}", "--module-root", "m", "s.tee", "--bogus"][..]),
+    ] {
+        let args: &'static [&'static str] = Box::leak(args.to_vec().into_boxed_slice());
+        Case { args, ..Case::EMPTY }.check(name);
+    }
 }
 
 /// What else `--show-result` reports, checked against the reference: a result JSON cannot hold

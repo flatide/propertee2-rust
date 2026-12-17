@@ -4,7 +4,9 @@
 //! error, whether an `onerror` handler ran or not, a syntax error, a refusal at load, a module
 //! error, or an input file that could not be read. A runtime error is still printed on stdout,
 //! where it always was (on stderr under `--result-only`); until Java 0.46.0 it exited 0.
-//! `--show-result` (Java 0.55.0) is the default run, and then the line `--result-only` prints.
+//! `--show-result` (Java 0.55.0) is the default run, and then the line `--result-only` prints
+//! ([`result_line`], which a REPL session and the DAP server print after a script since Java
+//! 0.58.0).
 //!
 //! `--check` ([`check`], Java `Main.check`) goes as far as a run goes before the first statement,
 //! and stops there.
@@ -12,7 +14,7 @@
 use crate::console::Output;
 use crate::file_module_resolver::FileModuleResolver;
 use crate::{java, wiring};
-use propertee_core::host::{DefaultPlatform, PlatformProvider};
+use propertee_core::host::default::read_string;
 use propertee_core::interp::Sink;
 use propertee_core::task::{SimpleTaskRunner, TaskRunner};
 use propertee_core::value::{format, Obj, Value};
@@ -44,41 +46,59 @@ pub struct ScriptRun<'a> {
 /// Java `Files.readString(Path.of(file), UTF_8)` with `Main.run`'s two error texts. `Err` is the
 /// complete stderr line.
 pub fn read_script(file: &str) -> Result<String, String> {
-    match DefaultPlatform::new().read_file(file) {
+    match read_string(file) {
         Ok(source) => Ok(source),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Err(format!("propertee2: no such file: {file}")),
         Err(e) => Err(format!("propertee2: cannot read {file}: {e}")),
     }
 }
 
-/// `--result-only` and `--show-result`: the result as one line of JSON on `out`; the exit code.
-/// JSON has no form for Infinity, -Infinity or NaN (spec v0.32.0), so such a result fails like a
-/// runtime error rather than printing text that is not JSON — that line goes to `err`. A result
-/// that cannot be read (a `FILE_LINES` array whose file is gone) is the run's runtime error, in
-/// Java's `catch (TeeError e)`: its `Runtime error:` line goes to `errors`, where the run reports
-/// its failures (stderr under `--result-only`, stdout under `--show-result`).
-fn print_result(result: Result<Value, TeeError>, out: &Output, err: &Output, errors: &Output) -> i32 {
-    let printed = result.and_then(|v| {
+/// What `--result-only` and `--show-result` make of a result.
+#[derive(Debug)]
+pub enum ResultLine {
+    /// The result as one line of JSON (Java `TeeFormat.json`).
+    Json(String),
+    /// A result JSON cannot hold (Java `Main.resultProblem`): the complete line for stderr.
+    Problem(String),
+    /// A result that cannot be read (a `FILE_LINES` array whose file is gone): the run's runtime
+    /// error (Java's `catch (TeeError e)`).
+    Error(TeeError),
+}
+
+/// The line `--result-only` and `--show-result` print for a result — in script mode, and since
+/// Java 0.58.0 after a script a REPL session or the DAP server runs. JSON has no form for
+/// Infinity, -Infinity or NaN (spec v0.32.0), so such a result fails like a runtime error rather
+/// than printing text that is not JSON (Java `Main.resultProblem`).
+pub fn result_line(result: Result<Value, TeeError>) -> ResultLine {
+    let line = result.and_then(|v| {
         if let Some(found) = format::first_non_finite(&v, "result")? {
             let what = if found.path == "result" {
                 format!("the result is {}", found.number)
             } else {
                 format!("the result contains {} at {}", found.number, found.path)
             };
-            return Ok(Err(format!("propertee2: {what}, which JSON cannot represent")));
+            return Ok(ResultLine::Problem(format!("propertee2: {what}, which JSON cannot represent")));
         }
-        format::json(&v).map(Ok)
+        format::json(&v).map(ResultLine::Json)
     });
-    match printed {
-        Ok(Ok(json)) => {
+    line.unwrap_or_else(ResultLine::Error)
+}
+
+/// [`result_line`] printed: the JSON on `out`, a result JSON cannot hold on `err`, and a result
+/// that cannot be read as the `Runtime error:` line on `errors`, where the run reports its
+/// failures (stderr under `--result-only`, stdout under `--show-result` and in the REPL). Returns
+/// the exit code.
+pub fn print_result(result: Result<Value, TeeError>, out: &Output, err: &Output, errors: &Output) -> i32 {
+    match result_line(result) {
+        ResultLine::Json(json) => {
             out.println(&json);
             0
         }
-        Ok(Err(line)) => {
+        ResultLine::Problem(line) => {
             err.println(&line);
             1
         }
-        Err(e) => {
+        ResultLine::Error(e) => {
             errors.println(&format!("Runtime error: {}", e.positioned()));
             1
         }

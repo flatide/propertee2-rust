@@ -1328,12 +1328,12 @@ fn breakpoint_and_steps_in_the_handler() {
             r#"{"type":"event","event":"output","body":{"category":"stdout","output":"Runtime error: Runtime Error at line 7:5: Division by zero\n"},"seq":10}"#,
             r#"{"type":"event","event":"stopped","body":{"reason":"step","description":"paused: PRINT(\"h1\")","threadId":1,"allThreadsStopped":true},"seq":11}"#,
             r#"{"type":"response","request_seq":7,"command":"stackTrace","success":true,"body":{"stackFrames":[{"id":0,"name":"main","line":2,"column":5,"source":{"name":"hs.tee","path":"{DIR}/hs.tee"}}],"totalFrames":1},"seq":12}"#,
-            r#"{"type":"response","request_seq":8,"command":"variables","success":true,"body":{"variables":[{"name":"a","value":"1","variablesReference":0},{"name":"failure","value":"{ \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '{DIR}/hs.tee' }","variablesReference":0}]},"seq":13}"#,
+            r#"{"type":"response","request_seq":8,"command":"variables","success":true,"body":{"variables":[{"name":"a","value":"1","variablesReference":0},{"name":"failure","value":"{\"message\":\"Division by zero\",\"line\":7,\"column\":5,\"source\":\"{DIR}/hs.tee\"}","variablesReference":0}]},"seq":13}"#,
             r#"{"type":"response","request_seq":9,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":14}"#,
             r#"{"type":"event","event":"output","body":{"category":"stdout","output":"h1\n"},"seq":15}"#,
             r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: PRINT(\"h2\", failure.message)","threadId":1,"allThreadsStopped":true},"seq":16}"#,
             r#"{"type":"response","request_seq":10,"command":"stackTrace","success":true,"body":{"stackFrames":[{"id":0,"name":"main","line":3,"column":5,"source":{"name":"hs.tee","path":"{DIR}/hs.tee"}}],"totalFrames":1},"seq":17}"#,
-            r#"{"type":"response","request_seq":11,"command":"evaluate","success":true,"body":{"result":"Division by zero!","variablesReference":0},"seq":18}"#,
+            r#"{"type":"response","request_seq":11,"command":"evaluate","success":true,"body":{"result":"\"Division by zero!\"","variablesReference":0},"seq":18}"#,
             r#"{"type":"response","request_seq":12,"command":"evaluate","success":false,"message":"Runtime Error at line 1:1: Variable 'nope' is not defined","seq":19}"#,
             r#"{"type":"response","request_seq":13,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":20}"#,
             r#"{"type":"event","event":"output","body":{"category":"stdout","output":"h2 Division by zero\n"},"seq":21}"#,
@@ -1560,8 +1560,8 @@ fn evaluate_follows_the_debug_prompt_rules() {
             r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"debug statement","threadId":1,"allThreadsStopped":true},"seq":5}"#,
             r#"{"type":"response","request_seq":4,"command":"evaluate","success":true,"body":{"result":"5","variablesReference":0},"seq":6}"#,
             r#"{"type":"response","request_seq":5,"command":"evaluate","success":true,"body":{"result":"","variablesReference":0},"seq":7}"#,
-            r#"{"type":"response","request_seq":6,"command":"evaluate","success":true,"body":{"result":"Invalid JSON: expected object key at position 1","variablesReference":0},"seq":8}"#,
-            r#"{"type":"response","request_seq":7,"command":"evaluate","success":true,"body":{"result":"[ 7 ]","variablesReference":0},"seq":9}"#,
+            r#"{"type":"response","request_seq":6,"command":"evaluate","success":true,"body":{"result":"\"Invalid JSON: expected object key at position 1\"","variablesReference":0},"seq":8}"#,
+            r#"{"type":"response","request_seq":7,"command":"evaluate","success":true,"body":{"result":"[7]","variablesReference":0},"seq":9}"#,
             r#"{"type":"response","request_seq":8,"command":"evaluate","success":false,"message":"Runtime Error at line 1:1: 'otherwise' needs a Result, but TO_NUMBER() gave a number","seq":10}"#,
             r#"{"type":"response","request_seq":9,"command":"evaluate","success":true,"body":{"result":"","variablesReference":0},"seq":11}"#,
             r#"{"type":"response","request_seq":10,"command":"evaluate","success":false,"message":"Runtime Error at line 1:45: Division by zero","seq":12}"#,
@@ -1576,4 +1576,202 @@ fn evaluate_follows_the_debug_prompt_rules() {
         ],
     );
     assert_eq!(c.stderr(), "");
+}
+
+/// Java 0.58.0 `DapTest.valuesAreShownAsJson`: variables and evaluated expressions are shown as
+/// JSON — a string in quotes, an object as a script writes it — not in PRINT's display form
+/// (`{ "test": 'hello' }`); stepping over a call shows what it returned the same way. A value
+/// JSON has no form for (Infinity, from a decimal literal past the double range) is in the
+/// display form.
+#[test]
+fn values_are_shown_as_json() {
+    let dir = TempDir::new("values_are_shown_as_json");
+    let big = format!("1{}.0", "0".repeat(400));
+    dir.write("v.tee", format!(concat!(
+        "function wrap(s) do\n",
+        "    return {{\"wrapped\": s}}\n",
+        "end\n",
+        "a = {{\"test\": \"hello\", \"list\": [1, \"two\"]}}\n",
+        "s = \"text\"\n",
+        "e = {{}}\n",
+        "n = null\n",
+        "big = [{big}]\n",
+        "w = wrap(s)\n",
+        "PRINT(a)\n",
+    ), big = big));
+    let mut c = DapClient::spawn(&dir.path);
+    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"initialize","arguments":{}}"#));
+    c.until(&[("event", "initialized")]);
+    c.send(&dir.fill(r#"{"seq":2,"type":"request","command":"launch","arguments":{"program":"{DIR}/v.tee"}}"#));
+    c.until(&[("command", "launch")]);
+    c.send(&dir.fill(r#"{"seq":3,"type":"request","command":"setBreakpoints","arguments":{"source":{"path":"{DIR}/v.tee"},"breakpoints":[{"line":9}]}}"#));
+    c.until(&[("command", "setBreakpoints")]);
+    c.send(&dir.fill(r#"{"seq":4,"type":"request","command":"configurationDone","arguments":{}}"#));
+    c.until(&[("event", "stopped")]);
+    c.send(&dir.fill(r#"{"seq":5,"type":"request","command":"variables","arguments":{"variablesReference":1002}}"#));
+    c.until(&[("command", "variables")]);
+    c.send(&dir.fill(r#"{"seq":6,"type":"request","command":"evaluate","arguments":{"expression":"a","context":"hover"}}"#));
+    c.until(&[("command", "evaluate")]);
+    c.send(&dir.fill(r#"{"seq":7,"type":"request","command":"evaluate","arguments":{"expression":"s + \"!\"","context":"repl"}}"#));
+    c.until(&[("command", "evaluate")]);
+    c.send(&dir.fill(r#"{"seq":8,"type":"request","command":"evaluate","arguments":{"expression":"LEN(a.list)","context":"repl"}}"#));
+    c.until(&[("command", "evaluate")]);
+    c.send(&dir.fill(r#"{"seq":9,"type":"request","command":"evaluate","arguments":{"expression":"[big.1, s]","context":"repl"}}"#));
+    c.until(&[("command", "evaluate")]);
+    c.send(&dir.fill(r#"{"seq":10,"type":"request","command":"next","arguments":{"threadId":1}}"#));
+    c.until(&[("event", "stopped")]);
+    c.send(&dir.fill(r#"{"seq":11,"type":"request","command":"variables","arguments":{"variablesReference":1001}}"#));
+    c.until(&[("command", "variables")]);
+    c.send(&dir.fill(r#"{"seq":12,"type":"request","command":"disconnect","arguments":{}}"#));
+    c.until(&[("command", "disconnect")]);
+    assert_eq!(c.wait_exit(), 0);
+    c.assert_received(
+        &dir,
+        &[
+            r#"{"type":"response","request_seq":1,"command":"initialize","success":true,"body":{"supportsConfigurationDoneRequest":true,"supportsEvaluateForHovers":true,"supportsTerminateRequest":true},"seq":1}"#,
+            r#"{"type":"event","event":"initialized","body":{},"seq":2}"#,
+            r#"{"type":"response","request_seq":2,"command":"launch","success":true,"body":{},"seq":3}"#,
+            r#"{"type":"response","request_seq":3,"command":"setBreakpoints","success":true,"body":{"breakpoints":[{"verified":true,"line":9}]},"seq":4}"#,
+            r#"{"type":"response","request_seq":4,"command":"configurationDone","success":true,"body":{},"seq":5}"#,
+            r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: w = wrap(s)","threadId":1,"allThreadsStopped":true},"seq":6}"#,
+            r#"{"type":"response","request_seq":5,"command":"variables","success":true,"body":{"variables":[{"name":"a","value":"{\"test\":\"hello\",\"list\":[1,\"two\"]}","variablesReference":0},{"name":"s","value":"\"text\"","variablesReference":0},{"name":"e","value":"{}","variablesReference":0},{"name":"n","value":"null","variablesReference":0},{"name":"big","value":"[ Infinity ]","variablesReference":0}]},"seq":7}"#,
+            r#"{"type":"response","request_seq":6,"command":"evaluate","success":true,"body":{"result":"{\"test\":\"hello\",\"list\":[1,\"two\"]}","variablesReference":0},"seq":8}"#,
+            r#"{"type":"response","request_seq":7,"command":"evaluate","success":true,"body":{"result":"\"text!\"","variablesReference":0},"seq":9}"#,
+            r#"{"type":"response","request_seq":8,"command":"evaluate","success":true,"body":{"result":"2","variablesReference":0},"seq":10}"#,
+            r#"{"type":"response","request_seq":9,"command":"evaluate","success":true,"body":{"result":"[ Infinity, 'text' ]","variablesReference":0},"seq":11}"#,
+            r#"{"type":"response","request_seq":10,"command":"next","success":true,"body":{},"seq":12}"#,
+            r#"{"type":"event","event":"stopped","body":{"reason":"step","description":"paused: PRINT(a)","threadId":1,"allThreadsStopped":true},"seq":13}"#,
+            r#"{"type":"response","request_seq":11,"command":"variables","success":true,"body":{"variables":[{"name":"(return) wrap","value":"{\"wrapped\":\"text\"}","variablesReference":0}]},"seq":14}"#,
+            r#"{"type":"response","request_seq":12,"command":"disconnect","success":true,"body":{},"seq":15}"#,
+        ],
+    );
+    assert_eq!(c.stderr(), "");
+}
+
+/// Launch `program` (`noDebug` when asked) on a server started with `options` before `--dap`, and
+/// run it to its end.
+fn run_to_the_end(dir: &TempDir, options: &[&str], program: &str, no_debug: bool) -> DapClient {
+    let mut c = DapClient::spawn_options(&dir.path, options);
+    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"initialize","arguments":{}}"#));
+    c.until(&[("event", "initialized")]);
+    let launch = format!(
+        r#"{{"seq":2,"type":"request","command":"launch","arguments":{{"program":"{{DIR}}/{program}"{}}}}}"#,
+        if no_debug { r#","noDebug":true"# } else { "" }
+    );
+    c.send(&dir.fill(&launch));
+    c.until(&[("command", "launch")]);
+    c.send(&dir.fill(r#"{"seq":3,"type":"request","command":"configurationDone","arguments":{}}"#));
+    c.until(&[("event", "terminated")]);
+    c.send(&dir.fill(r#"{"seq":4,"type":"request","command":"disconnect","arguments":{}}"#));
+    c.until(&[("command", "disconnect")]);
+    assert_eq!(c.wait_exit(), 0);
+    c
+}
+
+/// Java 0.58.0 `DapTest.showShellSendsCommandOutputAsStderrEvents`: `propertee2 --show-shell --dap`
+/// sends what SHELL commands print as `stderr` output events while they run; the script's own
+/// output is the same, and without the option none of it goes out.
+#[test]
+fn show_shell_sends_command_output_as_stderr_events() {
+    let dir = TempDir::new("show_shell_sends_command_output_as_stderr_events");
+    dir.write("sh.tee", "r = SHELL(\"echo one; echo 둘; echo three >&2\")\nPRINT(r.ok)\n");
+    for no_debug in [true, false] {
+        let mut c = run_to_the_end(&dir, &["--show-shell"], "sh.tee", no_debug);
+        assert_eq!(c.outputs("stdout"), "true\n");
+        assert_eq!(c.outputs("stderr"), "one\n둘\nthree\n");
+        assert_eq!(c.exit_code_event(), Some(0));
+        assert_eq!(c.stderr(), "");
+    }
+    let mut c = run_to_the_end(&dir, &[], "sh.tee", true);
+    assert_eq!(c.outputs("stdout"), "true\n");
+    assert_eq!(c.outputs("stderr"), "");
+    assert_eq!(c.stderr(), "");
+}
+
+/// A line longer than 64 KiB goes out in pieces; a character a piece was cut inside waits for its
+/// other bytes, so the events read as the command's text (Java `Dap.ShellOutput`).
+#[test]
+fn show_shell_keeps_a_character_a_long_line_was_cut_inside() {
+    let dir = TempDir::new("show_shell_keeps_a_character_a_long_line_was_cut_inside");
+    dir.write("long.tee", "r = SHELL(\"yes 한 | head -n 30000 | tr -d '\\\\n'; echo; echo 끝\")\nPRINT(LEN(r.value))\n");
+    let mut c = run_to_the_end(&dir, &["--show-shell"], "long.tee", true);
+    assert_eq!(c.outputs("stdout"), "30002\n");
+    let shown = c.outputs("stderr");
+    assert_eq!(shown, format!("{}\n끝\n", "한".repeat(30000)));
+    assert!(c.output_events().iter().filter(|(category, _)| category == "stderr").count() >= 2);
+    assert_eq!(c.stderr(), "");
+}
+
+/// One run of `program` under `--show-result` (or without it): its exit code and its output
+/// events, in order.
+fn result_run(dir: &TempDir, program: &str, show_result: bool) -> (Option<i64>, Vec<(String, String)>) {
+    let options: &[&str] = if show_result { &["--show-result"] } else { &[] };
+    let mut c = run_to_the_end(dir, options, program, false);
+    assert_eq!(c.stderr(), "");
+    (c.exit_code_event(), c.output_events())
+}
+
+fn stdout_lines(lines: &[&str]) -> Vec<(String, String)> {
+    lines.iter().map(|l| ("stdout".to_string(), format!("{l}\n"))).collect()
+}
+
+/// Java 0.58.0 `DapTest.showResultFollowsTheOutput`: `propertee2 --show-result --dap` follows the
+/// script's output with its result, as script mode prints it — the top-level `return`, else the
+/// `result` global, else `{}`; after a failure the value an `onerror` handler returned, and
+/// nothing after a plain one.
+#[test]
+fn show_result_follows_the_output() {
+    let dir = TempDir::new("show_result_follows_the_output");
+    dir.write("returns.tee", "PRINT(\"hi\")\nreturn {\"ok\": true, \"name\": \"x\"}\n");
+    dir.write("global.tee", "result = [1, 2]\n");
+    dir.write("neither.tee", "PRINT(\"only output\")\n");
+    dir.write("handled.tee", "onerror e do\n    return {\"failed\": true}\nend\nnope + 1\n");
+    dir.write("fails.tee", "PRINT(\"before\")\nnope + 1\n");
+    assert_eq!(result_run(&dir, "returns.tee", true), (Some(0), stdout_lines(&["hi", r#"{"ok":true,"name":"x"}"#])));
+    assert_eq!(result_run(&dir, "global.tee", true), (Some(0), stdout_lines(&["[1,2]"])));
+    assert_eq!(result_run(&dir, "neither.tee", true), (Some(0), stdout_lines(&["only output", "{}"])));
+    assert_eq!(
+        result_run(&dir, "handled.tee", true),
+        (Some(1), stdout_lines(&["Runtime error: Runtime Error at line 4:1: Variable 'nope' is not defined", r#"{"failed":true}"#]))
+    );
+    assert_eq!(
+        result_run(&dir, "fails.tee", true),
+        (Some(1), stdout_lines(&["before", "Runtime error: Runtime Error at line 2:1: Variable 'nope' is not defined"]))
+    );
+    assert_eq!(result_run(&dir, "returns.tee", false), (Some(0), stdout_lines(&["hi"]))); // without the option
+}
+
+/// What else `--show-result` reports under `--dap`, as script mode does: a result JSON cannot hold
+/// goes out on `stderr`, exit 1; a result that cannot be read is the run's runtime error on
+/// `stdout`, exit 1.
+#[test]
+fn show_result_under_dap_reports_as_script_mode() {
+    let dir = TempDir::new("show_result_under_dap_reports_as_script_mode");
+    dir.write("inf.tee", format!("PRINT(\"a\")\nreturn [1, 1{}.0]\n", "0".repeat(400)));
+    dir.write("data.txt", "a\nb\n");
+    dir.write("unread.tee", "result = FILE_LINES(\"{DIR}/data.txt\")\nSHELL(\"rm '{DIR}/data.txt'\")\nPRINT(\"p\")\n");
+    let unread = dir.fill(&std::fs::read_to_string(dir.path.join("unread.tee")).unwrap());
+    dir.write("unread.tee", unread);
+    assert_eq!(
+        result_run(&dir, "inf.tee", true),
+        (
+            Some(1),
+            vec![
+                ("stdout".to_string(), "a\n".to_string()),
+                ("stderr".to_string(), "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n".to_string()),
+            ]
+        )
+    );
+    let (code, events) = result_run(&dir, "unread.tee", true);
+    let events: Vec<(String, String)> = events.into_iter().map(|(c, o)| (c, dir.mask(&o))).collect();
+    assert_eq!(
+        (code, events),
+        (
+            Some(1),
+            stdout_lines(&[
+                "p",
+                "Runtime error: Runtime Error: FILE_LINES() cannot read '{DIR}/data.txt': it was deleted after FILE_LINES() was called"
+            ])
+        )
+    );
 }

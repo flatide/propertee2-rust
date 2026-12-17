@@ -735,6 +735,12 @@ function platformOp(host, req) {
         case 'file.mkdir': fs.mkdir(req.path); return null;
         case 'file.write': fs.writeFile(req.path, req.content); return null;
         case 'file.append': fs.appendFile(req.path, req.content); return null;
+        // a file in an encoding other than UTF-8 (spec v0.43.0): its bytes, which a host that
+        // keeps text cannot hold
+        case 'file.writeBytes':
+            if (typeof fs.writeBytes !== 'function') throw hostError('Unsupported', 'files in an encoding other than UTF-8 are not available in this environment');
+            fs.writeBytes(req.path, Uint8Array.from(req.bytes), Boolean(req.append));
+            return null;
         case 'file.read': return String(fs.readFile(req.path));
         case 'file.readAt': {
             if (fs.readAt) return bytesOf(fs.readAt(req.path, req.offset, req.length));

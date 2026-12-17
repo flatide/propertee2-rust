@@ -226,11 +226,40 @@ pub trait PlatformProvider: Send + Sync {
     fn write_file(&self, path: &str, content: &str) -> io::Result<()>;
     /// Create or append, UTF-8.
     fn append_file(&self, path: &str, content: &str) -> io::Result<()>;
-    /// A window of lines: skip `start - 1` (1-based `start`), then up to `count` (`u64::MAX` =
-    /// to the end). UTF-8 (invalid input is an error); `\n`/`\r\n`/`\r` terminators; a trailing
-    /// terminator yields no empty last line (Java `Files.lines`).
+    /// Write bytes as they are, replacing the file or — with `append` — adding to it (Java
+    /// `writeBytes`; `WRITE_FILE`, `WRITE_LINES` and `APPEND_FILE` with an encoding other than
+    /// UTF-8, spec v0.43.0: the runtime has already turned the text into that encoding's bytes,
+    /// so a character the encoding lacks never gets here). The default writes the file directly,
+    /// as `DefaultPlatform` does (on wasm32, where there are no files, it fails as
+    /// [`UnavailablePlatform`] does); a provider that virtualizes or restricts files overrides it,
+    /// as it does [`read_at`](Self::read_at), which is how a file in another encoding is read.
+    fn write_bytes(&self, path: &str, bytes: &[u8], append: bool) -> io::Result<()> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            default::write_bytes(path, bytes, append)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = (path, bytes, append);
+            Err(unavailable("file I/O"))
+        }
+    }
+    /// A window of lines (`READ_LINES` in UTF-8): skip `start - 1` (1-based `start`), then up to
+    /// `count` (`u64::MAX` = to the end); `\n`/`\r\n`/`\r` terminators; a trailing terminator
+    /// yields no empty last line. Only the lines returned are decoded, strictly: one that is not
+    /// valid UTF-8 is an error carrying a [`Mismatch`] that names it (`line 3 is not valid UTF-8`,
+    /// spec v0.43.0), which `READ_LINES` reports as the spec words it. [`window`] reads a window
+    /// that way from any source of bytes.
+    ///
+    /// [`Mismatch`]: crate::value::encoding::Mismatch
+    /// [`window`]: crate::value::lines::window
     fn read_lines(&self, path: &str, start: u64, count: u64) -> io::Result<Vec<String>>;
-    /// The whole file as UTF-8 (READ_FILE / READ_JSON_FILE). Default composes `read_lines`.
+    /// The whole file as UTF-8 (READ_FILE / READ_JSON_FILE), content-exact. A file that is not
+    /// valid UTF-8 is an error carrying a [`Mismatch`] with the first line that is not
+    /// ([`TextEncoding::decode`]). The default composes `read_lines` (the lines joined with `\n`).
+    ///
+    /// [`Mismatch`]: crate::value::encoding::Mismatch
+    /// [`TextEncoding::decode`]: crate::value::encoding::TextEncoding::decode
     fn read_file(&self, path: &str) -> io::Result<String> {
         Ok(self.read_lines(path, 1, u64::MAX)?.join("\n"))
     }
@@ -276,6 +305,7 @@ pub trait PlatformProvider: Send + Sync {
     fn delete_file(&self, path: &str) -> io::Result<()>;
     /// FILE_LINES chunk read: up to `buf.len()` bytes at `offset` (fewer only at the end),
     /// `Ok(None)` when `offset` is at or past the end. Opens and closes the file inside the call.
+    /// Reads of a file in an encoding other than UTF-8 (spec v0.43.0) come here too.
     fn read_at(&self, path: &str, offset: u64, buf: &mut [u8]) -> io::Result<Option<usize>>;
     /// Perform an HTTP request. Any HTTP status is a normal response; `Err(message)` only for a
     /// transport/setup failure — the message is surfaced verbatim (Java:
@@ -306,6 +336,9 @@ impl PlatformProvider for UnavailablePlatform {
         Err(unavailable("file I/O"))
     }
     fn append_file(&self, _path: &str, _content: &str) -> io::Result<()> {
+        Err(unavailable("file I/O"))
+    }
+    fn write_bytes(&self, _path: &str, _bytes: &[u8], _append: bool) -> io::Result<()> {
         Err(unavailable("file I/O"))
     }
     fn read_lines(&self, _path: &str, _start: u64, _count: u64) -> io::Result<Vec<String>> {

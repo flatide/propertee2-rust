@@ -33,6 +33,10 @@ impl ReplSession for FakeSession {
         self.calls.push((source.to_string(), pause_at_entry));
         (self.answer)(source, pause_at_entry, &mut self.console, &self.out)
     }
+
+    fn result(&self) -> Result<Value, TeeError> {
+        Ok(Value::empty_object())
+    }
 }
 
 struct Ran {
@@ -64,7 +68,7 @@ fn repl_with(
         answer: Box::new(answer),
         calls: Vec::new(),
     };
-    repl_loop(&mut session, &book, &io, "9.9.9", preload).unwrap();
+    repl_loop(&mut session, &book, &io, "9.9.9", preload, false).unwrap();
     Ran { out: out.text(), err: err.text(), calls: session.calls, live }
 }
 
@@ -161,7 +165,8 @@ fn help_text() {
             "ProperTee REPL. Statements run as typed; globals and functions persist.\n",
             "An unclosed block (if/loop/function ... end) continues on the next line;\n",
             "a blank line abandons an unfinished input. The value of a trailing bare\n",
-            "expression is echoed ({} is not). A debug statement opens the debugger.\n",
+            "expression is echoed as JSON ({} is not). A debug statement opens the\n",
+            "debugger.\n",
             "  :help          this help\n",
             "  :load <file>   load a script for :run/:debug/:list without running it\n",
             "  :run [file]    run a script in this session (defaults to the loaded one)\n",
@@ -246,7 +251,7 @@ fn echo_display_forms() {
             _ => Value::Bool(true),
         }))
     });
-    assert_eq!(r.out, "s\n[ 1, 'a', [ true, null ] ]\n{ \"k\": 1, \"s\": 'v' }\nnull\n2.5\n5\n[]\ntrue\n");
+    assert_eq!(r.out, "\"s\"\n[1,\"a\",[true,null]]\n{\"k\":1,\"s\":\"v\"}\nnull\n2.5\n5\n[]\ntrue\n");
 }
 
 /// Java `ReplTest.runtimeErrorPrintsAndSessionContinues` + the debugger-quit line.
@@ -259,7 +264,7 @@ fn errors_are_reported_and_the_session_continues() {
     });
     assert_eq!(
         r.out,
-        "Runtime error: Runtime Error at line 1:1: Variable 'nope' is not defined\ndebug: run aborted; session state kept\nstill alive\n"
+        "Runtime error: Runtime Error at line 1:1: Variable 'nope' is not defined\ndebug: run aborted; session state kept\n\"still alive\"\n"
     );
     assert_eq!(r.err, "");
 }
@@ -283,7 +288,7 @@ fn a_handled_error_is_not_printed_again() {
         Err(EngineError::Handled { error: error(), handler })
     });
     let reported = "Runtime error: Runtime Error at line 4:5: Division by zero\nhandler ran\n";
-    assert_eq!(r.out, format!("{reported}{reported}{reported}still alive\n"));
+    assert_eq!(r.out, format!("{reported}{reported}{reported}\"still alive\"\n"));
     assert_eq!(r.err, "");
 }
 
@@ -580,7 +585,7 @@ fn vars_and_globals() {
             .global("top", j(r#"[1, "x"]"#))
             .global("s", s("text"))
     });
-    assert_eq!(out, "debug at line 3:5\na = 3\nb = 6\ntop = [ 1, 'x' ]\ns = text\n");
+    assert_eq!(out, "debug at line 3:5\na = 3\nb = 6\ntop = [1,\"x\"]\ns = \"text\"\n");
     let (out, _, _) = console_output(":vars\n:globals\n", false, || FakeFrame::at(BreakReason::Step, 1, 0, "x = 1"));
     assert_eq!(out, "at line 1:1: x = 1\n(no locals — top level; use :globals)\n(no globals)\n");
 }
@@ -594,7 +599,8 @@ fn debugger_help_text() {
             "at line 1:1: a = 1\n",
             "ProperTee debugger — the run is paused before the shown statement.\n",
             "Bare input evaluates in the paused scope: locals and globals are\n",
-            "readable AND assignable; the trailing expression value is echoed.\n",
+            "readable AND assignable; the trailing expression value is echoed\n",
+            "as JSON.\n",
             "  :c, :continue  resume the run\n",
             "  :n, :next      step to the next statement (over calls)\n",
             "  :s, :step      step into function calls\n",
@@ -625,7 +631,7 @@ fn eval_at_the_prompt() {
             other => panic!("unexpected eval {other:?}"),
         })
     });
-    assert_eq!(out, "debug at line 2:1\n5\ns\nRuntime error: Runtime Error at line 1:1: Division by zero\n");
+    assert_eq!(out, "debug at line 2:1\n5\n\"s\"\nRuntime error: Runtime Error at line 1:1: Division by zero\n");
     assert_eq!(
         err,
         format!(

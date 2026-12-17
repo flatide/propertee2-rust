@@ -42,14 +42,19 @@ fn cannot_read(p: &str, reason: &str) -> String {
 
 // ---- FileIoErrorTest ------------------------------------------------------------------------------
 
+/// Once a leaked exception, then an error Result with the JDK's `Input length = 1`; since spec
+/// v0.43.0 the Result names the line, from READ_LINES, READ_FILE and READ_JSON_FILE alike.
 #[test]
 fn read_lines_on_malformed_utf8_returns_error_result() {
     let dir = TempDir::new("utf8");
     // 0xC3 starts a 2-byte UTF-8 sequence but 0x28 is not a valid continuation byte
-    let bad = file(&dir, "bad.bin", &[0xc3, 0x28]);
-    let res = call(&builtins(), "READ_LINES", vec![s(&bad)]);
-    assert_eq!(show(&res.as_object().unwrap().get("ok").unwrap()), "false");
-    assert!(res.is_result());
+    let bad = file(&dir, "bad.bin", &[b'o', b'k', b'\n', 0xc3, 0x28]);
+    let b = builtins();
+    let error = |name: &str| format!(r#"R{{"status":"error","ok":false,"value":"{name}() cannot read '{bad}': line 2 is not valid UTF-8"}}"#);
+    assert_eq!(show(&call(&b, "READ_LINES", vec![s(&bad)])), error("READ_LINES"));
+    assert_eq!(show(&call(&b, "READ_FILE", vec![s(&bad)])), error("READ_FILE"));
+    assert_eq!(show(&call(&b, "READ_JSON_FILE", vec![s(&bad)])), error("READ_JSON_FILE"));
+    assert_eq!(show(&call(&b, "READ_LINES", vec![s(&bad), int(1), int(1)])), r#"R{"status":"done","ok":true,"value":["ok"]}"#);
 }
 
 #[test]
@@ -102,7 +107,10 @@ fn file_io_sequence_of_fixture_85() {
     let count_err = r#"R{"status":"error","ok":false,"value":"READ_LINES count must be a positive integer"}"#;
     assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), dec(1.9), int(2)])), start_err);
     assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), int(0)])), start_err);
-    assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), s("1")])), start_err);
+    assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), s("1"), int(2)])), start_err);
+    // a string in the last place is the encoding (spec v0.43.0)
+    let unsupported = r#"R{"status":"error","ok":false,"value":"READ_LINES() unsupported encoding '1'"}"#;
+    assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), s("1")])), unsupported);
     assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), dec(f64::INFINITY)])), start_err);
     assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), dec(f64::NAN)])), start_err);
     assert_eq!(show(&call(&b, "READ_LINES", vec![t("test.txt"), int(1), dec(2.1)])), count_err);

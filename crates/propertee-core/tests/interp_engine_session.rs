@@ -54,6 +54,35 @@ fn top_level_return_echoes() {
     assert_eq!(echo(s.eval("return 42")), Some("42".into()));
 }
 
+/// Java 0.58.0 `resultIsTheLastSnippetsAsAHostReportsARun`: the result of the last snippet, as a
+/// host reports a run's — its top-level return, else the result global, else {} — which is not
+/// the echoed value, and is each snippet's own.
+#[test]
+fn result_is_the_last_snippets_as_a_host_reports_a_run() {
+    let out = Lines::default();
+    let mut s = session(&Engine::new(), &out);
+    let result = |s: &Session| format::json(&s.result().expect("result")).unwrap();
+    assert_eq!(result(&s), "{}"); // nothing has run
+    assert_eq!(echo(s.eval("x = 5\nx")), Some("5".into())); // echoed ...
+    assert_eq!(result(&s), "{}"); // ... but no result: no return, no global
+    assert_eq!(echo(s.eval("return [1, \"a\"]")), Some("[ 1, 'a' ]".into()));
+    assert_eq!(result(&s), r#"[1,"a"]"#);
+    assert_eq!(echo(s.eval("y = 1")), None);
+    assert_eq!(result(&s), "{}"); // the earlier snippet's return is not this one's
+    s.eval("result = {\"n\": 2}").unwrap();
+    assert_eq!(result(&s), r#"{"n":2}"#); // the session's result global
+    assert_eq!(echo(s.eval("return 7")), Some("7".into()));
+    assert_eq!(result(&s), "7"); // a return comes before the global
+    assert!(matches!(s.eval("nope + 1"), Err(EngineError::Runtime(_))));
+    assert_eq!(result(&s), r#"{"n":2}"#); // a snippet that failed returned nothing
+    assert!(matches!(s.eval("return null").unwrap(), Some(Value::Null)));
+    assert!(matches!(s.result(), Ok(Value::Null)));
+    // a snippet refused before it runs (a syntax error) leaves the last one's result, as Java's
+    // `eval` parses before `runSnippet` resets it
+    assert!(matches!(s.eval("return ("), Err(EngineError::Syntax(_))));
+    assert!(matches!(s.result(), Ok(Value::Null)));
+}
+
 #[test]
 fn runtime_error_leaves_the_session_usable() {
     let out = Lines::default();

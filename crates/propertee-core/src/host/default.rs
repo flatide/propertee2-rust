@@ -27,6 +27,7 @@ pub use nio::{io_error, path_error};
 pub use lines::{array_too_large, read_all_bytes, MAX_ARRAY_SIZE};
 
 use super::{DirEntry, FileError, FileStat, HttpRequest, HttpResponse, PlatformProvider};
+use crate::value::encoding::TextEncoding;
 use nio::Errno;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -134,8 +135,24 @@ fn pread(file: &File, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
     f.read(buf)
 }
 
+/// Java `Files.readString(Path.of(path))`: the whole file, strict UTF-8, a file that is not valid
+/// failing with the JDK's `MalformedInputException` (`Input length = 1`) — how `propertee2-java`'s
+/// command line reads a script, a module, a `:load`ed file and a debugged program. Scripts'
+/// `READ_FILE` reads differently since spec v0.43.0 ([`DefaultPlatform::read_file`]: the line
+/// that is not valid is named).
+pub fn read_string(path: &str) -> io::Result<String> {
+    let bytes = lines::read_all(&nio::normalize(path)?)?;
+    jstring::decode_strict(&bytes).map_err(jstring::malformed_input)
+}
+
 /// `Files.writeString(path, content, UTF_8, options…)`.
 fn write_string(path: &str, content: &str, append: bool) -> io::Result<()> {
+    write_bytes(path, content.as_bytes(), append)
+}
+
+/// `Files.write(path, bytes, CREATE, WRITE, APPEND | TRUNCATE_EXISTING)`: what Java's default
+/// `PlatformProvider.writeBytes` does, and so the trait's default here.
+pub(crate) fn write_bytes(path: &str, bytes: &[u8], append: bool) -> io::Result<()> {
     let normalized = nio::normalize(path)?;
     let mut options = OpenOptions::new();
     if append {
@@ -144,7 +161,7 @@ fn write_string(path: &str, content: &str, append: bool) -> io::Result<()> {
         options.write(true).create(true).truncate(true);
     }
     let mut file = options.open(nio::sys_path(&normalized)).map_err(|e| nio::path_error(&e, &normalized))?;
-    file.write_all(content.as_bytes()).map_err(|e| nio::io_error(&e))
+    file.write_all(bytes).map_err(|e| nio::io_error(&e))
 }
 
 impl PlatformProvider for DefaultPlatform {
@@ -189,15 +206,22 @@ impl PlatformProvider for DefaultPlatform {
         write_string(path, content, true)
     }
 
-    /// `Files.lines(Path.of(path), UTF_8).skip(start - 1).limit(count)` (see `lines`).
+    /// `LineReader.window` over `Files.newInputStream(Path.of(path))` (see `lines`): read as a
+    /// stream, to its end, and only as far as the window needs.
     fn read_lines(&self, path: &str, start: u64, count: u64) -> io::Result<Vec<String>> {
         lines::read_lines(&nio::normalize(path)?, start, count)
     }
 
-    /// `Files.readString(Path.of(path), UTF_8)`.
+    /// `TextEncoding.UTF_8.decode(Files.readAllBytes(Path.of(path)))`.
     fn read_file(&self, path: &str) -> io::Result<String> {
         let bytes = lines::read_all(&nio::normalize(path)?)?;
-        jstring::decode_strict(&bytes).map_err(jstring::malformed_input)
+        Ok(TextEncoding::UTF_8.decode(&bytes)?)
+    }
+
+    /// `Files.write(Path.of(path), bytes, CREATE, WRITE, APPEND | TRUNCATE_EXISTING)` (Java's
+    /// default `writeBytes`).
+    fn write_bytes(&self, path: &str, bytes: &[u8], append: bool) -> io::Result<()> {
+        write_bytes(path, bytes, append)
     }
 
     /// `fileInfo`: `NoSuchFileException(path)` (the path as given) when `Files.exists` is false.

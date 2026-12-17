@@ -21,11 +21,19 @@
 //! that grew is sampled again only when its (size, mtime) pair changes, so a live log costs one
 //! sample per change and a static file none. Lines end at `\n`, `\r\n` or `\r` (a `\r\n` split
 //! across two chunks is one terminator); a leading UTF-8 BOM is dropped from line 1; a final
-//! unterminated line counts; invalid UTF-8 fails with `line N is not valid UTF-8`; an over-long
-//! line with `line N is longer than M bytes`.
+//! unterminated line counts; a line that is not valid in the file's encoding (UTF-8, or the one
+//! `FILE_LINES(path, encoding)` names: spec v0.43.0, [`TextEncoding`]) fails with
+//! `line N is not valid UTF-8`; an over-long line with `line N is longer than M bytes`.
+//!
+//! The file is split into lines byte by byte and each line decoded on its own: every encoding
+//! this runtime takes writes `\n` and `\r` as those bytes and nothing else with them. `READ_LINES`
+//! reads its window the same way ([`window`]), to the end of what it is given rather than to a
+//! size known beforehand, and passes over the lines before its start without decoding them.
 
+use super::encoding::TextEncoding;
 use super::Value;
 use crate::error::TeeError;
+use std::borrow::Cow;
 use std::fmt;
 use std::io;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
@@ -36,6 +44,9 @@ pub const DEFAULT_LOAD_LIMIT: u64 = 64 * 1024 * 1024;
 pub const DEFAULT_MAX_LINE: usize = 16 * 1024 * 1024;
 /// Java `LineReader.CHUNK`: the most bytes one read asks for.
 pub const CHUNK: usize = 64 * 1024;
+/// The longest line a [`window`] keeps, in bytes: Java's array limit (`Integer.MAX_VALUE - 8`),
+/// past which a line is `line N is longer than 2147483639 bytes`.
+pub const WINDOW_MAX_LINE: usize = i32::MAX as usize - 8;
 /// Java `LazyLines.SAMPLE`: bytes checksummed at each end of the file.
 const SAMPLE: u64 = 4096;
 
@@ -95,6 +106,8 @@ struct Source {
     rewrites_at_call: u64,
     load_limit: u64,
     max_line: usize,
+    /// How the file's bytes are read as text (spec v0.43.0).
+    encoding: TextEncoding,
     /// Java `lineCount`: counted once, shared.
     line_count: OnceLock<usize>,
     /// The last (size, modified) pair whose head and tail were found intact (Java
@@ -215,6 +228,11 @@ impl LazyLines {
     /// and capture its identity. `Err(reason)` — e.g. `no such file`, `it is a directory`,
     /// `permission denied` — becomes `FILE_LINES() cannot read '<path>': <reason>`.
     pub fn open(path: &str, io: Arc<dyn LinesIo>) -> Result<LazyLines, String> {
+        LazyLines::open_in(path, io, TextEncoding::UTF_8)
+    }
+
+    /// `FILE_LINES(path, encoding)`: the lines of a file that is not UTF-8 (spec v0.43.0).
+    pub fn open_in(path: &str, io: Arc<dyn LinesIo>, encoding: TextEncoding) -> Result<LazyLines, String> {
         let stat = io.stat(path).map_err(|e| e.to_string())?;
         if !stat.exists {
             return Err("no such file".to_string());
@@ -241,6 +259,7 @@ impl LazyLines {
             rewrites_at_call,
             load_limit,
             max_line,
+            encoding,
             line_count: OnceLock::new(),
             verified: Mutex::new((stat.size, stat.modified)),
         };
@@ -269,7 +288,7 @@ impl LazyLines {
         let mut lines = Vec::new();
         let mut reader = LineReader::new(Arc::clone(src));
         while let Some(line) = reader.advance().map_err(|e| self.cannot_read(&e))? {
-            lines.push(Value::string(line));
+            lines.push(Value::string(line.as_ref()));
         }
         let _ = src.line_count.set(lines.len());
         Ok(lines)
@@ -312,13 +331,18 @@ impl fmt::Debug for LazyLines {
     }
 }
 
-/// One pass over a `FILE_LINES` file (Java `LineReader`): holds no open file between chunks —
-/// each chunk is checked, read and closed through the [`LinesIo`] — so it can be suspended
-/// anywhere and dropped at any point. Memory is one chunk plus the current line.
-pub struct LineReader {
-    source: Arc<Source>,
-    /// Bytes of the file that belong to the value: its size at the call.
+/// Java `LineReader`'s splitting: the bytes a [`Chunks`] gives, cut into lines at `\n`, `\r\n` or
+/// `\r` one chunk at a time, each line decoded on its own. Memory is one chunk plus the current
+/// line.
+struct Scanner {
+    /// Bytes to read: a `FILE_LINES` file's size at the call, or `u64::MAX` (Java `TO_END`) for
+    /// as many as there are.
     limit: u64,
+    max_line: usize,
+    encoding: TextEncoding,
+    /// Drop a UTF-8 BOM from the first line (`FILE_LINES`; a BOM is UTF-8's, so never in another
+    /// encoding).
+    drop_bom: bool,
     buf: Vec<u8>,
     /// File offset of the next chunk.
     offset: u64,
@@ -327,44 +351,34 @@ pub struct LineReader {
     lim: usize,
     eof: bool,
     line: Vec<u8>,
-    /// Lines returned so far.
+    /// Lines returned or passed over so far.
     line_no: u64,
 }
 
-impl LineReader {
-    fn new(source: Arc<Source>) -> LineReader {
-        let limit = source.size;
+/// Where a [`Scanner`] gets its bytes (Java `LineReader.Chunks` and its `atEnd` check).
+trait Chunks {
+    /// Up to `buf.len()` bytes at `offset`: `Ok(None)` (or no bytes) at the end.
+    fn read(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<Option<usize>>;
+    /// Called once when the bytes run out.
+    fn at_end(&mut self) -> io::Result<()>;
+}
+
+impl Scanner {
+    fn new(limit: u64, max_line: usize, encoding: TextEncoding, drop_bom: bool) -> Scanner {
         // A small file needs no 64 KiB buffer (many workers streaming small files at once).
         let cap = usize::try_from(limit).map_or(CHUNK, |l| l.min(CHUNK)).max(1);
-        LineReader { source, limit, buf: vec![0; cap], offset: 0, pos: 0, lim: 0, eof: false, line: Vec::new(), line_no: 0 }
+        let drop_bom = drop_bom && encoding.is_utf8();
+        Scanner { limit, max_line, encoding, drop_bom, buf: vec![0; cap], offset: 0, pos: 0, lim: 0, eof: false, line: Vec::new(), line_no: 0 }
     }
 
-    /// The next line, or `None` after the last one. `Err(reason)` on a read/consistency failure.
-    pub fn next_line(&mut self) -> Result<Option<String>, String> {
-        Ok(self.advance()?.map(str::to_owned))
-    }
-
-    /// True when the next [`LineReader::next_line`] call will touch the file (a chunk refill or
-    /// the final consistency check) — lets the interpreter run exactly those calls off the baton.
-    pub fn needs_io(&self) -> bool {
-        if self.eof {
-            return false;
-        }
-        let rest = &self.buf[self.pos..self.lim];
-        match rest.iter().position(|&b| b == b'\n' || b == b'\r') {
-            None => true,                                          // the line continues past the buffer
-            Some(i) => rest[i] == b'\r' && i + 1 == rest.len(), // `\r` last: is a `\n` next?
-        }
-    }
-
-    /// Java `LineReader.next()`: the next line, validated and without its terminator (and without
-    /// the BOM on line 1), borrowed from the reader.
-    fn advance(&mut self) -> Result<Option<&str>, String> {
+    /// Java `scan(keep)`: reads up to the next line's end, its bytes kept for [`Scanner::decode`]
+    /// with `keep`. `false` at the end.
+    fn scan(&mut self, keep: bool, chunks: &mut dyn Chunks) -> io::Result<bool> {
         self.line.clear();
         let mut any = false;
         loop {
-            if self.pos == self.lim && !self.refill()? {
-                return if any { self.decode().map(Some) } else { Ok(None) };
+            if self.pos == self.lim && !self.refill(chunks)? {
+                return Ok(any);
             }
             any = true;
             // Java's scan advances `pos` before appending, so a failed append leaves it there too.
@@ -373,28 +387,41 @@ impl LineReader {
                 Some(i) => start + i,
                 None => {
                     self.pos = self.lim;
-                    self.append(start, self.lim)?;
+                    if keep {
+                        self.append(start, self.lim)?;
+                    }
                     continue;
                 }
             };
             self.pos = end;
-            self.append(start, end)?;
+            if keep {
+                self.append(start, end)?;
+            }
             self.pos = end + 1;
             if self.buf[end] == b'\r' {
                 // `\r\n` is one terminator, even split across two chunks
                 if self.pos == self.lim {
-                    self.refill()?;
+                    self.refill(chunks)?;
                 }
                 if self.pos < self.lim && self.buf[self.pos] == b'\n' {
                     self.pos += 1;
                 }
             }
-            return self.decode().map(Some);
+            return Ok(true);
         }
     }
 
-    /// Java `refill()`: the next chunk, or at the end the final consistency check (once).
-    fn refill(&mut self) -> Result<bool, String> {
+    /// Java `skip()`: passes over the next line without decoding it — it need not be valid.
+    fn skip(&mut self, chunks: &mut dyn Chunks) -> io::Result<bool> {
+        if !self.scan(false, chunks)? {
+            return Ok(false);
+        }
+        self.line_no += 1;
+        Ok(true)
+    }
+
+    /// Java `refill()`: the next chunk, or at the end the final check (once).
+    fn refill(&mut self, chunks: &mut dyn Chunks) -> io::Result<bool> {
         if self.eof {
             return Ok(false);
         }
@@ -402,13 +429,20 @@ impl LineReader {
             self.eof = true;
             self.pos = 0;
             self.lim = 0;
-            self.source.check()?;
+            chunks.at_end()?;
             return Ok(false);
         }
         let want = usize::try_from(self.limit - self.offset).map_or(self.buf.len(), |r| r.min(self.buf.len()));
-        let n = match self.source.chunk(self.offset, &mut self.buf[..want])? {
+        let n = match chunks.read(self.offset, &mut self.buf[..want])? {
             Some(n) if n > 0 => n.min(want),
-            _ => return Err(TRUNCATED_WHILE_READING.to_string()),
+            _ if self.limit != u64::MAX => return Err(io::Error::other(TRUNCATED_WHILE_READING)),
+            _ => {
+                self.eof = true;
+                self.pos = 0;
+                self.lim = 0;
+                chunks.at_end()?;
+                return Ok(false);
+            }
         };
         self.offset += n as u64;
         self.pos = 0;
@@ -416,25 +450,154 @@ impl LineReader {
         Ok(true)
     }
 
-    fn append(&mut self, from: usize, to: usize) -> Result<(), String> {
+    fn append(&mut self, from: usize, to: usize) -> io::Result<()> {
         let n = to - from;
         if n == 0 {
             return Ok(());
         }
-        let max = self.source.max_line;
-        if self.line.len().saturating_add(n) > max {
-            return Err(format!("line {} is longer than {} bytes", self.line_no + 1, max));
+        if self.line.len().saturating_add(n) > self.max_line {
+            return Err(io::Error::other(format!("line {} is longer than {} bytes", self.line_no + 1, self.max_line)));
         }
         self.line.extend_from_slice(&self.buf[from..to]);
         Ok(())
     }
 
-    /// Java `decode()`: count the line, drop a BOM from line 1, decode strictly (REPORT).
-    fn decode(&mut self) -> Result<&str, String> {
+    /// Java `decode()`: count the line, drop a BOM from line 1 (UTF-8 only), decode strictly — a
+    /// line that is not valid is a [`Mismatch`](super::encoding::Mismatch) naming it.
+    fn decode(&mut self) -> io::Result<Cow<'_, str>> {
         self.line_no += 1;
-        let from = if self.line_no == 1 && self.line.starts_with(&[0xef, 0xbb, 0xbf]) { 3 } else { 0 };
-        std::str::from_utf8(&self.line[from..]).map_err(|_| format!("line {} is not valid UTF-8", self.line_no))
+        let from = if self.drop_bom && self.line_no == 1 && self.line.starts_with(&[0xef, 0xbb, 0xbf]) { 3 } else { 0 };
+        match self.encoding.decode_line(&self.line[from..]) {
+            Some(text) => Ok(text),
+            None => Err(self.encoding.not_valid(self.line_no).into()),
+        }
     }
+}
+
+/// A `FILE_LINES` file's bytes: each chunk checked and read through the [`Source`], and the file
+/// checked once more at the end.
+struct SourceChunks<'a>(&'a Source);
+
+impl Chunks for SourceChunks<'_> {
+    fn read(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<Option<usize>> {
+        self.0.chunk(offset, buf).map_err(io::Error::other)
+    }
+
+    fn at_end(&mut self) -> io::Result<()> {
+        self.0.check().map_err(io::Error::other)
+    }
+}
+
+/// One pass over a `FILE_LINES` file (Java `LineReader`): holds no open file between chunks —
+/// each chunk is checked, read and closed through the [`LinesIo`] — so it can be suspended
+/// anywhere and dropped at any point. Memory is one chunk plus the current line.
+pub struct LineReader {
+    source: Arc<Source>,
+    scanner: Scanner,
+}
+
+impl LineReader {
+    fn new(source: Arc<Source>) -> LineReader {
+        let scanner = Scanner::new(source.size, source.max_line, source.encoding.clone(), true);
+        LineReader { source, scanner }
+    }
+
+    /// The next line, or `None` after the last one. `Err(reason)` on a read/consistency failure.
+    pub fn next_line(&mut self) -> Result<Option<String>, String> {
+        Ok(self.advance()?.map(Cow::into_owned))
+    }
+
+    /// True when the next [`LineReader::next_line`] call will touch the file (a chunk refill or
+    /// the final consistency check) — lets the interpreter run exactly those calls off the baton.
+    pub fn needs_io(&self) -> bool {
+        let s = &self.scanner;
+        if s.eof {
+            return false;
+        }
+        let rest = &s.buf[s.pos..s.lim];
+        match rest.iter().position(|&b| b == b'\n' || b == b'\r') {
+            None => true,                                          // the line continues past the buffer
+            Some(i) => rest[i] == b'\r' && i + 1 == rest.len(), // `\r` last: is a `\n` next?
+        }
+    }
+
+    /// Java `LineReader.next()`: the next line, validated and without its terminator (and without
+    /// the BOM on line 1).
+    fn advance(&mut self) -> Result<Option<Cow<'_, str>>, String> {
+        let mut chunks = SourceChunks(&self.source);
+        if !self.scanner.scan(true, &mut chunks).map_err(|e| e.to_string())? {
+            return Ok(None);
+        }
+        self.scanner.decode().map(Some).map_err(|e| e.to_string())
+    }
+}
+
+/// A sequence of reads as [`Chunks`] (Java's lambdas over `readAt` or a stream).
+struct ReadChunks<F>(F);
+
+impl<F: FnMut(u64, &mut [u8]) -> io::Result<Option<usize>>> Chunks for ReadChunks<F> {
+    fn read(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<Option<usize>> {
+        (self.0)(offset, buf)
+    }
+
+    fn at_end(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// A window of lines (`READ_LINES`; Java `LineReader.window`): the lines before `start` (1-based)
+/// are passed over without being decoded, then up to `count` (`u64::MAX` for all) are decoded in
+/// `encoding` — only the lines returned have to be valid. Reads to the end of what `read` gives
+/// (`read(offset, buf)`: up to `buf.len()` bytes at `offset`, `Ok(None)` or none at the end; a
+/// sequential source may ignore the offset) and no further than the window needs. A line that
+/// is not valid is an error carrying a [`Mismatch`](super::encoding::Mismatch) (`line 3 is not
+/// valid UTF-8`); a UTF-8 BOM is kept (it is the first line's), and a line longer than
+/// [`WINDOW_MAX_LINE`] bytes is an error.
+///
+/// ```
+/// use propertee_core::value::encoding::{Mismatch, TextEncoding};
+/// use propertee_core::value::lines::window;
+///
+/// let file = b"one\r\n\xff\nthree\n";
+/// let read = |offset: u64, buf: &mut [u8]| {
+///     let rest = file.get(offset as usize..).unwrap_or_default();
+///     let n = rest.len().min(buf.len());
+///     buf[..n].copy_from_slice(&rest[..n]);
+///     Ok(Some(n))
+/// };
+/// assert_eq!(window(read, &TextEncoding::UTF_8, 3, 5).unwrap(), ["three"]);
+/// let error = window(read, &TextEncoding::UTF_8, 1, 5).unwrap_err();
+/// assert_eq!(Mismatch::of(&error).unwrap().to_string(), "line 2 is not valid UTF-8");
+/// assert_eq!(window(read, &TextEncoding::of("ISO-8859-1").unwrap(), 2, 1).unwrap(), ["ÿ"]);
+/// ```
+pub fn window(
+    read: impl FnMut(u64, &mut [u8]) -> io::Result<Option<usize>>,
+    encoding: &TextEncoding,
+    start: u64,
+    count: u64,
+) -> io::Result<Vec<String>> {
+    window_capped(read, encoding, start, count, WINDOW_MAX_LINE)
+}
+
+pub(crate) fn window_capped(
+    read: impl FnMut(u64, &mut [u8]) -> io::Result<Option<usize>>,
+    encoding: &TextEncoding,
+    start: u64,
+    count: u64,
+    max_line: usize,
+) -> io::Result<Vec<String>> {
+    let mut chunks = ReadChunks(read);
+    let mut scanner = Scanner::new(u64::MAX, max_line, encoding.clone(), false);
+    let mut lines = Vec::new();
+    for _ in 1..start {
+        if !scanner.skip(&mut chunks)? {
+            return Ok(lines);
+        }
+    }
+    while (lines.len() as u64) < count && scanner.scan(true, &mut chunks)? {
+        lines.push(scanner.decode()?.into_owned());
+    }
+    Ok(lines)
 }
 
 #[cfg(test)]

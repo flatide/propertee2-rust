@@ -9,6 +9,7 @@
 //! the growing-file sample cache, `needs_io`) and how display/JSON/equality read the file.
 #![cfg(not(target_arch = "wasm32"))]
 
+use propertee_core::value::encoding::TextEncoding;
 use propertee_core::value::format::{self, display, json, json_with_unread, values_equal};
 use propertee_core::value::lines::{LazyLines, LineReader, LinesIo, LinesStat, CHUNK, DEFAULT_LOAD_LIMIT, DEFAULT_MAX_LINE};
 use propertee_core::value::{Obj, Value};
@@ -378,6 +379,31 @@ fn line_endings_bom_and_the_last_line() {
     assert!(!x.is_loaded(), "LEN keeps nothing");
     assert_eq!(texts(&x.to_vec().unwrap()), ["a", "b"]);
     assert!(x.is_loaded());
+}
+
+/// `FILE_LINES(path, encoding)` (spec v0.43.0; Java `TextEncodingTest`'s FILE_LINES half): each
+/// line decoded in the file's encoding, the line that is not valid named with the encoding as
+/// the script wrote it, a BOM dropped only in UTF-8.
+#[test]
+fn lines_in_another_encoding() {
+    let dir = TempDir::new("encodings");
+    let io = FsIo::new();
+    let lines_in = |name: &str, content: &[u8]| -> Result<Vec<String>, String> {
+        let encoding = TextEncoding::of(name).unwrap();
+        stream(&LazyLines::open_in(&dir.file("k.txt", content), io.clone(), encoding).unwrap())
+    };
+    // 한글, 둘 in EUC-KR; 똠 as CP949 has it
+    assert_eq!(lines_in("EUC-KR", b"\xc7\xd1\xb1\xdb\r\n\xb5\xd1\n").unwrap(), ["한글", "둘"]);
+    assert_eq!(lines_in("cp949", b"\xc7\xd1\r\x8c\x63").unwrap(), ["한", "똠"]);
+    assert_eq!(lines_in("euc-kr", b"\xc7\xd1\n\xb5\xd1\n\x8c\x63\n").unwrap_err(), "line 3 is not valid euc-kr");
+    // a BOM is UTF-8's: in another encoding its bytes are characters of the first line
+    assert_eq!(lines_in("ISO-8859-1", b"\xef\xbb\xbfhi\n").unwrap(), ["ï»¿hi"]);
+    assert_eq!(lines_in("UTF-8", b"\xef\xbb\xbfhi\n").unwrap(), ["hi"]);
+    assert_eq!(lines_in("utf8", b"ok\n\xff").unwrap_err(), "line 2 is not valid utf8");
+    // a file that is shorter than at the call is a truncation, whatever the encoding
+    let x = LazyLines::open_in(&dir.file("t.txt", b"a\nb\n"), io.clone(), TextEncoding::of("latin1").unwrap()).unwrap();
+    fs::write(dir.0.join("t.txt"), b"a\n").unwrap();
+    assert_eq!(stream(&x).unwrap_err(), TRUNCATED);
 }
 
 #[test]

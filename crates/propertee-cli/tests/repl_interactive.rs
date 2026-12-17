@@ -46,7 +46,7 @@ fn interactive(keys: &[Option<&'static str>], preload: Option<String>, module_ro
     };
     // the reference's version, so the banner reads as in its transcript
     let version = "0.50.0".to_string();
-    let options = ReplOptions { props: Obj::new(), args: Vec::new(), preload, module_root, version, show_shell: false };
+    let options = ReplOptions { props: Obj::new(), args: Vec::new(), preload, module_root, version, show_shell: false, show_result: false };
     repl::run(options, io).expect("the REPL ends normally");
     screen.text()
 }
@@ -80,7 +80,8 @@ fn prompts_help_continuations_and_ctrl_d_at_the_debug_prompt() {
             "pt> ProperTee REPL. Statements run as typed; globals and functions persist.\n",
             "An unclosed block (if/loop/function ... end) continues on the next line;\n",
             "a blank line abandons an unfinished input. The value of a trailing bare\n",
-            "expression is echoed ({} is not). A debug statement opens the debugger.\n",
+            "expression is echoed as JSON ({} is not). A debug statement opens the\n",
+            "debugger.\n",
             "  :help          this help\n",
             "  :load <file>   load a script for :run/:debug/:list without running it\n",
             "  :run [file]    run a script in this session (defaults to the loaded one)\n",
@@ -93,7 +94,8 @@ fn prompts_help_continuations_and_ctrl_d_at_the_debug_prompt() {
             "pt> debug at line 1:1 — :c continues, :help for commands\n",
             "debug> ProperTee debugger — the run is paused before the shown statement.\n",
             "Bare input evaluates in the paused scope: locals and globals are\n",
-            "readable AND assignable; the trailing expression value is echoed.\n",
+            "readable AND assignable; the trailing expression value is echoed\n",
+            "as JSON.\n",
             "  :c, :continue  resume the run\n",
             "  :n, :next      step to the next statement (over calls)\n",
             "  :s, :step      step into function calls\n",
@@ -234,13 +236,13 @@ fn handler_and_fallback_at_the_prompts() {
             "debug at line 3:5 — :c continues, :help for commands\n",
             "debug> top level\n",
             "at line 3:5: debug\n",
-            "debug> Variable 'nope' is not defined\n",
+            "debug> \"Variable 'nope' is not defined\"\n",
             "debug> h2\n",
             "pt> Runtime error: Runtime Error at line 1:72: Division by zero\n",
             "handler: Division by zero\n",
             "pt> Runtime error: Runtime Error at line 1:37: Division by zero\n",
             "[HANDLER ERROR] Runtime Error at line 1:24: Variable 'nope' is not defined\n",
-            "pt> fallback\n",
+            "pt> \"fallback\"\n",
             "pt> ...> ...> ...> Invalid JSON: expected object key at position 1\n",
             "pt> before\n",
             "Runtime error: Runtime Error at line 7:5: Variable 'nope' is not defined\n",

@@ -1,0 +1,114 @@
+// File encodings: reading and writing files that are not UTF-8 (spec v0.43.0)
+// Uses ::testDir injected as builtin property
+
+dir = ::testDir
+
+// A Result's value, with the temp dir taken out of an error message
+function show(res) do
+    if res.ok then
+        return res.value
+    end
+    return REPLACE(res.value, ::testDir, "<dir>")
+end
+
+function size(path) do
+    return UNWRAP(FILE_INFO(path)).size
+end
+
+text = "한글 ABC\r\n둘째 줄\n"
+
+// The same text is different bytes in a different encoding
+PRINT(WRITE_FILE(dir + "/k.txt", text, "EUC-KR").ok, size(dir + "/k.txt"))
+PRINT(WRITE_FILE(dir + "/u.txt", text).ok, size(dir + "/u.txt"))
+
+// Read with the encoding it was written in, it is the text again, content-exact
+PRINT(UNWRAP(READ_FILE(dir + "/k.txt", "EUC-KR")) == text)
+PRINT(UNWRAP(READ_FILE(dir + "/k.txt", "euc-kr")) == text, UNWRAP(READ_FILE(dir + "/k.txt", "Euc-Kr")) == text)
+PRINT(UNWRAP(READ_FILE(dir + "/k.txt", "CP949")) == text, UNWRAP(READ_FILE(dir + "/k.txt", "ms949")) == text)
+
+// The encoding is the last argument of READ_LINES, with or without start and count
+PRINT(show(READ_LINES(dir + "/k.txt", "EUC-KR")))
+PRINT(show(READ_LINES(dir + "/k.txt", 2, "EUC-KR")))
+PRINT(show(READ_LINES(dir + "/k.txt", 1, 1, "EUC-KR")))
+PRINT(show(READ_LINES(dir + "/k.txt", "EUC-KR", 1)))
+
+// FILE_LINES goes through such a file line by line
+loop n, line in FILE_LINES(dir + "/k.txt", "EUC-KR") do
+    PRINT(n, line)
+end
+lines = FILE_LINES(dir + "/k.txt", "CP949")
+PRINT(LEN(lines), lines.2, lines == UNWRAP(READ_LINES(dir + "/k.txt", "EUC-KR")))
+
+// Naming UTF-8 changes nothing
+PRINT(UNWRAP(READ_FILE(dir + "/u.txt", "UTF-8")) == text, UNWRAP(READ_FILE(dir + "/u.txt", "utf8")) == text)
+PRINT(WRITE_FILE(dir + "/u2.txt", text, "UTF-8").ok, size(dir + "/u2.txt"))
+PRINT(show(READ_LINES(dir + "/u.txt", "UTF-8")), FILE_LINES(dir + "/u.txt", "UTF-8"))
+
+// A file is not read as damaged text of another encoding
+PRINT(show(READ_FILE(dir + "/k.txt")))
+PRINT(show(READ_FILE(dir + "/k.txt", "UTF-8")))
+PRINT(show(READ_LINES(dir + "/k.txt")))
+PRINT(show(READ_FILE(dir + "/k.txt", "US-ASCII")))
+PRINT(show(READ_LINES(dir + "/k.txt", 2, 1, "ascii")))
+PRINT(show(READ_FILE(dir + "/u.txt", "EUC-KR")))
+PRINT(show(READ_LINES(dir + "/u.txt", "CP949")))
+
+// The message names the first line that is not valid, and READ_LINES looks only at the lines it returns
+WRITE_FILE(dir + "/mixed.txt", "one\r\ntwo\r")
+APPEND_FILE(dir + "/mixed.txt", "셋\n", "EUC-KR")
+APPEND_FILE(dir + "/mixed.txt", "four\n")
+PRINT(show(READ_FILE(dir + "/mixed.txt")))
+PRINT(show(READ_LINES(dir + "/mixed.txt")))
+PRINT(show(READ_LINES(dir + "/mixed.txt", 1, 2)))
+PRINT(show(READ_LINES(dir + "/mixed.txt", 3, 1)))
+PRINT(show(READ_LINES(dir + "/mixed.txt", 4)))
+PRINT(show(READ_LINES(dir + "/mixed.txt", "EUC-KR")))
+PRINT(show(READ_LINES(dir + "/mixed.txt", "US-ASCII")))
+
+// ISO-8859-1 reads any file, one character a byte, and writes it back byte for byte
+latin = UNWRAP(READ_FILE(dir + "/k.txt", "ISO-8859-1"))
+PRINT(LEN(latin), SUBSTRING(latin, 1, 4))
+PRINT(WRITE_FILE(dir + "/copy.txt", latin, "LATIN1").ok, size(dir + "/copy.txt"))
+PRINT(UNWRAP(READ_FILE(dir + "/copy.txt", "EUC-KR")) == text)
+
+// windows-1252 has the euro sign, ISO-8859-1 and ASCII do not; a failed write writes nothing
+PRINT(WRITE_FILE(dir + "/w.txt", "café €5", "windows-1252").ok, size(dir + "/w.txt"))
+PRINT(UNWRAP(READ_FILE(dir + "/w.txt", "CP1252")), LEN(UNWRAP(READ_FILE(dir + "/w.txt", "ISO-8859-1"))))
+PRINT(show(WRITE_FILE(dir + "/w.txt", "café €5", "ISO-8859-1")))
+PRINT(show(WRITE_FILE(dir + "/w.txt", "café", "ASCII")))
+PRINT(size(dir + "/w.txt"))
+PRINT(show(WRITE_FILE(dir + "/new.txt", "한", "ISO-8859-1")), FILE_EXISTS(dir + "/new.txt"))
+
+// CP949 has the Hangul syllables EUC-KR lacks
+PRINT(show(WRITE_FILE(dir + "/h.txt", "똠방각하", "EUC-KR")), FILE_EXISTS(dir + "/h.txt"))
+PRINT(WRITE_FILE(dir + "/h.txt", "똠방각하", "CP949").ok, size(dir + "/h.txt"))
+PRINT(show(READ_FILE(dir + "/h.txt", "EUC-KR")))
+PRINT(show(READ_FILE(dir + "/h.txt", "MS949")))
+
+// WRITE_LINES and APPEND_FILE
+PRINT(WRITE_LINES(dir + "/l.txt", ["가", "나"], "EUC-KR").ok, size(dir + "/l.txt"))
+PRINT(APPEND_FILE(dir + "/l.txt", "다\n", "EUC-KR").ok, show(READ_LINES(dir + "/l.txt", "EUC-KR")))
+PRINT(show(APPEND_FILE(dir + "/l.txt", "라😀", "EUC-KR")), size(dir + "/l.txt"))
+PRINT(show(WRITE_LINES(dir + "/l.txt", ["가", "ü"], "EUC-KR")), size(dir + "/l.txt"))
+
+// Lines end at \n, \r\n or \r in every encoding
+WRITE_FILE(dir + "/ends.txt", "가\r나\r\n다\n라", "CP949")
+PRINT(show(READ_LINES(dir + "/ends.txt", "CP949")), LEN(FILE_LINES(dir + "/ends.txt", "CP949")))
+
+// A byte-order mark belongs to UTF-8 only
+WRITE_FILE(dir + "/bom.txt", "ï»¿hi\n", "ISO-8859-1")
+PRINT(size(dir + "/bom.txt"), FILE_LINES(dir + "/bom.txt"), LEN(FILE_LINES(dir + "/bom.txt").1))
+PRINT(FILE_LINES(dir + "/bom.txt", "ISO-8859-1"), LEN(FILE_LINES(dir + "/bom.txt", "ISO-8859-1").1))
+
+// JSON files are UTF-8; one that is not is read as text and parsed
+WRITE_FILE(dir + "/j.json", JSON_FORMAT({ "name": "홍길동" }), "EUC-KR")
+PRINT(UNWRAP(JSON_PARSE(UNWRAP(READ_FILE(dir + "/j.json", "EUC-KR")))).name)
+PRINT(show(READ_JSON_FILE(dir + "/j.json")))
+
+// An encoding in which ASCII text is not the same bytes, or a name that is none, is not used
+PRINT(show(READ_FILE(dir + "/k.txt", "UTF-16")))
+PRINT(show(READ_LINES(dir + "/k.txt", 1, 1, "UTF-16LE")))
+PRINT(show(WRITE_FILE(dir + "/n.txt", "x", "UTF-32")))
+PRINT(show(WRITE_LINES(dir + "/n.txt", ["x"], "no-such-encoding")))
+PRINT(show(APPEND_FILE(dir + "/n.txt", "x", "")))
+PRINT(FILE_EXISTS(dir + "/n.txt"))

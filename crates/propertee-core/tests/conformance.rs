@@ -114,6 +114,8 @@ const FIXTURES: &[&str] = &[
     "194_value_text", "195_error_operand_types",
     // spec v0.42.0: several LIST_DIR / LIST_DIR_NAMES name patterns in one (host-injected testDir)
     "196_list_dir_patterns",
+    // spec v0.43.0: text files in an encoding other than UTF-8 (host-injected testDir)
+    "197_file_encodings",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -124,6 +126,7 @@ const TEMP_DIR_FIXTURES: &[&str] = &[
     "138_file_lines",
     "140_list_dir_pattern",
     "196_list_dir_patterns",
+    "197_file_encodings",
 ];
 
 /// The only fixture saved without a final newline (a file artifact, not a behavior difference).
@@ -481,12 +484,12 @@ fixture_tests! {
     f191_stop_thread_at_return => "191_stop_thread_at_return",
     f192_null_empty_object => "192_null_empty_object", f193_error_null_as_object => "193_error_null_as_object",
     f194_value_text => "194_value_text", f195_error_operand_types => "195_error_operand_types",
-    f196_list_dir_patterns => "196_list_dir_patterns",
+    f196_list_dir_patterns => "196_list_dir_patterns", f197_file_encodings => "197_file_encodings",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 190);
+    assert_eq!(FIXTURES.len(), 191);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

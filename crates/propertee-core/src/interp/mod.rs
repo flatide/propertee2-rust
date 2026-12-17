@@ -1111,6 +1111,7 @@ impl Session {
         let run = Run::with_abort(Arc::clone(&self.engine.clock), self.latch.clone());
         self.interp.builtins.set_abort_handle(Some(run.abort_handle()));
         self.interp.debug.reset_for_run(pause_at_entry);
+        self.interp.reset_return();
         let exec = Execution::spawn(run, Arc::clone(&self.interp), program, true, self.engine.stack_size);
         Ok(SessionEval { exec, _busy: busy })
     }
@@ -1123,6 +1124,41 @@ impl Session {
     /// top-level `return`'s is materialized (see [`crate::value`] on aliasing).
     pub fn globals(&self) -> Obj {
         lock(&self.interp.store).root.clone()
+    }
+
+    /// What the last snippet left for its host, as [`Outcome::result`] gives it for a whole run
+    /// (Java `Engine.Session.result()`, 0.58.0 — `--show-result` in the REPL and under `--dap`):
+    /// the snippet's top-level `return` value, else the session's `result` global (materialized),
+    /// else `{}`. A `return` is the snippet's own: one an earlier snippet hit does not count, and
+    /// a snippet that failed returned nothing. Not the value [`Session::eval`] gives to echo,
+    /// which is also a trailing bare expression's. `Err` is a `result` global that cannot be read
+    /// (a `FILE_LINES` array whose file is gone).
+    ///
+    /// ```
+    /// use propertee_core::{Engine, Obj, Value};
+    ///
+    /// let mut session = Engine::new().session(&Obj::new(), Box::new(|_| {}), Box::new(|_| {}));
+    /// session.eval("x = 5\nx").unwrap(); // echoed, but no result
+    /// assert!(matches!(session.result(), Ok(Value::Object(ref o)) if o.is_empty()));
+    /// session.eval("return 7").unwrap();
+    /// assert!(matches!(session.result(), Ok(Value::Int(7))));
+    /// session.eval("result = 2").unwrap(); // the earlier return is not this snippet's
+    /// assert!(matches!(session.result(), Ok(Value::Int(2))));
+    /// ```
+    ///
+    // wasm32 has none of the native-only entry points: there the link goes to the type.
+    #[cfg_attr(target_arch = "wasm32", doc = "[`Session::eval`]: Session")]
+    pub fn result(&self) -> Result<Value, TeeError> {
+        let (has_explicit_return, return_value) = self.interp.outcome();
+        if has_explicit_return {
+            return Ok(return_value);
+        }
+        // read outside the store's lock: a FILE_LINES array reads its file
+        let result = lock(&self.interp.store).root.get("result").cloned();
+        match result {
+            Some(v) => v.materialize(),
+            None => Ok(Value::empty_object()),
+        }
     }
 
     /// Replace/inject a global between snippets. The value is stored as it is: the host keeps an

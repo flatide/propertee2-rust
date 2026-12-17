@@ -1353,14 +1353,14 @@ PRINT("Hello, World!")</textarea>
             { cat: 'File I/O', fns: [
                 { name: 'FILE_EXISTS', sig: 'FILE_EXISTS(path)', desc: 'Existence test. (Playground uses an in-memory FS.)', returns: 'A boolean (true if a file or directory exists at path).', fails: 'Returns a Result with .ok=false if path is not a string. Missing path is not a failure — it returns false.', sample: 'MKDIR("/d")\nPRINT(FILE_EXISTS("/d"))' },
                 { name: 'FILE_INFO', sig: 'FILE_INFO(path)', desc: 'Metadata for a path.', returns: RESULT_NOTE + ' .value = {type: "file"|"dir", size, modified} — size in bytes and modified in epoch milliseconds, both integers.', fails: 'Returns .ok=false with an error message if path is not a string or does not exist.', sample: 'WRITE_FILE("/d/a.txt", "hi")\nres = FILE_INFO("/d/a.txt")\nPRINT(res.value.type, res.value.size)' },
-                { name: 'READ_FILE', sig: 'READ_FILE(path)', desc: 'Read the whole file as one string (spec v0.18.0). The counterpart of WRITE_FILE; for large files use FILE_LINES (spec v0.26.0).', returns: RESULT_NOTE + ' .value = the file content (content-exact).', fails: 'Returns .ok=false if the file cannot be read.', sample: 'WRITE_FILE("/d/a.txt", "hi\\nthere")\nres = READ_FILE("/d/a.txt")\nPRINT(res.ok, LEN(res.value))' },
-                { name: 'READ_LINES', sig: 'READ_LINES(path, [start], [count])', desc: 'Read lines (1-based start, count limit).', returns: RESULT_NOTE + ' .value = an array of line strings.', fails: 'Returns .ok=false if path is missing, or start/count are non-integers or < 1.', sample: 'WRITE_FILE("/d/a.txt", "x\\ny\\nz\\n")\nres = READ_LINES("/d/a.txt", 2, 1)\nPRINT(res.ok, res.value.1)' },
-                { name: 'FILE_LINES', sig: 'FILE_LINES(path)', desc: 'The file\'s lines as an ordinary array of strings (spec v0.26.0). The file is read as the array is used: a loop goes through it line by line keeping only the current line and LEN counts without keeping, so a file of any size can be processed in a loop; using the array as a whole (an element, SLICE, SORT, PRINT, ==, ...) reads it fully first and is refused above the host\'s whole-use limit (64 MB). The array is the file as it was at the call: lines appended later are not part of it, and any other change fails the next read. Lines end at \\n, \\r\\n or \\r; a leading UTF-8 BOM is dropped.', returns: 'An array of strings — not a Result.', fails: 'Runtime error at the call if the file does not exist or cannot be read; at the use if the file changed since the call, holds invalid UTF-8 or a line over 16 MB, or is too large to use as a whole.', sample: 'WRITE_LINES("/d/a.txt", ["name,age", "Alice,30", "Bob,25"])\nloop n, line in FILE_LINES("/d/a.txt") do\n    if n == 1 then continue end\n    PRINT(n, line)\nend' },
+                { name: 'READ_FILE', sig: 'READ_FILE(path, [encoding])', desc: 'Read the whole file as one string (spec v0.18.0). The counterpart of WRITE_FILE; for large files use FILE_LINES (spec v0.26.0). encoding (spec v0.43.0) names the file\'s encoding when it is not UTF-8 — "US-ASCII", "ISO-8859-1" (every byte one character: any file, byte for byte), "windows-1252", "EUC-KR", "CP949"; a real host may know more.', returns: RESULT_NOTE + ' .value = the file content (content-exact).', fails: 'Returns .ok=false if the file cannot be read, if its bytes are not valid in the encoding ("READ_FILE() cannot read \'/d/a.txt\': line 3 is not valid EUC-KR" — nothing is replaced), or if the encoding is not supported.', sample: 'WRITE_FILE("/d/a.txt", "hi\\nthere")\nres = READ_FILE("/d/a.txt")\nPRINT(res.ok, LEN(res.value))' },
+                { name: 'READ_LINES', sig: 'READ_LINES(path, [start], [count], [encoding])', desc: 'Read lines (1-based start, count limit). encoding (spec v0.43.0) names the file\'s encoding when it is not UTF-8 and is always the last argument: READ_LINES(path, "EUC-KR") reads every line. See READ_FILE for the encodings.', returns: RESULT_NOTE + ' .value = an array of line strings.', fails: 'Returns .ok=false if path is missing, start/count are non-integers or < 1, a line it returns is not valid in the encoding, or the encoding is not supported.', sample: 'WRITE_FILE("/d/a.txt", "x\\ny\\nz\\n")\nres = READ_LINES("/d/a.txt", 2, 1)\nPRINT(res.ok, res.value.1)' },
+                { name: 'FILE_LINES', sig: 'FILE_LINES(path, [encoding])', desc: 'The file\'s lines as an ordinary array of strings (spec v0.26.0). The file is read as the array is used: a loop goes through it line by line keeping only the current line and LEN counts without keeping, so a file of any size can be processed in a loop; using the array as a whole (an element, SLICE, SORT, PRINT, ==, ...) reads it fully first and is refused above the host\'s whole-use limit (64 MB). The array is the file as it was at the call: lines appended later are not part of it, and any other change fails the next read. Lines end at \\n, \\r\\n or \\r; a leading UTF-8 BOM is dropped. encoding (spec v0.43.0) names the file\'s encoding when it is not UTF-8; see READ_FILE.', returns: 'An array of strings — not a Result.', fails: 'Runtime error at the call if the file does not exist or cannot be read, or the encoding is not supported; at the use if the file changed since the call, holds a line that is not valid in its encoding or a line over 16 MB, or is too large to use as a whole.', sample: 'WRITE_LINES("/d/a.txt", ["name,age", "Alice,30", "Bob,25"])\nloop n, line in FILE_LINES("/d/a.txt") do\n    if n == 1 then continue end\n    PRINT(n, line)\nend' },
                 { name: 'READ_JSON_FILE', sig: 'READ_JSON_FILE(path)', desc: 'Read a JSON file and parse it in one call (spec v0.18.0). Same conversion as JSON_PARSE; a leading UTF-8 BOM is ignored. Replaces the READ_LINES + JOIN + JSON_PARSE idiom.', returns: RESULT_NOTE + ' .value = the parsed value (object, array, or scalar; JSON null preserved).', fails: 'Returns .ok=false if the file cannot be read, its content is not valid JSON, or it holds a number too large to represent such as 1e999 (spec v0.35.0). Does NOT stop the script.', sample: 'WRITE_FILE("/d/cfg.json", "{\\"port\\": 8080}")\nres = READ_JSON_FILE("/d/cfg.json")\nPRINT(res.ok, res.value.port)' },
-                { name: 'WRITE_FILE', sig: 'WRITE_FILE(path, content)', desc: 'Write a string to a file (overwrite).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false with an error message if path is not a string, or the write fails (e.g. bad path / permission on a real host).', sample: 'res = WRITE_FILE("/d/a.txt", "hello")\nPRINT(res.ok)' },
+                { name: 'WRITE_FILE', sig: 'WRITE_FILE(path, content, [encoding])', desc: 'Write a string to a file (overwrite), as UTF-8 or in the encoding named (spec v0.43.0; see READ_FILE): WRITE_FILE(path, text, "EUC-KR").', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false with an error message if path is not a string, the write fails (e.g. bad path / permission on a real host), the text holds a character the encoding has no bytes for ("WRITE_FILE() cannot write \'/d/a.txt\': \'한\' (U+D55C) is not in ISO-8859-1" — nothing is written), or the encoding is not supported.', sample: 'res = WRITE_FILE("/d/a.txt", "hello")\nPRINT(res.ok)' },
                 { name: 'WRITE_JSON_FILE', sig: 'WRITE_JSON_FILE(path, value)', desc: 'Serialize value as JSON (same output as JSON_FORMAT) and write it with a trailing newline, overwriting (spec v0.18.0). The counterpart of READ_JSON_FILE — the round-trip is lossless, null included.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or the write fails.', sample: 'WRITE_JSON_FILE("/d/cfg.json", {"port": 8080})\nPRINT(READ_JSON_FILE("/d/cfg.json").value.port)' },
-                { name: 'WRITE_LINES', sig: 'WRITE_LINES(path, lines)', desc: 'Write an array of strings as lines.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string or lines is not an array, or the write fails.', sample: 'WRITE_LINES("/d/a.txt", ["one", "two"])\nres = READ_LINES("/d/a.txt")\nPRINT(LEN(res.value))' },
-                { name: 'APPEND_FILE', sig: 'APPEND_FILE(path, content)', desc: 'Append a string to a file.', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or the append fails.', sample: 'WRITE_FILE("/d/a.txt", "a\\n")\nAPPEND_FILE("/d/a.txt", "b\\n")\nPRINT(LEN(READ_LINES("/d/a.txt").value))' },
+                { name: 'WRITE_LINES', sig: 'WRITE_LINES(path, lines, [encoding])', desc: 'Write an array of strings as lines, as UTF-8 or in the encoding named (spec v0.43.0; see READ_FILE).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string or lines is not an array, the write fails, a line holds a character the encoding has no bytes for (nothing is written), or the encoding is not supported.', sample: 'WRITE_LINES("/d/a.txt", ["one", "two"])\nres = READ_LINES("/d/a.txt")\nPRINT(LEN(res.value))' },
+                { name: 'APPEND_FILE', sig: 'APPEND_FILE(path, content, [encoding])', desc: 'Append a string to a file, as UTF-8 or in the encoding named (spec v0.43.0; see READ_FILE).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, the append fails, the text holds a character the encoding has no bytes for (nothing is appended), or the encoding is not supported.', sample: 'WRITE_FILE("/d/a.txt", "a\\n")\nAPPEND_FILE("/d/a.txt", "b\\n")\nPRINT(LEN(READ_LINES("/d/a.txt").value))' },
                 { name: 'MKDIR', sig: 'MKDIR(path)', desc: 'Create a directory (including parents).', returns: RESULT_NOTE + ' .value = {} on success.', fails: 'Returns .ok=false if path is not a string, or creation fails on a real host.', sample: 'res = MKDIR("/a/b/c")\nPRINT(res.ok, FILE_EXISTS("/a/b/c"))' },
                 { name: 'LIST_DIR', sig: 'LIST_DIR(path, [pattern])', desc: 'List directory entries. pattern (spec v0.27.0) is a glob over entry names: * any run of characters, ? one character, [abc] [a-z] [!abc], {csv,txt}; \\ makes the next character literal. It can hold several patterns separated by , or ; (spec v0.42.0) — "*.txt, *.png" keeps the entries that match any one of them; spaces next to a separator are ignored, and \\, or \\; matches the character itself. On a real host a link is listed as the file or directory it points to, and a link that cannot be followed as type "link" (the playground has no links).', returns: RESULT_NOTE + ' .value = an array of {name, type, size}, sorted by name; size is 0 for a directory.', fails: 'Returns .ok=false if path is not a string or is not an existing directory, or if the pattern is empty, contains / or is malformed, or one of several is empty. A pattern that matches nothing gives an empty array.', sample: 'WRITE_FILE("/d/a.txt", "x")\nWRITE_FILE("/d/b.csv", "y")\nWRITE_FILE("/d/c.png", "z")\nres = LIST_DIR("/d", "*.txt, *.png")\nPRINT(res.ok, res.value.1.name, res.value.2.name)' },
                 { name: 'LIST_DIR_NAMES', sig: 'LIST_DIR_NAMES(path, [pattern])', desc: 'The name and own type of each entry, sorted (spec v0.28.0; the names alone in v0.27.0). No link is followed: on a real host every link is type "link", so it is much faster than LIST_DIR for a large directory or one full of links (the playground has no links). pattern works as in LIST_DIR.', returns: RESULT_NOTE + ' .value = an array of {name, type}, sorted by name; type is "file", "dir" or "link".', fails: 'Same as LIST_DIR.', sample: 'WRITE_FILE("/d/a.txt", "x")\nWRITE_FILE("/d/b.csv", "y")\nMKDIR("/d/sub")\nloop e in LIST_DIR_NAMES("/d").value do\n    PRINT(e.name, e.type)\nend\nPRINT(LIST_DIR_NAMES("/d", "*.csv").value)' },
@@ -1454,14 +1454,14 @@ PRINT("Hello, World!")</textarea>
             ENV: { desc: '환경 변수 읽기. (Playground는 USER/HOME/LANG/PT_ENV 기본 제공.)', returns: '변수 값(문자열); 없으면 default; default도 없으면 {}.', fails: '없는 변수는 실패가 아님(default 또는 {} 반환). name이 문자열이 아닐 때만 런타임 에러.' },
             FILE_EXISTS: { desc: '존재 여부 확인. (Playground는 메모리 내 FS 사용.)', returns: '불리언(path에 파일/디렉토리가 있으면 true).', fails: 'path가 문자열이 아니면 .ok=false 인 Result 반환. 없는 경로는 실패가 아니라 false 반환.' },
             FILE_INFO: { desc: '경로의 메타데이터.', returns: RESULT_NOTE_KO + ' .value = {type: "file"|"dir", size, modified} — size는 바이트, modified는 epoch 밀리초이며 둘 다 정수.', fails: 'path가 문자열이 아니거나 존재하지 않으면 .ok=false 와 에러 메시지.' },
-            READ_FILE: { desc: '파일 전체를 하나의 문자열로 읽기 (스펙 v0.18.0). WRITE_FILE의 대응 함수; 큰 파일에는 FILE_LINES가 적합 (스펙 v0.26.0).', returns: RESULT_NOTE_KO + ' .value = 파일 내용(내용 그대로).', fails: '파일을 읽을 수 없으면 .ok=false.' },
-            READ_LINES: { desc: '줄 읽기(start 1부터, count 제한).', returns: RESULT_NOTE_KO + ' .value = 줄 문자열 배열.', fails: 'path가 없거나 start/count가 정수가 아니거나 < 1이면 .ok=false.' },
-            FILE_LINES: { desc: '파일의 줄들을 평범한 문자열 배열로 (스펙 v0.26.0). 파일은 배열이 쓰일 때 읽힘: 루프는 현재 줄만 유지하며 한 줄씩 지나가고 LEN은 보관 없이 세므로 크기와 상관없이 루프로 처리 가능; 통째로 쓰면(요소, SLICE, SORT, PRINT, == 등) 먼저 전부 읽으며 호스트의 통째 사용 상한(64 MB)을 넘으면 거부. 배열은 호출 시점의 파일: 그 뒤 추가된 줄은 포함되지 않고, 그 밖의 변경은 다음 읽기에서 실패. 줄 끝은 \\n, \\r\\n, \\r; 선행 UTF-8 BOM은 제거.', returns: '문자열 배열 — Result가 아님.', fails: '파일이 없거나 읽을 수 없으면 호출 시점에 런타임 에러; 호출 뒤 파일이 바뀌었거나, 잘못된 UTF-8이거나, 16 MB를 넘는 줄이 있거나, 통째로 쓰기에 너무 크면 사용 시점에 런타임 에러.' },
+            READ_FILE: { desc: '파일 전체를 하나의 문자열로 읽기 (스펙 v0.18.0). WRITE_FILE의 대응 함수; 큰 파일에는 FILE_LINES가 적합 (스펙 v0.26.0). encoding(스펙 v0.43.0)은 파일이 UTF-8이 아닐 때 그 인코딩의 이름 — "US-ASCII", "ISO-8859-1"(바이트 하나가 문자 하나: 어떤 파일이든 바이트 그대로), "windows-1252", "EUC-KR", "CP949"; 실제 호스트는 더 알 수 있음.', returns: RESULT_NOTE_KO + ' .value = 파일 내용(내용 그대로).', fails: '파일을 읽을 수 없거나, 바이트가 그 인코딩으로 유효하지 않거나("READ_FILE() cannot read \'/d/a.txt\': line 3 is not valid EUC-KR" — 바뀌어 들어오는 것은 없음), 지원하지 않는 인코딩이면 .ok=false.' },
+            READ_LINES: { desc: '줄 읽기(start 1부터, count 제한). encoding(스펙 v0.43.0)은 파일이 UTF-8이 아닐 때 그 인코딩의 이름이며 언제나 마지막 인자: READ_LINES(path, "EUC-KR")은 모든 줄을 읽음. 인코딩 목록은 READ_FILE 참고.', returns: RESULT_NOTE_KO + ' .value = 줄 문자열 배열.', fails: 'path가 없거나, start/count가 정수가 아니거나 < 1이거나, 돌려줄 줄이 그 인코딩으로 유효하지 않거나, 지원하지 않는 인코딩이면 .ok=false.' },
+            FILE_LINES: { desc: '파일의 줄들을 평범한 문자열 배열로 (스펙 v0.26.0). 파일은 배열이 쓰일 때 읽힘: 루프는 현재 줄만 유지하며 한 줄씩 지나가고 LEN은 보관 없이 세므로 크기와 상관없이 루프로 처리 가능; 통째로 쓰면(요소, SLICE, SORT, PRINT, == 등) 먼저 전부 읽으며 호스트의 통째 사용 상한(64 MB)을 넘으면 거부. 배열은 호출 시점의 파일: 그 뒤 추가된 줄은 포함되지 않고, 그 밖의 변경은 다음 읽기에서 실패. 줄 끝은 \\n, \\r\\n, \\r; 선행 UTF-8 BOM은 제거. encoding(스펙 v0.43.0)은 파일이 UTF-8이 아닐 때 그 인코딩의 이름; READ_FILE 참고.', returns: '문자열 배열 — Result가 아님.', fails: '파일이 없거나 읽을 수 없거나 지원하지 않는 인코딩이면 호출 시점에 런타임 에러; 호출 뒤 파일이 바뀌었거나, 그 인코딩으로 유효하지 않은 줄이나 16 MB를 넘는 줄이 있거나, 통째로 쓰기에 너무 크면 사용 시점에 런타임 에러.' },
             WRITE_JSON_FILE: { desc: 'value를 JSON으로 직렬화(JSON_FORMAT과 동일 출력)해 끝 줄바꿈 하나와 함께 쓰기(덮어쓰기) (스펙 v0.18.0). READ_JSON_FILE의 대응 함수 — 왕복은 null 포함 무손실.', returns: RESULT_NOTE_KO + ' .value = 성공 시 {}.', fails: 'path가 문자열이 아니거나 쓰기 실패면 .ok=false.' },
             READ_JSON_FILE: { desc: 'JSON 파일을 읽어 한 번에 파싱 (스펙 v0.18.0). JSON_PARSE와 동일한 변환; 선행 UTF-8 BOM 무시. READ_LINES + JOIN + JSON_PARSE 관용구를 대체.', returns: RESULT_NOTE_KO + ' .value = 파싱된 값(객체·배열·스칼라; JSON null 보존).', fails: '파일을 읽을 수 없거나, 유효한 JSON이 아니거나, 1e999처럼 표현할 수 없을 만큼 큰 수가 있으면 .ok=false (스펙 v0.35.0). 스크립트를 중단하지 않음.' },
-            WRITE_FILE: { desc: '문자열을 파일에 쓰기(덮어쓰기).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 쓰기 실패 시(실제 호스트에서 잘못된 경로/권한 등) .ok=false 와 에러 메시지.' },
-            WRITE_LINES: { desc: '문자열 배열을 줄 단위로 쓰기.', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 lines가 배열이 아니거나 쓰기 실패 시 .ok=false.' },
-            APPEND_FILE: { desc: '문자열을 파일에 덧붙이기.', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 덧붙이기 실패 시 .ok=false.' },
+            WRITE_FILE: { desc: '문자열을 파일에 쓰기(덮어쓰기). UTF-8로, 또는 이름을 준 인코딩으로 씀 (스펙 v0.43.0; READ_FILE 참고): WRITE_FILE(path, text, "EUC-KR").', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나, 쓰기 실패 시(실제 호스트에서 잘못된 경로/권한 등), 그 인코딩으로 쓸 수 없는 문자가 있거나("WRITE_FILE() cannot write \'/d/a.txt\': \'한\' (U+D55C) is not in ISO-8859-1" — 아무것도 쓰지 않음), 지원하지 않는 인코딩이면 .ok=false 와 에러 메시지.' },
+            WRITE_LINES: { desc: '문자열 배열을 줄 단위로 쓰기. UTF-8로, 또는 이름을 준 인코딩으로 씀 (스펙 v0.43.0; READ_FILE 참고).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나, lines가 배열이 아니거나, 쓰기 실패 시, 그 인코딩으로 쓸 수 없는 문자가 있거나(아무것도 쓰지 않음), 지원하지 않는 인코딩이면 .ok=false.' },
+            APPEND_FILE: { desc: '문자열을 파일에 덧붙이기. UTF-8로, 또는 이름을 준 인코딩으로 씀 (스펙 v0.43.0; READ_FILE 참고).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나, 덧붙이기 실패 시, 그 인코딩으로 쓸 수 없는 문자가 있거나(아무것도 덧붙이지 않음), 지원하지 않는 인코딩이면 .ok=false.' },
             MKDIR: { desc: '디렉토리 생성(상위 포함).', returns: RESULT_NOTE_KO + ' 성공 시 .value = {}.', fails: 'path가 문자열이 아니거나 실제 호스트에서 생성 실패 시 .ok=false.' },
             LIST_DIR: { desc: '디렉토리 항목 나열. pattern(스펙 v0.27.0)은 항목 이름에 맞춰 보는 glob: * 임의 길이 문자열, ? 한 문자, [abc] [a-z] [!abc], {csv,txt}; \\ 뒤의 문자는 글자 그대로. 패턴 여러 개를 , 나 ; 로 구분해 넣을 수 있음(스펙 v0.42.0) — "*.txt, *.png"는 그중 하나에라도 맞는 항목을 남김; 구분자 앞뒤의 공백은 무시되고, \\, 나 \\; 는 그 문자 자체에 맞음. 실제 호스트에서 링크는 가리키는 파일이나 디렉토리로, 따라갈 수 없는 링크는 type "link"로 나열됨(playground에는 링크가 없음).', returns: RESULT_NOTE_KO + ' .value = 이름순 정렬된 {name, type, size} 배열; 디렉토리의 size는 0.', fails: 'path가 문자열이 아니거나 존재하는 디렉토리가 아니면, 또는 pattern이 비었거나 /가 들어 있거나 형식이 잘못되거나 여러 패턴 중 하나가 비었으면 .ok=false. 맞는 것이 없으면 빈 배열.' },
             LIST_DIR_NAMES: { desc: '각 항목의 이름과 그 항목 자체의 종류를 이름순으로 (스펙 v0.28.0; v0.27.0에서는 이름만). 링크를 따라가지 않으므로 실제 호스트에서 링크는 모두 type "link"이고, 항목이 많거나 링크가 많은 디렉토리에서 LIST_DIR보다 훨씬 빠름(playground에는 링크가 없음). pattern은 LIST_DIR와 같음.', returns: RESULT_NOTE_KO + ' .value = 이름순 정렬된 {name, type} 배열; type은 "file", "dir", "link" 중 하나.', fails: 'LIST_DIR와 같음.' },
@@ -1675,14 +1675,16 @@ end`
         // error kind and the path as the script gave it (hostError(kind, path), ABI.md §Calls),
         // from which the engine words the error as Java does (`No such file or directory: <path>`).
         // Paths are relative to `/`. Writes create missing parent directories (a playground
-        // convenience). HTTP and SHELL are deterministic mocks, as before.
+        // convenience). Files hold bytes (spec v0.43.0): the engine reads them with readAt and
+        // decodes them itself, writes text as UTF-8 (writeFile, appendFile) and a file in another
+        // encoding as that encoding's bytes (writeBytes). HTTP and SHELL are deterministic mocks,
+        // as before.
         const PLAYGROUND_EXTERNALS = ['SHELL', 'SHELL_CTX'];
         function createPlaygroundHost(ioStreams) {
             const hostError = ptGlue.hostError;
             const utf8 = new TextEncoder();
-            const files = {};   // path -> string content
+            const files = {};   // path -> its bytes (a Uint8Array)
             const mtimes = {};  // path -> epoch ms of the last write
-            const encoded = {}; // path -> UTF-8 bytes of the current content (dropped on write/delete)
             const dirs = { '/': true };
             const env = { USER: 'player', HOME: '/home/player', LANG: 'en_US.UTF-8', PT_ENV: 'playground' };
             const now = Date.now();
@@ -1716,41 +1718,46 @@ end`
                     if (!(cur in files)) dirs[cur] = true;
                 }
             };
-            const store = (p, content) => {
+            // the bytes of `p` written, or added to what it holds
+            const store = (p, bytes, append) => {
                 const q = norm(p);
                 if (q in dirs) throw hostError('IsADirectory', p);
                 if (underFile(q)) throw hostError('NotADirectory', p);
                 mkdirp(parentOf(q));
-                files[q] = content;
+                const old = append ? files[q] : undefined;
+                if (old) {
+                    const both = new Uint8Array(old.length + bytes.length);
+                    both.set(old);
+                    both.set(bytes, old.length);
+                    bytes = both;
+                }
+                files[q] = bytes;
                 mtimes[q] = Date.now();
-                delete encoded[q];
             };
-            // A file's bytes, encoded once per version: FILE_LINES reads a file in 64 KiB chunks,
-            // so encoding it per chunk would be quadratic in its size.
+            // the file's bytes, or the missing-file and directory errors
             const bytesOf = (p) => {
-                if (!(p in encoded)) encoded[p] = utf8.encode(files[p]);
-                return encoded[p];
+                const q = norm(p);
+                if (q in files) return files[q];
+                throw hostError((q in dirs) ? 'IsADirectory' : underFile(q) ? 'NotADirectory' : 'NotFound', p);
             };
+            // the text a file holds, for the SHELL mock's cat (bytes that are not UTF-8 shown as U+FFFD)
+            const textOf = (q) => new TextDecoder('utf-8').decode(files[q]);
 
             const fs = {
                 exists: (p) => { const q = norm(p); return (q in files) || (q in dirs); },
                 mkdir: (p) => mkdirp(p),
-                writeFile: (p, content) => store(p, content),
-                appendFile: (p, content) => store(p, (files[norm(p)] || '') + content),
-                readFile: (p) => {
-                    const q = norm(p);
-                    if (q in files) return files[q];
-                    throw hostError((q in dirs) ? 'IsADirectory' : underFile(q) ? 'NotADirectory' : 'NotFound', p);
-                },
-                // FILE_LINES reads files in byte chunks
+                writeFile: (p, content) => store(p, utf8.encode(content), false),
+                appendFile: (p, content) => store(p, utf8.encode(content), true),
+                writeBytes: (p, bytes, append) => store(p, bytes, append),
+                readFile: (p) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytesOf(p)),
+                // the engine reads files in byte chunks
                 readAt: (p, offset, length) => {
-                    fs.readFile(p);   // the missing-file and directory errors
-                    const bytes = bytesOf(norm(p));
+                    const bytes = bytesOf(p);
                     return bytes.subarray(Math.min(offset, bytes.length), Math.min(offset + length, bytes.length));
                 },
                 info: (p) => {
                     const q = norm(p);
-                    if (q in files) return { type: 'file', size: bytesOf(q).length, modified: mtimes[q] };
+                    if (q in files) return { type: 'file', size: files[q].length, modified: mtimes[q] };
                     if (q in dirs) return { type: 'dir', size: 0, modified: now };
                     throw hostError('NotFound', p);
                 },
@@ -1766,7 +1773,7 @@ end`
                                 const name = baseOf(k);
                                 if (seen[name]) continue;
                                 seen[name] = true;
-                                entries.push({ name: name, type: type, size: type === 'file' ? bytesOf(k).length : 0 });
+                                entries.push({ name: name, type: type, size: type === 'file' ? files[k].length : 0 });
                             }
                         }
                     };
@@ -1779,7 +1786,6 @@ end`
                     if (!(q in files)) throw hostError(underFile(q) ? 'NotADirectory' : 'NotFound', p);
                     delete files[q];
                     delete mtimes[q];
-                    delete encoded[q];
                 },
             };
 
@@ -1816,7 +1822,7 @@ end`
                         if (rest.length === 0) return err('cat: missing file operand\n');
                         const fp = resolvePath(cwd, rest[0]);
                         if (!(fp in files)) return err('cat: ' + rest[0] + ': No such file or directory\n');
-                        return ok(files[fp]);
+                        return ok(textOf(fp));
                     }
                     case 'ls': {
                         const dp = resolvePath(cwd, rest[0] || '.');
@@ -2429,6 +2435,12 @@ PRINT("slice:", res.value.1)
 // Read the whole file as ONE string — WRITE_FILE's counterpart (spec v0.18.0)
 res = READ_FILE("/data/notes.txt")
 PRINT("whole file chars:", LEN(res.value))
+
+// A file that is not UTF-8: name its encoding as the last argument (spec v0.43.0)
+WRITE_FILE("/data/legacy.txt", "한글 text\\n", "EUC-KR")
+PRINT("EUC-KR bytes:", FILE_INFO("/data/legacy.txt").value.size)
+PRINT("read as EUC-KR:", READ_LINES("/data/legacy.txt", "EUC-KR").value.1)
+PRINT("read as UTF-8:", READ_FILE("/data/legacy.txt").value)
 
 // Append, then re-read
 APPEND_FILE("/data/notes.txt", "delta\\n")

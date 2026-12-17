@@ -1,11 +1,11 @@
 # Conformance 테스트 목록 — propertee-rust
 
-이 문서는 `propertee2-java`(0.56.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
+이 문서는 `propertee2-java`(0.58.0)의 `docs/conformance-tests.md`를 이 저장소에 맞게 옮긴 것이다.
 fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·호스트 주입과 fixture 밖의 테스트는 Rust와
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **190쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **191쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 190개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 190개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 191개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 191개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 194개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 195개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 190개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 191개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,22 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-17, 0.7.0 — 스펙 v0.42.0, Java 0.56.0을 따름; jar 0.56.0; load average 약 10–15):
+현재 결과(2026-12-17, 0.7.0 뒤의 `main` — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 8–14):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.9 s)과
+  `--test-threads=1`(53.5 s) 모두 195/195 통과(0.7.0보다 fixture 197이 늘었다).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 다시 빌드한 `dist/wasm/propertee.wasm`으로
+  검사 382/382(1,910 run, 50 s), `--smoke` 82/82.
+- CLI: `tools/diff-run.sh`가 jar 0.58.0과 release `propertee2`로 `.tee` 193개(fixture 191개와 모듈 2개) 모두
+  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0). CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개
+  (`tests/cli.rs`·`repl.rs`·`check.rs`·`dap.rs`·`dap_vscode.rs`)가 jar에 대고도 통과한다. fixture 191개 전부를 REPL로
+  세 가지 — `--show-result -i F.tee`, `F.tee`의 줄들을 REPL 입력으로, 같은 입력을 `--show-result`로 — 돌린 573건이
+  jar와 byte 단위로 같다(jar는 두 번씩 돌려 jar 자신이 달라지는 경우를 가렸는데 없었다). 기록 말뭉치 126개가
+  그대로이고, 파서 참조 덤프 193개와 묶음 넷이 0.58.0 jar의 것과 같다.
+- 인코딩(0.57.0 jar에 대고, 아래 v0.43.0 절): 변환표 다섯 개의 1·2바이트 입력과 BMP 글자 전부, 무작위 디코딩·인코딩·
+  이름 83,904건, 무작위 스크립트 447개.
+
+0.7.0 때의 결과(2026-12-17, 0.7.0 — 스펙 v0.42.0, Java 0.56.0을 따름; jar 0.56.0; load average 약 10–15):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.9 s)과
   `--test-threads=1`(65.0 s) 모두 194/194 통과(fixture 196이 늘었다). 같은 날 릴리스 전 트리에서는 10.6 s와
@@ -140,7 +155,7 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 | `71_async_external` | 외부 함수 `SLOW_FETCH`, `SLOW_COMPUTE`, `SLOW_TIMEOUT` | `register_external_async`(바톤 반납 계약) | `host.external`(Promise로 응답) |
 | `72_shell`, `78_task_basic`, `80_task_unique_ids` | TaskRunner 없음 — `SHELL() requires a host-provided TaskRunner in this environment` | `Engine` 기본값 `UnsupportedTaskRunner` | 같은 기본값 |
 | `83_type_env` | ENV | 기본 플랫폼(`DefaultPlatform`) | `host.env` = `process.env` |
-| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern`, `196_list_dir_patterns` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
+| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern`, `196_list_dir_patterns`, `197_file_encodings` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
 | `73_keyword_ignore` | `if` 숨김 | `set_hidden_keywords(["if"])` | `cfg.hidden` |
 | `74_function_ignore`, `112_load_reject_dead_branch` | `SHELL` 무시 | `set_ignored_functions(["SHELL"])` | `cfg.ignored` |
 | `111_thread_ignored_function` | `blocked_fn` 무시 | `set_ignored_functions(["blocked_fn"])` | `cfg.ignored` |
@@ -665,6 +680,48 @@ Rust 쪽:
   2,262, 형식 에러 1,864, 빈 `pattern` 642, `/` 2, 둘 이상 맞음 371). 파서 참조는 0.56.0 jar로 다시 만들었고
   fixture 190개의 덤프와 묶음 셋은 그대로, 196의 덤프가 새로, fixture를 표본으로 쓰는 `adversarial`이 바뀌었다.
 
+## spec v0.43.0 파일 인코딩 (197)
+
+Java 0.57.0(`00b2dfb`)의 묶음이다(스펙은 ProperTee `99b48c5`). 문법은 바뀌지 않았다. `READ_FILE`·`READ_LINES`·
+`FILE_LINES`·`WRITE_FILE`·`WRITE_LINES`·`APPEND_FILE`가 파일의 인코딩을 마지막 인자로 받고(`READ_LINES`에서는
+`start`·`count`가 있든 없든 마지막 자리의 문자열이 인코딩), 그 사이에 바꾸거나 빼는 것이 없다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `197_file_encodings` | (85처럼 `testDir` 주입) 같은 텍스트가 EUC-KR로 18바이트, UTF-8로 23바이트; 쓴 인코딩으로 읽으면 내용 그대로(대소문자 무관, `CP949`·`ms949`로도); `READ_LINES`의 인코딩은 언제나 마지막 인자(`READ_LINES(p, "EUC-KR", 1)`은 start 에러); `FILE_LINES`; UTF-8을 이름으로 줘도 같음; 다른 인코딩의 파일은 깨진 텍스트로 읽지 않고 처음 유효하지 않은 줄을 밝힘(`line 1 is not valid UTF-8`, 인코딩은 스크립트가 쓴 대로 — `ascii`); `READ_LINES`는 돌려줄 줄만 봄; ISO-8859-1은 어떤 파일이든 읽고 바이트 그대로 씀; windows-1252의 `€`, ISO-8859-1·ASCII에 없는 글자는 쓰지 않음(`'€' (U+20AC) is not in ISO-8859-1`, 파일은 그대로, 새 파일은 생기지 않음); CP949에만 있는 한글(`똠`); `WRITE_LINES`·`APPEND_FILE`(`😀`는 `U+1F600`); 줄 끝은 모든 인코딩에서 `\n`·`\r\n`·`\r`; BOM은 UTF-8의 것; JSON 파일은 UTF-8; ASCII가 ASCII의 바이트가 아닌 인코딩(`UTF-16`, `UTF-16LE`, `UTF-32`)이나 없는 이름(`no-such-encoding`, `""`)은 `unsupported encoding`이고 아무것도 쓰지 않음 |
+
+Rust 쪽:
+
+- **`value::encoding`**(`value/encoding.rs`)이 Java `value/TextEncoding`을 옮긴 것이다: `TextEncoding::of`(이름과 JDK
+  별칭, ASCII 대소문자 무관; `CP949`는 Java처럼 Windows 코드 페이지), `decode`(처음 유효하지 않은 바이트가 있는 줄 —
+  `\r\n`은 한 줄 끝), `encode`(처음 쓸 수 없는 글자 — 짝 없는 반쪽도; 메시지는 그 반쪽을 담은 문자열 값),
+  `Mismatch`(호스트 provider가 UTF-8이 아닌 파일을 이것으로 알리면 빌트인이 스펙의 문구로 바꾼다). 이 런타임은
+  여섯 개만 안다(R-HOST-14). 변환표는 JDK에서 뽑는다: `tools/encodings/GenTables.java`가 KS X 1001 표(EUC-KR)와
+  windows-1252의 0x80–0x9F를 `value/encoding/tables.rs`로 쓰고, 그 전에 나머지 — CP949는 EUC-KR에서 0xA2E8을 뺀 것,
+  EUC-KR에 없는 한글 8,822자를 코드 포인트 순으로 리드 바이트 0x81–0xC6에, 0xC9·0xFE 행을 U+E000–U+E0BB로 — 가
+  JDK의 `x-windows-949`와 같은지, 인코더가 디코더의 역인지 JDK에 대고 확인한다. 단위 테스트가 다섯 인코딩의 1·2바이트
+  입력 전부와 BMP 글자 전부의 결과를 JDK에서 계산한 체크섬과 맞춘다.
+- **줄 읽기.** `value/lines.rs`의 `Scanner`가 Java `LineReader`처럼 바이트를 줄로 나눈 뒤 줄마다 디코딩하고,
+  `FILE_LINES`와 새 `window`(Java `LineReader.window`, `READ_LINES`의 창: 시작 앞의 줄은 디코딩하지 않고 지나가고, 창을
+  채우면 더 읽지 않는다)가 함께 쓴다. 기본 플랫폼의 `read_lines`는 그 창을 파일 스트림에 대고(Java
+  `Files.newInputStream`), `read_file`은 전체 바이트를 UTF-8로 엄격히 디코딩한다 — 그래서 잘못된 UTF-8은
+  `Input length = 1`이 아니라 `line N is not valid UTF-8`이고, `READ_LINES`는 창 밖의 줄 때문에 실패하지 않는다.
+  예전 `Files.lines` 재현(8,192바이트 디코드 창)은 없앴다. CLI가 스크립트·모듈·`:load`·DAP 프로그램을 읽는 것은 Java
+  CLI처럼 여전히 `Files.readString`이다(`host::default::read_string`, `Input length = 1`).
+- **쓰기.** UTF-8은 provider의 `write_file`·`append_file`로, 다른 인코딩은 먼저 바이트로 바꾼 뒤(실패하면 아무것도
+  쓰지 않는다) 새 `PlatformProvider::write_bytes`로 쓴다. 그 기본 구현은 Java처럼 파일을 직접 쓴다.
+- **wasm.** 다른 인코딩의 쓰기는 새 호스트 op `file.writeBytes`(`ABI.md`), 읽기는 `file.readAt`이다. UTF-8 읽기도
+  이제 `file.readAt`의 바이트를 엔진이 디코딩한다(`file.read`를 보내지 않는다). 플레이그라운드의 파일은 바이트이고,
+  함수 설명과 File I/O 예제(17)는 propertee-js `e32d3c8`의 것이다.
+- **검사.** Java `TextEncodingTest`를 `tests/value_encoding.rs`로, `FileEncodingTest`를 `tests/builtins_encoding.rs`로
+  옮겼다(v1 façade 쪽 절반은 옮길 대상이 없다). `FILE_LINES`의 인코딩은 `tests/value_lines.rs`, 플랫폼의 새 UTF-8 규칙은
+  `tests/host_platform.rs`, 페이지의 바이트 파일 시스템은 `playground-page.mjs`(fixture 197을 페이지 호스트로)가 본다.
+  0.57.0 jar와의 비교(macOS, 2026-12-17): jar의 `TextEncoding`에 대고 무작위 디코딩 40,000건·인코딩 40,000건·이름
+  3,904건이 R-HOST-14(Java만 아는 charset 이름 2,076건) 말고 모두 같았고, 무작위 스크립트 450개(문법 에러 3개 제외)를
+  두 CLI로 돌린 출력 3,472줄과 남은 파일 1,765개가 같았다. `READ_LINES`의 창 규칙(앞 줄을 디코딩하지 않음, 64 KiB를 넘는
+  줄, 잘린 문자)과 디렉터리·없는 파일의 에러도 jar와 같다. 파서 참조는 0.57.0 jar로 다시 만들었고 fixture 191개의 덤프와
+  묶음 셋은 그대로, 197의 덤프가 새로, `adversarial`이 바뀌었다.
+
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
 ### 코어 언어 (순서 안정)
@@ -752,6 +809,9 @@ W4b와 W4b-2b에서 더한 그 밖의 회귀 테스트:
 | `src/parser/memo_tests.rs` | 프로세스 전체 풀에서 데운 예측 메모가 차가운 메모와 같은 트리·에러·결정을 낸다(R-IMPL-1) |
 | `crates/propertee-cli/tests/fd_limit.rs` | CLI가 HotSpot처럼 `RLIMIT_NOFILE` soft 한도를 올린다(R-CLI-8) |
 | `crates/propertee-cli/tests/os_errors.rs` | OS 에러 문구가 jar와 같다: 모듈 루트와 `FILE_LINES`의 `<path>: <strerror>`(ELOOP 접미사 포함), 0.2.0부터 Result를 돌려주는 파일 빌트인의 `<strerror>: <path>`(Java `FileErrors.message`) |
+| `tests/value_encoding.rs` | Java `TextEncodingTest`(0.57.0): 이름(대소문자, `CP949`는 Windows 코드 페이지, ASCII가 ASCII의 바이트가 아닌 것은 받지 않음 — Java만 아는 이름은 R-HOST-14), 줄을 밝히는 디코딩 에러, 글자를 밝히는 인코딩 에러(짝 없는 반쪽도), ISO-8859-1의 왕복, `READ_LINES`의 창(1–7바이트씩 주는 원천, 창 밖의 줄은 보지 않음, BOM은 남김) |
+| `tests/builtins_encoding.rs` | Java `FileEncodingTest`(0.57.0)의 CLI provider 쪽: 디스크의 바이트, 실패한 쓰기는 아무것도 쓰지 않음, `FILE_LINES`의 런타임 에러, 없는 파일·디렉터리, UTF-8의 엄격한 읽기, 문자열이 아닌 인코딩, 다른 인코딩은 provider의 `read_at`·`write_bytes`로만 가고 UTF-8은 텍스트 메서드로 감; trait의 기본 `write_bytes` |
+| `src/value/encoding.rs`의 `every_short_input_and_every_character_as_the_jdk` | 다섯 인코딩의 1·2바이트 입력 전부(디코딩)와 BMP 글자 전부(인코딩)가 JDK와 같다 — `tools/encodings/GenTables.java`가 JDK에서 계산한 체크섬과 비교 |
 | `crates/propertee-cli/tests/read_limits.rs` | 크기를 모르는 원천(`/dev/zero`)의 `READ_FILE`·`READ_JSON_FILE`과 CLI의 스크립트 읽기가 Java의 배열 한계에서 `Required array size too large`로 멈춘다 — 메모리 감시 아래 실제 한계로(R-HOST-4; `READ_LINES`·HTTP 본문·콘솔·DAP 헤더는 작은 한계를 쓰는 단위 테스트) |
 | `tests/coop_clock.rs`의 `jvm_reference_systemv_ids` | JDK의 `SystemV/*` id 13개가 JDK의 오프셋과 전환 시각을 따른다(R-TIME-1) |
 | `src/value/mod.rs`의 풀 테스트 | 해제한 컨테이너의 셀을 붙잡아 두는 스레드별 풀(R-VAL-11): 다시 쓴 셀은 이전 내용을 하나도 넘기지 않고, 아직 누가 쥔 컨테이너는 붙잡지 않으며, 종류별 16,384개를 넘지 않고, 같은 작업을 되풀이하면 같은 상태로 돌아오고, blocking 보조 스레드에는 풀이 없다 |
@@ -805,6 +865,21 @@ Java 0.55.0(`85cf487`)의 `--show-result` 테스트(Java `CliTest`의 `showResul
 |---|---|
 | `crates/propertee-cli/tests/cli.rs`의 `show_result_*` | 출력 뒤에 `--result-only`와 같은 결과 줄(최상위 `return`, `result` 전역, `{}`, 문자열); stderr 진단은 그대로; 런타임 에러로 끝난 실행은 옵션이 없을 때와 byte 단위로 같음; `onerror` 핸들러가 돌려준 값을 덧붙임; `--show-shell`과 함께, 스크립트 뒤에서는 `_ARGS`; 사용법 에러(스크립트 없음, `-i`·`--result-only`·`--check`와 함께)와 `-h`; JSON으로 쓸 수 없는 결과는 출력 뒤 stderr에 거절, 읽을 수 없는 결과(`FILE_LINES` 파일이 지워짐)는 런타임 에러로 stdout에, 구문 에러·없는 모듈·없는 스크립트 |
 | `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold` | R-CLI-9를 `--show-result`에서: 핸들러 값의 Infinity를 stderr에 거절(jar는 `NotJsonException`으로 죽음) |
+
+Java 0.58.0(`8c31a6f`)의 디버거 쪽 CLI 테스트(Java `ReplTest`·`DapTest`·`CliTest`·`EngineSessionTest`의 새
+경우를 옮기고 경계를 더했다; `interp_engine_session.rs`·`rust_specific.rs`·`repl_loop.rs`·`dap_fake.rs`·
+`src/dap.rs`의 단위 테스트 말고는 모두 jar에 대고도 돈다 — 0.58.0부터 `tests/dap.rs`와 `tests/dap_vscode.rs`도 jar에
+대고 돌린다). 값을 `PRINT`의 표시형으로 기대하던 REPL·디버거·DAP 테스트의 기대값은 0.58.0 jar의 출력으로 바꿨다:
+
+| 파일 | 검증 내용 |
+|---|---|
+| `tests/interp_engine_session.rs`의 `result_is_the_last_snippets_as_a_host_reports_a_run` | Java `resultIsTheLastSnippetsAsAHostReportsARun`: `Session::result`는 마지막 스니펫의 최상위 `return`, 없으면 `result` 전역, 없으면 `{}`이고 에코 값이 아니다; `return`은 그 스니펫의 것(다음 스니펫·실패한 스니펫에는 없다); 구문 에러로 거부된 스니펫은 앞 스니펫의 결과를 남긴다(Java의 `eval`은 `runSnippet` 전에 파싱한다) |
+| `crates/propertee-cli/tests/repl.rs`의 `values_are_echoed_as_json`, `the_debugger_shows_values_as_json_too`, `a_value_json_cannot_hold_is_shown_as_print_shows_it` | Java `valuesAreEchoedAsJson`·`theDebuggerShowsValuesAsJsonToo`: 에코·`:globals`·`:vars`·`debug>`의 에코·`f returned`가 JSON(이스케이프한 문자열, 한글·이모지 그대로), `PRINT`는 그대로; Infinity가 든 값은 표시형(Java `Main.show`) |
+| `crates/propertee-cli/tests/repl.rs`의 `show_result_*` | Java `showResultFollowsEachScriptTheSessionRuns`: `-i`·`:run`·`:debug`·`:load` 뒤 `:run`의 결과 줄이 에코 대신 나옴(`{}`도), 핸들러가 돌려준 값, 핸들러 없는 실패는 아무것도 덧붙이지 않음, 입력한 식은 그대로 에코; 다음 스크립트에는 앞 스크립트의 `return`이 없음; JSON으로 쓸 수 없는 결과는 stderr에 거절하고 세션은 계속, 읽을 수 없는 결과는 런타임 에러 |
+| `crates/propertee-cli/tests/cli.rs`의 `show_result_goes_with_interactive`, `show_result_usage`, `dap_is_an_option_like_the_others` | Java `showResultGoesWithInteractive`와 새 사용법 줄; `--show-result`는 `--result-only`·`--check`와만 함께 쓸 수 없음(새 문구); `--dap`은 다른 옵션처럼 파싱(앞뒤의 모르는 옵션·잘못된 `-p`는 사용법 에러, `-h`는 도움말, 다른 모드의 검사보다 먼저) |
+| `crates/propertee-cli/tests/dap.rs`의 `values_are_shown_as_json`, `show_shell_*`, `show_result_*` | Java `valuesAreShownAsJson`·`showShellSendsCommandOutputAsStderrEvents`·`showResultFollowsTheOutput`: 변수·`evaluate`·`(return) f`가 JSON(Infinity는 표시형); `--show-shell --dap`은 명령 출력을 `stderr` output 이벤트로(`noDebug`와 디버거 모두, 옵션 없이는 없음); 64 KiB가 넘는 줄이 문자 가운데서 잘려도 문자를 온전히 보냄; `--show-result --dap`은 출력 뒤에 결과 줄, 핸들러 값, 실패 뒤에는 없음, Infinity는 `stderr`에 종료 코드 1, 읽을 수 없는 결과는 런타임 에러 |
+| `crates/propertee-cli/src/dap.rs`의 단위 테스트 | Java `ShellOutput.flush`가 마지막 세 바이트 안에서 리드 바이트를 찾는 규칙(모자란 문자만 기다림, 잘못된 바이트는 그대로 보냄)과 flush 하나가 이벤트 하나 |
+| `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold_in_a_session` | R-CLI-9를 REPL과 `--dap`에서: 핸들러 값의 Infinity를 stderr(DAP는 `stderr` 이벤트)에 거절하고 세션은 계속(jar의 REPL은 죽고, DAP 스크립트 스레드는 `exited` 전에 죽음) |
 
 ---
 
@@ -1302,7 +1377,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   잡지 못하면 abort가 아니라 `out of memory` 에러다). 크기를 모르는 원천(크기를 0으로 알리는
   FIFO·파이프·`/dev/zero` 같은 문자 장치)과 읽는 동안 자라는 파일도 Java의 배열 한계 (`Integer.MAX_VALUE - 8` =
   2,147,483,639바이트, 파일 크기가 더 크면 그 크기; `host::default::MAX_ARRAY_SIZE`)에서 같은 에러로 멈춘다:
-  `READ_FILE`·`READ_JSON_FILE`은 그만큼 읽은 뒤, `READ_LINES`는 그보다 긴 줄에서, HTTP 응답 본문(끝을 알 수 없는
+  `READ_FILE`·`READ_JSON_FILE`은 그만큼 읽은 뒤, HTTP 응답 본문(끝을 알 수 없는
   본문, chunked, 큰 `Content-Length`, 끝나지 않는 trailer 줄)은
   `HTTP request failed: Required array size too large`로 끝난다. CLI에서는 읽기마다 그 읽기의 다른 에러와 같은
   길로 끝난다: 스크립트 읽기(`propertee2 /dev/zero`)는
@@ -1318,21 +1393,22 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `debug`, `PRINT("after")`의 `propertee2 -i dbg.tee < /dev/zero`: `before`, `debug at line 2:1`, `after`,
   그다음 `propertee2: Required array size too large`, 종료 코드 1). jar는 거의 같은 곳에서 잡히지 않은
   `OutOfMemoryError`로 죽는다(종료 코드 1 — jar로 확인): `/dev/zero`의 `READ_FILE`과 CLI의 파일
-  읽기(`:load /dev/zero`)는 `Files.readAllBytes`의 `Requested array size exceeds VM limit`, `READ_LINES`,
+  읽기(`:load /dev/zero`)는 `Files.readAllBytes`의 `Requested array size exceeds VM limit`,
   `/dev/zero`에서 입력을 읽는 REPL, 디버거 콘솔 프롬프트는
   `Required array length 2147483639 + 9 is too large`(그래서 jar는 `after`를 찍지 않는다), 3 GiB 모듈은
   `Files.readString`의 `Required array size too large`다. 그래서 끝없는 원천이 기계의 메모리를 다 쓰지 않는다.
+  `READ_LINES`(스펙 v0.43.0부터 Java `LineReader.window`)는 2,147,483,639바이트보다 긴 줄에서 에러 Result
+  `line N is longer than 2147483639 bytes`다(Java `LineReader`의 검사가 뜻하는 것). jar는 거기 닿지 못한다: `LineReader.append`가 길이를 `int`로 계산해서, 1 GiB를 넘으면 `line.length * 2`가
+  넘쳐 버퍼를 읽기 단위(64 KiB)씩만 늘리며 매번 통째로 복사하고, 2 GiB 가까이에서는 `lineLen + n`이 넘쳐 검사를
+  지나 `ArrayIndexOutOfBoundsException`으로 죽는다(`READ_LINES("/dev/zero", 1, 1)`: jar 0.57.0은 20분 동안 6.5 GB를
+  쓰고 종료 코드 1, Rust는 0.8초에 위 에러 Result — 2026-12-17 확인. Java 쪽 결함이라 따르지 않는다).
   남는 차이: 개수 없이 부른 `READ_LINES`가 짧은 줄을 끝없이 받으면(`yes`를 파이프로 받은 `/dev/stdin`) Rust는
   메모리가 찰 때까지 줄을 모으고(끝없는 HTTP trailer 줄도 같다), jar는 힙 한계(`-Xmx`, 기본은 물리 메모리의
-  1/4)에서 죽는다. 2 GiB를 넘는(또는 크기를 0으로 알리는) 파일의 `Files.lines`도 `FileChannel` 경로와 같은
-  8,192바이트 디코드 창을 쓰되 Java의 `InputStream` 경로처럼 차례로 읽으므로(파이프도 jar처럼 읽힌다; macOS에서
-  열 때 이미 데이터가 든 파이프는 그 바이트 수를 크기로 알려 둘 다 `FileChannel` 경로로 가서 `Illegal seek`로
-  실패한다 — jar로 확인), 요청한 줄 너머의 잘못된 바이트를 알아차리는 시점만 다를 수 있다. FIFO는 한 번 열어
-  끝까지 읽는다. JDK의 `Files.lines`는 FIFO를 두 번 연다 — 크기(0)를 보려고 연 `FileChannel`을 닫고 reader로
-  다시 연다 — 그래서 jar는 첫 writer가 보낸 것을 버리고 두 번째 writer를 기다린다: `mkfifo ff`에
-  `printf 'a\nb\nc\n' > ff` 한 번이면 `READ_LINES("ff")`(개수가 있든 없든)는 Rust에서 `[ 'a', 'b', 'c' ]`이고
-  jar에서는 끝나지 않으며(jar로 확인: 각각 3회), writer가 하나 더 오면 jar는 그 writer의 줄을 돌려준다. FIFO의
-  `READ_FILE`은 둘 다 한 번 연다. JDK 구현에서 오는 차이라 흉내 내지 않는다.
+  1/4)에서 죽는다. 0.56.0 jar까지 있던 `READ_LINES`의 차이 둘은 Java 0.57.0이 `Files.lines` 대신
+  `Files.newInputStream` 위의 `LineReader.window`로 읽으면서 없어졌다: 요청한 줄 너머의 잘못된 바이트를 알아차리는
+  시점(8,192바이트 디코드 창 — 이제 둘 다 돌려줄 줄만 디코딩한다)과, FIFO를 두 번 열어 첫 writer가 보낸 것을 버리던
+  jar의 동작(이제 둘 다 한 번 열어 끝까지 읽는다: `mkfifo ff`에 `printf 'a\nb\nc\n' > ff` 한 번이면
+  `READ_LINES("ff")`는 둘 다 `[ 'a', 'b', 'c' ]` — jar 0.57.0으로 확인, 2026-12-17).
 - **R-HOST-5 환경 변수.** `ENV`는 실행 시점의 프로세스 환경을 읽는다(Java는 JVM 시작 때의 사본). 임베딩
   호스트가 실행 중에 환경을 바꿀 때만 다르다.
 - **R-HOST-6 SHELL 실행 실패 메시지.** `/bin/sh`를 띄우지 못할 때의 메시지는 macOS JDK 25에서 관찰한
@@ -1392,6 +1468,17 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   (약 2,780만 번의 이름 판정; jar를 죽이는 3개는 따로 두었다)를 돌려 R-HOST-9의 22개 말고 모두 같았고, JDK의
   `Pattern`에 직접 물은 410,168개 패턴·45,513,087번의 판정(플래그 없이와 `CANON_EQ`로)과 JDK의 문법 에러 문구
   26가지도 R-HOST-9–13의 갈래 말고 모두 같았다.
+
+- **R-HOST-14 파일 인코딩은 여섯 개.** 텍스트 파일 빌트인의 인코딩 인자(스펙 v0.43.0)로 이 런타임은 명세가 모든
+  런타임에 요구하는 여섯 개 — UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949(Windows의 949, JDK의
+  `x-windows-949`) — 를 JDK가 그것들에 주는 이름과 별칭 52개와 `CP949`(대소문자 무관)로 안다. Java 0.57.0은 `Charset.forName`으로
+  JDK의 charset 중 ASCII를 ASCII로 쓰는 것을 모두 받는다(`Shift_JIS`, `EUC-JP`, `GBK`, `GB18030`, `Big5`,
+  `ISO-8859-15`, `windows-1251`, `KOI8-R` 등 백 개쯤; `CP932`·`CP950`은 Java가 Windows 코드 페이지로 바꾼다). 그런
+  이름에 이 런타임은 `READ_FILE() unsupported encoding 'Shift_JIS'`(`FILE_LINES`는 같은 문구의 런타임 에러)를 내고
+  아무것도 읽거나 쓰지 않는다. 명세는 런타임이 더 알 수도 있다고 할 뿐이고, propertee-js 플레이그라운드도 여섯 개만
+  안다. 여섯 개 안에서는 바이트까지 jar와 같다(JDK에서 뽑은 표, 1·2바이트 입력 전부와 BMP 글자 전부의 체크섬, 무작위
+  비교 — 위 v0.43.0 절). 확인(2026-12-17, jar 0.57.0): 이름 3,904건 중 jar가 다른 charset으로 받는 2,076건만 다르다.
+  영향: 이 여섯 밖의 인코딩으로 된 파일을 읽고 쓰는 스크립트.
 
 ### 디버거와 임베딩 API (R-DBG, R-API)
 
@@ -1519,7 +1606,12 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   run의 결과(최상위 `return x`)는 둘 다 그 거절 줄이다. 예: `onerror do` / `return 1<0 400개>.0` / `end` /
   `q = 1 / 0`(2026-11-17 jar로 확인; `crates/propertee-cli/src/script.rs`). `--show-result`(Java 0.55.0)도 같은
   값을 덧붙이므로 같다: 출력과 `Runtime error:` 줄은 stdout에 그대로 나오고, 그 뒤 jar는 죽고 Rust는 거절 줄을
-  stderr에 찍는다(2026-12-11, 0.55.0과 코드가 같은 Java 작업 트리로 빌드한 jar로 확인).
+  stderr에 찍는다(2026-12-11, 0.55.0과 코드가 같은 Java 작업 트리로 빌드한 jar로 확인). Java 0.58.0부터
+  `--show-result`가 도는 REPL 세션(`-i`·`:run`·`:debug`)과 `--dap`도 같다: jar의 REPL은 `Repl.evalAndReport`에서 같은
+  예외로 죽고(종료 코드 1, 뒤의 입력은 돌지 않는다), DAP 서버는 스크립트 스레드가 죽어 `exited`·`terminated`
+  이벤트를 보내지 않는다. Rust는 REPL에서 거절 줄을 stderr에 찍고 세션을 계속하며, DAP에서는 그 줄을 category
+  `stderr`의 output 이벤트로 보낸 뒤 실패의 종료 코드 1로 끝난다(2026-12-17 jar 0.58.0으로 확인; 핸들러 없이 끝까지
+  간 스크립트의 결과는 둘 다 거절 줄이다).
 - **R-CLI-10 `--check`.** 없어짐 (Java 0.54.0): 0.6.0에서 Rust에만 있던 옵션(2026-12-05 사용자 요청)을
   propertee2-java 0.54.0(`622ce4b`)이 `Main.check`·`Engine.check`로 옮겨 가 사용법 텍스트까지 같아졌다. 0.6.0은
   CLI 테스트를 jar에 대고 돌릴 때 jar의 사용법에 이 옵션의 줄을 넣고 비교했는데, 이제 그 보정 없이 같다.

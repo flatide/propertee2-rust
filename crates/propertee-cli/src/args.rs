@@ -2,14 +2,16 @@
 //! `parseProps`).
 //!
 //! Options are processed left to right exactly as Java does: `-h`/`-v` act the moment they are
-//! seen, `-p` parses its JSON immediately, `--dap` starts the server ignoring what follows, and
-//! the first non-option argument is the script — everything after it is `_ARGS` (option parsing
-//! stops there, like python).
+//! seen, `-p` parses its JSON immediately, and the first non-option argument is the script —
+//! everything after it is `_ARGS` (option parsing stops there, like python). `--dap` is an option
+//! like the others since Java 0.58.0 (until then it started the server ignoring what followed):
+//! after the loop it wins over the checks of the other modes, and of the rest of the command line
+//! the server uses `--show-shell` and `--show-result` only.
 
 use propertee_core::value::{format, json, Obj, Value};
 
 /// The usage text (Java `Main.usage`, printed with `println`).
-pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]
+pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [--show-result] [-i | --result-only | --check] [script.tee] [args...]
 
   With no script file, starts an interactive REPL on stdin. In the REPL
   (and under -i) a `debug` statement pauses the run and opens a pdb-style
@@ -28,7 +30,9 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
                        NaN), goes to stderr with exit code 1; after a failure
                        the result is what an `onerror` handler returned
   --show-result        run as usual, then print the script's result as
-                       --result-only prints it, as the last line of stdout
+                       --result-only prints it, as the last line of stdout.
+                       Under -i and in the REPL, after each script the
+                       session runs. Not with --result-only or --check
   --show-shell         show what SHELL commands print, on stderr, while they
                        run, line by line. SHELL returns the same output as
                        without it, and stdout is unchanged
@@ -41,7 +45,8 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
   --module-root <dir>  root used to resolve imported module paths (defaults
                        to the entry file's directory, or the current directory)
   --dap                Debug Adapter Protocol server on stdio (for IDEs;
-                       the script arrives via the DAP launch request)
+                       the script arrives via the DAP launch request).
+                       --show-shell and --show-result apply to that script
   -v, --version        print version and exit
   -h, --help           print this help and exit";
 
@@ -74,8 +79,17 @@ pub enum Invocation {
     Help,
     /// `-v`/`--version`: the version line on stdout, exit 0.
     Version,
-    /// `--dap`: the Debug Adapter Protocol server on stdio.
-    Dap,
+    /// `--dap`: the Debug Adapter Protocol server on stdio. The script, its props and its
+    /// arguments arrive in the launch request; `--show-shell` and `--show-result` (Java 0.58.0)
+    /// come from this command line, where an IDE keeps them among the runtime's arguments and its
+    /// plain run finds them too.
+    Dap {
+        /// `--show-shell`: what SHELL commands print goes out as `stderr` output events while they
+        /// run.
+        show_shell: bool,
+        /// `--show-result`: the script's result follows its output, as one more `stdout` line.
+        show_result: bool,
+    },
     /// Bad usage: `propertee2: <message>` and the usage on stderr, exit 2.
     Usage(String),
     /// A script run or the REPL.
@@ -93,7 +107,8 @@ pub struct Options {
     pub interactive: bool,
     /// `--result-only`.
     pub result_only: bool,
-    /// `--show-result` (Java 0.55.0): the run as usual, then the line `--result-only` would print.
+    /// `--show-result` (Java 0.55.0): the run as usual, then the line `--result-only` would print;
+    /// in a REPL session (Java 0.58.0), after each script it runs (`-i`, `:run`, `:debug`).
     pub show_result: bool,
     /// `--show-shell` (0.48.0): what SHELL commands print also goes to stderr while they run.
     pub show_shell: bool,
@@ -113,10 +128,11 @@ impl Options {
     }
 }
 
-/// Java `Main.main`'s option loop and the `--show-result`, `--check` and `--result-only` checks
-/// after it, in that order.
+/// Java `Main.main`'s option loop, then `--dap`, and the `--show-result`, `--check` and
+/// `--result-only` checks after it, in that order.
 pub fn parse(args: &[String]) -> Invocation {
     let mut opts = Options::default();
+    let mut dap = false;
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -150,7 +166,7 @@ pub fn parse(args: &[String]) -> Invocation {
                 i += 1;
                 opts.module_root = Some(args[i].clone());
             }
-            "--dap" => return Invocation::Dap,
+            "--dap" => dap = true,
             _ => {
                 if a.starts_with('-') {
                     return Invocation::Usage(format!("unknown option: {a}"));
@@ -160,10 +176,11 @@ pub fn parse(args: &[String]) -> Invocation {
         }
         i += 1;
     }
-    if opts.show_result && (opts.file.is_none() || opts.interactive || opts.result_only || opts.check) {
-        return Invocation::Usage(
-            "--show-result needs a script file and cannot be combined with -i, --result-only or --check".to_string(),
-        );
+    if dap {
+        return Invocation::Dap { show_shell: opts.show_shell, show_result: opts.show_result };
+    }
+    if opts.show_result && (opts.result_only || opts.check) {
+        return Invocation::Usage("--show-result cannot be combined with --result-only or --check".to_string());
     }
     if opts.check && (opts.file.is_none() || opts.interactive || opts.result_only) {
         return Invocation::Usage("--check needs a script file and cannot be combined with -i or --result-only".to_string());
@@ -240,11 +257,33 @@ mod tests {
     fn immediate_actions_win_in_order() {
         assert!(matches!(run(&["-i", "--module-root", "x", "-h", "--bogus"]), Invocation::Help));
         assert!(matches!(run(&["-v", "-p"]), Invocation::Version));
-        assert!(matches!(run(&["--dap", "--bogus"]), Invocation::Dap));
-        assert!(matches!(run(&["-p", "{}", "--dap"]), Invocation::Dap));
+        assert!(matches!(run(&["--dap", "-h"]), Invocation::Help));
         assert_eq!(usage(&["-p", "[1]", "-h"]), "-p value must be a JSON object");
         assert_eq!(usage(&["--bogus", "-h"]), "unknown option: --bogus");
-        // --dap after the script is a script argument
+    }
+
+    /// `--dap` is parsed like the other options (Java 0.58.0; until then it started the server
+    /// ignoring what followed): an unknown option after it is a usage error, and after the loop it
+    /// wins over the other modes' checks. Of the rest the server takes `--show-shell` and
+    /// `--show-result`; after the script `--dap` is a script argument.
+    #[test]
+    fn dap_is_an_option_like_the_others() {
+        let dap = |args: &[&str]| match run(args) {
+            Invocation::Dap { show_shell, show_result } => (show_shell, show_result),
+            other => panic!("expected Dap, got {other:?}"),
+        };
+        assert_eq!(dap(&["--dap"]), (false, false));
+        assert_eq!(dap(&["-p", "{}", "--dap", "--module-root", "m"]), (false, false));
+        assert_eq!(dap(&["--show-shell", "--dap"]), (true, false));
+        assert_eq!(dap(&["--dap", "--show-result"]), (false, true));
+        assert_eq!(dap(&["--show-result", "--show-shell", "--dap"]), (true, true));
+        // the checks of the other modes come after it
+        assert_eq!(dap(&["--dap", "--check"]), (false, false));
+        assert_eq!(dap(&["--dap", "--result-only", "--show-result"]), (false, true));
+        assert_eq!(dap(&["-i", "--dap", "s.tee", "--show-shell"]), (false, false));
+        assert_eq!(usage(&["--dap", "--bogus"]), "unknown option: --bogus");
+        assert_eq!(usage(&["--dap", "-p"]), "missing JSON object after -p");
+        assert_eq!(usage(&["--dap", "-p", "[1]"]), "-p value must be a JSON object");
         assert_eq!(opts(&["s.tee", "--dap"]).script_args, vec!["--dap"]);
     }
 
@@ -285,28 +324,32 @@ mod tests {
         assert_eq!(usage(&["--check", "--result-only"]), alone);
         // the options that act at once still win, and the usual usage errors come first
         assert!(matches!(run(&["--check", "-h"]), Invocation::Help));
-        assert!(matches!(run(&["--check", "--dap"]), Invocation::Dap));
+        assert!(matches!(run(&["--check", "--dap"]), Invocation::Dap { .. }));
         assert_eq!(usage(&["--check", "-p"]), "missing JSON object after -p");
     }
 
-    /// `--show-result` (Java 0.55.0) needs the script and goes with `--show-shell` but not with
-    /// `-i`, `--result-only` or `--check`; its check comes before theirs. After the script it is an
-    /// argument (Java `CliTest.showResultIsACommandLineOption`).
+    /// `--show-result` (Java 0.55.0) goes with `--show-shell`, and since Java 0.58.0 with `-i` and
+    /// the REPL, but not with `--result-only` or `--check`; its check comes before theirs. After the
+    /// script it is an argument (Java `CliTest.showResultIsACommandLineOption`).
     #[test]
-    fn show_result_needs_a_script_and_no_other_mode() {
+    fn show_result_goes_with_every_mode_but_result_only_and_check() {
         let o = opts(&["--show-result", "--show-shell", "-p", "{}", "s.tee", "a", "--show-result"]);
         assert!(o.show_result && o.show_shell && !o.is_repl() && !o.result_only && !o.check);
         assert_eq!(o.script_args, vec!["a", "--show-result"]);
         assert!(!opts(&["s.tee", "--show-result"]).show_result);
-        let alone = "--show-result needs a script file and cannot be combined with -i, --result-only or --check";
-        assert_eq!(usage(&["--show-result"]), alone);
-        assert_eq!(usage(&["--show-result", "-i", "s.tee"]), alone);
-        assert_eq!(usage(&["-i", "--show-result"]), alone);
-        assert_eq!(usage(&["--result-only", "--show-result", "s.tee"]), alone);
-        assert_eq!(usage(&["--show-result", "--check", "s.tee"]), alone);
-        assert_eq!(usage(&["--check", "--show-result"]), alone);
+        let o = opts(&["--show-result"]);
+        assert!(o.show_result && o.is_repl() && o.file.is_none());
+        let o = opts(&["-i", "--show-result", "s.tee"]);
+        assert!(o.show_result && o.is_repl() && o.file.as_deref() == Some("s.tee"));
+        let alone = "--show-result cannot be combined with --result-only or --check";
+        assert_eq!(usage(&["--result-only", "--show-result", "x.tee"]), alone);
+        assert_eq!(usage(&["--show-result", "--result-only"]), alone);
+        assert_eq!(usage(&["--show-result", "-i", "--result-only", "s.tee"]), alone);
+        assert_eq!(usage(&["--check", "--show-result", "s.tee"]), alone);
+        assert_eq!(usage(&["--show-result", "--check"]), alone);
+        assert_eq!(usage(&["-i", "--check", "--show-result"]), alone);
         assert!(matches!(run(&["--show-result", "-h"]), Invocation::Help));
-        assert!(matches!(run(&["--show-result", "--dap"]), Invocation::Dap));
+        assert!(matches!(run(&["--show-result", "--dap"]), Invocation::Dap { show_result: true, .. }));
         assert_eq!(usage(&["--show-result", "-p"]), "missing JSON object after -p");
     }
 

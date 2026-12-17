@@ -4,23 +4,27 @@
 //! input runs with full script semantics. A line that parses runs immediately; a line whose parse
 //! fails at end of input (an unclosed block, a dangling operator) opens a continuation — lines
 //! accumulate until the buffer parses, and a blank line abandons the attempt and reports the
-//! syntax error. The value of a trailing bare expression (or a top-level `return`) is echoed in
-//! PRINT display form, except the empty object `{}`. Script runtime errors print the same
-//! `Runtime error:` line as script mode and the session continues; when the input has its own
-//! `onerror` handler the line comes before the handler's output, and the value the handler
-//! returns is not echoed (spec v0.37.0). Prompts and the banner appear only when stdin and
-//! stdout are terminals, so piped input produces clean output.
+//! syntax error. The value of a trailing bare expression (or a top-level `return`) is echoed as
+//! JSON ([`show`]; until Java 0.58.0 in PRINT's display form), except the empty object `{}`.
+//! Script runtime errors print the same `Runtime error:` line as script mode and the session
+//! continues; when the input has its own `onerror` handler the line comes before the handler's
+//! output, and the value the handler returns is not echoed (spec v0.37.0). Prompts and the banner
+//! appear only when stdin and stdout are terminals, so piped input produces clean output.
 //!
 //! The `debug` statement (and `:b` breakpoints, `:debug`) opens the debugger console
 //! ([`crate::debug_console`]) in the paused scope.
+//!
+//! `--show-result` (Java 0.58.0): a script the session runs — the `-i` one, `:run`, `:debug` — is
+//! followed by its result as one line of JSON, the line script mode prints, in place of the echo.
+//! Typed input is echoed as ever.
 
 use crate::breakpoints::BreakpointBook;
 use crate::console::{self, Output, SharedInput};
 use crate::debug_console::{breakpoint_command, DebugConsole};
 use crate::file_module_resolver::FileModuleResolver;
-use crate::{java, wiring};
+use crate::{java, script, wiring};
 use propertee_core::ast::Program;
-use propertee_core::host::{DefaultPlatform, PlatformProvider};
+use propertee_core::host::default::read_string;
 use propertee_core::parser;
 use propertee_core::task::{SimpleTaskRunner, TaskRunner};
 use propertee_core::value::{format, Obj, Value};
@@ -33,7 +37,8 @@ use std::sync::Arc;
 pub const HELP: &str = "ProperTee REPL. Statements run as typed; globals and functions persist.
 An unclosed block (if/loop/function ... end) continues on the next line;
 a blank line abandons an unfinished input. The value of a trailing bare
-expression is echoed ({} is not). A debug statement opens the debugger.
+expression is echoed as JSON ({} is not). A debug statement opens the
+debugger.
   :help          this help
   :load <file>   load a script for :run/:debug/:list without running it
   :run [file]    run a script in this session (defaults to the loaded one)
@@ -61,6 +66,9 @@ pub trait ReplSession {
     /// [`Session::eval_with`]: run one input, paused before its first statement if asked.
     fn eval_with(&mut self, source: &str, pause_at_entry: bool) -> Result<Option<Value>, EngineError>;
 
+    /// [`Session::result`]: what the last input left for its host (`--show-result`).
+    fn result(&self) -> Result<Value, TeeError>;
+
     /// Parse an input; the loop does this first to find where the input ends (Java's REPL parses
     /// every input before `eval`). The default parses it with source id `<memory>`.
     fn parse(&self, source: &str) -> Result<Program, SyntaxError> {
@@ -80,6 +88,10 @@ pub trait ReplSession {
 impl ReplSession for Session {
     fn eval_with(&mut self, source: &str, pause_at_entry: bool) -> Result<Option<Value>, EngineError> {
         Session::eval_with(self, source, pause_at_entry)
+    }
+
+    fn result(&self) -> Result<Value, TeeError> {
+        Session::result(self)
     }
 
     fn parse(&self, source: &str) -> Result<Program, SyntaxError> {
@@ -105,6 +117,9 @@ pub struct ReplOptions {
     pub version: String,
     /// `--show-shell` (0.48.0): what SHELL commands print is also written to stderr while they run.
     pub show_shell: bool,
+    /// `--show-result` (Java 0.58.0): a script the session runs (`-i`, `:run`, `:debug`) is
+    /// followed by its result, as script mode prints it, in place of the echo.
+    pub show_result: bool,
 }
 
 /// Java `Repl.run`: open the session (SHELL wired, debugger console attached) and run the loop.
@@ -134,23 +149,26 @@ fn run_with_runner(opts: ReplOptions, io: ReplIo, runner: Arc<SimpleTaskRunner>)
     let mut session = engine.session(&opts.props, io.out.sink(), io.err.sink());
     let book = BreakpointBook::new(session.debug_breakpoints());
     session.set_debug_handler(Some(Box::new(DebugConsole::new(book.clone(), io.clone(), &source_id))));
-    repl_loop(&mut session, &book, &io, &opts.version, opts.preload.as_deref()).map_err(|e| console::io_message(&e))
+    let looped = repl_loop(&mut session, &book, &io, &opts.version, opts.preload.as_deref(), opts.show_result);
+    looped.map_err(|e| console::io_message(&e))
 }
 
 /// The read-eval-print loop proper (Java `Repl.run`'s body after the session is open). Returns
-/// at end of input or `:exit`/`:quit`; `Err` only when stdin fails.
+/// at end of input or `:exit`/`:quit`; `Err` only when stdin fails. With `show_result`
+/// (`--show-result`) each script the session runs is followed by its result.
 pub fn repl_loop(
     session: &mut dyn ReplSession,
     book: &BreakpointBook,
     io: &ReplIo,
     version: &str,
     preload: Option<&str>,
+    show_result: bool,
 ) -> io::Result<()> {
     if io.interactive {
         io.out.println(&format!("propertee2 {version} REPL — :help for commands, :exit or Ctrl-D to quit"));
     }
     if let Some(p) = preload {
-        run_file(session, p, io, false);
+        run_file(session, p, io, false, show_result);
     }
     let mut last_loaded: Option<String> = preload.map(str::to_string); // :run/:debug/:list default target
 
@@ -203,7 +221,7 @@ pub fn repl_loop(
                     )),
                     Some(path) => {
                         last_loaded = Some(path.clone());
-                        run_file(session, &path, io, pause_at_entry);
+                        run_file(session, &path, io, pause_at_entry, show_result);
                     }
                 }
                 continue;
@@ -236,14 +254,15 @@ pub fn repl_loop(
             }
         };
         let snippet = std::mem::take(&mut buffer);
-        report(session.eval_parsed(&snippet, program, false), &io.out, &io.err);
+        let result = session.eval_parsed(&snippet, program, false);
+        report(result, None, &io.out, &io.err);
     }
 }
 
 /// `:list [file]` — the script with 1-based line numbers (the numbering `:b` and the debugger
 /// use); `*` marks a line with a breakpoint. Only reads the file.
 pub fn list_script(path: &str, book: &BreakpointBook, out: &Output, err: &Output) {
-    let source = match DefaultPlatform::new().read_file(path) {
+    let source = match read_string(path) {
         Ok(s) => s,
         Err(e) => {
             err.println(&format!("propertee2: cannot read {path}: {e}"));
@@ -281,17 +300,18 @@ pub fn print_lines(lines: &[&str], first: usize, last: usize, book: Option<&Brea
 }
 
 /// `-i` preload / `:run` / `:debug`: run a whole file in the session, debugger active; with
-/// `pause_at_entry` (`:debug`) the run stops before its first statement.
-fn run_file(session: &mut dyn ReplSession, path: &str, io: &ReplIo, pause_at_entry: bool) {
+/// `pause_at_entry` (`:debug`) the run stops before its first statement, and with `show_result`
+/// (`--show-result`) its result takes the echo's place.
+fn run_file(session: &mut dyn ReplSession, path: &str, io: &ReplIo, pause_at_entry: bool, show_result: bool) {
     if let Some(source) = read_and_parse(path, &io.err) {
-        eval_and_report(session, &source, &io.out, &io.err, pause_at_entry);
+        eval_and_report(session, &source, &io.out, &io.err, pause_at_entry, show_result);
     }
 }
 
 /// Read a script and check its syntax — all `:load` does, and the first step of every run.
 /// Reports a failure on `err` and returns `None`.
 pub fn read_and_parse(path: &str, err: &Output) -> Option<String> {
-    let source = match DefaultPlatform::new().read_file(path) {
+    let source = match read_string(path) {
         Ok(s) => s,
         Err(e) => {
             err.println(&format!("propertee2: cannot read {path}: {e}"));
@@ -305,13 +325,37 @@ pub fn read_and_parse(path: &str, err: &Output) -> Option<String> {
     Some(source)
 }
 
-/// The shared eval tail: echo, script-error and debugger-abort reporting.
-pub fn eval_and_report(session: &mut dyn ReplSession, snippet: &str, out: &Output, err: &Output, pause_at_entry: bool) {
-    report(session.eval_with(snippet, pause_at_entry), out, err);
+/// The shared eval tail: echo, script-error and debugger-abort reporting. With `show_result` — a
+/// script run under `--show-result` (Java 0.58.0) — the run's result takes the echo's place: the
+/// line script mode prints, `{}` included, and after a failure the value an `onerror` handler
+/// returned, when one ran.
+pub fn eval_and_report(
+    session: &mut dyn ReplSession,
+    snippet: &str,
+    out: &Output,
+    err: &Output,
+    pause_at_entry: bool,
+    show_result: bool,
+) {
+    let result = session.eval_with(snippet, pause_at_entry);
+    let shown = match (show_result, &result) {
+        (true, Ok(_)) => Some(session.result()),
+        (true, Err(EngineError::Handled { handler, .. })) => Some(Ok(handler.value())),
+        _ => None,
+    };
+    report(result, shown, out, err);
 }
 
-/// Report one evaluation's outcome (see [`eval_and_report`]).
-fn report(result: Result<Option<Value>, EngineError>, out: &Output, err: &Output) {
+/// Report one evaluation's outcome (see [`eval_and_report`]); `shown` is the result to print in
+/// place of the echo (`--show-result`).
+fn report(result: Result<Option<Value>, EngineError>, shown: Option<Result<Value, TeeError>>, out: &Output, err: &Output) {
+    if let Some(shown) = shown {
+        // the line script mode prints; a result that cannot be read is reported as the run's
+        // runtime error (Java's `catch (TeeError e)`), and a handler's value JSON cannot hold is
+        // refused as a run's result is (R-CLI-9; the jar dies of the uncaught exception)
+        script::print_result(shown, out, err, out);
+        return;
+    }
     match result {
         Ok(Some(echo)) => print_echo(&echo, out),
         Ok(None) => {}
@@ -326,12 +370,26 @@ fn report(result: Result<Option<Value>, EngineError>, out: &Output, err: &Output
     }
 }
 
-/// Echo a value in PRINT display form, except the empty object (the language's "absence").
+/// Java `Main.show` (0.58.0): how the REPL, its debugger and the DAP server show a value a person
+/// asked for — an echoed expression, a variable, a function's return value: as JSON, the way a
+/// script writes the value (`{"test":"hello"}`, `"hello"`, `[1,2]`), so it can be read back and
+/// pasted. A value JSON has no form for (Infinity, -Infinity or NaN in it) is in the display form.
+/// Until Java 0.58.0 every value was in the form `PRINT` gives it, which leaves a string bare and
+/// puts single quotes around one inside an array or an object. `Err`: the value cannot be read (a
+/// `FILE_LINES` array whose file is gone) or contains itself.
+pub fn show(v: &Value) -> Result<String, TeeError> {
+    match format::try_json(v)? {
+        Ok(json) => Ok(json),
+        Err(_not_json) => format::display(v),
+    }
+}
+
+/// Echo a value as JSON ([`show`]), except the empty object (the language's "absence").
 pub fn print_echo(echo: &Value, out: &Output) {
     if is_empty_object(echo) {
         return;
     }
-    match format::display(echo) {
+    match show(echo) {
         Ok(text) => out.println(&text),
         Err(e) => out.println(&format!("Runtime error: {}", e.positioned())),
     }

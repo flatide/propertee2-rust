@@ -78,6 +78,7 @@ export function nodeFs() {
         },
         writeFile: (p, c) => io(p, () => fs.writeFileSync(p, c)),
         appendFile: (p, c) => io(p, () => fs.appendFileSync(p, c)),
+        writeBytes: (p, bytes, append) => io(p, () => (append ? fs.appendFileSync : fs.writeFileSync)(p, bytes)),
         readFile: p => io(p, () => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(p))), // a BOM stays (Java's Files.readString)
         readAt: (p, offset, length) => io(p, () => {
             const fd = fs.openSync(p, 'r');

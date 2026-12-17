@@ -8,6 +8,7 @@
 #![cfg(unix)]
 
 use propertee_core::host::{file_error_message, DefaultPlatform, PlatformProvider};
+use propertee_core::value::encoding::Mismatch;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -96,10 +97,14 @@ fn file_io_error_messages_match_java_nio() {
     assert_eq!(msg(p.read_lines(&sub, 1, u64::MAX)), "Is a directory");
     assert_eq!(msg(p.read_file(&sub)), "Is a directory");
     assert_eq!(shown(p.read_file(&sub)), "Is a directory");
-    // MalformedInputException
-    assert_eq!(err(p.read_lines(&t.path("bad.bin"), 1, u64::MAX)), (ErrorKind::InvalidData, "Input length = 1".to_string()));
-    assert_eq!(msg(p.read_file(&t.path("bad.bin"))), "Input length = 1");
-    assert_eq!(shown(p.read_file(&t.path("bad.bin"))), "Input length = 1");
+    // a file that is not valid UTF-8: a Mismatch naming the line (spec v0.43.0)
+    let not_valid = (ErrorKind::InvalidData, "line 1 is not valid UTF-8".to_string());
+    assert_eq!(err(p.read_lines(&t.path("bad.bin"), 1, u64::MAX)), not_valid);
+    assert_eq!(err(p.read_file(&t.path("bad.bin"))), not_valid);
+    assert_eq!(shown(p.read_file(&t.path("bad.bin"))), not_valid.1);
+    assert!(Mismatch::of(&p.read_file(&t.path("bad.bin")).unwrap_err()).is_some());
+    assert!(Mismatch::of(&p.read_lines(&t.path("bad.bin"), 1, 1).unwrap_err()).is_some());
+    assert!(Mismatch::of(&p.read_file(&missing).unwrap_err()).is_none());
     // NotDirectoryException: the path
     assert_eq!(err(p.list_dir(&file)), (ErrorKind::NotADirectory, file.clone()));
     assert_eq!(shown(p.list_dir(&file)), format!("Not a directory: {file}"));
@@ -192,14 +197,17 @@ fn nul_in_a_path_is_an_error_not_a_crash() {
     assert!(p.mkdir("a\0b").is_err());
 }
 
-/// Java `FileIoErrorTest.readLinesOnMalformedUtf8ReturnsErrorResult`, platform level.
+/// Java `FileIoErrorTest.readLinesOnMalformedUtf8ReturnsErrorResult`, platform level: the line
+/// that is not valid UTF-8 is named, and a window without it reads.
 #[test]
 fn read_lines_on_malformed_utf8_returns_error_result() {
     let p = platform();
     let t = TempDir::new("utf8");
     // 0xC3 starts a 2-byte UTF-8 sequence but 0x28 is not a valid continuation byte.
-    fs::write(t.path("bad.bin"), [0xC3u8, 0x28]).unwrap();
-    assert!(p.read_lines(&t.path("bad.bin"), 1, u64::MAX).is_err());
+    fs::write(t.path("bad.bin"), [b'o', b'k', b'\n', 0xC3u8, 0x28]).unwrap();
+    assert_eq!(msg(p.read_lines(&t.path("bad.bin"), 1, u64::MAX)), "line 2 is not valid UTF-8");
+    assert_eq!(msg(p.read_file(&t.path("bad.bin"))), "line 2 is not valid UTF-8");
+    assert_eq!(p.read_lines(&t.path("bad.bin"), 1, 1).unwrap(), ["ok"]);
 }
 
 /// Java `FileIoErrorTest.readJsonFileErrorsAndBomHandling`, platform level: READ_FILE is
@@ -213,35 +221,38 @@ fn read_json_file_errors_and_bom_handling() {
     assert!(msg(p.read_file(&t.path("nope.json"))).contains("nope.json"));
 }
 
-/// Malformed-input lengths: `Files.readString` (String decoder) vs `Files.lines` (CharsetDecoder),
-/// observed from the Java reference.
+/// Every kind of malformed UTF-8 — a bad continuation, a sequence cut short by the end, an
+/// encoded surrogate, a byte that starts nothing — is the line it is on, through `read_file` and
+/// `read_lines` alike (checked against the 0.57.0 jar through READ_FILE and READ_LINES).
 #[test]
-fn utf8_error_lengths_match_both_java_decoders() {
+fn utf8_errors_name_their_line() {
     let p = platform();
     let t = TempDir::new("lengths");
-    let cases: [(&[u8], usize, usize); 9] = [
-        (b"a\xe4\xb8\x41", 3, 2),
-        (b"a\xe4\x41", 2, 1),
-        (b"a\xe4", 1, 1),
-        (b"a\xed\xa0\x80", 3, 3),
-        (b"a\xf0\x9f\x98\x41", 4, 3),
-        (b"a\xf0\x9f\x98", 1, 3),
-        (b"a\xff", 1, 1),
-        (b"a\xf0\x9f\x41", 1, 2),
-        (b"a\xed\xa0", 1, 2),
+    let cases: [&[u8]; 9] = [
+        b"a\xe4\xb8\x41",
+        b"a\xe4\x41",
+        b"a\xe4",
+        b"a\xed\xa0\x80",
+        b"a\xf0\x9f\x98\x41",
+        b"a\xf0\x9f\x98",
+        b"a\xff",
+        b"a\xf0\x9f\x41",
+        b"a\xed\xa0",
     ];
-    for (i, (bytes, file_len, lines_len)) in cases.iter().enumerate() {
+    for (i, bytes) in cases.iter().enumerate() {
         let path = t.path(&format!("m{i}"));
-        fs::write(&path, bytes).unwrap();
-        assert_eq!(msg(p.read_file(&path)), format!("Input length = {file_len}"), "read_file case {i}");
-        assert_eq!(msg(p.read_lines(&path, 1, u64::MAX)), format!("Input length = {lines_len}"), "read_lines case {i}");
+        fs::write(&path, [b"ok\r".as_slice(), bytes].concat()).unwrap();
+        assert_eq!(msg(p.read_file(&path)), "line 2 is not valid UTF-8", "read_file case {i}");
+        assert_eq!(msg(p.read_lines(&path, 1, u64::MAX)), "line 2 is not valid UTF-8", "read_lines case {i}");
+        assert_eq!(p.read_lines(&path, 1, 1).unwrap(), ["ok"], "read_lines case {i}");
     }
 }
 
-/// `Files.lines` decodes 8192-byte chunks: a malformed byte fails a read that touches its chunk,
-/// even past the requested lines, and an incomplete tail fails only once the end is reached.
+/// A window decodes only its own lines (Java `LineReader.window`, 0.57.0): the lines before it
+/// are passed over undecoded, and the read stops once it has its lines; a character split across
+/// two reads is one.
 #[test]
-fn read_lines_decodes_chunk_by_chunk_like_java() {
+fn read_lines_looks_only_at_its_window() {
     let p = platform();
     let t = TempDir::new("chunks");
     let write = |name: &str, bytes: &[u8]| {
@@ -250,29 +261,32 @@ fn read_lines_decodes_chunk_by_chunk_like_java() {
         path
     };
     let same_chunk = write("m10", b"ok\n\xff\n");
-    assert_eq!(msg(p.read_lines(&same_chunk, 1, 1)), "Input length = 1");
+    assert_eq!(p.read_lines(&same_chunk, 1, 1).unwrap(), ["ok"]);
+    assert_eq!(msg(p.read_lines(&same_chunk, 1, 2)), "line 2 is not valid UTF-8");
+    assert_eq!(p.read_lines(&same_chunk, 3, 1).unwrap(), Vec::<String>::new());
 
     let mut second = vec![b'x'; 8190];
     second.extend_from_slice(b"\ny\n\xff\n");
     let second = write("m11", &second);
-    assert!(p.read_lines(&second, 1, 1).is_ok());
-    assert_eq!(msg(p.read_lines(&second, 2, 1)), "Input length = 1");
+    assert_eq!(p.read_lines(&second, 2, 1).unwrap(), ["y"]);
+    assert_eq!(msg(p.read_lines(&second, 3, 1)), "line 3 is not valid UTF-8");
 
     let mut later = b"line1\n".to_vec();
-    later.extend(std::iter::repeat_n(b'z', 9000));
-    later.extend_from_slice(b"\xff\n");
+    later.extend(std::iter::repeat_n(b'z', 70_000)); // more than a chunk
+    later.extend_from_slice(b"\xff\nlast\n");
     let later = write("m12", &later);
-    assert_eq!(p.read_lines(&later, 1, 1).unwrap(), vec!["line1"]);
-    assert_eq!(msg(p.read_lines(&later, 1, 2)), "Input length = 1");
+    assert_eq!(p.read_lines(&later, 1, 1).unwrap(), ["line1"]);
+    assert_eq!(msg(p.read_lines(&later, 1, 2)), "line 2 is not valid UTF-8");
+    assert_eq!(p.read_lines(&later, 3, 1).unwrap(), ["last"]);
 
-    let mut split = vec![b'x'; 8191];
-    split.extend_from_slice("é\n".as_bytes()); // split across the chunk boundary
+    let mut split = vec![b'x'; 65535];
+    split.extend_from_slice("é\n".as_bytes()); // split across the 64 KiB reads
     let split = write("m14", &split);
-    assert_eq!(p.read_lines(&split, 1, u64::MAX).unwrap()[0].chars().count(), 8192);
+    assert_eq!(p.read_lines(&split, 1, u64::MAX).unwrap()[0].chars().count(), 65536);
 
     let tail = write("m15", b"first\n\xe4");
-    assert_eq!(p.read_lines(&tail, 1, 1).unwrap(), vec!["first"]);
-    assert_eq!(msg(p.read_lines(&tail, 1, 2)), "Input length = 1");
+    assert_eq!(p.read_lines(&tail, 1, 1).unwrap(), ["first"]);
+    assert_eq!(msg(p.read_lines(&tail, 1, 2)), "line 2 is not valid UTF-8");
 }
 
 #[test]

@@ -68,7 +68,7 @@ fn runtime_error_prints_and_session_continues() {
         ),
         stdout: concat!(
             "Runtime error: Runtime Error at line 1:1: Variable 'nope' is not defined\n",
-            "still alive\n",
+            "\"still alive\"\n",
         ),
         ..Case::EMPTY
     }
@@ -125,7 +125,7 @@ fn shell_works_out_of_the_box() {
             "r = SHELL(\"echo from-repl\")\n",
             "r.value\n",
         ),
-        stdout: "from-repl\n",
+        stdout: "\"from-repl\"\n",
         ..Case::EMPTY
     }
     .check("shell_works_out_of_the_box");
@@ -266,7 +266,7 @@ fn args_flow_into_the_preload_and_the_session() {
         stdin: "_ARGS.2\n",
         stdout: concat!(
             "from script: alpha\n",
-            "42\n",
+            "\"42\"\n",
         ),
         ..Case::EMPTY
     }
@@ -712,7 +712,8 @@ fn help_text() {
             "ProperTee REPL. Statements run as typed; globals and functions persist.\n",
             "An unclosed block (if/loop/function ... end) continues on the next line;\n",
             "a blank line abandons an unfinished input. The value of a trailing bare\n",
-            "expression is echoed ({} is not). A debug statement opens the debugger.\n",
+            "expression is echoed as JSON ({} is not). A debug statement opens the\n",
+            "debugger.\n",
             "  :help          this help\n",
             "  :load <file>   load a script for :run/:debug/:list without running it\n",
             "  :run [file]    run a script in this session (defaults to the loaded one)\n",
@@ -777,6 +778,198 @@ fn breakpoint_edge_arguments() {
     .check("breakpoint_edge_arguments");
 }
 
+/// Java 0.58.0 `ReplTest.valuesAreEchoedAsJson`: a value a person asked for is shown as JSON —
+/// what a script writes — not in the form PRINT gives it, which left a string bare and put single
+/// quotes around one inside a container (`{ "test": 'hello' }`). PRINT is unchanged.
+#[test]
+fn values_are_echoed_as_json() {
+    Case {
+        stdin: concat!(
+            "a = {\"test\": \"hello\"}\n",
+            "a\n",
+            "[\"x\", 1, true, 1.5]\n",
+            "\"str\"\n",
+            "null\n",
+            "{}\n",
+            "{\"k\": {\"n\": [1, \"two\"]}, \"q\": \"a \\\"b\\\"\"}\n",
+            "PRINT(a, \"str\")\n",
+            "\"tab\\there\"\n",
+            "\"é한😀\"\n",
+        ),
+        stdout: concat!(
+            "{\"test\":\"hello\"}\n",
+            "[\"x\",1,true,1.5]\n",
+            "\"str\"\n",
+            "null\n", // {} is not echoed; null is
+            "{\"k\":{\"n\":[1,\"two\"]},\"q\":\"a \\\"b\\\"\"}\n",
+            "{ \"test\": 'hello' } str\n", // PRINT is the language's, and unchanged
+            "\"tab\\there\"\n",
+            "\"é한😀\"\n",
+        ),
+        ..Case::EMPTY
+    }
+    .check("values_are_echoed_as_json");
+}
+
+/// `files` with `INF` in their text replaced by a decimal literal past the double range, which
+/// both runtimes read as Infinity (R-VAL-7).
+fn with_infinity(files: &[(&'static str, &str)]) -> &'static [(&'static str, &'static str)] {
+    let literal = format!("1{}.0", "0".repeat(400));
+    let files: Vec<(&'static str, &'static str)> =
+        files.iter().map(|(name, text)| (*name, &*Box::leak(text.replace("INF", &literal).into_boxed_str()))).collect();
+    Box::leak(files.into_boxed_slice())
+}
+
+/// A value JSON has no form for — Infinity, which a decimal literal past the double range gives
+/// (R-VAL-7) — is shown in the display form, at the prompt and in the debugger (Java `Main.show`).
+#[test]
+fn a_value_json_cannot_hold_is_shown_as_print_shows_it() {
+    Case {
+        files: with_infinity(&[("s.tee", "x = INF\ns = \"q\"\ndebug\nPRINT(1)\n")]),
+        args: &["-i", "s.tee"],
+        stdin: ":globals\nx\n[x]\n:c\n-x\n{\"a\": x, \"s\": s}\n",
+        stdout: concat!(
+            "debug at line 3:1\n",
+            "x = Infinity\n",
+            "s = \"q\"\n",
+            "Infinity\n",
+            "[ Infinity ]\n",
+            "1\n",
+            "-Infinity\n",
+            "{ \"a\": Infinity, \"s\": 'q' }\n",
+        ),
+        ..Case::EMPTY
+    }
+    .check("a_value_json_cannot_hold_is_shown_as_print_shows_it");
+}
+
+/// Java 0.58.0 `ReplTest.theDebuggerShowsValuesAsJsonToo`: `:globals`, `:vars`, the echo at the
+/// `debug>` prompt and `f returned ...` show values as JSON.
+#[test]
+fn the_debugger_shows_values_as_json_too() {
+    Case {
+        files: &[("s.tee", concat!(
+            "function greet(name, tags) do\n",
+            "    return {\"hello\": name}\n",
+            "end\n",
+            "g = \"top\"\n",
+            "debug\n",
+            "x = greet(\"Ann\", [\"a\", \"b\"])\n",
+            "PRINT(\"end\")\n",
+        ))],
+        args: &["-i", "s.tee"],
+        stdin: ":globals\n:s\n:s\n:vars\ntags\nname + \"!\"\n:r\n:c\n",
+        stdout: concat!(
+            "debug at line 5:1\n",
+            "g = \"top\"\n",
+            "at line 6:1: x = greet(\"Ann\", [\"a\", \"b\"])\n",
+            "at line 2:5: return {\"hello\": name}\n",
+            "name = \"Ann\"\n",
+            "tags = [\"a\",\"b\"]\n",
+            "[\"a\",\"b\"]\n",
+            "\"Ann!\"\n",
+            "greet returned {\"hello\":\"Ann\"}\n",
+            "at line 7:1: PRINT(\"end\")\n",
+            "end\n",
+        ),
+        ..Case::EMPTY
+    }
+    .check("the_debugger_shows_values_as_json_too");
+}
+
+const RETURNS: &str = "PRINT(\"one\")\nreturn [1, \"a\"]\n";
+const GLOBAL: &str = "result = {\"n\": 2}\n\"not echoed\"\n";
+const NEITHER: &str = "x = 3\nx\n";
+const HANDLED: &str = "onerror e do\n    return {\"failed\": e.message}\nend\nnope + 1\n";
+const FAILS: &str = "PRINT(\"before\")\nnope + 1\n";
+
+/// Java 0.58.0 `ReplTest.showResultFollowsEachScriptTheSessionRuns`: with `--show-result` each
+/// script a session runs (`-i`, `:run`) is followed by the line script mode prints, in place of
+/// the echo; after a failure, what an `onerror` handler returned; a failure without one adds
+/// nothing. Typed input is echoed as ever.
+#[test]
+fn show_result_follows_each_script_the_session_runs() {
+    let files: &[(&str, &str)] =
+        &[("returns.tee", RETURNS), ("global.tee", GLOBAL), ("handled.tee", HANDLED), ("fails.tee", FAILS)];
+    Case {
+        files,
+        args: &["--show-result", "-i", "returns.tee"],
+        stdin: ":run global.tee\n:run handled.tee\n:run fails.tee\n\"typed\"\nx\n",
+        stdout: concat!(
+            "one\n[1,\"a\"]\n", // the -i script: its top-level return
+            "{\"n\":2}\n", // the result global, not the trailing expression
+            "Runtime error: Runtime Error at line 4:1: Variable 'nope' is not defined\n",
+            "{\"failed\":\"Variable 'nope' is not defined\"}\n", // what the onerror handler returned
+            "before\nRuntime error: Runtime Error at line 2:1: Variable 'nope' is not defined\n", // nothing more
+            "\"typed\"\n", // typed input is echoed as ever
+            "Runtime error: Runtime Error at line 1:1: Variable 'x' is not defined\n",
+        ),
+        ..Case::EMPTY
+    }
+    .check("show_result_follows_each_script_the_session_runs");
+}
+
+/// A return belongs to the run that made it: the next script, which has none and no `result`
+/// global, gives `{}` — printed, where an echo of `{}` is not; without the option a script's
+/// trailing expression is echoed, as typed input's is. `:load` + `:run` and `:debug` are scripts
+/// the session runs too.
+#[test]
+fn show_result_is_each_scripts_own() {
+    Case {
+        files: &[("returns.tee", RETURNS), ("neither.tee", NEITHER)],
+        args: &["--show-result", "-i", "returns.tee"],
+        stdin: ":run neither.tee\n",
+        stdout: "one\n[1,\"a\"]\n{}\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_is_each_scripts_own");
+    Case { files: &[("neither.tee", NEITHER)], args: &["-i", "neither.tee"], stdout: "3\n", ..Case::EMPTY }
+        .check("show_result_without_the_option");
+    Case {
+        files: &[("neither.tee", NEITHER), ("global.tee", GLOBAL)],
+        args: &["--show-result"],
+        stdin: ":debug neither.tee\n:c\n:debug global.tee\n:n\n:c\n:load global.tee\n:run\nreturn 5\n",
+        stdout: concat!(
+            "at line 1:1: x = 3\n",
+            "{}\n",
+            "at line 1:1: result = {\"n\": 2}\n",
+            "at line 2:1: \"not echoed\"\n",
+            "{\"n\":2}\n",
+            "loaded global.tee — :run runs it, :debug pauses at its first statement\n",
+            "{\"n\":2}\n",
+            "5\n",
+        ),
+        ..Case::EMPTY
+    }
+    .check("show_result_debug_and_load");
+}
+
+/// What else `--show-result` reports after a script in a session, as script mode does: a result
+/// JSON cannot hold is refused on stderr and the session goes on; a result that cannot be read is
+/// the run's runtime error, on stdout.
+#[test]
+fn show_result_in_a_session_reports_as_script_mode() {
+    Case {
+        files: with_infinity(&[("s.tee", "PRINT(\"a\")\nreturn [1, INF]\n")]),
+        args: &["--show-result", "-i", "s.tee"],
+        stdin: "1\n",
+        stdout: "a\n1\n",
+        stderr: "propertee2: the result contains Infinity at result.2, which JSON cannot represent\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_in_a_session_infinite");
+    Case {
+        files: &[
+            ("s.tee", "result = FILE_LINES(\"data.txt\")\nSHELL(\"rm data.txt\")\nPRINT(\"p\")\n"),
+            ("data.txt", "a\nb\n"),
+        ],
+        args: &["--show-result", "-i", "s.tee"],
+        stdout: "p\nRuntime error: Runtime Error: FILE_LINES() cannot read 'data.txt': it was deleted after FILE_LINES() was called\n",
+        ..Case::EMPTY
+    }
+    .check("show_result_in_a_session_unreadable");
+}
+
 #[test]
 fn echo_display_forms() {
     Case {
@@ -794,9 +987,9 @@ fn echo_display_forms() {
             "1e21\n",
         ),
         stdout: concat!(
-            "s\n",
-            "[ 1, 'a', [ true, null ] ]\n",
-            "{ \"k\": 1, \"s\": 'v' }\n",
+            "\"s\"\n",
+            "[1,\"a\",[true,null]]\n",
+            "{\"k\":1,\"s\":\"v\"}\n",
             "null\n",
             "1.5\n",
             "2.5\n",
@@ -820,7 +1013,7 @@ fn top_level_return_echoes() {
         ),
         stdout: concat!(
             "5\n",
-            "x\n",
+            "\"x\"\n",
         ),
         ..Case::EMPTY
     }
@@ -1003,7 +1196,7 @@ fn unicode_input() {
             "PRINT(\"😀\")\n",
         ),
         stdout: concat!(
-            "한글 — é\n",
+            "\"한글 — é\"\n",
             "😀\n",
         ),
         ..Case::EMPTY
@@ -1405,7 +1598,8 @@ fn debug_prompt_help_and_globals() {
             "at line 1:1: a = 1\n",
             "ProperTee debugger — the run is paused before the shown statement.\n",
             "Bare input evaluates in the paused scope: locals and globals are\n",
-            "readable AND assignable; the trailing expression value is echoed.\n",
+            "readable AND assignable; the trailing expression value is echoed\n",
+            "as JSON.\n",
             "  :c, :continue  resume the run\n",
             "  :n, :next      step to the next statement (over calls)\n",
             "  :s, :step      step into function calls\n",
@@ -1632,8 +1826,8 @@ fn debug_eval_echo_display_and_assign() {
         stdout: concat!(
             "debug at line 2:1\n",
             "5\n",
-            "s\n",
-            "[ 1, 'a' ]\n",
+            "\"s\"\n",
+            "[1,\"a\"]\n",
             "7\n",
         ),
         ..Case::EMPTY
@@ -1720,11 +1914,11 @@ fn malformed_utf8_input_decodes_like_java() {
     let dir = TempDir::new("malformed_utf8_input_decodes_like_java");
     let input: &[u8] = b"x = \"a\xed\xa0\x80b\"\nx\nLEN(x)\ny = \"\xed\xa0\xed\"\nLEN(y)\n";
     let r = run(&dir.path, &[], input);
-    assert_eq!(r, Run { code: 0, stdout: "a\u{fffd}b\n3\n2\n".to_string(), stderr: String::new() });
+    assert_eq!(r, Run { code: 0, stdout: "\"a\u{fffd}b\"\n3\n2\n".to_string(), stderr: String::new() });
 
     dir.write("d.tee", "debug\n");
     let r = run(&dir.path, &["-i".to_string(), "d.tee".to_string()], input);
-    let want = "debug at line 1:1\na\u{fffd}b\n3\n2\n";
+    let want = "debug at line 1:1\n\"a\u{fffd}b\"\n3\n2\n";
     assert_eq!(r, Run { code: 0, stdout: want.to_string(), stderr: String::new() });
 }
 
@@ -1815,8 +2009,8 @@ fn on_error_in_an_input_runs_as_in_a_script() {
         stdout: concat!(
             "Runtime error: Runtime Error at line 1:72: Division by zero\n",
             "handler: Division by zero\n",
-            "still alive\n",
-            "{ \"message\": 'Division by zero', \"line\": 1, \"column\": 72, \"source\": '<memory>' }\n",
+            "\"still alive\"\n",
+            "{\"message\":\"Division by zero\",\"line\":1,\"column\":72,\"source\":\"<memory>\"}\n",
             "Runtime error: Runtime Error at line 1:1: Variable 'x' is not defined\n",
         ),
         ..Case::EMPTY
@@ -1839,7 +2033,7 @@ fn on_error_belongs_to_its_own_input() {
         stdout: concat!(
             "Runtime error: Runtime Error at line 1:1: Division by zero\n",
             "no error\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -1856,7 +2050,7 @@ fn on_error_handler_error_at_the_prompt() {
         ),
         stdout: concat!(
             "Runtime error: Runtime Error at line 1:37: Division by zero\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         stderr: "[HANDLER ERROR] Runtime Error at line 1:24: Variable 'nope' is not defined\n",
         ..Case::EMPTY
@@ -1889,9 +2083,9 @@ fn run_runs_a_script_with_its_handler() {
             "before\n",
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
             "handler: Division by zero 7 5 <memory>\n",
-            "set by the handler\n",
+            "\"set by the handler\"\n",
             "Runtime error: Runtime Error at line 1:1: Division by zero\n",
-            "usable\n",
+            "\"usable\"\n",
         ),
         ..Case::EMPTY
     }
@@ -1922,7 +2116,7 @@ fn preload_runs_a_script_with_its_handler() {
             "before\n",
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
             "handler: Division by zero 7 5 {DIR}/h.tee\n",
-            "set by the handler\n",
+            "\"set by the handler\"\n",
             "7\n",
         ),
         ..Case::EMPTY
@@ -1952,14 +2146,14 @@ fn otherwise_echoes_the_value_or_the_fallback() {
             "x\n",
         ),
         stdout: concat!(
-            "[ 1, 2 ]\n",
+            "[1,2]\n",
             "5\n",
-            "text\n",
+            "\"text\"\n",
             "7\n",
-            "[ 3 ]\n",
+            "[3]\n",
             "failed: Invalid JSON: expected object key at position 1\n",
             "true\n",
-            "default\n",
+            "\"default\"\n",
         ),
         ..Case::EMPTY
     }
@@ -1980,7 +2174,7 @@ fn otherwise_fallback_that_fails_is_a_runtime_error() {
             "Runtime error: Runtime Error at line 1:30: Invalid JSON: expected object key at position 1\n",
             "Runtime error: Runtime Error at line 1:1: 'otherwise' needs a Result, but TO_NUMBER() gave a number\n",
             "Runtime error: Runtime Error at line 1:1: Array index out of bounds\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2001,8 +2195,8 @@ fn otherwise_return_echoes_like_a_top_level_return() {
         stdout: concat!(
             "9\n",
             "4\n",
-            "[ 8 ]\n",
-            "ok\n",
+            "[8]\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2036,7 +2230,7 @@ fn otherwise_and_on_error_continue_on_the_next_line() {
             "5\n",
             "Invalid JSON: expected object key at position 1\n",
             "1\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         stderr: "propertee2: syntax error at 3:1 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'do', 'break', 'continue', 'return', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}\n",
         ..Case::EMPTY
@@ -2067,7 +2261,7 @@ fn on_and_otherwise_are_reserved_words() {
         ),
         stdout: concat!(
             "4\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         stderr: concat!(
             "propertee2: syntax error at 1:1 - mismatched input 'otherwise' expecting {<EOF>, '(', '-', '{', '[', 'if', 'loop', 'break', 'continue', 'function', 'thread', 'return', 'not', 'true', 'false', 'null', 'multi', 'debug', 'import', 'onerror', 'onstop', '::', ID, INTEGER, STRING}\n",
@@ -2229,12 +2423,12 @@ fn debug_in_the_handler_opens_the_console() {
             "h1\n",
             "debug at line 3:5\n",
             "(no locals — top level; use :globals)\n",
-            "failure = { \"message\": 'Division by zero', \"line\": 7, \"column\": 5, \"source\": '<memory>' }\n",
-            "Division by zero\n",
+            "failure = {\"message\":\"Division by zero\",\"line\":7,\"column\":5,\"source\":\"<memory>\"}\n",
+            "\"Division by zero\"\n",
             "top level\n",
             "at line 3:5: debug\n",
             "h2 Division by zero\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2266,7 +2460,7 @@ fn quit_in_the_handler_ends_it_quietly() {
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
             "h1\n",
             "debug at line 3:5\n",
-            "after\n",
+            "\"after\"\n",
             "7\n",
         ),
         ..Case::EMPTY
@@ -2305,7 +2499,7 @@ fn step_from_the_failing_statement_enters_the_handler() {
             "h1\n",
             "at line 3:5: PRINT(\"h2\")\n",
             "h2\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2359,7 +2553,7 @@ fn breakpoint_in_the_handler() {
             "at line 3:5: PRINT(\"h2\")\n",
             "h2\n",
             "all breakpoints deleted\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2394,7 +2588,7 @@ fn debug_pauses_at_the_handler_statement_of_a_script() {
             "Runtime error: Runtime Error at line 7:5: Division by zero\n",
             "h1\n",
             "h2\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2423,7 +2617,7 @@ fn quit_before_the_error_does_not_run_the_handler() {
         stdout: concat!(
             "debug at line 6:1\n",
             "debug: run aborted; session state kept\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2457,7 +2651,7 @@ fn handler_calls_a_function_defined_below_under_the_debugger() {
             "top level → helper (called at 2:22)\n",
             "at line 7:5: debug\n",
             "handler from helper\n",
-            "after\n",
+            "\"after\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2602,7 +2796,7 @@ fn stepping_through_statements_with_otherwise() {
             "at line 9:1: a = JSON_PARSE(\"[1]\") otherwise 0\n",
             "at line 10:1: b = JSON_PARSE(\"{bad\") otherwise dflt()\n",
             "at line 2:5: return \"from dflt\"\n",
-            "dflt returned from dflt\n",
+            "dflt returned \"from dflt\"\n",
             "at line 11:1: c = JSON_PARSE(\"{bad\") otherwise err do …\n",
             "at line 12:5: PRINT(\"in block\", err.message)\n",
             "in block Invalid JSON: expected object key at position 1\n",
@@ -2617,15 +2811,15 @@ fn stepping_through_statements_with_otherwise() {
             "n 2\n",
             "at line 19:1: d = parse(\"{nope\")\n",
             "at line 5:5: v = JSON_PARSE(t) otherwise return \"bad: \" + t\n",
-            "parse returned bad: {nope\n",
+            "parse returned \"bad: {nope\"\n",
             "at line 20:1: e = JSON_PARSE(\"{bad\") otherwise JSON_PARSE(\"{worse\") otherwise [dflt()]\n",
             "at line 2:5: return \"from dflt\"\n",
-            "dflt returned from dflt\n",
+            "dflt returned \"from dflt\"\n",
             "at line 21:1: PRINT(a, b, c, d, e)\n",
             "[ 1 ] from dflt set bad: {nope [ 'from dflt' ]\n",
             "at line 22:1: x = JSON_PARSE(\"{bad\") otherwise return \"top return\"\n",
-            "top return\n",
-            "end of input\n",
+            "\"top return\"\n",
+            "\"end of input\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2672,7 +2866,7 @@ fn load_time_refusals_at_the_prompt() {
             "Runtime error: Runtime Error at line 1:24: A script can have only one 'onerror'\n",
             "Runtime error: Runtime Error at line 1:1: 'onstop' must come at the end of a function\n",
             "Runtime error: Runtime Error at line 2:5: 'onstop' must come at the end of a function\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2695,7 +2889,7 @@ fn otherwise_break_and_continue_need_a_loop_at_the_prompt() {
         stdout: concat!(
             "Runtime error: Runtime Error at line 1:30: 'continue' must be inside a loop\n",
             "Runtime error: Runtime Error at line 1:30: 'break' must be inside a loop\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2724,7 +2918,7 @@ fn load_accepts_a_script_that_run_refuses() {
             " 2  break\n",
             "Runtime error: Runtime Error at line 2:1: 'break' must be inside a loop\n",
             "Runtime error: Runtime Error at line 2:1: 'break' must be inside a loop\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }
@@ -2749,7 +2943,7 @@ fn preload_refused_at_load() {
         stdout: concat!(
             "Runtime error: Runtime Error at line 3:1: 'onerror' must come right after the imports\n",
             "Runtime error: Runtime Error at line 1:1: Variable 'x' is not defined\n",
-            "ok\n",
+            "\"ok\"\n",
         ),
         ..Case::EMPTY
     }

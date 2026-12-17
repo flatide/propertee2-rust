@@ -212,6 +212,12 @@ impl Interp {
         lock(&self.outcome).clone()
     }
 
+    /// A session's snippet starts (Java `runSnippet`, 0.58.0): a top-level `return` is the
+    /// snippet's own, and one an earlier snippet hit says nothing about how this one ends.
+    pub(crate) fn reset_return(&self) {
+        *lock(&self.outcome) = (false, Value::empty_object());
+    }
+
     /// Java `TeeError.handled(outcome)`: how the `onerror` handler ended.
     pub(crate) fn set_handled(&self, outcome: HandlerOutcome) {
         *lock(&self.handled) = Some(outcome);

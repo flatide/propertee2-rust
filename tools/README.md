@@ -10,7 +10,8 @@ or use `propertee2`.
 | `diff-run.sh` | whole runs: stdout, stderr and exit code of the jar and of the `propertee2` binary for any set of `.tee` scripts |
 
 [`third-party-notices.py`](#third-party-noticespy) is the one release tool here: it writes the license
-notices that the build scripts ship.
+notices that the build scripts ship. [`encodings/GenTables.java`](#encodingsgentablesjava) writes the
+file-encoding tables of the core from the JDK.
 
 ## diff-run.sh
 
@@ -63,6 +64,22 @@ them: every one is expected to be `SAME`.
 The exit code is part of the comparison, and since the reference's 0.46.0 (spec v0.37.0) it tells
 a run that completed (0) from one that failed or was refused (1): a script that ends in a runtime
 error is `SAME` only when both runtimes print the same report and both exit 1.
+
+## encodings/GenTables.java
+
+```sh
+java tools/encodings/GenTables.java > crates/propertee-core/src/value/encoding/tables.rs
+```
+
+Writes the tables of the file encodings that the core does not compute (spec v0.43.0,
+`value::encoding`): KS X 1001 as EUC-KR reads it, and windows-1252's characters for 0x80–0x9F. Run
+it with the JDK `propertee2-java` runs on (25): the tables are that JDK's. Before writing it checks,
+against the JDK, everything the Rust code computes instead — US-ASCII and ISO-8859-1, CP949 (the JDK's
+`x-windows-949`, which Java takes for `CP949`) as EUC-KR without 0xA2E8 plus the 8,822 Hangul syllables
+EUC-KR lacks on the lead bytes 0x81–0xC6 and the user-defined rows 0xC9 and 0xFE, every encoder the
+inverse of its decoder — and stops on any difference. It also writes a checksum per encoding of every
+one- and two-byte input decoded and every BMP character encoded by the JDK, which a unit test of
+`value::encoding` computes again from the Rust code. Generated on 2026-12-17 with OpenJDK 25.0.4.1.
 
 ## third-party-notices.py
 

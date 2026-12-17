@@ -5,7 +5,10 @@
 //! The traits are synchronous (the interpreter runs host-gated builtins through
 //! `CoopHandle::blocking`, inline on wasm), so each method is one synchronous `call` import: a
 //! JSON request `{"op": …}`, answered with a status byte (0 ok, 1 error) and a payload — JSON, or
-//! raw bytes for `file.readAt`. An error payload is `{"kind","message"[,"reason"]}`. For a file
+//! raw bytes for `file.readAt`. Text files are read as bytes (`file.readAt`) and decoded here, as
+//! Java's default provider decodes them (spec v0.43.0: strictly, a line that is not valid UTF-8
+//! is an error naming it), and a file in another encoding is written as bytes
+//! (`file.writeBytes`). An error payload is `{"kind","message"[,"reason"]}`. For a file
 //! operation the message is the path that failed, and the error becomes what Java's file API
 //! throws there (`file_error`), so the builtins print the jar's `<reason>: <path>` (spec
 //! v0.27.0) and FILE_LINES its own words (`no such file`, …); for `env` and `module.resolve` it is
@@ -19,6 +22,8 @@ use crate::codec::{self, quoted, Fields};
 use propertee_core::coop::Clock;
 use propertee_core::host::{DirEntry, FileError, FileStat, HttpRequest, HttpResponse, PlatformProvider};
 use propertee_core::module::{ModuleRequest, ModuleResolver, ModuleSource, ResolveError};
+use propertee_core::value::encoding::TextEncoding;
+use propertee_core::value::lines::window;
 use propertee_core::value::Value;
 use std::io;
 
@@ -158,30 +163,6 @@ fn json_payload(op: &str, payload: &[u8]) -> io::Result<Value> {
     codec::parse(&codec::text(payload)).map_err(|e| malformed(op, e))
 }
 
-/// Java `BufferedReader.readLine` over a whole text (`Files.lines`): lines end at `\n`, `\r` or
-/// `\r\n`; a final unterminated line counts only when it is not empty.
-pub fn java_lines(text: &str) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut cur = String::new();
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\n' => lines.push(std::mem::take(&mut cur)),
-            '\r' => {
-                lines.push(std::mem::take(&mut cur));
-                if chars.peek() == Some(&'\n') {
-                    chars.next();
-                }
-            }
-            c => cur.push(c),
-        }
-    }
-    if !cur.is_empty() {
-        lines.push(cur);
-    }
-    lines
-}
-
 /// The `PlatformProvider` of one wasm run.
 #[derive(Clone, Debug)]
 pub struct WebPlatform {
@@ -201,6 +182,21 @@ impl WebPlatform {
 
     fn path_op(&self, op: &str, path: &str) -> io::Result<Vec<u8>> {
         self.file_op(op, path, format!("{{\"op\":{},\"path\":{}}}", quoted(op), quoted(path)))
+    }
+
+    /// A whole file's bytes, read with `file.readAt` 1 MiB at a time to its end (Java
+    /// `Files.readAllBytes`; Java's array limit, 2 GiB, is an error here as it is natively).
+    fn read_all(&self, path: &str) -> io::Result<Vec<u8>> {
+        const MAX: usize = i32::MAX as usize - 8;
+        let mut out = Vec::new();
+        let mut buf = vec![0u8; 1 << 20];
+        while let Some(n) = self.read_at(path, out.len() as u64, &mut buf)? {
+            if out.len() + n > MAX {
+                return Err(io::Error::new(io::ErrorKind::OutOfMemory, "Required array size too large"));
+            }
+            out.extend_from_slice(&buf[..n]);
+        }
+        Ok(out)
     }
 }
 
@@ -237,21 +233,30 @@ impl PlatformProvider for WebPlatform {
         self.file_op("file.append", path, request).map(drop)
     }
 
-    /// The whole file (`file.read`), split like Java `Files.lines`, then the window.
-    fn read_lines(&self, path: &str, start: u64, count: u64) -> io::Result<Vec<String>> {
-        let text = self.read_file(path)?;
-        let skip = usize::try_from(start.saturating_sub(1)).unwrap_or(usize::MAX);
-        let take = usize::try_from(count).unwrap_or(usize::MAX);
-        Ok(java_lines(&text).into_iter().skip(skip).take(take).collect())
+    /// `{"op":"file.writeBytes","path","bytes":[…],"append"}` — the bytes as they are, replacing
+    /// the file or adding to it (a file in an encoding other than UTF-8, spec v0.43.0).
+    fn write_bytes(&self, path: &str, bytes: &[u8], append: bool) -> io::Result<()> {
+        let mut request = format!("{{\"op\":\"file.writeBytes\",\"path\":{},\"append\":{append},\"bytes\":[", quoted(path));
+        for (i, b) in bytes.iter().enumerate() {
+            if i > 0 {
+                request.push(',');
+            }
+            request.push_str(&b.to_string());
+        }
+        request.push_str("]}");
+        self.file_op("file.writeBytes", path, request).map(drop)
     }
 
-    /// `{"op":"file.read","path"}` → the content as a string.
+    /// The window of Java's `LineReader.window` over the file's bytes (`file.readAt`): only the
+    /// lines returned are decoded, and one that is not valid UTF-8 is an error naming it.
+    fn read_lines(&self, path: &str, start: u64, count: u64) -> io::Result<Vec<String>> {
+        window(|offset, buf| self.read_at(path, offset, buf), &TextEncoding::UTF_8, start, count)
+    }
+
+    /// The file's bytes (`file.readAt`, to the end) as UTF-8, strictly (Java's
+    /// `TextEncoding.UTF_8.decode(Files.readAllBytes(path))`).
     fn read_file(&self, path: &str) -> io::Result<String> {
-        let payload = self.path_op("file.read", path)?;
-        match &json_payload("file.read", &payload)? {
-            Value::Str(s) => Ok(s.to_string()),
-            other => Err(malformed("file.read", format!("expected a string, got {}", codec::kind(other)))),
-        }
+        Ok(TextEncoding::UTF_8.decode(&self.read_all(path)?)?)
     }
 
     /// `{"op":"file.info","path"}` → `{"type":"file"|"dir","size","modified"}`.
@@ -467,14 +472,17 @@ mod tests {
 
     #[test]
     fn requests_are_json_ops() {
-        let (h, host) = with_host(|_| ok("null"));
+        // file.readAt reads nothing: the end of the file
+        let (h, host) = with_host(|req| if req.contains("file.readAt") { ok("") } else { ok("null") });
         let p = WebPlatform::new(h);
         let _ = p.env("PATH");
         let _ = p.file_exists("/a b/\"q\"");
         let _ = p.mkdir("/d");
         let _ = p.write_file("/f", "x\ny");
         let _ = p.append_file("/f", "z");
+        let _ = p.write_bytes("/f", b"\xc7", true);
         let _ = p.read_file("/f");
+        let _ = p.read_lines("/f", 2, 1);
         let _ = p.file_info("/f");
         let _ = p.list_dir("/");
         let _ = p.delete_file("/f");
@@ -489,7 +497,9 @@ mod tests {
                 r#"{"op":"file.mkdir","path":"/d"}"#,
                 r#"{"op":"file.write","path":"/f","content":"x\ny"}"#,
                 r#"{"op":"file.append","path":"/f","content":"z"}"#,
-                r#"{"op":"file.read","path":"/f"}"#,
+                r#"{"op":"file.writeBytes","path":"/f","append":true,"bytes":[199]}"#,
+                r#"{"op":"file.readAt","path":"/f","offset":0,"length":1048576}"#,
+                r#"{"op":"file.readAt","path":"/f","offset":0,"length":65536}"#,
                 r#"{"op":"file.info","path":"/f"}"#,
                 r#"{"op":"file.list","path":"/"}"#,
                 r#"{"op":"file.delete","path":"/f"}"#,
@@ -501,16 +511,20 @@ mod tests {
 
     #[test]
     fn replies_decode_to_the_trait_types() {
-        let (h, _) = with_host(|req| {
+        let file = b"one\r\ntwo\rthree\n\nfour";
+        let (h, _) = with_host(move |req| {
             let v = codec::parse(req).unwrap();
             let op = v.as_object().unwrap().get("op").unwrap().as_str().unwrap().to_string();
+            let at = |key: &str| v.as_object().unwrap().get(key).and_then(|n| n.as_f64()).unwrap_or(0.0) as usize;
             match op.as_str() {
                 "env" => ok("\"/usr/bin\""),
                 "file.exists" => ok("true"),
-                "file.read" => ok("\"one\\r\\ntwo\\rthree\\n\\nfour\""),
                 "file.info" => ok("{\"type\":\"file\",\"size\":12,\"modified\":1700000000123}"),
                 "file.list" => ok(r#"[{"name":"b","type":"file","size":3},{"name":"a","type":"dir","size":99},{"name":"é","type":"file","size":1},{"name":"😀","type":"file","size":1},{"name":"","type":"file","size":1}]"#),
-                "file.readAt" => ok("abc"),
+                "file.readAt" => {
+                    let from = at("offset").min(file.len());
+                    Some([&[REPLY_OK][..], &file[from..(from + at("length")).min(file.len())]].concat())
+                }
                 _ => ok("null"),
             }
         });
@@ -526,8 +540,10 @@ mod tests {
         // Java String.compareTo: UTF-16 units, so U+1F600 (a surrogate pair) sorts before U+E000
         assert_eq!(names, vec!["a:dir:0", "b:file:3", "é:file:1", "😀:file:1", "\u{e000}:file:1"]);
         let mut buf = [0u8; 8];
-        assert_eq!(p.read_at("/x", 0, &mut buf).unwrap(), Some(3));
-        assert_eq!(&buf[..3], b"abc");
+        assert_eq!(p.read_at("/x", 0, &mut buf).unwrap(), Some(8));
+        assert_eq!(&buf, b"one\r\ntwo");
+        assert_eq!(p.read_at("/x", 18, &mut buf).unwrap(), Some(2));
+        assert_eq!(p.read_at("/x", 20, &mut buf).unwrap(), None);
         assert_eq!(p.read_at("/x", 0, &mut []).unwrap(), None, "an empty buffer reads nothing");
         assert!(p.mkdir("/d").is_ok());
         assert!(p.delete_file("/d").is_ok());
@@ -537,7 +553,7 @@ mod tests {
     #[test]
     fn errors_keep_kind_and_message() {
         let (h, _) = with_host(|req| {
-            if req.contains("file.readAt") {
+            if req.contains("file.readAt") && !req.contains("/missing") {
                 ok("")
             } else if req.contains("\"env\"") {
                 ok("null")
@@ -571,8 +587,14 @@ mod tests {
         let mkdir: Op = |p, path| p.mkdir(path).unwrap_err();
         let list: Op = |p, path| p.list_dir(path).unwrap_err();
         let info: Op = |p, path| p.file_info(path).unwrap_err();
+        let write_bytes: Op = |p, path| p.write_bytes(path, b"x", false).unwrap_err();
+        let lines: Op = |p, path| p.read_lines(path, 1, 1).unwrap_err();
         let cases: &[Case] = &[
             (read, "nofile.txt", "NotFound", "nofile.txt", None, "No such file or directory: nofile.txt", "nofile.txt"),
+            (lines, "nofile.txt", "NotFound", "nofile.txt", None, "No such file or directory: nofile.txt", "nofile.txt"),
+            (write_bytes, "nodir/x.txt", "NotFound", "nodir/x.txt", None, "No such file or directory: nodir/x.txt", "nodir/x.txt"),
+            (write_bytes, "sub//", "IsADirectory", "sub//", None, "Is a directory: sub", "sub: Is a directory"),
+            (lines, "sub", "IsADirectory", "sub", None, "Is a directory", "Is a directory"),
             (read, "missing//x", "NotFound", "missing//x", None, "No such file or directory: missing/x", "missing/x"),
             (info, "missing//x", "NotFound", "missing//x", None, "No such file or directory: missing//x", "missing//x"),
             (read, "/asked", "NotFound", "", None, "No such file or directory: /asked", "/asked"),
@@ -644,8 +666,13 @@ mod tests {
                 ok("{\"type\":\"socket\"}")
             } else if req.contains("file.list") {
                 ok("{}")
-            } else if req.contains("file.read\"") {
-                ok("42")
+            } else if req.contains("file.readAt") {
+                // one byte that starts no UTF-8 character, then the end
+                if req.contains("\"offset\":0,") {
+                    Some(vec![REPLY_OK, 0xff])
+                } else {
+                    ok("")
+                }
             } else if req.contains("file.write") {
                 Some(vec![9, 9])
             } else if req.contains("file.append") {
@@ -659,7 +686,10 @@ mod tests {
         let p = WebPlatform::new(h);
         assert_eq!(p.file_info("/x").unwrap_err().kind(), io::ErrorKind::InvalidData);
         assert_eq!(p.list_dir("/x").unwrap_err().kind(), io::ErrorKind::InvalidData);
-        assert_eq!(p.read_file("/x").unwrap_err().kind(), io::ErrorKind::InvalidData);
+        let e = p.read_file("/x").unwrap_err();
+        assert_eq!((e.kind(), e.to_string()), (io::ErrorKind::InvalidData, "line 1 is not valid UTF-8".to_string()));
+        assert_eq!(p.read_lines("/x", 1, 1).unwrap_err().to_string(), "line 1 is not valid UTF-8");
+        assert_eq!(p.write_bytes("/x", b"", true).unwrap_err().kind(), io::ErrorKind::InvalidData);
         assert_eq!(p.write_file("/x", "").unwrap_err().kind(), io::ErrorKind::InvalidData);
         assert_eq!(p.append_file("/x", "").unwrap_err().kind(), io::ErrorKind::InvalidData);
         let e = p.delete_file("/x").unwrap_err();
@@ -680,49 +710,76 @@ mod tests {
         assert_eq!(p.http_request(&r).unwrap_err(), "HTTP request failed: HTTP is not available in this environment");
     }
 
-    #[test]
-    fn java_line_splitting() {
-        let cases: &[(&str, &[&str])] = &[
-            ("", &[]),
-            ("a", &["a"]),
-            ("a\n", &["a"]),
-            ("\n", &[""]),
-            ("\n\n", &["", ""]),
-            ("a\r\nb", &["a", "b"]),
-            ("a\rb\r", &["a", "b"]),
-            ("a\r\r\nb", &["a", "", "b"]),
-            ("\u{feff}x\n", &["\u{feff}x"]),
-            ("one\r\ntwo\r\n\r\nfour\rfive", &["one", "two", "", "four", "five"]),
-        ];
-        for (text, want) in cases {
-            assert_eq!(java_lines(text), *want, "{text:?}");
-        }
+    /// A host that serves `bytes` for `file.readAt` (by offset and length) and records every
+    /// request.
+    fn serving(bytes: Vec<u8>) -> (u32, Arc<Scripted>) {
+        with_host(move |req| {
+            let v = codec::parse(req).unwrap();
+            let o = v.as_object().unwrap().snapshot();
+            let f = Fields::new(&o, "test");
+            let offset = usize::try_from(f.integer("offset").unwrap().unwrap()).unwrap().min(bytes.len());
+            let length = usize::try_from(f.integer("length").unwrap().unwrap()).unwrap();
+            Some([&[REPLY_OK][..], &bytes[offset..(offset + length).min(bytes.len())]].concat())
+        })
     }
 
-    /// The same windows as the native platform's `Files.lines` port, file for file.
+    /// The same windows and whole-file reads as the native platform, file for file — both read
+    /// a file's bytes and decode them (Java `LineReader.window`, `TextEncoding.decode`).
     #[test]
-    fn read_lines_matches_the_default_platform() {
+    fn read_lines_and_read_file_match_the_default_platform() {
         use propertee_core::host::DefaultPlatform;
         let dir = std::env::temp_dir().join(format!("propertee-wasm-lines-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let texts = ["", "a", "a\n", "\n\n", "x\r\ny\rz\n\nw", "l1\nl2\nl3\nl4\n", "é😀\r\n\u{feff}b"];
+        let mut long = vec![b'x'; (1 << 20) + 3];
+        long.extend_from_slice("é\nlast".as_bytes());
+        let texts: [&[u8]; 10] = [
+            b"",
+            b"a",
+            b"a\n",
+            b"\n\n",
+            b"x\r\ny\rz\n\nw",
+            b"l1\nl2\nl3\nl4\n",
+            "é😀\r\n\u{feff}b".as_bytes(),
+            b"ok\n\xff\nthird\n",
+            b"ok\r\xe4\xb8",
+            &long,
+        ];
         for (i, text) in texts.iter().enumerate() {
             let path = dir.join(format!("f{i}.txt"));
             std::fs::write(&path, text).unwrap();
             let path = path.to_string_lossy().to_string();
-            let content = text.to_string();
-            let (h, _) = with_host(move |_| ok(&quoted(&content)));
+            let (h, _) = serving(text.to_vec());
             let web = WebPlatform::new(h);
+            let native = DefaultPlatform::new();
+            let shown = |r: io::Result<Vec<String>>| r.map_err(|e| e.to_string());
             for (start, count) in [(1, u64::MAX), (1, 1), (2, 2), (3, u64::MAX), (10, 1)] {
                 assert_eq!(
-                    web.read_lines(&path, start, count).unwrap(),
-                    DefaultPlatform::new().read_lines(&path, start, count).unwrap(),
-                    "{text:?} start {start} count {count}"
+                    shown(web.read_lines(&path, start, count)),
+                    shown(native.read_lines(&path, start, count)),
+                    "{i} start {start} count {count}"
                 );
             }
+            let file = |r: io::Result<String>| r.map_err(|e| e.to_string());
+            assert_eq!(file(web.read_file(&path)), file(native.read_file(&path)), "{i}");
             native_host::remove(h);
         }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn write_bytes_sends_the_bytes() {
+        let (h, host) = with_host(|_| ok("null"));
+        let p = WebPlatform::new(h);
+        p.write_bytes("/a b.txt", &[0xc7, 0xd1, 0x0a], true).unwrap();
+        p.write_bytes("/e.txt", &[], false).unwrap();
+        native_host::remove(h);
+        assert_eq!(
+            *lock(&host.calls),
+            [
+                r#"{"op":"file.writeBytes","path":"/a b.txt","append":true,"bytes":[199,209,10]}"#,
+                r#"{"op":"file.writeBytes","path":"/e.txt","append":false,"bytes":[]}"#
+            ]
+        );
     }
 
     #[test]

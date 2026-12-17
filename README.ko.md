@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.56.0(HEAD `fb7d54a`)을 옮긴 것으로,
-언어 명세 **v0.42.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.58.0(HEAD `8c31a6f`)을 옮긴 것으로,
+언어 명세 **v0.43.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,20 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.7.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.58.0을 따른다. 그중 0.57.0이 명세 v0.43.0을
+구현한다: `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`, `WRITE_LINES`, `APPEND_FILE`가 파일의 인코딩을
+마지막 인자로 받고 — `READ_FILE(path, "EUC-KR")` — 그 사이에 바뀌는 것이 없다: 그 인코딩으로 유효하지 않은 파일은
+UTF-8도 그 줄을 밝히는 에러이고, 그 인코딩에 없는 글자가 든 텍스트는 쓰지 않는다([`CHANGELOG.md`](CHANGELOG.md)).
+이 런타임은 모든 런타임이 아는 인코딩 여섯 개(UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949)를 JDK와
+같은 바이트로 알고, jar는 백 개쯤을 더 받는다(R-HOST-14). 0.58.0은 언어를 바꾸지 않는다: `--show-shell`이
+`--dap`에서도(`stderr` output 이벤트로), `--show-result`가 `-i`·REPL·`--dap`에서도 동작하고, REPL·디버거·DAP
+서버가 값을 `PRINT`의 표시형 대신 JSON으로 보여 준다(`{"test":"hello"}`, `"hello"`). 2026-12-17에 0.58.0 jar와
+비교했다: fixture 191/191(네이티브와 wasm32 — 검사 382/382), CLI로 스크립트 193개 전부, CLI·REPL·디버거·`--check`·
+`--show-result`·DAP 시나리오 311개, fixture 전부를 REPL로 세 가지(`-i --show-result`, 그 줄들을 입력으로
+`--show-result` 있이·없이 — 573건), 기록 말뭉치 126개, 파서 참조, 테스트 1,641개(doctest 23개); 인코딩은 0.57.0
+jar에 대고 변환표 다섯 개의 1·2바이트 입력 전부와 BMP 글자 전부, jar의 `TextEncoding`에 대고 무작위
+디코딩·인코딩·이름 83,904건, 무작위 스크립트 447개를 두 CLI로(출력과 남긴 파일 1,765개). 아래 목록은 0.7.0의 것이다.
 
 **0.7.0**(2026-12-17). propertee2-java를 Release 0.55.0에서 0.56.0까지(명세 v0.41.0에서 v0.42.0까지) 따라간
 판이다: `LIST_DIR`와 `LIST_DIR_NAMES`가 `,`나 `;`로 나눈 이름 패턴 여러 개를 한 번에 받는다 —
@@ -156,18 +170,18 @@ $ propertee2 -p '{"width": 50}' props.tee
 100
 ```
 
-`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]`
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [--show-result] [-i | --result-only | --check] [script.tee] [args...]`
 
 | 옵션 | 동작 |
 |---|---|
 | `-p`, `--props <json>` | 호스트가 주입하는 프로퍼티(JSON 객체). 스크립트에서 `::name`과 `_PROPS` |
 | `--result-only` | 스크립트의 결과값만 JSON 한 줄로 찍는다(최상위 `return` 값, 없으면 마지막 `result` 전역, 둘 다 없으면 `{}`). `PRINT` 출력은 버리고 stderr는 그대로 두며, 런타임 에러는 stderr에 쓰고 종료 코드 1이다. 그때는 스크립트의 `onerror` 핸들러가 돌려준 값이 결과다 |
-| `--show-result` | 스크립트를 평소처럼 실행하고 — 출력, `Runtime error:` 줄, 종료 코드는 옵션이 없을 때와 같다 — 끝나면 `--result-only`가 찍는 결과값을 stdout의 마지막 줄로 덧붙인다(Java 0.55.0). 런타임 에러로 끝난 실행에는 아무것도 덧붙이지 않고, `onerror` 핸들러가 실행됐으면 그 핸들러가 돌려준 값을 덧붙인다. JSON으로 쓸 수 없는 결과는 stderr에 알리고 종료 코드 1이다. `-i`, `--result-only`, `--check`와 함께 쓸 수 없다 |
-| `--show-shell` | `SHELL` 명령이 찍는 것 — 명령의 stdout과 stderr를 바이트 그대로 — 을 실행 중에 stderr에도 줄 단위로 쓴다(`multi` 블록에서 함께 도는 명령들의 줄은 섞이지 않고 차례로 나오며, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈을 붙인다). `SHELL`이 돌려주는 값과 stdout은 옵션이 없을 때와 같으므로 `> out.txt`와 `--result-only`는 그대로 동작한다. 그 값을 찍는 스크립트라면 터미널에서 두 번 보인다. 스크립트 모드와 REPL에서 쓴다 |
+| `--show-result` | 스크립트를 평소처럼 실행하고 — 출력, `Runtime error:` 줄, 종료 코드는 옵션이 없을 때와 같다 — 끝나면 `--result-only`가 찍는 결과값을 stdout의 마지막 줄로 덧붙인다(Java 0.55.0). 런타임 에러로 끝난 실행에는 아무것도 덧붙이지 않고, `onerror` 핸들러가 실행됐으면 그 핸들러가 돌려준 값을 덧붙인다. JSON으로 쓸 수 없는 결과는 stderr에 알리고 종료 코드 1이다. Java 0.58.0부터 `-i`·REPL·`--dap`에서도 동작해, 세션이 실행하는 스크립트(`-i`의 스크립트, `:run`, `:debug`, DAP 클라이언트가 띄운 스크립트)가 끝날 때마다 그 줄이 나온다 — REPL에서는 스크립트의 에코 대신이고, 직접 입력한 식은 전처럼 에코된다. `--result-only`, `--check`와 함께 쓸 수 없다 |
+| `--show-shell` | `SHELL` 명령이 찍는 것 — 명령의 stdout과 stderr를 바이트 그대로 — 을 실행 중에 stderr에도 줄 단위로 쓴다(`multi` 블록에서 함께 도는 명령들의 줄은 섞이지 않고 차례로 나오며, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈을 붙인다). `SHELL`이 돌려주는 값과 stdout은 옵션이 없을 때와 같으므로 `> out.txt`와 `--result-only`는 그대로 동작한다. 그 값을 찍는 스크립트라면 터미널에서 두 번 보인다. 스크립트 모드와 REPL에서 쓰고, Java 0.58.0부터 `--dap`에서도 쓴다(category `stderr`의 `output` 이벤트로 나간다) |
 | `--check` | 스크립트를 실행하지 않고 검사한다(Java 0.54.0에도 같은 옵션이 있다. 이 저장소에서 옮겨 갔다). 파싱하고, 로드 시점 규칙을 적용하고, import를 찾아 검사한다. 실행이 첫 문장 전에 하는 일까지만 하고 멈춘다. 실행될 스크립트라면 아무것도 찍지 않고 종료 코드 0이다. 아니면 실행이 멈췄을 에러를 실행과 같은 문구로 stderr에 쓰고 종료 코드 1이며, stdout은 비어 있다. 실행해야만 드러나는 에러(없는 함수, 타입 에러)는 알리지 않는다. `-i`나 `--result-only`와 함께 쓸 수 없다 |
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
-| `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트는 `launch` 요청으로 받는다 |
+| `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다 |
 | `-v`, `--version` | `propertee2 0.7.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
@@ -192,11 +206,12 @@ $ propertee2 -p '{"width": 50}' props.tee
 
 ```sh
 $ echo 'FIND("abcd", "c")' | propertee2
-[ 3 ]
+[3]
 ```
 
 전역 변수와 함수는 입력 사이에 유지된다. 블록이 닫히지 않으면 다음 줄로 이어지고(`...>`), 빈 줄을 넣으면 그 입력을
-버리며, 입력이 표현식 문장으로 끝나면 그 값을 보여 준다(값이 `{}`이면 보여 주지 않는다). 명령: `:help`,
+버리며, 입력이 표현식 문장으로 끝나면 그 값을 스크립트가 쓰는 JSON으로 보여 준다 — `{"test":"hello"}`, `"hello"`
+(Java 0.58.0부터; 전에는 `PRINT`의 표시형 `{ "test": 'hello' }`였다). 값이 `{}`이면 보여 주지 않는다. 명령: `:help`,
 `:load <file>`(실행하지 않고 불러오기), `:run [file]`, `:debug [file]`(첫 문장에서 멈춘 채 실행), `:list [file]`,
 `:b [line]` / `:bd [line]`(브레이크포인트), `:exit` / `:quit`(또는 Ctrl-D). 프롬프트와 배너는 stdin과 stdout이
 모두 터미널일 때만 나온다.
@@ -205,7 +220,7 @@ $ echo 'FIND("abcd", "c")' | propertee2
 평가되고(지역·전역 변수를 읽고 대입할 수 있다), `:c` 계속, `:n` 다음 문장(호출을 건너뜀), `:s` 호출 안으로, `:r`
 현재 함수가 돌아올 때까지, `:w` 호출 스택과 위치, `:l`/`:list` 멈춘 줄과 그 앞뒤 다섯 줄(`>`가 멈춘 줄, `*`가
 브레이크포인트; `:list all`은 소스 전체), `:vars`, `:globals`, `:b`/`:bd`, `:q` run 중단(REPL 세션 상태는
-유지)이다. `:list`가 보여 주는 소스는 멈춘 문장이 들어 있는 소스 — 스크립트, import한 모듈, 함수를 입력한 그
+유지)이다. 여기서도 값은 JSON으로 보이고, DAP 서버의 변수와 `evaluate` 결과도 같다. `:list`가 보여 주는 소스는 멈춘 문장이 들어 있는 소스 — 스크립트, import한 모듈, 함수를 입력한 그
 입력 — 이고, 읽었을 때의 내용 그대로다. `propertee2 -i script.tee`는 디버거를 켠 채 스크립트를 실행하고 REPL에 남는다.
 
 ### VS Code
@@ -221,7 +236,8 @@ ProperTee 확장(`ProperTee/editors/vscode`, 0.6.1)은 Run에 `<command> <args�
 `propertee2`가 `PATH`에 있으면 기본값(`"propertee2"`, `[]`)으로 이미 잡힌다. jar를 쓰도록 설정해 두었다면
 (`"java"`와 `["-jar", "…/propertee2.jar"]`) command를 바꾸고 args를 `[]`로 되돌린다. `launch.json`
 구성에서는 `command`와 `commandArgs`로 둘 다 덮어쓸 수 있고, `program`, `props`(`-p` 프로퍼티), `args`
-(`_ARGS`)는 jar 때와 같이 동작한다.
+(`_ARGS`)는 jar 때와 같이 동작한다. `--show-shell`·`--show-result`는 `propertee.runtime.args`에 넣으면
+(`["--show-shell", "--show-result"]`) Run과 Debug에 함께 적용된다: DAP 서버가 jar 0.58.0처럼 자기 명령줄에서 읽는다.
 
 ### 환경 변수
 
@@ -364,7 +380,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 
 ```sh
 cargo test --workspace                                                # 모든 crate (테스트 1,599개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 190개: 실시간·가상 시계, poll 예산 1-16
+cargo test -p propertee-core --test conformance                       # fixture 191개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -388,7 +404,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 190개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 191개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은
@@ -404,6 +420,10 @@ fixture 190개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
   매치한다(R-BI-1).
 - **기본 플랫폼에는 HTTPS가 없다.** `https://`는 `HTTP request failed: https is not supported by the default
   platform`이다. 임베더는 자기 `PlatformProvider`를 쓰고, wasm 엔진은 `fetch`를 쓴다(R-HOST-1).
+- **파일 인코딩 여섯 개.** 텍스트 파일 빌트인은 명세가 모든 런타임에 요구하는 여섯 개(UTF-8, US-ASCII,
+  ISO-8859-1, windows-1252, EUC-KR, CP949, JDK의 이름과 별칭으로)를 안다. jar는 JDK에서 ASCII를 ASCII로 쓰는
+  charset을 모두 받으므로(`Shift_JIS`, `GBK`, `Big5`, `ISO-8859-15`, …) 그런 이름에 이 런타임은
+  `unsupported encoding`을 낸다(R-HOST-14).
 - **wasm 엔진은 호스트 요청으로만 밖과 닿는다**(파일, `ENV`, HTTP, 외부 함수, 디버거). HTTP에는 `fetch`
   자체의 제약이 따른다(R-WASM-1, R-WASM-2).
 - **jar가 잡히지 않은 JVM 예외로 죽는 곳**(스택 넘침, 잘못된 경로, 메모리 부족, Java의 가장 긴 문자열(UTF-16

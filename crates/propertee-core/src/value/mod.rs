@@ -86,6 +86,7 @@
 //! equality, element access, copies at a host boundary — returns `Result<_, TeeError>`.
 
 pub mod digits;
+pub mod encoding;
 pub mod format;
 pub mod json;
 pub mod lines;

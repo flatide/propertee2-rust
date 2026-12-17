@@ -16,8 +16,8 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.7.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.42.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.56.0`).
+  language specification it implements (`0.43.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.58.0`).
 
 ## Adding the dependency
 
@@ -326,9 +326,10 @@ output and error messages give a host, while `as_text().utf16()` gives an extern
 exact units. Such a string equals only a string with the same units, never a `&str` (`Text` is
 not `Borrow<str>`), and `Debug` shows a half as `\u{d83d}`. The file builtins refuse a path or
 content holding a half before they call the `PlatformProvider`, so a provider never sees one
-(content: the error Result `Input length = 1`, as in Java; a path: an error with the text of Java's
-`InvalidPathException`, on which the jar crashes — [`conformance-tests.md`](conformance-tests.md)
-R-HOST-4, R-API-5).
+(content: the error Result `Input length = 1` in UTF-8, as in Java, and in another encoding
+`'?' (U+D83D) is not in EUC-KR`, the message holding the half; a path: an error with the text of
+Java's `InvalidPathException`, on which the jar crashes —
+[`conformance-tests.md`](conformance-tests.md) R-HOST-4, R-API-5).
 
 Containers follow Java's reference semantics: an object or an array is a shared, mutable handle,
 and **cloning a `Value` aliases it**; `Value::deep_copy()` makes an
@@ -439,7 +440,7 @@ the potentially blocking ones through its blocking path (off the baton natively)
 
 | Trait | Default | Install with | Covers |
 |---|---|---|---|
-| `host::PlatformProvider` | `DefaultPlatform` natively, `UnavailablePlatform` on wasm32 (`host::default_platform()`) | `set_platform` | `ENV`, file builtins (`FILE_LINES` through `read_at`, `LIST_DIR` patterns through `list_dir_matching`, `LIST_DIR_NAMES` through `list_dir_names`), HTTP |
+| `host::PlatformProvider` | `DefaultPlatform` natively, `UnavailablePlatform` on wasm32 (`host::default_platform()`) | `set_platform` | `ENV`, file builtins (`FILE_LINES` and files in an encoding other than UTF-8 through `read_at`, writes in such an encoding through `write_bytes`, `LIST_DIR` patterns through `list_dir_matching`, `LIST_DIR_NAMES` through `list_dir_names`), HTTP |
 | `coop::Clock` | `SystemClock` natively, `VirtualClock` on wasm32 (`coop::default_clock()`) | `set_clock` | `SLEEP`, `MILTIME`, `DATE`, `TIME` |
 | `module::ModuleResolver` | none (`import` fails) | `set_module_resolver` | `import` |
 | `task::TaskRunner` | `UnsupportedTaskRunner` | `set_task_runner` | `SHELL`, `SHELL_CTX` |
@@ -459,6 +460,23 @@ the potentially blocking ones through its blocking path (off the baton natively)
   makes such an error from an OS error, as `DefaultPlatform` does: its `to_string()` stays
   `<path>` or `<path>: <strerror>`, and EPERM's kind is `Other`, not `PermissionDenied` (Java
   throws no `AccessDeniedException` for it).
+- **Text and encodings** (spec v0.43.0). `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
+  `WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument. In UTF-8 — named
+  or not — they call the provider's text methods (`read_file`, `read_lines`, `write_file`,
+  `append_file`); in another encoding the core decodes and encodes
+  (`value::encoding::TextEncoding`: UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949, by
+  the JDK's names) and the provider only moves bytes: reads go through `read_at`, writes through
+  `write_bytes(path, bytes, append)`, whose default writes the file directly as Java's default
+  `writeBytes` does. A provider that keeps files elsewhere or restricts paths overrides
+  `write_bytes` as it does `read_at`. Text is encoded before `write_bytes` is called, so a
+  character the encoding lacks never reaches it. Reading text is strict: a provider whose
+  `read_file` or `read_lines` meets bytes that are not valid UTF-8 returns an error carrying a
+  `value::encoding::Mismatch` (`Mismatch::new("line 3 is not valid UTF-8").into()`), which the
+  builtins report as `READ_FILE() cannot read '<path>': line 3 is not valid UTF-8`; any other
+  error reads as a failed file operation. `value::lines::window(read, encoding, start, count)` is
+  Java's `LineReader.window`: a `READ_LINES` window over any source of bytes that names the line
+  that is not valid and decodes only the lines it returns, which is how `DefaultPlatform` reads
+  one. `host::default::read_string` is Java's `Files.readString` (the CLI reads scripts with it).
 - **Listings.** `LIST_DIR(path)` calls `list_dir`; `LIST_DIR(path, pattern)` calls
   `list_dir_matching(path, Some(pattern))`; `LIST_DIR_NAMES(path[, pattern])` calls
   `list_dir_names(path, None | Some(pattern))`. A pattern can hold several globs separated by `,`
@@ -583,11 +601,16 @@ s.eval("x = 1")?;                                  // Ok(None): nothing to echo
 assert!(s.eval("x + 1")?.is_some());               // a trailing bare expression is echoed
 s.set_global("limit", Value::Int(10));
 let globals = s.globals();
+let result = s.result()?;                          // the last snippet's result, as a run's
 ```
 
 A session is one persistent interpreter (the REPL's): globals, functions and imports accumulate,
 and each snippet runs as its own root thread. `eval` returns the echo value (a trailing bare
-expression's or a top-level `return`'s). A runtime error leaves the session usable; a snippet with
+expression's or a top-level `return`'s). `result()` (Java `Engine.Session.result()`, 0.58.0) is
+what the last snippet left for its host, as `Outcome::result` gives it for a whole run — its
+top-level `return` value, else the session's `result` global, else `{}` — not the echo; a
+`return` is the snippet's own, so a later snippet without one does not see it (the REPL's
+`--show-result` prints it after each script). A runtime error leaves the session usable; a snippet with
 an `onerror` handler runs it and fails with `EngineError::Handled`. Props holding Infinity or NaN
 make every evaluation fail (see "Host values"). Only one snippet runs at a time. `Session::abort_handle()` is a latch: once triggered, it aborts the
 running snippet and every later one; `SessionEval::abort_handle()` aborts one snippet only.
@@ -697,7 +720,9 @@ impl PlatformProvider for MyPlatform {
     fn mkdir(&self, p: &str) -> io::Result<()> { self.0.mkdir(p) }
     fn write_file(&self, p: &str, c: &str) -> io::Result<()> { self.0.write_file(p, c) }
     fn append_file(&self, p: &str, c: &str) -> io::Result<()> { self.0.append_file(p, c) }
+    fn write_bytes(&self, p: &str, b: &[u8], append: bool) -> io::Result<()> { self.0.write_bytes(p, b, append) }
     fn read_lines(&self, p: &str, s: u64, n: u64) -> io::Result<Vec<String>> { self.0.read_lines(p, s, n) }
+    fn read_file(&self, p: &str) -> io::Result<String> { self.0.read_file(p) }
     fn file_info(&self, p: &str) -> io::Result<FileStat> { self.0.file_info(p) }
     fn list_dir(&self, p: &str) -> io::Result<Vec<DirEntry>> { self.0.list_dir(p) }
     fn list_dir_matching(&self, p: &str, pat: Option<&str>) -> io::Result<Vec<DirEntry>> { self.0.list_dir_matching(p, pat) }

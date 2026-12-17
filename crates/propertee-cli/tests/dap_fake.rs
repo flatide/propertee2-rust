@@ -87,6 +87,10 @@ impl DapSession for FakeSession {
         let program = self.program.clone();
         program(&mut Run { session: self }, source)
     }
+
+    fn result(&self) -> Result<Value, TeeError> {
+        Ok(Value::empty_object())
+    }
 }
 
 /// A backend recording every session configuration it was asked for.
@@ -837,7 +841,7 @@ fn slow_queries_time_out() {
     );
     assert_eq!(
         c.received[6],
-        r#"{"type":"response","request_seq":5,"command":"evaluate","success":true,"body":{"result":"fast","variablesReference":0},"seq":7}"#
+        r#"{"type":"response","request_seq":5,"command":"evaluate","success":true,"body":{"result":"\"fast\"","variablesReference":0},"seq":7}"#
     );
 }
 
@@ -975,5 +979,5 @@ fn queries_run_on_the_script_thread() {
     c.send(&dir, r#"{"seq":4,"type":"request","command":"continue"}"#);
     c.until(&[("event", "terminated")]);
     assert_eq!(c.finish(), Ok(()));
-    assert!(c.received.iter().any(|m| m.contains(r#""result":"on the script thread""#)), "{:#?}", c.received);
+    assert!(c.received.iter().any(|m| m.contains(r#""result":"\"on the script thread\"""#)), "{:#?}", c.received);
 }

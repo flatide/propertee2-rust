@@ -16,6 +16,13 @@ message as it was. With it came compatible changes: an error reply may carry a `
 a failed run whose `onerror` handler ran has `handler` beside `error` (§Outcome), and the default
 call depth is 64, Java's (§Config).
 
+Spec v0.43.0 (Java 0.57.0; 2026-12-17) added, compatibly within revision 2, the call
+`file.writeBytes` — a file written in an encoding other than UTF-8, as bytes — and moved the
+engine's text reads to `file.readAt`: it decodes a file's bytes itself, strictly, so that a file
+that is not valid UTF-8 is an error naming its line on every host, and it no longer sends
+`file.read` (§Calls). A host whose files are text keeps working for UTF-8 (the glue reads such a
+file's UTF-8 through `readFile`); only writing another encoding needs `fs.writeBytes`.
+
 Changes against the plan (§3.8), forced by the synchronous host traits (`PlatformProvider`,
 `ModuleResolver` and `TaskRunner` are synchronous in the core): file/ENV/module operations are a
 synchronous `call` import (+ `reply` to copy the answer) instead of async requests; only HTTP,
@@ -248,9 +255,10 @@ host-gated builtins through `CoopHandle::blocking`, inline on wasm), so each ope
 | `env` | `{"op":"env","name"}` | a JSON string, or `null` when unset |
 | `file.exists` | `{"op":"file.exists","path"}` | `true` / `false` (an error counts as `false`) |
 | `file.mkdir` | `{"op":"file.mkdir","path"}` | anything (create with parents; no error if present) |
-| `file.write` / `file.append` | `{"op":…,"path","content"}` | anything |
-| `file.read` | `{"op":"file.read","path"}` | the content as a JSON string (READ_FILE, READ_LINES, READ_JSON_FILE — line splitting is Java `Files.lines`', done in Rust) |
-| `file.readAt` | `{"op":"file.readAt","path","offset","length"}` | **raw bytes** of the file's UTF-8 at `offset` (fewer only at the end, none at or past it) — FILE_LINES streams files this way |
+| `file.write` / `file.append` | `{"op":…,"path","content"}` | anything (the text, to be stored as UTF-8) |
+| `file.writeBytes` | `{"op":"file.writeBytes","path","append","bytes":[…]}` | anything — the bytes as they are (each a number 0–255), replacing the file or, with `"append":true`, added to it: `WRITE_FILE`, `WRITE_LINES` and `APPEND_FILE` in an encoding other than UTF-8 (spec v0.43.0; the engine has encoded the text, so nothing is written when a character has no bytes) |
+| `file.readAt` | `{"op":"file.readAt","path","offset","length"}` | **raw bytes** of the file at `offset` (fewer only at the end, none at or past it) — every text read: `FILE_LINES` streams files this way, and `READ_FILE`, `READ_LINES` and `READ_JSON_FILE` read a file's bytes to the end (1 MiB a call; a window of `READ_LINES` stops once it has its lines) and decode them in the engine, strictly |
+| `file.read` | `{"op":"file.read","path"}` | the content as a JSON string — no longer sent since spec v0.43.0 (2026-12-17); the glue still answers it |
 | `file.info` | `{"op":"file.info","path"}` | `{"type":"file"\|"dir","size"(bytes),"modified"(epoch ms)}` |
 | `file.list` | `{"op":"file.list","path"}` | `[{"name","type","size"}]` (Rust sorts them in Java `String.compareTo` order) |
 | `file.delete` | `{"op":"file.delete","path"}` | anything (fails for a directory or a missing file) |
@@ -278,7 +286,7 @@ which Java does not count as `PermissionDenied` — or else the kind's:
 | `AlreadyExists` | `File exists: <path>` |
 | `NotADirectory` | `Not a directory: <path>` |
 | `DirectoryNotEmpty` | `Directory not empty: <path>` |
-| `IsADirectory` | `Is a directory: <path>`; but reading a directory (`file.read`, `file.readAt`) is `Is a directory` alone and deleting one `is a directory: <path>` (the path as given), as in Java |
+| `IsADirectory` | `Is a directory: <path>`; but reading a directory (`file.readAt`, `file.read`) is `Is a directory` alone and deleting one `is a directory: <path>` (the path as given), as in Java |
 | any other | the `message` as it is (as in revision 1), or `<reason>: <path>` with a `reason` |
 
 FILE_LINES words its own (`no such file`, `permission denied`, `it is a directory`). No operation
@@ -391,7 +399,7 @@ await pt.validate(source, cfg);          // § Validate
 const run = pt.createRun(source, cfg, {
   out(line), err(line),                  // default console.log / console.error
   env: { NAME: value } | (name) => value,
-  fs: { exists, mkdir, writeFile, appendFile, readFile, readAt?, info, list, delete },   // synchronous
+  fs: { exists, mkdir, writeFile, appendFile, writeBytes?, readFile, readAt?, info, list, delete },   // synchronous
   resolveModule({ moduleId, version }),  // synchronous: null or { moduleId, version, sourceId, source }
   http(request, { signal }),             // default: fetch (https works; CORS applies in browsers)
   external: { NAME(args, { signal, argsJson }) },   // a value (Maps allowed) or a Promise; throw → Result.error
@@ -454,7 +462,12 @@ run.setBreakpoints(lines, sourceBreakpoints);
 - A `cfg` that JSON cannot carry (a BigInt, a cycle) is a `config` outcome
   (`cfg cannot be sent: …`).
 - `fs.readAt` may answer a Uint8Array/Buffer, an ArrayBuffer or other typed array/DataView, an
-  array of bytes or a string (its UTF-8); `null` is the end of the file.
+  array of bytes or a string (its UTF-8); `null` is the end of the file. Without `fs.readAt` the
+  glue reads the UTF-8 of `fs.readFile(path)`: a host whose files are text serves every UTF-8 read.
+- `fs.writeBytes(path, bytes, append)` receives a `Uint8Array` (spec v0.43.0: a file in an
+  encoding other than UTF-8). A host without it answers such a write with
+  `Unsupported: files in an encoding other than UTF-8 are not available in this environment`,
+  which the script sees as the write's error Result.
 - The default `http` (`fetchHttp`) shapes the request like Java's `HttpURLConnection` (the native
   platform's rules, exported as `javaHttpRequest`): the seven methods (`PATCH` →
   `Invalid HTTP method: PATCH`), header name/value checks with Java's messages, restricted headers

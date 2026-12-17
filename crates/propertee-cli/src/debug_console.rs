@@ -6,20 +6,22 @@
 //! continuation and echo rules; `:c` resumes, `:n`/`:s`/`:r` step, `:q` aborts the run keeping
 //! the session, `:w` shows the call chain, `:l`/`:list` the source around the paused line,
 //! `:vars`/`:globals` dump state, `:b`/`:bd` edit breakpoints. End of input continues the run, so
-//! piped input that ends mid-debug just resumes.
+//! piped input that ends mid-debug just resumes. Values — the echo, `:vars`, `:globals`,
+//! `f returned …` — are shown as JSON ([`crate::repl::show`], Java 0.58.0).
 
 use crate::breakpoints::BreakpointBook;
 use crate::console::{self, Output};
 use crate::java;
-use crate::repl::{print_echo, print_lines, source_lines, ReplIo};
+use crate::repl::{print_echo, print_lines, show, source_lines, ReplIo};
 use propertee_core::interp::{BreakReason, BreakReply, DebugCommand, DebugFrame, DebugHandler, EvalError};
 use propertee_core::parser;
-use propertee_core::value::{format, Obj};
+use propertee_core::value::Obj;
 
 /// The debugger console's help text (`:help` at the `debug>` prompt).
 pub const HELP: &str = "ProperTee debugger — the run is paused before the shown statement.
 Bare input evaluates in the paused scope: locals and globals are
-readable AND assignable; the trailing expression value is echoed.
+readable AND assignable; the trailing expression value is echoed
+as JSON.
   :c, :continue  resume the run
   :n, :next      step to the next statement (over calls)
   :s, :step      step into function calls
@@ -70,8 +72,8 @@ pub fn debug_session(frame: &mut dyn DebugFrame, session_source_id: &str, book: 
     let out = &io.out;
     let position = position(frame);
     for ret in frame.returns() {
-        // 0.29.0: auto-display crossed return values
-        match format::display(&ret.value) {
+        // 0.29.0: auto-display crossed return values (as JSON since Java 0.58.0)
+        match show(&ret.value) {
             Ok(text) => out.println(&format!("{} returned {text}", ret.function)),
             Err(e) => out.println(&format!("Runtime error: {}", e.positioned())),
         }
@@ -248,14 +250,15 @@ pub fn list_command(trimmed: &str, frame: &dyn DebugFrame, session_source_id: &s
     true
 }
 
-/// `:vars` / `:globals`: `name = <display>` per entry, or the note when empty.
+/// `:vars` / `:globals`: `name = <value as JSON>` per entry ([`show`]; in PRINT's display form
+/// until Java 0.58.0), or the note when empty.
 fn dump(out: &Output, vars: &Obj, empty_note: &str) {
     if vars.is_empty() {
         out.println(empty_note);
         return;
     }
     for (name, value) in vars.iter() {
-        match format::display(value) {
+        match show(value) {
             Ok(text) => out.println(&format!("{name} = {text}")),
             Err(e) => out.println(&format!("Runtime error: {}", e.positioned())),
         }

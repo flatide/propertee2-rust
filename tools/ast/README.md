@@ -82,6 +82,11 @@ strings and comments before an error), `exh3` / `exh4` (every sequence of up to 
 token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construct just within
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
 
+With the Release 0.57.0 jar (2026-12-17; spec v0.43.0, no grammar change) all four stored bundles and every
+fixture reference were regenerated again: the references of the 190 fixtures and the `tricky`, `charfuzz` and
+`programs` bundles came out byte for byte the same, `197_file_encodings` was added, and the `adversarial` sample
+changed with the fixtures it samples.
+
 With the Release 0.56.0 jar (2026-12-17; spec v0.42.0, no grammar change) all four stored bundles and every
 fixture reference were regenerated: the references of the 189 fixtures and the `tricky`, `charfuzz` and `programs`
 bundles came out byte for byte the same, `196_list_dir_patterns` was added, and the `adversarial` sample changed

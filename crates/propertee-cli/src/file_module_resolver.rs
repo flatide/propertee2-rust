@@ -7,7 +7,7 @@
 //! and be a regular file. Failures are Java's `ModuleResolutionException` messages, surfaced
 //! verbatim ([`ResolveError::Resolution`]).
 
-use propertee_core::host::{DefaultPlatform, PlatformProvider};
+use propertee_core::host::default::read_string;
 use propertee_core::module::{ModuleRequest, ModuleResolver, ModuleSource, ResolveError};
 use std::fs;
 use std::io;
@@ -147,7 +147,7 @@ impl FileModuleResolver {
         let cannot_read = |detail: String| ResolveError::Resolution(format!("Cannot read module '{requested}': {detail}"));
         // Files.readString: strict UTF-8 with Java's messages (the platform reproduces them).
         let source = match real.to_str() {
-            Some(path) => DefaultPlatform::new().read_file(path).map_err(|e| cannot_read(e.to_string()))?,
+            Some(path) => read_string(path).map_err(|e| cannot_read(e.to_string()))?,
             None => {
                 // A non-UTF-8 path cannot go through the string-based platform API; the read
                 // stops at Java's array limit as the platform's does.

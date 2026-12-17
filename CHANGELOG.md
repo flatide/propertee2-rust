@@ -5,6 +5,98 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows `propertee2-java` Release 0.58.0 (`8c31a6f`). Its 0.57.0 (`00b2dfb`) implements
+specification v0.43.0 (ProperTee `99b48c5`): text files in an encoding other than UTF-8. No
+grammar change; 191 fixtures (`197_file_encodings` new). 0.58.0 changes no language: the
+debugger front ends catch up with script mode — `--show-shell` under `--dap`, `--show-result`
+under `-i`, in the REPL and under `--dap`, and values shown as JSON.
+
+### Added
+
+- **`propertee2 --show-shell --dap`** (Java 0.58.0). What `SHELL` commands print goes out while
+  they run, as `output` events of category `stderr` — the place script mode's stderr has in a DAP
+  client. Until now the server ignored the option. A long line is sent in pieces, and a character
+  a piece was cut inside waits for its other bytes. What `SHELL` returns and the script's own
+  output are the same either way.
+- **`--show-result` under `-i`, in the REPL and under `--dap`** (Java 0.58.0). A script the
+  session runs — the `-i` one, `:run`, `:debug`, or the one a DAP client launches — is followed
+  by its result as one line of JSON, the line script mode prints: the top-level `return` value,
+  else the `result` global, else `{}`; after a failure, the value an `onerror` handler returned,
+  when one ran. In the REPL the line takes the place of the script's echo; typed input is echoed
+  as before. Until now the option was refused with `-i` and ignored under `--dap`. It still does
+  not go with `--result-only` or `--check`:
+  `propertee2: --show-result cannot be combined with --result-only or --check`. A handler's
+  value JSON cannot hold is refused on stderr, as in script mode (R-CLI-9; the 0.58.0 jar dies of
+  the uncaught exception there too).
+- **`Session::result`** (Java `Engine.Session.result()`): what the last snippet left for its host,
+  as `Outcome::result` gives it for a whole run. A top-level `return` is now each snippet's own: one
+  an earlier snippet hit no longer counts for a later one. `dap::DapOptions` and
+  `Dap::with_options` start a server with the two options; `repl::show` is Java's `Main.show`.
+
+- **File encodings (spec v0.43.0).** `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
+  `WRITE_LINES` and `APPEND_FILE` take the file's encoding as their last argument —
+  `READ_FILE(path, "EUC-KR")`, `WRITE_FILE(path, text, "CP949")`, `READ_LINES(path, 2, 10,
+  "EUC-KR")`; in `READ_LINES` a string in the last place is the encoding, so
+  `READ_LINES(path, "EUC-KR")` reads every line. This runtime knows the six encodings every runtime
+  knows — UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR and CP949 — by every name and alias
+  the JDK gives them, in any letter case (`CP949` is Windows' code page, as in Java). Each reads
+  and writes the JDK's bytes: the tables come from the JDK (`tools/encodings/GenTables.java`), and
+  every one- and two-byte input and every character of the BMP is checked against it. Nothing is
+  replaced: a file that is not valid in its encoding is an error Result naming the first line that
+  is not (`READ_FILE() cannot read '/data/old.txt': line 3 is not valid EUC-KR`), from
+  `FILE_LINES` a runtime error when the line is reached, and text with a character the encoding
+  has no bytes for is not written at all (`WRITE_FILE() cannot write '/data/out.txt': '한'
+  (U+D55C) is not in ISO-8859-1`). A name this runtime cannot use is
+  `READ_FILE() unsupported encoding 'UTF-16'` (from `FILE_LINES`, a runtime error at the call); one
+  that is not a string is a runtime error.
+- **`value::encoding`**: `TextEncoding` (Java `TextEncoding`: `of`, `decode`, `encode`, the
+  label) and `Mismatch`, the error a provider's `read_file` or `read_lines` carries for a file that
+  is not valid UTF-8 so that the built-ins word it as the spec does; **`value::lines::window`**
+  (Java `LineReader.window`), a `READ_LINES` window over any source of bytes;
+  **`PlatformProvider::write_bytes`** (Java `writeBytes`), a default method that writes the file
+  directly — a provider that keeps files elsewhere overrides it, as it does `read_at`, through which
+  files in another encoding are read; **`host::default::read_string`** (Java `Files.readString`).
+- The wasm engine writes a file in another encoding with the new host operation `file.writeBytes`
+  (the glue calls `fs.writeBytes(path, bytes, append)`, and says so when a host has none); the
+  playground's files are bytes, its function reference describes the argument (English and Korean,
+  from propertee-js `e32d3c8`) and the File I/O sample writes and reads a file in EUC-KR.
+- Tests: fixture `197_file_encodings`, Java's `TextEncodingTest` (`tests/value_encoding.rs`) and
+  `FileEncodingTest` (`tests/builtins_encoding.rs`, without its halves for the v1 façade, which is
+  not ported), `FileIoErrorTest`'s new case; the parser references regenerated with the 0.57.0 jar.
+
+### Changed
+
+- **A value a person asks for is shown as JSON** (Java 0.58.0). The REPL's echo, the `debug>`
+  prompt's, `:vars`, `:globals`, `f returned ...`, and the DAP server's `evaluate` results and
+  variable values were in the form `PRINT` gives a value — a string bare, single quotes around one
+  inside an array or an object, so `a = {"test": "hello"}` came back as `{ "test": 'hello' }`.
+  They are now what a script writes and `JSON_FORMAT` gives: `{"test":"hello"}`, `"hello"`,
+  `[1,"two"]`. A value JSON has no form for (Infinity, from a decimal literal past the double
+  range) is still in the display form. `PRINT` and `TO_STRING` are unchanged, and `{}` is still
+  not echoed.
+- **`--dap` is parsed like the other options** (Java 0.58.0) instead of ending the parse: an
+  unknown option after it is a usage error, and `--show-shell` and `--show-result` are read from
+  the command line `--dap` is on, not from the launch request — an IDE keeps them among the
+  runtime's arguments (`propertee.runtime.args` in the VS Code extension), where its plain run
+  finds them too. The usage line reads
+  `[--show-shell] [--show-result] [-i | --result-only | --check]`.
+- **UTF-8 is read strictly, the line named** (spec v0.43.0, Java 0.57.0): `READ_FILE`,
+  `READ_LINES` and `READ_JSON_FILE` of a file that is not valid UTF-8 are
+  `READ_FILE() cannot read '<path>': line 2 is not valid UTF-8` where they gave Java's
+  `Input length = 1`. `READ_LINES` reads its window the way Java 0.57.0 does: as a stream, to the
+  end, passing over the lines before `start` without decoding them and stopping once it has its
+  lines — so a line outside the window no longer fails it, and a FIFO is opened once, as by the
+  jar now. The command line still reads scripts and modules as Java's `Files.readString` does
+  (`propertee2: cannot read bad.tee: Input length = 1`).
+- On wasm the engine reads text files as bytes with `file.readAt` and decodes them itself (it no
+  longer sends `file.read`), so a host's file that is not valid UTF-8 is reported as natively.
+- `SPEC_VERSION` is 0.43.0 and `JAVA_BASELINE` 0.58.0. `dist/wasm` is rebuilt (the encoding tables
+  make it about 48 KB larger, 30 KB with gzip), so the playground runs the new engine; the native
+  binaries in `dist/` are 0.7.0's until the next release.
+- Tests: Java 0.58.0's new `ReplTest`, `DapTest`, `CliTest` and `EngineSessionTest` cases, and
+  the REPL, debugger and DAP expectations that showed values in the display form, re-recorded with
+  the 0.58.0 jar; the DAP tests run against the jar too.
+
 ## [0.7.0] - 2026-12-17
 
 Follows `propertee2-java` Release 0.56.0 (`fb7d54a`), implementing the language specification

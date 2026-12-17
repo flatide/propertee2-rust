@@ -60,12 +60,12 @@ fn parses_cleanly() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Java `ParseAllFixturesTest.corpusIsComplete`: 190 fixtures, each with its `.expected`.
+/// Java `ParseAllFixturesTest.corpusIsComplete`: 191 fixtures, each with its `.expected`.
 #[test]
 fn corpus_is_complete() {
     let files = fixture_files();
     let top: Vec<_> = files.iter().filter(|(n, _)| !n.starts_with("util__")).collect();
-    assert_eq!(top.len(), 190, "expected 190 fixtures");
+    assert_eq!(top.len(), 191, "expected 191 fixtures");
     for (_, p) in &top {
         assert!(p.with_extension("expected").is_file(), "{} has no .expected", p.display());
     }

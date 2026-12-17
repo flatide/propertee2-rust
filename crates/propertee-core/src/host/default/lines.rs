@@ -1,32 +1,22 @@
-//! `Files.lines(path, UTF_8)` as `DefaultPlatformProvider.readLines` consumes it
-//! (`lines.skip(start - 1).limit(count)`), reproduced including where a decoding error is noticed:
+//! The default platform's text reads: `READ_LINES` as Java's `DefaultPlatformProvider.readLines`
+//! does it since 0.57.0 (spec v0.43.0) — `LineReader.window` over `Files.newInputStream(path)`,
+//! so the file is read as a stream, to its end (a pipe or a `/proc` file has no size to go by),
+//! and only as far as the window needs; the lines before the window are passed over without
+//! being decoded, and a line of the window that is not valid UTF-8 is a
+//! [`Mismatch`](crate::value::encoding::Mismatch) naming it — and `Files.readAllBytes` for
+//! `READ_FILE` and `READ_JSON_FILE`.
 //!
-//! - `FileChannelLinesSpliterator` reads the file through positional reads up to its length at
-//!   open time (the *fence*), feeding a `StreamDecoder` whose byte buffer holds 8192 bytes;
-//! - each `BufferedReader.fill()` decodes one such chunk (plus an incomplete sequence carried
-//!   over from the previous one) in a single `CharsetDecoder` pass — a malformed sequence
-//!   anywhere in the chunk fails the read, even past the requested lines;
-//! - `readLine` ends lines at `\n`, `\r` or `\r\n`, returns a final unterminated line only if
-//!   it is non-empty, and the stream stops pulling lines once `limit` is reached.
-//!
-//! Java reads files of zero reported size (special files) or over 2 GiB through an
-//! `InputStream` instead, whose decode windows can span several chunks; this port uses the same
-//! 8192-byte windows for those (documented deviation: only *where* a malformed sequence beyond
-//! the requested lines is noticed can differ, never the lines returned), read sequentially as
-//! the stream does, so FIFOs and pipes work too.
-//!
-//! Java's arrays cannot grow past [`MAX_ARRAY_SIZE`]: reading a source of unknown size (a FIFO,
-//! a pipe, a character device such as `/dev/zero`: all report size 0), or a file that grows
-//! while it is read, stops there with [`array_too_large`] where Java throws `OutOfMemoryError`
-//! (`readAll` past the limit, `readLines` on a line longer than it).
+//! Java's arrays cannot grow past [`MAX_ARRAY_SIZE`]: a whole-file read of a source of unknown
+//! size (a FIFO, a pipe, a character device such as `/dev/zero`: all report size 0), or of a file
+//! that grows while it is read, stops there with [`array_too_large`] where Java throws
+//! `OutOfMemoryError`; a window keeps a line of at most that many bytes (`line N is longer than
+//! 2147483639 bytes`, Java's `LineReader` limit).
 
-use super::jstring::{decoder_scan, malformed_input, DecoderStop};
 use super::nio;
+use crate::value::encoding::TextEncoding;
+use crate::value::lines::{window_capped, WINDOW_MAX_LINE};
 use std::fs::File;
 use std::io::{self, Read};
-
-/// `StreamDecoder.DEFAULT_BYTE_BUFFER_SIZE`.
-const BYTE_BUFFER: usize = 8192;
 
 /// Java's array size limit, `ArraysSupport.SOFT_MAX_ARRAY_LENGTH` (`Integer.MAX_VALUE - 8`).
 ///
@@ -47,197 +37,26 @@ pub fn array_too_large() -> io::Error {
     io::Error::new(io::ErrorKind::OutOfMemory, "Required array size too large")
 }
 
-pub(crate) struct LineReader {
-    file: File,
-    /// Bytes still to read (`fence - index`); `None` reads to the real end (stream path).
-    remaining: Option<u64>,
-    index: u64,
-    /// Undecoded bytes (an incomplete sequence carried to the next chunk).
-    bb: Vec<u8>,
-    eof: bool,
-    /// The current `BufferedReader` char buffer and the read position in it.
-    cb: String,
-    pos: usize,
-    skip_lf: bool,
-    /// The longest line, in bytes ([`MAX_ARRAY_SIZE`]: the `StringBuilder`'s limit).
-    max_line: usize,
-}
-
-impl LineReader {
-    /// `Files.lines` opening the file: `FileChannel.open(path, READ)`, then `size()` picks the
-    /// fenced channel path for `0 < size <= Integer.MAX_VALUE`.
-    pub(crate) fn open(normalized: &str, max_line: usize) -> io::Result<LineReader> {
-        let file = File::open(nio::sys_path(normalized)).map_err(|e| nio::path_error(&e, normalized))?;
-        let size = file.metadata().map_err(|e| nio::io_error(&e))?.len();
-        let remaining = if size > 0 && size <= i32::MAX as u64 { Some(size) } else { None };
-        Ok(LineReader {
-            file,
-            remaining,
-            index: 0,
-            bb: Vec::new(),
-            eof: false,
-            cb: String::new(),
-            pos: 0,
-            skip_lf: false,
-            max_line,
-        })
-    }
-
-    /// One read into the byte buffer (`StreamDecoder.readBytes` through the spliterator's
-    /// channel): `Ok(false)` at end of input.
-    fn read_bytes(&mut self) -> io::Result<bool> {
-        let mut want = BYTE_BUFFER.saturating_sub(self.bb.len());
-        if let Some(rem) = self.remaining {
-            if rem == 0 {
-                return Ok(false);
-            }
-            want = want.min(rem as usize);
-        }
-        if want == 0 {
-            // Cannot happen (the carried tail is at most 3 bytes), but never spin.
-            return Ok(false);
-        }
-        let mut chunk = vec![0u8; want];
-        let n = loop {
-            let read = match self.remaining {
-                Some(_) => read_at(&mut self.file, self.index, &mut chunk),
-                // The `InputStream` path reads sequentially (a FIFO or a pipe cannot seek).
-                None => self.file.read(&mut chunk),
-            };
-            match read {
-                Ok(n) => break n,
-                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                Err(e) => return Err(nio::io_error(&e)),
-            }
-        };
-        if n == 0 {
-            // The file shrank since it was opened: the channel reports end of stream.
-            if let Some(rem) = self.remaining.as_mut() {
-                *rem = 0;
-            }
-            return Ok(false);
-        }
-        self.index += n as u64;
-        if let Some(rem) = self.remaining.as_mut() {
-            *rem -= n as u64;
-        }
-        self.bb.extend_from_slice(&chunk[..n]);
-        Ok(true)
-    }
-
-    /// `BufferedReader.fill()` → `StreamDecoder.implRead`: decode the next chunk into a fresh
-    /// char buffer. Leaves `cb` empty at end of input.
-    fn fill(&mut self) -> io::Result<()> {
-        self.cb.clear();
-        self.pos = 0;
-        loop {
-            let (valid, stop) = decoder_scan(&self.bb);
-            if let DecoderStop::Malformed(n) = stop {
-                return Err(malformed_input(n));
-            }
-            if valid > 0 {
-                self.cb.push_str(std::str::from_utf8(&self.bb[..valid]).unwrap_or_default());
-                self.bb.drain(..valid);
-                // `cb.position() > 0 && !inReady()`: return what this chunk produced.
-                return Ok(());
-            }
-            if self.eof {
-                return Ok(());
-            }
-            if !self.read_bytes()? {
-                self.eof = true;
-                if self.bb.is_empty() {
-                    return Ok(());
-                }
-                // decode(bb, cb, endOfInput = true) on the incomplete tail.
-                return Err(malformed_input(self.bb.len()));
-            }
-        }
-    }
-
-    /// `BufferedReader.readLine()`; a line longer than `max_line` bytes is [`array_too_large`].
-    pub(crate) fn read_line(&mut self) -> io::Result<Option<String>> {
-        let max_line = self.max_line;
-        let mut s: Option<String> = None;
-        let mut omit_lf = self.skip_lf;
-        loop {
-            if self.pos >= self.cb.len() {
-                self.fill()?;
-            }
-            if self.pos >= self.cb.len() {
-                return Ok(match s {
-                    Some(line) if !line.is_empty() => Some(line),
-                    _ => None,
-                });
-            }
-            if omit_lf && self.cb.as_bytes()[self.pos] == b'\n' {
-                self.pos += 1;
-            }
-            self.skip_lf = false;
-            omit_lf = false;
-            let rest = &self.cb[self.pos..];
-            match rest.find(['\n', '\r']) {
-                Some(i) => {
-                    let eol = rest.as_bytes()[i];
-                    let mut line = s.take().unwrap_or_default();
-                    push_line(&mut line, &rest[..i], max_line)?;
-                    self.pos += i + 1;
-                    if eol == b'\r' {
-                        self.skip_lf = true;
-                    }
-                    return Ok(Some(line));
-                }
-                None => {
-                    push_line(s.get_or_insert_with(String::new), rest, max_line)?;
-                    self.pos = self.cb.len();
-                }
-            }
-        }
-    }
-}
-
-/// `StringBuilder.append` of the line being read, which cannot grow past `max_line` bytes.
-fn push_line(line: &mut String, piece: &str, max_line: usize) -> io::Result<()> {
-    if line.len() + piece.len() > max_line {
-        return Err(array_too_large());
-    }
-    line.push_str(piece);
-    Ok(())
-}
-
-#[cfg(unix)]
-fn read_at(file: &mut File, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
-    use std::os::unix::fs::FileExt;
-    file.read_at(buf, offset)
-}
-
-#[cfg(not(unix))]
-fn read_at(file: &mut File, offset: u64, buf: &mut [u8]) -> io::Result<usize> {
-    use std::io::{Seek, SeekFrom};
-    file.seek(SeekFrom::Start(offset))?;
-    file.read(buf)
-}
-
-/// `readLines(path, start, count)`: skip `start - 1` lines, then collect up to `count`.
+/// `readLines(path, start, count)`: the window, read from the file as a stream.
 pub(crate) fn read_lines(normalized: &str, start: u64, count: u64) -> io::Result<Vec<String>> {
-    read_lines_capped(normalized, start, count, MAX_ARRAY_SIZE)
+    read_lines_capped(normalized, start, count, WINDOW_MAX_LINE)
 }
 
 fn read_lines_capped(normalized: &str, start: u64, count: u64, max_line: usize) -> io::Result<Vec<String>> {
-    let mut reader = LineReader::open(normalized, max_line)?;
-    let mut skip = start.saturating_sub(1);
-    let mut out = Vec::new();
-    while (out.len() as u64) < count {
-        match reader.read_line()? {
-            None => break,
-            Some(_) if skip > 0 => skip -= 1,
-            Some(line) => out.push(line),
+    let mut file = File::open(nio::sys_path(normalized)).map_err(|e| nio::path_error(&e, normalized))?;
+    // `in.read(buf, 0, len)`: the stream ignores the offset; read errors carry the OS's text alone
+    let read = |_offset: u64, buf: &mut [u8]| loop {
+        match file.read(buf) {
+            Ok(0) => return Ok(None),
+            Ok(n) => return Ok(Some(n)),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(nio::io_error(&e)),
         }
-    }
-    Ok(out)
+    };
+    window_capped(read, &TextEncoding::UTF_8, start, count, max_line)
 }
 
-/// `Files.readAllBytes` (as `Files.readString` uses it): open, then read to the end.
+/// `Files.readAllBytes`: open, then read to the end.
 pub(crate) fn read_all(normalized: &str) -> io::Result<Vec<u8>> {
     let file = File::open(nio::sys_path(normalized)).map_err(|e| nio::path_error(&e, normalized))?;
     let size = file.metadata().map_err(|e| nio::io_error(&e))?.len();
@@ -353,12 +172,14 @@ mod tests {
 
     #[test]
     fn read_lines_streams_fifos_and_caps_a_line() {
-        // the stream path reads sequentially: a FIFO cannot seek
+        let longer = |n: usize| format!("line {n} is longer than {CAP} bytes");
+        // the stream reads sequentially: a FIFO cannot seek
         let (path, writer) = fifo(b"one\r\ntwo\nthree".to_vec());
         let p = path.to_str().unwrap();
         assert_eq!(read_lines_capped(p, 2, 5, CAP).unwrap(), ["two", "three"]);
         done(path, writer);
-        // a line of exactly the limit is kept, one byte more is too large (also in a later line)
+        // a line of exactly the limit is kept, one byte more is too long (also in a later line);
+        // a line passed over is not kept, so it may be longer
         let mut data = b"short\n".to_vec();
         data.extend(vec![b'x'; CAP]);
         data.extend(b"\nend\n");
@@ -368,9 +189,13 @@ mod tests {
         done(path, writer);
         let mut data = b"short\n".to_vec();
         data.extend(vec![b'x'; CAP + 1]);
-        let (path, writer) = fifo(data);
-        assert!(too_large(read_lines_capped(path.to_str().unwrap(), 1, 3, CAP)));
+        data.extend(b"\nend\n");
+        let (path, writer) = fifo(data.clone());
+        assert_eq!(read_lines_capped(path.to_str().unwrap(), 1, 3, CAP).unwrap_err().to_string(), longer(2));
         done(path, writer);
-        assert!(too_large(read_lines_capped("/dev/zero", 1, 1, CAP)));
+        let (path, writer) = fifo(data);
+        assert_eq!(read_lines_capped(path.to_str().unwrap(), 3, 1, CAP).unwrap(), ["end"]);
+        done(path, writer);
+        assert_eq!(read_lines_capped("/dev/zero", 1, 1, CAP).unwrap_err().to_string(), longer(1));
     }
 }

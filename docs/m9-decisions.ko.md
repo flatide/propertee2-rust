@@ -10,7 +10,9 @@ B2로 정해 배포했다. (c)는
 스펙이 정해 닫혔다. (e)는 W4b(2026-10-20)에서 정한 것의 기록이고, (f)는 그 결정에서 나온 스펙 수정 제안이며,
 (g)는 0.2.0에서, (h)는 0.3.0에서, (i)는 0.4.0에서, (j)는 0.5.0과 0.5.1에서, (k)는 그 뒤 스펙 v0.41.0(propertee2-java
 0.53.0)을 따라갈 때 정한 것의 기록이고, (l)은 `propertee2 --check`를 더할 때 정한 것이다(Java 0.54.0이 뒤따랐다).
-(m)은 스펙 v0.42.0(propertee2-java 0.56.0, `LIST_DIR` 이름 패턴 여러 개)을 따라갈 때 정한 것이다.
+(m)은 스펙 v0.42.0(propertee2-java 0.56.0, `LIST_DIR` 이름 패턴 여러 개)을, (n)은 스펙 v0.43.0(propertee2-java
+0.57.0, 파일 인코딩)을, (o)는 propertee2-java 0.58.0(디버거 쪽 CLI의 `--show-shell`·`--show-result`와 JSON 표시)을
+따라갈 때 정한 것이다.
 
 ## (a) 스펙 저장소 README의 구현체 표에 Rust 행 추가
 
@@ -987,3 +989,72 @@ v0.42.0(ProperTee `52c0c20`), Java Release 0.56.0(`fb7d54a`, `dist/propertee2.ja
    릴리스했다. 스펙의 마이너 판이 올랐고, 이름에 든 `,`·`;`를 찾던 패턴과 macOS의 `"*"`가 다르게 동작하므로
    (깨질 수 있는 변화) 마이너 판이다. `JAVA_BASELINE`은 0.56.0, `SPEC_VERSION`은 0.42.0이다. `dist/`는 모두 다시
    빌드했고, 2026-12-14에 더한 aarch64 Linux 정적 바이너리((d)3)가 처음 들어간 릴리스다.
+
+## (n) 스펙 v0.43.0: 파일 인코딩 (propertee2-java 0.57.0, 2026-12-17)
+
+사용자 요청("file i/o 인코딩 관련 수정이 있었으니 확인해서 반영")으로 옮겼다. 기준은 스펙 v0.43.0(ProperTee
+`99b48c5`), Java Release 0.57.0(`00b2dfb`, `dist/propertee2.jar`는 `dist/propertee2-0.57.0.jar`와 같다), propertee-js
+`e32d3c8`(플레이그라운드)이다 — 셋 다 이 작업을 시작할 때 커밋되어 있었고(푸시 전), 그 커밋을 기준으로 삼았다. 문법은
+바뀌지 않았다.
+
+1. **인코딩은 여섯 개만 안다(R-HOST-14).** Java는 `Charset.forName`으로 JDK의 charset 중 ASCII를 ASCII로 쓰는 것을
+   모두(백 개쯤) 받는다. 명세가 모든 런타임에 요구하는 것은 여섯 개(UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR,
+   CP949)이고 "더 알 수도 있다"고 할 뿐이며, propertee-js 플레이그라운드도 여섯 개만 안다. 나머지를 jar와 같게 하려면
+   JDK의 표를 수십 개(일본어·중국어 2바이트 표는 각각 수만 칸) 넣어야 해서 wasm 크기가 크게 는다. 그래서 여섯 개만,
+   그 대신 JDK와 바이트까지 같게 했다. 이름은 JDK가 그 여섯에 주는 이름과 별칭 52개에 Java가 직접 바꾸는 `CP949`를 더해
+   대소문자(ASCII) 무관으로 받는다. 일본어·중국어 파일을 다뤄야 하면 그때 표를 더하면 된다(`tools/encodings/`의
+   생성기에 charset을 더하는 일).
+2. **표는 JDK에서 뽑는다.** `tools/encodings/GenTables.java`가 KS X 1001 표와 windows-1252의 0x80–0x9F를 Rust
+   소스(`value/encoding/tables.rs`, 생성물)로 쓴다. CP949는 표를 따로 두지 않고 EUC-KR(0xA2E8, U+327E 제외)에 규칙을
+   더해 계산한다 — EUC-KR에 없는 한글 8,822자를 코드 포인트 순으로 리드 0x81–0xC6에, 0xC9·0xFE 행을 U+E000–U+E0BB로.
+   생성기가 이 규칙이 JDK의 `x-windows-949`와 1·2바이트 입력 전부에서 같은지 먼저 확인하고, 다섯 인코딩의 1·2바이트
+   입력 전부와 BMP 글자 전부를 JDK로 돌린 체크섬을 함께 쓴다. 단위 테스트가 같은 체크섬을 Rust 코드로 다시 계산한다.
+3. **UTF-8도 엄격하게, 줄을 밝혀 읽는다.** Java 0.57.0처럼 기본 플랫폼의 `READ_FILE`은 전체 바이트를 디코딩하고
+   `READ_LINES`는 `LineReader.window`(파일을 스트림으로, 창 앞의 줄은 디코딩하지 않고, 창을 채우면 멈춤)로 읽는다.
+   예전의 `Files.lines` 재현(8,192바이트 디코드 창, `Input length = N`)은 지웠다. 그래서 창 밖의 잘못된 줄이 더는
+   `READ_LINES`를 실패시키지 않고, FIFO도 jar처럼 한 번 연다(0.56.0 jar는 두 번 열어 첫 writer를 잃었다 —
+   R-HOST-4의 그 차이가 없어졌다). 반면 CLI가 스크립트·모듈·`:load`·DAP 프로그램을 읽는 것은 Java CLI가 여전히
+   `Files.readString`이므로 그대로 `Input length = 1`이다(`host::default::read_string`으로 따로 둠).
+4. **provider 계약.** Java처럼 UTF-8은 provider의 텍스트 메서드로, 다른 인코딩은 `read_at`과 새
+   `PlatformProvider::write_bytes`로 간다. `write_bytes`의 기본 구현은 Java의 기본 메서드처럼 파일을 직접 쓴다(가상
+   파일을 쓰는 provider는 `read_at`처럼 덮어써야 한다 — embedding.md에 적음). provider가 UTF-8이 아닌 파일을 만나면
+   `value::encoding::Mismatch`를 담은 에러로 알리고, 빌트인이 그것을 `READ_FILE() cannot read '<path>': line 3 is not
+   valid UTF-8`로 바꾼다. 공개 API가 늘었지만(새 모듈 `value::encoding`, `value::lines::window`, trait의 기본 메서드
+   하나) 깨지는 것은 없다.
+5. **wasm 호스트 계약.** 다른 인코딩의 쓰기는 새 호스트 op `file.writeBytes`(바이트를 JSON 숫자 배열로), 읽기는
+   `file.readAt`이다. UTF-8 읽기도 `file.readAt`의 바이트를 엔진이 디코딩하도록 바꿔 `file.read`를 보내지 않는다 —
+   호스트가 문자열로 돌려주면 잘못된 UTF-8을 알 길이 없어서다. 추가와 사용 중지뿐이라 ABI 리비전은 2 그대로다(문자열
+   파일만 가진 호스트도 UTF-8은 글루의 `readFile` 대체 경로로 계속 된다). 글루는 `fs.writeBytes`가 없는 호스트에
+   `Unsupported` 에러를 준다. 플레이그라운드의 파일은 바이트로 바꿨고, 함수 설명(영·한)과 예제 17은 JS `e32d3c8`의
+   것이며, 예제 17의 기대 출력은 0.57.0 jar로 다시 떴다.
+6. **릴리스가 아니다.** crate 버전은 0.7.0 그대로이고 `JAVA_BASELINE`은 0.57.0(뒤에 (o)에서 0.58.0), `SPEC_VERSION`은 0.43.0이다.
+   `dist/wasm`은 다시 빌드했고(변환표 때문에 약 48 KB, gzip으로 약 30 KB 커졌다), 네이티브 `dist/` 바이너리는 다음
+   릴리스에서 다시 빌드한다. 릴리스하면 마이너 판(0.8.0)이 맞다: 스크립트의 마지막 인자가 이제 읽히고(전에는 무시),
+   잘못된 UTF-8의 에러 문구가 바뀐다.
+
+## (o) `--show-shell`·`--show-result`를 디버거 쪽에서도, 값은 JSON으로 (propertee2-java 0.58.0, 2026-12-17)
+
+사용자 요청("--show-shell, --show-result 관련 변경을 했으니 확인해서 반영")으로 옮겼다. 기준은 Java Release
+0.58.0(`8c31a6f`, `dist/propertee2.jar`는 `dist/propertee2-0.58.0.jar`와 같다)과 ProperTee `7aca297`(VS Code 확장
+README만 바뀜)이다 — 둘 다 이 작업을 시작할 때 커밋되어 있었고 푸시 전이다. 언어와 fixture는 바뀌지 않았다. (n)의
+인코딩 작업이 아직 커밋되지 않은 트리 위에서 했다.
+
+1. **그대로 따랐다.** `--dap`을 다른 옵션처럼 파싱하고(뒤의 모르는 옵션은 사용법 에러), `--show-shell`·
+   `--show-result`는 launch 요청이 아니라 명령줄에서 읽는다. `--show-result`는 `-i`·REPL·`--dap`에서도 동작하고
+   `--result-only`·`--check`와만 함께 쓸 수 없다(새 문구). REPL·디버거·DAP가 사람에게 보여 주는 값은 JSON이고
+   (`repl::show` = Java `Main.show`: JSON으로 쓸 수 없는 Infinity가 들면 표시형), `PRINT`는 그대로다. core에는
+   `Session::result`(Java `Engine.Session.result()`)를 더하고 스니펫마다 최상위 `return`을 지운다 — 공개 API가 하나
+   늘었고 동작이 바뀌는 것은 `Session`의 내부 상태뿐이다(전에는 다음 스니펫까지 남았지만 그것을 읽는 API가 없었다).
+2. **`--show-shell --dap`의 문자 경계.** Java `Dap.ShellOutput`처럼 runner가 flush할 때마다 `stderr` output 이벤트
+   하나를 보내고, 마지막 세 바이트 안에서 시작한 UTF-8 문자가 모자라면 다음 flush까지 기다린다. 디코딩은 Java의
+   `new String(bytes, UTF_8)`과 같은 대체 규칙(`jstring::decode_lossy`)이다. 64 KiB 넘는 한글 줄로 jar와 같은 텍스트가
+   됨을 확인했다.
+3. **R-CLI-9를 넓혔다.** `onerror` 핸들러가 돌려준 값에 Infinity가 들면 jar 0.58.0의 REPL은 `NotJsonException`으로
+   죽고, DAP 스크립트 스레드는 `exited` 이벤트 없이 죽는다(스크립트 모드에서 이미 그렇던 것과 같은 원인). Rust는
+   스크립트 모드처럼 거절 줄을 stderr(DAP는 `stderr` 이벤트)에 쓰고 계속한다. 세션 결과를 읽을 수 없으면(`FILE_LINES`
+   파일이 지워짐) Java처럼 그 실행의 런타임 에러 줄이다.
+4. **테스트의 기대값.** 값을 표시형으로 기대하던 REPL·디버거·DAP 테스트(약 40개)를 고쳤다. 기대 줄은 Rust 출력으로
+   바꾼 뒤 모두 0.58.0 jar에 대고 다시 돌려 같음을 확인했다. DAP 테스트(`tests/dap.rs`, `tests/dap_vscode.rs`)도
+   이제 jar에 대고 돌린다(게이트 `cli-vs-jar`).
+5. **릴리스가 아니다.** `JAVA_BASELINE`은 0.58.0이 되었고(wasm의 `pt_version`이 담으므로 `dist/wasm`을 다시 빌드했다),
+   crate 버전은 0.7.0 그대로다. (n)과 함께 릴리스하면 0.8.0이다.

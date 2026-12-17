@@ -13,9 +13,17 @@
 //! resume commands end the break, arming a step first when asked.
 //!
 //! Kept minimal by design (as Java): the main thread plus the currently paused `multi` worker are
-//! exposed, flat variables in display form, breakpoints verified optimistically, no `pause`
-//! request; `disconnect`/`terminate` end the process (a still-running script dies with it).
-//! `noDebug` runs without a handler: breakpoints and `debug` statements are no-ops.
+//! exposed, flat variables (values as JSON, [`crate::repl::show`]; in display form until Java
+//! 0.58.0), breakpoints verified optimistically, no `pause` request; `disconnect`/`terminate` end
+//! the process (a still-running script dies with it). `noDebug` runs without a handler:
+//! breakpoints and `debug` statements are no-ops.
+//!
+//! `--show-shell` and `--show-result` (Java 0.58.0, [`DapOptions`]) come from the command line the
+//! server was started with, not from the launch request — an IDE keeps them among the runtime's
+//! arguments, where its plain run finds them too. With the first, what `SHELL` commands print
+//! goes out as `stderr` output events while they run, where script mode writes it to stderr;
+//! with the second, the script's result follows its output as one more `stdout` line, as in
+//! script mode.
 //!
 //! The engine session is built on the script thread when the run starts (Java builds it at
 //! `launch`; nothing about it is observable before the run). Until then this side keeps the
@@ -28,8 +36,11 @@
 use crate::console::{io_message, lock};
 use crate::dap_wire::{as_list, as_map, echo_field, int_or_zero, obj, FrameError, FrameReader, Wire};
 use crate::file_module_resolver::FileModuleResolver;
+use crate::repl::show;
+use crate::script::{self, ResultLine};
 use crate::{java, wiring};
-use propertee_core::host::{DefaultPlatform, PlatformProvider};
+use propertee_core::host::default::jstring::decode_lossy;
+use propertee_core::host::default::read_string;
 use propertee_core::interp::{
     BreakReason, BreakReply, Breakpoints, DebugCommand, DebugFrame, DebugHandler, EvalError, Sink,
 };
@@ -40,7 +51,7 @@ use propertee_core::value::{format, Obj, Value};
 use propertee_core::{EngineError, Session, TeeError};
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
-use std::io::{BufRead, Write};
+use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -86,6 +97,8 @@ pub trait DapSession {
     fn debug_breakpoints_for(&self, source_id: &str) -> Breakpoints;
     /// [`Session::eval`]: run the program.
     fn eval(&mut self, source: &str) -> Result<Option<Value>, EngineError>;
+    /// [`Session::result`]: the program's result (`--show-result`).
+    fn result(&self) -> Result<Value, TeeError>;
 }
 
 impl DapSession for Session {
@@ -103,6 +116,10 @@ impl DapSession for Session {
 
     fn eval(&mut self, source: &str) -> Result<Option<Value>, EngineError> {
         Session::eval(self, source)
+    }
+
+    fn result(&self) -> Result<Value, TeeError> {
+        Session::result(self)
     }
 }
 
@@ -271,11 +288,72 @@ fn replace_lines(set: &mut BTreeSet<u32>, lines: &[i32]) {
 
 // ---- the server -----------------------------------------------------------------------------
 
+/// The options the server takes from its command line (Java 0.58.0: `propertee2 [--show-shell]
+/// [--show-result] --dap`), not from the launch request.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DapOptions {
+    /// `--show-shell`: what SHELL commands print goes out as `stderr` output events while they run.
+    pub show_shell: bool,
+    /// `--show-result`: the script's result follows its output as one more `stdout` line — the
+    /// line script mode prints; after a failure, the value an `onerror` handler returned.
+    pub show_result: bool,
+}
+
+/// Java `Dap.ShellOutput` (0.58.0): where `--show-shell` sends what SHELL commands print. The
+/// runner writes whole lines and flushes, and each flush becomes a `stderr` output event. The
+/// bytes are the commands', read as UTF-8 as Java's `new String(bytes, UTF_8)` reads them; a
+/// character a long line was cut inside waits for its other bytes.
+struct ShellOutput {
+    wire: Arc<Wire>,
+    pending: Vec<u8>,
+}
+
+impl Write for ShellOutput {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.pending.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let end = complete_utf8(&self.pending);
+        if end > 0 {
+            let text = decode_lossy(&self.pending[..end]);
+            self.pending.drain(..end);
+            output(&self.wire, "stderr", &text);
+        }
+        Ok(())
+    }
+}
+
+/// How much of `bytes` [`ShellOutput`] passes on: all of it, but for a UTF-8 character still
+/// missing bytes at the end — one whose lead byte is within the last three (Java's look-back).
+fn complete_utf8(bytes: &[u8]) -> usize {
+    let len = bytes.len();
+    for i in (len.saturating_sub(3)..len).rev() {
+        let b = bytes[i];
+        if b & 0xC0 == 0x80 {
+            continue; // a continuation byte: look further back
+        }
+        let needed = if b >= 0xF0 {
+            4
+        } else if b >= 0xE0 {
+            3
+        } else if b >= 0xC0 {
+            2
+        } else {
+            1
+        };
+        return if i + needed > len { i } else { len };
+    }
+    len
+}
+
 /// The DAP server (Java `cli/Dap`).
 pub struct Dap {
     wire: Arc<Wire>,
     backend: Arc<dyn DapBackend>,
     task_runner: Arc<SimpleTaskRunner>,
+    show_result: bool,
     stack_size: usize,
     paused: Arc<Paused>,
     cmds: Sender<Cmd>,
@@ -297,11 +375,28 @@ pub struct Dap {
 impl Dap {
     /// A server writing framed messages to `out`; `stack_size` is the script thread's stack.
     pub fn new(out: impl Write + Send + 'static, backend: Arc<dyn DapBackend>, stack_size: usize) -> Dap {
+        Dap::with_options(out, backend, stack_size, DapOptions::default())
+    }
+
+    /// [`Dap::new`] for a server started as `propertee2 [--show-shell] [--show-result] --dap`.
+    pub fn with_options(
+        out: impl Write + Send + 'static,
+        backend: Arc<dyn DapBackend>,
+        stack_size: usize,
+        options: DapOptions,
+    ) -> Dap {
         let (cmds, cmd_rx) = mpsc::channel();
+        let wire = Arc::new(Wire::new(out));
+        let task_runner = if options.show_shell {
+            SimpleTaskRunner::with_live(ShellOutput { wire: wire.clone(), pending: Vec::new() })
+        } else {
+            SimpleTaskRunner::new()
+        };
         Dap {
-            wire: Arc::new(Wire::new(out)),
+            wire,
             backend,
-            task_runner: Arc::new(SimpleTaskRunner::new()),
+            task_runner: Arc::new(task_runner),
+            show_result: options.show_result,
             stack_size,
             paused: Arc::new(Paused::new()),
             cmds,
@@ -464,7 +559,7 @@ impl Dap {
                 let evaluated = self.query(move |f| f.eval(&expr))?;
                 let shown = match evaluated {
                     Ok(None) => Ok(String::new()),
-                    Ok(Some(v)) => format::display(&v).map_err(|e| e.positioned()),
+                    Ok(Some(v)) => show(&v).map_err(|e| e.positioned()),
                     Err(EvalError::Syntax(e)) => Err(e.message),
                     Err(EvalError::Runtime(e)) => Err(e.positioned()),
                 };
@@ -612,6 +707,7 @@ impl Dap {
             config,
             program_path: self.program_path.clone().unwrap_or_default(),
             no_debug,
+            show_result: self.show_result,
             shadow,
             slot: slot.clone(),
             wire: self.wire.clone(),
@@ -712,6 +808,8 @@ struct ScriptRun {
     config: SessionConfig,
     program_path: String,
     no_debug: bool,
+    /// `--show-result`: the result line after the script's output.
+    show_result: bool,
     shadow: ShadowSets,
     slot: Arc<LiveSlot>,
     wire: Arc<Wire>,
@@ -746,7 +844,7 @@ impl ScriptRun {
             self.slot.publish(LiveState::Ready(LiveSets { main, modules }));
         }
         drop(guard);
-        let source = DefaultPlatform::new().read_file(&self.program_path);
+        let source = read_string(&self.program_path);
         if let (false, Ok(text)) = (self.no_debug, &source) {
             let imported = imported_source_ids(text, &self.config.source_id, &self.config.resolver);
             self.slot.adopt_modules(imported, |id| session.debug_breakpoints_for(id));
@@ -759,7 +857,12 @@ impl ScriptRun {
                 exit_code = 1;
             }
             Ok(text) => match session.eval(&text) {
-                Ok(_) => {}
+                Ok(_) => {
+                    if self.show_result {
+                        // --show-result: the line script mode prints after the output
+                        exit_code = self.result_line(session.result());
+                    }
+                }
                 Err(EngineError::Syntax(e)) => {
                     output(&self.wire, "stderr", &format!("propertee2: {}: {}\n", self.program_path, e.message));
                     exit_code = 1;
@@ -770,13 +873,40 @@ impl ScriptRun {
                     output(&self.wire, "stdout", &format!("Runtime error: {}\n", e.positioned()));
                     exit_code = 1;
                 }
-                Err(EngineError::Handled { .. }) => exit_code = 1,
+                Err(EngineError::Handled { handler, .. }) => {
+                    if self.show_result {
+                        // a handler's value JSON cannot hold is refused as a run's result is
+                        // (R-CLI-9; the jar's script thread dies of the uncaught exception)
+                        self.result_line(Ok(handler.value()));
+                    }
+                    exit_code = 1;
+                }
                 // aborted from the debugger
                 Err(EngineError::DebugQuit | EngineError::Aborted) => {}
             },
         }
-        event(&self.wire, "exited", obj([("exitCode", Value::Int(exit_code))]));
+        event(&self.wire, "exited", obj([("exitCode", Value::from(exit_code))]));
         event(&self.wire, "terminated", Obj::new());
+    }
+
+    /// `--show-result`: the line script mode prints for `result`, as an output event — the JSON
+    /// on `stdout`; a result JSON cannot hold on `stderr`, and a result that cannot be read as the
+    /// run's runtime error on `stdout` (Java's `catch (TeeError e)`). Returns the exit code.
+    fn result_line(&self, result: Result<Value, TeeError>) -> i32 {
+        match script::result_line(result) {
+            ResultLine::Json(json) => {
+                output(&self.wire, "stdout", &format!("{json}\n"));
+                0
+            }
+            ResultLine::Problem(line) => {
+                output(&self.wire, "stderr", &format!("{line}\n"));
+                1
+            }
+            ResultLine::Error(e) => {
+                output(&self.wire, "stdout", &format!("Runtime error: {}\n", e.positioned()));
+                1
+            }
+        }
     }
 }
 
@@ -876,11 +1006,11 @@ fn stack_frame(id: usize, name: &str, source_id: &str, line: u32, column: u32, p
 }
 
 /// Java `renderScope`: Locals (any reference but 1002) lead with the `(return) f`
-/// pseudo-variables of the returns the last step crossed; Globals (1002) are plain. `Err` is the
-/// message of a value that could not be displayed.
+/// pseudo-variables of the returns the last step crossed; Globals (1002) are plain. Values are
+/// JSON ([`show`], Java 0.58.0). `Err` is the message of a value that could not be shown.
 fn render_scope(frame: &mut dyn DebugFrame, reference: i32) -> Result<Vec<Value>, String> {
     let var = |name: String, value: &Value| -> Result<Value, String> {
-        let shown = format::display(value).map_err(|e| e.message)?;
+        let shown = show(value).map_err(|e| e.message)?;
         Ok(Value::object(obj([
             ("name", Value::string(name)),
             ("value", Value::string(shown)),
@@ -900,9 +1030,65 @@ fn render_scope(frame: &mut dyn DebugFrame, reference: i32) -> Result<Vec<Value>
     Ok(out)
 }
 
-/// `propertee2 --dap` on the process's stdin/stdout with the real engine. `Err` is the message
-/// for `propertee2: --dap: <message>` (exit 1).
-pub fn serve_stdio(stack_size: usize) -> Result<(), String> {
-    let dap = Dap::new(std::io::stdout(), Arc::new(EngineBackend), stack_size);
+/// `propertee2 [--show-shell] [--show-result] --dap` on the process's stdin/stdout with the real
+/// engine. `Err` is the message for `propertee2: --dap: <message>` (exit 1).
+pub fn serve_stdio(stack_size: usize, options: DapOptions) -> Result<(), String> {
+    let dap = Dap::with_options(std::io::stdout(), Arc::new(EngineBackend), stack_size, options);
     dap.run(std::io::BufReader::new(std::io::stdin()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Java `ShellOutput.flush`'s look-back: a character whose lead byte is within the last three
+    /// and whose bytes are not all there waits; anything else goes out, malformed bytes included
+    /// (decoded as Java decodes them).
+    #[test]
+    fn a_character_still_missing_bytes_waits() {
+        assert_eq!(complete_utf8(b""), 0);
+        assert_eq!(complete_utf8(b"ab\n"), 3);
+        assert_eq!(complete_utf8("a한".as_bytes()), 4);
+        assert_eq!(complete_utf8(&"a한".as_bytes()[..3]), 1);
+        assert_eq!(complete_utf8(&"a한".as_bytes()[..2]), 1);
+        assert_eq!(complete_utf8("é".as_bytes()), 2);
+        assert_eq!(complete_utf8(&"xé".as_bytes()[..2]), 1);
+        assert_eq!(complete_utf8("😀".as_bytes()), 4);
+        assert_eq!(complete_utf8(&"x😀".as_bytes()[..4]), 1);
+        assert_eq!(complete_utf8(&"😀".as_bytes()[..1]), 0);
+        // a lead byte that is not one, or one further back than three: nothing waits for it
+        assert_eq!(complete_utf8(b"a\xff"), 1);
+        assert_eq!(complete_utf8(b"a\xf0\x9f\x98\x80\x80"), 6);
+        assert_eq!(complete_utf8(b"a\x80\x80\x80"), 4);
+    }
+
+    /// Each flush is one `stderr` output event of what is complete; the rest waits for the next.
+    #[test]
+    fn shell_output_flushes_complete_characters_as_events() {
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        struct Recorder(Arc<Mutex<Vec<u8>>>);
+        impl Write for Recorder {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                lock(&self.0).extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let wire = Arc::new(Wire::new(Recorder(sent.clone())));
+        let mut shell = ShellOutput { wire, pending: Vec::new() };
+        let bytes = "한글\n".as_bytes();
+        shell.write_all(&bytes[..4]).unwrap();
+        shell.flush().unwrap();
+        shell.write_all(&bytes[4..]).unwrap();
+        shell.flush().unwrap();
+        shell.flush().unwrap(); // nothing waits: no event
+        let text = String::from_utf8(lock(&sent).clone()).unwrap();
+        let outputs: Vec<&str> = text.match_indices(r#""output":""#).map(|(i, m)| &text[i + m.len()..]).collect();
+        assert_eq!(outputs.len(), 2, "{text}");
+        assert!(outputs[0].starts_with("한\""), "{text}");
+        assert!(outputs[1].starts_with("글\\n\""), "{text}");
+        assert!(text.contains(r#""category":"stderr""#));
+    }
 }

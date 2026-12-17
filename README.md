@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.56.0 (HEAD `fb7d54a`), implementing the language specification **v0.42.0** (the
+Release 0.58.0 (HEAD `8c31a6f`), implementing the language specification **v0.43.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +29,25 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.7.0 (unreleased, on `main`):** this tree follows propertee2-java Release 0.58.0. Its
+0.57.0 implements specification v0.43.0, in which `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`,
+`WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument —
+`READ_FILE(path, "EUC-KR")` — and nothing is replaced on the way: a file that is not valid in its
+encoding, UTF-8 included, is an error naming the line, and text the encoding cannot hold is not
+written ([`CHANGELOG.md`](CHANGELOG.md)). This runtime knows the six encodings every runtime
+knows (UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949), with the JDK's bytes for each;
+the jar takes about a hundred more (R-HOST-14). 0.58.0 changes no language: `--show-shell` works
+under `--dap` (`stderr` output events), `--show-result` under `-i`, in the REPL and under `--dap`,
+and the REPL, its debugger and the DAP server show values as JSON (`{"test":"hello"}`, `"hello"`)
+instead of in `PRINT`'s form. Checked against the 0.58.0 jar on 2026-12-17: 191/191 fixtures
+natively and on wasm32 (382/382 checks), all 193 scripts through the CLI, 311 CLI, REPL, debugger,
+`--check`, `--show-result` and DAP scenarios, every fixture through the REPL three ways (573
+cases: `-i --show-result`, and its lines typed in with and without `--show-result`), the 126
+recorded corpora, the parser references, 1,641 tests (23 doctests); and, for the encodings against
+the 0.57.0 jar, every one- and two-byte input and every BMP character of the five tables, 83,904
+random decodings, encodings and names against the jar's `TextEncoding`, and 447 random scripts
+through both command lines (their output and the 1,765 files they left). The list below is 0.7.0's.
 
 Version **0.7.0** (2026-12-17) follows propertee2-java from Release 0.55.0 to 0.56.0
 (specification v0.41.0 to v0.42.0): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in
@@ -186,18 +205,18 @@ $ propertee2 -p '{"width": 50}' props.tee
 100
 ```
 
-`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [-i | --result-only | --show-result | --check] [script.tee] [args...]`
+`propertee2 [-p <json-object>] [--module-root <dir>] [--show-shell] [--show-result] [-i | --result-only | --check] [script.tee] [args...]`
 
 | Option | Effect |
 |---|---|
 | `-p`, `--props <json>` | host-injected properties, a JSON object: `::name` and `_PROPS` in the script |
 | `--result-only` | print only the script's result as one line of JSON (the top-level `return` value, else the final `result` global, else `{}`); `PRINT` output is discarded, stderr is kept; a runtime error goes to stderr with exit code 1, and after it the result printed is what the script's `onerror` handler returned |
-| `--show-result` | run the script as usual — its output, the `Runtime error:` line and the exit code as without the option — then print the result `--result-only` prints as the last line of stdout (Java 0.55.0). A run a runtime error ends adds nothing, unless an `onerror` handler ran: then what it returned is added. A result JSON cannot hold is refused on stderr with exit code 1. Not with `-i`, `--result-only` or `--check` |
-| `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode and the REPL |
+| `--show-result` | run the script as usual — its output, the `Runtime error:` line and the exit code as without the option — then print the result `--result-only` prints as the last line of stdout (Java 0.55.0). A run a runtime error ends adds nothing, unless an `onerror` handler ran: then what it returned is added. A result JSON cannot hold is refused on stderr with exit code 1. Since Java 0.58.0 also under `-i`, in the REPL and under `--dap`: each script the session runs (the `-i` one, `:run`, `:debug`, the one a DAP client launches) is followed by that line — in the REPL in place of the script's echo; typed input is echoed as ever. Not with `--result-only` or `--check` |
+| `--show-shell` | also write what `SHELL` commands print — their stdout and stderr, as the commands' bytes — to stderr while they run, in whole lines (the lines of commands running together in a `multi` block follow one another; a last line without a line break gets one). What `SHELL` returns and stdout are the same as without it, so `> out.txt` and `--result-only` keep working; a script that prints the value shows it twice on a terminal. Script mode, the REPL, and since Java 0.58.0 `--dap`, where it goes out as `output` events of category `stderr` |
 | `--check` | check the script without running it (Java 0.54.0 has the same option, ported from here): parse it, apply the load-time rules, and resolve and check its imports — what a run does before its first statement — then stop. Nothing is printed and the exit code is 0 when the script would run; otherwise the error the run would stop with goes to stderr, in the run's words, with exit code 1, and stdout stays empty. Errors only running finds (an unknown function, a type error) are not reported. Not with `-i` or `--result-only` |
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
-| `--dap` | Debug Adapter Protocol server on stdin/stdout; the script arrives in the `launch` request |
+| `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used |
 | `-v`, `--version` | print `propertee2 0.7.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
@@ -225,12 +244,13 @@ line) is refused before its first statement runs, with the same kind of line.
 
 ```sh
 $ echo 'FIND("abcd", "c")' | propertee2
-[ 3 ]
+[3]
 ```
 
 Globals and functions persist between inputs; an unclosed block continues on the next line
-(`...>`), a blank line abandons it, and the value of a trailing bare expression is echoed (`{}`
-is not). Commands: `:help`, `:load <file>` (load without running), `:run [file]`,
+(`...>`), a blank line abandons it, and the value of a trailing bare expression is echoed as JSON
+— `{"test":"hello"}`, `"hello"`, as a script writes it (Java 0.58.0; until then in `PRINT`'s
+form, `{ "test": 'hello' }`); `{}` is not echoed. Commands: `:help`, `:load <file>` (load without running), `:run [file]`,
 `:debug [file]` (pause at the first statement), `:list [file]`, `:b [line]` / `:bd [line]`
 (breakpoints), `:exit` / `:quit` (or Ctrl-D). Prompts and the banner appear only when stdin and
 stdout are terminals.
@@ -239,7 +259,8 @@ A `debug` statement or a breakpoint opens the `debug>` console in the paused sco
 is evaluated there (locals and globals can be read and assigned); `:c` continue, `:n` step over,
 `:s` step into, `:r` step out, `:w` call stack and position, `:l` / `:list` the paused line with
 the five lines before and after it (`>` marks it, `*` a breakpoint; `:list all` the whole source),
-`:vars`, `:globals`, `:b`/`:bd`, `:q` abort the run (the REPL session keeps its state). The source
+`:vars`, `:globals`, `:b`/`:bd`, `:q` abort the run (the REPL session keeps its state); values
+are shown as JSON there too, and in the DAP server's variables and `evaluate` results. The source
 `:list` shows is the one the paused statement is in — the script, an imported module, or the input
 a function was typed in — as it was when it was read. `propertee2 -i script.tee` runs a script
 with the debugger live, then stays in the REPL.
@@ -259,6 +280,9 @@ With `propertee2` on `PATH` the defaults (`"propertee2"`, `[]`) already select i
 settings point at the jar (`"java"` with `["-jar", "…/propertee2.jar"]`), replace the command and
 reset the arguments to `[]`. A `launch.json` configuration can override both with `command` and
 `commandArgs`; `program`, `props` (the `-p` properties) and `args` (`_ARGS`) work as with the jar.
+`--show-shell` and `--show-result` go into `propertee.runtime.args` and then apply to Run and to
+Debug alike (`["--show-shell", "--show-result"]`): the DAP server reads them from its command
+line, as the jar does since 0.58.0.
 
 ### Environment variables
 
@@ -413,7 +437,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 
 ```sh
 cargo test --workspace                                                # every crate (1,599 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 190 fixtures: real and virtual clock, poll budgets 1-16
+cargo test -p propertee-core --test conformance                       # the 191 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -440,7 +464,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 190 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 191 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both
@@ -461,6 +485,10 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
 - **The default platform has no HTTPS**: `https://` gives
   `HTTP request failed: https is not supported by the default platform`; an embedder supplies its
   own `PlatformProvider`, and the wasm engine uses `fetch` (R-HOST-1).
+- **Six file encodings.** The text file built-ins know the six encodings the spec requires of
+  every runtime (UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949, under the JDK's names
+  and aliases); the jar takes every ASCII-compatible charset of its JDK (`Shift_JIS`, `GBK`,
+  `Big5`, `ISO-8859-15`, …), for which this runtime gives `unsupported encoding` (R-HOST-14).
 - **The wasm engine reaches the outside only through host requests** (files, `ENV`, HTTP,
   externals, debugger), with `fetch`'s own limits on HTTP (R-WASM-1, R-WASM-2).
 - **Where the jar crashes** with an uncaught JVM exception (a stack overflow, an invalid path, out

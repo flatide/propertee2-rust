@@ -1,0 +1,57 @@
+true 18
+true 23
+true
+true true
+true true
+[ '한글 ABC', '둘째 줄' ]
+[ '둘째 줄' ]
+[ '한글 ABC' ]
+READ_LINES start must be a positive integer
+1 한글 ABC
+2 둘째 줄
+2 둘째 줄 true
+true true
+true 23
+[ '한글 ABC', '둘째 줄' ] [ '한글 ABC', '둘째 줄' ]
+READ_FILE() cannot read '<dir>/k.txt': line 1 is not valid UTF-8
+READ_FILE() cannot read '<dir>/k.txt': line 1 is not valid UTF-8
+READ_LINES() cannot read '<dir>/k.txt': line 1 is not valid UTF-8
+READ_FILE() cannot read '<dir>/k.txt': line 1 is not valid US-ASCII
+READ_LINES() cannot read '<dir>/k.txt': line 2 is not valid ascii
+READ_FILE() cannot read '<dir>/u.txt': line 1 is not valid EUC-KR
+READ_LINES() cannot read '<dir>/u.txt': line 1 is not valid CP949
+READ_FILE() cannot read '<dir>/mixed.txt': line 3 is not valid UTF-8
+READ_LINES() cannot read '<dir>/mixed.txt': line 3 is not valid UTF-8
+[ 'one', 'two' ]
+READ_LINES() cannot read '<dir>/mixed.txt': line 3 is not valid UTF-8
+[ 'four' ]
+[ 'one', 'two', '셋', 'four' ]
+READ_LINES() cannot read '<dir>/mixed.txt': line 3 is not valid US-ASCII
+18 ÇÑ±Û
+true 18
+true
+true 7
+café €5 7
+WRITE_FILE() cannot write '<dir>/w.txt': '€' (U+20AC) is not in ISO-8859-1
+WRITE_FILE() cannot write '<dir>/w.txt': 'é' (U+00E9) is not in ASCII
+7
+WRITE_FILE() cannot write '<dir>/new.txt': '한' (U+D55C) is not in ISO-8859-1 false
+WRITE_FILE() cannot write '<dir>/h.txt': '똠' (U+B620) is not in EUC-KR false
+true 8
+READ_FILE() cannot read '<dir>/h.txt': line 1 is not valid EUC-KR
+똠방각하
+true 6
+true [ '가', '나', '다' ]
+APPEND_FILE() cannot write '<dir>/l.txt': '😀' (U+1F600) is not in EUC-KR 9
+WRITE_LINES() cannot write '<dir>/l.txt': 'ü' (U+00FC) is not in EUC-KR 9
+[ '가', '나', '다', '라' ] 4
+6 [ 'hi' ] 2
+[ 'ï»¿hi' ] 5
+홍길동
+READ_JSON_FILE() cannot read '<dir>/j.json': line 1 is not valid UTF-8
+READ_FILE() unsupported encoding 'UTF-16'
+READ_LINES() unsupported encoding 'UTF-16LE'
+WRITE_FILE() unsupported encoding 'UTF-32'
+WRITE_LINES() unsupported encoding 'no-such-encoding'
+APPEND_FILE() unsupported encoding ''
+false
