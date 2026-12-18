@@ -217,9 +217,11 @@ pub type FailureReporter = Arc<dyn Fn(&TeeError) + Send + Sync>;
 
 /// Names the interpreter dispatches itself, not through the builtin catalog: `PRINT`/`PRINTF`
 /// write to the output sink, `SLEEP` suspends, `FAIL`/`UNWRAP` raise errors at the call site's
-/// position, and `STOP_THREAD`/`KILL_THREAD` end threads of the caller's `multi` block (spec
-/// v0.39.0). Externals cannot replace them.
-pub const INTERPRETER_DISPATCHED_NAMES: [&str; 7] = ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD"];
+/// position, `STOP_THREAD`/`KILL_THREAD` end threads of the caller's `multi` block (spec
+/// v0.39.0), and `PROGRESS` gives the calling thread's progress (spec v0.45.0). Externals cannot
+/// replace them.
+pub const INTERPRETER_DISPATCHED_NAMES: [&str; 8] =
+    ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD", "PROGRESS"];
 
 /// The default stack of the dedicated thread the blocking entry points run on (64 MiB).
 pub const DEFAULT_STACK_SIZE: usize = 64 * 1024 * 1024;
@@ -264,7 +266,7 @@ pub const DEFAULT_MAX_CALL_DEPTH: u32 = MAX_CALL_DEPTH;
 pub fn require_replaceable_name(name: &str) -> Result<(), String> {
     if INTERPRETER_DISPATCHED_NAMES.contains(&name) {
         return Err(format!(
-            "Cannot register an external function named '{name}': interpreter-dispatched names (PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD, KILL_THREAD) cannot be replaced"
+            "Cannot register an external function named '{name}': interpreter-dispatched names (PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD, KILL_THREAD, PROGRESS) cannot be replaced"
         ));
     }
     Ok(())
@@ -283,7 +285,8 @@ pub fn require_replaceable_name(name: &str) -> Result<(), String> {
 /// in the order their `multi` blocks announce them, each block's in spawn order (0 is the main
 /// thread). The same id is [`DebugFrame::thread_id`] at a break in the worker and `id` in the
 /// thread information a monitor sees (spec v0.21.0). There is no thread observer: Java's
-/// (`Interpreter.ThreadObserver`) serves the v1 façade, which is not ported.
+/// (`Interpreter.ThreadObserver`, which also hears every `PROGRESS` — spec v0.45.0) serves the
+/// v1 façade, which is not ported.
 #[derive(Clone)]
 pub struct ThreadStopHandle {
     interp: Weak<Interp>,
@@ -545,7 +548,8 @@ impl Engine {
     ///     .unwrap();
     /// let src = "r = GREET(\"tee\")\nPRINT(r.ok, r.value)\nPRINT(GREET(1).value)";
     /// assert_eq!(engine.run(src, &Obj::new()).unwrap(), "true hello, tee\nGREET needs a name\n");
-    /// // the interpreter dispatches PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD and KILL_THREAD itself
+    /// // the interpreter dispatches PRINT, PRINTF, SLEEP, FAIL, UNWRAP, STOP_THREAD, KILL_THREAD and
+    /// // PROGRESS itself
     /// assert!(engine.register_external("PRINT", |_| Ok(Value::Null)).is_err());
     /// ```
     pub fn register_external<F>(&mut self, name: &str, f: F) -> Result<&mut Self, String>

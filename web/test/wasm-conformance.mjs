@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wasm conformance harness: the 191 fixtures of crates/propertee-core/tests/fixtures run through
+// Wasm conformance harness: the 192 fixtures of crates/propertee-core/tests/fixtures run through
 // web/propertee.js + propertee.wasm in Node, compared byte for byte with `.expected` — the same
 // files and host injections as crates/propertee-core/tests/conformance.rs (`engine_for`), with
 // file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util.
@@ -121,6 +121,8 @@ const FIXTURE_LIST = [
     '196_list_dir_patterns',
     // spec v0.43.0: text files in an encoding other than UTF-8 (host-injected testDir)
     '197_file_encodings',
+    // spec v0.45.0: PROGRESS — a thread's progress, read by its block's monitor
+    '198_progress',
 ];
 
 /** Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property. */
@@ -488,8 +490,8 @@ const SMOKE = {
         eq(again.ok, outcome.ok, 'second run behaves the same');
     },
 
-    'all 191 fixtures are listed': async () => {
-        eq(FIXTURE_LIST.length, 191, 'count');
+    'all 192 fixtures are listed': async () => {
+        eq(FIXTURE_LIST.length, 192, 'count');
         const onDisk = fs.readdirSync(FIXTURES).filter(f => f.endsWith('.tee')).map(f => f.slice(0, -4)).sort();
         eq(onDisk, [...FIXTURE_LIST].sort(), 'directory vs list');
         for (const name of FIXTURE_LIST) assert(fs.existsSync(path.join(FIXTURES, `${name}.expected`)), `${name}.expected`);

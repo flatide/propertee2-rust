@@ -33,6 +33,13 @@
 //! worker gets stays. A worker that raises the stop ends with the entry `{status: "stopped", ok:
 //! false, value}`: what its function's `onstop` block returned (see `call.rs`), else the stop's
 //! message; nothing is reported.
+//!
+//! A thread's progress (spec v0.45.0; Java `doProgress`): `PROGRESS(value)` keeps a copy of the
+//! value in the slot of the thread it is the progress of, in place of the one before — a worker's
+//! own; in a monitor body the slot of the thread that runs the block, read on that thread when the
+//! block starts, so a monitor inside a monitor gives the same thread's; on the main thread none,
+//! and the value is kept nowhere. The monitor's capture copies a worker's into its thread
+//! information as `progress`, `{}` until the worker has given one.
 
 use super::context::{put, ExecContext, Mode};
 use super::eval::int_literal;
@@ -312,6 +319,9 @@ impl Interp {
                 interval: plan.interval,
                 result_var: plan.result_var.map(|v| v.name.clone()),
                 module: plan.enclosing_module,
+                // a PROGRESS in the monitor body is the progress of the thread that runs this
+                // block (spec v0.45.0) — read here, on that thread
+                progress_owner: cx.progress_slot.clone(),
             };
             cx.coop.spawn("monitor", move |coop| Box::pin(watchdog.run(coop)));
         }
@@ -393,6 +403,25 @@ impl Interp {
         }
         Ok(Value::empty_object())
     }
+
+    /// `PROGRESS(value)` (spec v0.45.0, Java `doProgress`): how far the calling thread has come.
+    /// The value is kept, as a copy, in place of the one before: a worker's is read by its
+    /// block's monitor in the thread information; in a monitor body it is the progress of the
+    /// thread that runs the block, which the watchdog watches for; the main thread's is kept
+    /// nowhere (Java gives it to the façade's thread observer only, which is not ported). Exactly
+    /// one argument; returns `{}`.
+    pub(crate) fn do_progress(&self, cx: &ExecContext, args: Vec<Value>, span: &Span) -> R<Value> {
+        let mut args = args.into_iter();
+        let (Some(value), None) = (args.next(), args.next()) else {
+            return Err(cx.err("PROGRESS() requires a value argument", span));
+        };
+        // the copy is made on every thread, the main thread's included (Java)
+        let value = value.into_copy().map_err(|e| cx.at(e.into(), span))?;
+        if let Some(slot) = &cx.progress_slot {
+            slot.set_progress(value);
+        }
+        Ok(Value::empty_object())
+    }
 }
 
 /// The workers not yet admitted, in spawn order (Java `nextToAdmit` over `pending`).
@@ -450,11 +479,16 @@ struct Slot {
     stop_value: Option<Value>,
     /// The stop's message (spec v0.40.0): the reason the first stop gave, or who asked for it.
     stop_message: Option<String>,
+    /// What `PROGRESS` last gave for it (spec v0.45.0); `None` until it has. Kept once it has
+    /// ended, for the monitor's final iteration.
+    progress: Option<Value>,
     /// The `multi` blocks it is running.
     nested: Vec<Arc<MultiRun>>,
 }
 
-/// A worker's place in its block, held by its [`ExecContext`] (Java `ExecContext.slot`).
+/// A worker's place in its block, held by its [`ExecContext`] (Java `ExecContext.slot`) — and,
+/// as the slot its `PROGRESS` gives, by the monitor of a block it runs (Java `progressSlot`).
+#[derive(Clone)]
 pub(crate) struct WorkerSlot {
     run: Arc<MultiRun>,
     index: usize,
@@ -486,6 +520,11 @@ impl WorkerSlot {
     /// The stop's message, once a stop has been asked for (spec v0.40.0).
     pub(crate) fn stop_message(&self) -> Option<String> {
         lock(&self.run.slots[self.index]).stop_message.clone()
+    }
+
+    /// `PROGRESS` gave `value` for the worker (spec v0.45.0): it replaces the one before.
+    pub(crate) fn set_progress(&self, value: Value) {
+        lock(&self.run.slots[self.index]).progress = Some(value);
     }
 
     /// Register `inner`, a block this worker runs, until the returned guard is dropped: a stop
@@ -687,20 +726,22 @@ impl MultiRun {
 
     /// Java `monitorCollection`: the watchdog's capture — a deep copy of the collection whose
     /// entries stay genuine Results, each copied entry's `value` replaced by the worker's thread
-    /// information when the multi projects it (the live collection is never touched).
+    /// information when the multi projects it (the live collection is never touched), the
+    /// worker's progress included (spec v0.45.0).
     fn monitor_collection(&self) -> Result<Obj, TeeError> {
         let snapshot = lock(&self.collection).clone();
         let capture = snapshot.deep_copy()?;
         let Some(observations) = &self.observations else {
             return Ok(capture);
         };
-        for (key, observation) in self.keys.iter().zip(observations) {
+        for ((key, observation), slot) in self.keys.iter().zip(observations).zip(&self.slots) {
             let Some(Value::Object(entry)) = capture.get(key) else {
                 continue;
             };
             let (status, return_value) = (entry.get("status"), entry.get("value").unwrap_or(Value::Null));
             let state = status.map(|s| status_text(&s)).unwrap_or_else(|| "null".to_string());
-            entry.put("value", observation.monitor_value(&state, return_value)?);
+            let progress = lock(slot).progress.clone();
+            entry.put("value", observation.monitor_value(&state, progress, return_value)?);
         }
         Ok(capture)
     }
@@ -728,6 +769,11 @@ struct Watchdog {
     interval: i64,
     result_var: Option<String>,
     module: Option<Arc<ModuleInstance>>,
+    /// Whose progress a `PROGRESS` in the monitor body gives (spec v0.45.0, Java
+    /// `progressOwner`): the progress slot of the context that runs the block — a worker's own;
+    /// in a monitor body that monitor's, so a monitor inside a monitor gives the same thread's;
+    /// `None` on the main thread.
+    progress_owner: Option<WorkerSlot>,
 }
 
 impl Watchdog {
@@ -778,6 +824,7 @@ impl Watchdog {
             Arc::clone(&run.entry_source_id),
             run.depth,
             Arc::clone(run),
+            self.progress_owner.clone(),
         );
         let mut scope = Obj::new();
         if let Some(name) = &self.result_var {
@@ -850,7 +897,8 @@ pub(crate) fn future_sizes(interp: &Arc<Interp>, cx: &mut ExecContext, s: &Stmt)
     });
     let pending = Pending { key: String::new(), func_name: String::new(), module: None, args: Vec::new(), call_span: s.span.clone() };
     out.push(("worker fiber", std::mem::size_of_val(&Arc::clone(&run).worker(cx.coop.clone(), 0, pending))));
-    let watchdog = Watchdog { run, monitor: Arc::clone(m), interval: 1, result_var: None, module: None };
+    let watchdog =
+        Watchdog { run, monitor: Arc::clone(m), interval: 1, result_var: None, module: None, progress_owner: None };
     out.push(("monitor tick", std::mem::size_of_val(&watchdog.tick(&cx.coop))));
     out.push(("monitor fiber", std::mem::size_of_val(&watchdog.run(cx.coop.clone()))));
     out

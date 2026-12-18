@@ -4,7 +4,8 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.59.0 (HEAD `9067cf2`), implementing the language specification **v0.44.0** (the
+Release 0.59.0 (HEAD `9067cf2`), implementing the language specification **v0.45.0** — its
+`PROGRESS` as propertee2-java's working tree has it, ahead of that runtime's release (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +30,22 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.9.0 (unreleased, on `main`):** this tree follows specification v0.45.0, in which a
+thread can say how far it has come. `PROGRESS(value)` keeps any value as the progress of the
+thread that calls it, and a `multi` block's monitor reads a worker's as `progress`, a new field of
+the thread information after `state` (`{}` until the worker gives one); in a monitor body it is
+the progress of the thread that runs the block, and outside a `multi` block the main thread's,
+which no monitor reads ([`CHANGELOG.md`](CHANGELOG.md)). A monitor that prints, compares or loops
+over a whole thread-information object meets the new field. Java also tells its v1 façade's
+thread observer of every call; the façade is not ported, so no Rust host reads a thread's
+progress. The specification and propertee2-java make the change in their working trees, not yet
+committed; checked on 2026-12-18 against a jar built from Java's: 192/192 fixtures natively and on
+wasm32, all 194 scripts through the CLI, the 311 CLI, REPL, debugger, `--check`, `--show-result`
+and DAP scenarios, the 126 recorded corpora, the parser references, 1,645 tests, and 22 scripts
+written for `PROGRESS` (every kind of value, its copies, its errors, stopped, killed and waiting
+workers, nested monitors, modules) through both command lines and, with fixture 198, three ways
+through the REPL (69 cases). The list below is 0.9.0's.
 
 Version **0.9.0** (2026-12-18) follows propertee2-java Release 0.59.0 (specification v0.43.0 to
 v0.44.0), in which the file encodings are a closed list: the six encodings of 0.8.0, taken only
@@ -447,8 +464,8 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,599 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 191 fixtures: real and virtual clock, poll budgets 1-16
+cargo test --workspace                                                # every crate (1,645 tests, 4 ignored)
+cargo test -p propertee-core --test conformance                       # the 192 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -475,7 +492,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 191 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 192 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both

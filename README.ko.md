@@ -4,7 +4,7 @@
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
 [`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.59.0(HEAD `9067cf2`)을 옮긴 것으로,
-언어 명세 **v0.44.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+언어 명세 **v0.45.0**을 구현한다 — `PROGRESS`는 그 런타임의 릴리스보다 앞서 propertee2-java 작업 사본대로다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,18 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.9.0 뒤(릴리스 전, `main`):** 이 트리는 명세 v0.45.0을 따른다: 스레드가 어디까지 했는지 알릴 수 있다.
+`PROGRESS(value)`는 어떤 값이든 부른 스레드의 진행 상황으로 보관하고, `multi` 블록의 monitor는 워커의 것을 스레드
+정보의 새 필드 `progress`(`state` 뒤, 워커가 주기 전에는 `{}`)로 읽는다. monitor 본문에서는 그 블록을 실행하는
+스레드의 진행 상황이고, `multi` 밖에서는 메인 스레드의 것이며 그것을 읽는 monitor는 없다
+([`CHANGELOG.md`](CHANGELOG.md)). 스레드 정보 객체를 통째로 찍거나 비교하거나 키를 도는 monitor는 새 필드를
+만난다. Java는 모든 호출을 v1 façade의 스레드 관찰자에게도 알리는데, façade는 옮기지 않았으므로 Rust 호스트는
+스레드의 진행 상황을 읽지 못한다. 명세와 propertee2-java는 이 변경을 작업 사본에서 하고 있고 아직 커밋 전이다.
+2026-12-18에 Java 작업 사본으로 빌드한 jar와 비교했다: fixture 192/192(네이티브와 wasm32), CLI로 스크립트 194개 전부,
+CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오 311개, 기록 말뭉치 126개, 파서 참조, 테스트 1,645개,
+`PROGRESS`를 위해 쓴 스크립트 22개(값의 종류, 사본, 에러, 멈춘·kill된·기다리던 워커, 중첩된 monitor, 모듈)를 두
+CLI로, 그리고 fixture 198과 함께 REPL로 세 가지 방식(69건). 아래 목록은 0.9.0의 것이다.
 
 **0.9.0**(2026-12-18). propertee2-java Release 0.59.0(명세 v0.43.0에서 v0.44.0으로)을 따르는 판이다: 파일
 인코딩은 닫힌 목록이다 — 0.8.0의 여섯 인코딩을 명세 표의 이름 열한 개(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`,
@@ -385,8 +397,8 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,599개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 191개: 실시간·가상 시계, poll 예산 1-16
+cargo test --workspace                                                # 모든 crate (테스트 1,645개, ignore 4개)
+cargo test -p propertee-core --test conformance                       # fixture 192개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -410,7 +422,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 191개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 192개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

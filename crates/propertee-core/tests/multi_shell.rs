@@ -274,8 +274,9 @@ fn scripted(src: &str) -> String {
     run(&e, src)
 }
 
-/// A worker that never calls SHELL projects `shell: {}`; one that did shows the task's metadata,
-/// the last line of its output and whether it changed since the previous capture.
+/// A worker that never calls SHELL projects `shell: {}` (and, giving no `PROGRESS`, `progress: {}`
+/// — spec v0.45.0); one that did shows the task's metadata, the last line of its output and
+/// whether it changed since the previous capture.
 #[test]
 fn projection_shape_and_one_line_tail() {
     let out = scripted(
@@ -283,7 +284,7 @@ fn projection_shape_and_one_line_tail() {
     );
     assert_eq!(
         out,
-        "{ \"id\": 1, \"key\": 'q', \"functionName\": 'quiet', \"state\": 'done', \"returnValue\": 5, \"shell\": {} }\nfalse t1 77 completed 0 \"last\" true true a\nb\nlast\n5 a\nb\nlast\n"
+        "{ \"id\": 1, \"key\": 'q', \"functionName\": 'quiet', \"state\": 'done', \"progress\": {}, \"returnValue\": 5, \"shell\": {} }\nfalse t1 77 completed 0 \"last\" true true a\nb\nlast\n5 a\nb\nlast\n"
     );
 }
 

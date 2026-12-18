@@ -1095,3 +1095,37 @@ CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./grad
    게이트 22개를 다시 돌렸다. `JAVA_BASELINE`을 담는 것은 wasm의 `pt_version`뿐이라 macOS 바이너리는 바이트가 그대로였고,
    두 Linux 바이너리는 바뀌었다(빈 target 디렉터리에서 다시 빌드해도 같은 바이트다). `build-linux.sh`가 이제 새 파일로
    복사하므로 macOS 바이너리는 다시 빌드한 뒤에도 바로 실행된다.
+
+## (q) 스펙 v0.45.0: 스레드의 진행 상황 `PROGRESS` (2026-12-18)
+
+사용자 요청("PROGRESS 함수 추가했으니 확인해서 반영")으로 옮겼다. 기준은 세 저장소의 **커밋 전 작업 사본**(2026-12-18
+12:41에 뜬 스냅숏): ProperTee(`fe4d11b` 위, `LANGUAGE.md` v0.45.0), propertee2-java(`9067cf2` 위, CHANGELOG `Unreleased`
+— runtime-notes는 0.60.0이라 적음; jar는 그 사본을 복사해 `./gradlew --offline :propertee-cli:fatJar`로 빌드했고 버전
+표기는 아직 0.59.0), propertee-js(`51597e2` 위, 런타임·플레이그라운드). 문법은 바뀌지 않았다.
+
+1. **옮긴 것.** `PROGRESS(value)`(값을 사본으로 앞의 것 대신 보관, `{}`를 돌려줌, 인자 하나가 아니면
+   `PROGRESS() requires a value argument`), monitor 스레드 정보의 `progress`(`state` 뒤, 주기 전에는 `{}`), monitor
+   본문의 `PROGRESS`는 블록을 실행하는 스레드의 것, `multi` 밖은 메인 스레드의 것. Java의 구조를 그대로 따랐다:
+   워커 슬롯의 `progress`(Java `Slot.progress`), 실행 문맥의 `progress_slot`(Java `progressSlot`; monitor는 블록이 시작할
+   때 그 블록을 실행하는 문맥에서 읽는다 — Java `progressOwner`), 캡처가 사본을 스레드 정보에 넣음(Java
+   `monitorValue`). `INTERPRETER_DISPATCHED_NAMES`가 여덟 개라 등록도 거부된다.
+2. **호스트 쪽은 옮기지 않는다.** Java는 모든 `PROGRESS`를 `Interpreter.ThreadObserver.progress(id, value)`(id 0은 메인
+   스레드)로 알리고, v1 façade가 그것을 `ThreadContext.progress`와 `onThreadUpdated`로 TeeBox에 넘긴다. 관찰자를 다는
+   것은 façade뿐이고(Java `Engine`에도 없다) façade는 옮기지 않으므로(D5, (i) 5와 같은 판단) Rust 호스트는 스레드의
+   진행 상황을 읽지 못하고, 메인 스레드의 것은 어디에도 남지 않는다. 스펙은 호스트가 보여 줄 수 "있다"고만 한다.
+   **사람이 정할 것:** Rust 호스트(예: floe)가 실행의 스레드와 진행 상황을 보여 줘야 하면 그때 관찰자 API(스레드의
+   생성·끝·진행 상황)를 더한다 — 그 자리는 `do_progress`다.
+3. **`SPEC_VERSION`은 0.45.0, `JAVA_BASELINE`은 0.59.0 그대로.** (p) 3과 같은 이유다: Java가 릴리스하면(0.60.0 예정)
+   `JAVA_BASELINE`을 올리고 그 jar로 다시 확인한다. `pt_version`이 스펙 버전을 담으므로 `dist/wasm`은 다시 빌드했다.
+4. **플레이그라운드.** `PROGRESS` 설명의 영문은 JS 작업 사본의 것 그대로이고(예제 출력 `running 2/3`, `running 3/3`,
+   `done 3/3`은 jar와 이 CLI로 확인), 한글은 이 저장소에서 옮겼다. 강조 목록도 JS와 같다.
+5. **깨지는 정도.** 스레드 정보 객체에 키가 하나 늘어, 그 객체를 통째로 찍거나 비교하거나 키를 도는 monitor는 출력이
+   바뀐다(ProperTee design-notes의 "mildly breaking"). 공개 상수 `INTERPRETER_DISPATCHED_NAMES`의 타입도 `[&str; 8]`이 되었다.
+   릴리스하면 마이너 판(0.10.0)이 맞다.
+6. **검증 (2026-12-18).** Java 작업 사본으로 빌드한 jar에 대고 게이트 22개가 통과했다(테스트 1,645개 debug·release,
+   fixture 192/192 네이티브와 wasm32, CLI 스크립트 194개 `SAME`, 시나리오 311개, 말뭉치 126개, 파서 참조). 첫 실행에서는
+   스레드 정보 객체를 통째로 찍는 `tests/multi_shell.rs`의 테스트 하나가 옛 모양을 기대해 실패했고, 기대값에
+   `"progress": {}`를 넣었다(스펙이 말한 바로 그 경우). `PROGRESS`를 위해 쓴 스크립트 22개(값의 종류, 사본, 에러와
+   `onerror`, 멈춘·kill된·`limit`에 기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL`)가 CLI로
+   jar와 같고, fixture 198과 함께 REPL 세 방식 69건, 디버거에서 멈춘 워커가 평가한 `PROGRESS`, `--check`·`--show-result`도
+   같다.

@@ -5,6 +5,45 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows specification v0.45.0 (ProperTee's working tree, not yet committed): a thread's progress,
+`PROGRESS`. propertee2-java implements it in its working tree (on `9067cf2`, to be 0.60.0);
+`JAVA_BASELINE` stays 0.59.0 until that release. No grammar change; the conformance suite has 192
+fixtures (was 191, `198_progress` new from Java), all passing byte for byte natively and on wasm32.
+
+### Added
+
+- **`PROGRESS(value)`** (spec v0.45.0) keeps `value`, any value, as the progress of the thread
+  that calls it, in place of the one before, and returns `{}`. It takes exactly one argument
+  (`PROGRESS() requires a value argument` otherwise). It keeps a copy, so a variable changed
+  afterwards is not progress until `PROGRESS` is called again.
+- **The monitor's thread information has a `progress` field** after `state`: the value the worker
+  gave last, `{}` until it has given one, still there once the worker has ended. The object is now
+  `{id, key, functionName, state, progress, returnValue, shell}`, so a monitor that prints,
+  compares or loops over a whole thread-information object meets the new field. Nothing else in a
+  script reads a worker's progress; after `multi ... end` an entry holds the worker's return value
+  as before.
+- In a monitor body `PROGRESS` is the progress of the thread that runs the block — a worker of an
+  outer block, whose monitor then reads it, or the main thread. Outside a `multi` block it is the
+  main thread's, which no monitor reads.
+- Not ported: Java also gives every `PROGRESS` to its v1 façade's thread observer
+  (`Interpreter.ThreadObserver.progress`, `ThreadContext.progress` and `onThreadUpdated`), which
+  this port does not have, so no Rust host reads a thread's progress, and the main thread's is
+  kept nowhere.
+
+### Changed
+
+- `PROGRESS` is an interpreter-dispatched name: `INTERPRETER_DISPATCHED_NAMES` has eight names
+  (`[&str; 8]`), and `Engine::register_*` refuse it as they refuse the other seven.
+- `SPEC_VERSION` is 0.45.0. `dist/wasm` is rebuilt, so the playground runs the new engine; its
+  function reference has `PROGRESS` (English from propertee-js's working tree, and Korean) and
+  highlights it.
+- Tests: fixture 198 from Java; Java's `ProgressTest` (`tests/interp_progress.rs`: an imported
+  function, a monitor inside a monitor, a block without a result variable); the registration
+  tests know the eighth name, and `tests/multi_shell.rs`, which prints a whole
+  thread-information object, expects its `"progress": {}`. The parser reference of 198 was made,
+  and the stored bundles regenerated, with a jar built from Java's working tree (the
+  `adversarial` sample changed with the fixtures it samples).
+
 ## [0.9.0] - 2026-12-18
 
 Follows `propertee2-java` Release 0.59.0 (`9067cf2`), which implements the language

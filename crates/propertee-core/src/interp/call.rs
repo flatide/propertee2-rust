@@ -2,8 +2,8 @@
 //! `callUser`, `callUserInContext`, `runOnStop`, `doPrint`, `doSleep`, `doFail`, `doUnwrap`).
 //!
 //! Dispatch order (Java `invokeNamed`): ignored function → script function (module-aware) →
-//! `PRINT`/`PRINTF`/`SLEEP`/`FAIL`/`UNWRAP`/`STOP_THREAD`/`KILL_THREAD` → host externals →
-//! catalog builtins → `Unknown function`. Blocking externals and `HostGated`/`Blocking` builtins run off the baton
+//! `PRINT`/`PRINTF`/`SLEEP`/`FAIL`/`UNWRAP`/`STOP_THREAD`/`KILL_THREAD`/`PROGRESS` → host
+//! externals → catalog builtins → `Unknown function`. Blocking externals and `HostGated`/`Blocking` builtins run off the baton
 //! (`CoopHandle::blocking`), `Async` ones through `CoopHandle::host`; everything else runs in
 //! place. A built-in's error carries the position of its call (spec v0.37.0; until then it had
 //! none — 67_sort_errors), `PRINT`'s and `PRINTF`'s included.
@@ -205,6 +205,8 @@ impl Interp {
             "UNWRAP" => return do_unwrap(cx, &args, span),
             // spec v0.39.0: end threads of the caller's multi block
             "STOP_THREAD" | "KILL_THREAD" => return self.do_stop_thread(cx, name, &args, span),
+            // spec v0.45.0: the calling thread's progress
+            "PROGRESS" => return self.do_progress(cx, args, span),
             _ => {}
         }
         if let Some(External::Pure(f)) = self.cfg.externals.get(name) {

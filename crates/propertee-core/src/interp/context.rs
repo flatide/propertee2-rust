@@ -115,6 +115,10 @@ pub(crate) struct ExecContext {
     /// The block whose threads `STOP_THREAD`/`KILL_THREAD` name (Java `block`): a worker's own, a
     /// monitor's; `None` on the main thread.
     pub(crate) block: Option<Arc<MultiRun>>,
+    /// Whose progress `PROGRESS` gives here (spec v0.45.0, Java `progressSlot`): a worker's own
+    /// slot; in a monitor the slot of the thread that runs the block; `None` for the main thread,
+    /// in its own code and in the monitor of a block it runs.
+    pub(crate) progress_slot: Option<WorkerSlot>,
     /// Root contexts only: where the globals go back when the context is dropped.
     writeback: Option<Arc<Mutex<GlobalsStore>>>,
 }
@@ -146,6 +150,7 @@ impl ExecContext {
             entry_source_id,
             slot: None,
             block: None,
+            progress_slot: None,
             writeback: Some(Arc::clone(store)),
         }
     }
@@ -166,6 +171,7 @@ impl ExecContext {
         slot: WorkerSlot,
     ) -> ExecContext {
         let block = Some(Arc::clone(slot.block()));
+        let progress_slot = Some(slot.clone());
         let mut cx = ExecContext {
             coop,
             mode: Mode::Worker,
@@ -184,6 +190,7 @@ impl ExecContext {
             entry_source_id,
             slot: Some(slot),
             block,
+            progress_slot,
             writeback: None,
         };
         cx.module = module.map(|m| cx.module_ref(m));
@@ -192,7 +199,10 @@ impl ExecContext {
 
     /// Java `ExecContext.monitor(...)`: one watchdog iteration over the multi-entry snapshots
     /// (the caller pushes the iteration's base frame). `depth`, as for a worker: the call depth
-    /// of the `multi` block; `block`: that block, whose workers the monitor can stop.
+    /// of the `multi` block; `block`: that block, whose workers the monitor can stop; `owner`:
+    /// the progress slot of the thread that runs the block, whose progress the monitor's
+    /// `PROGRESS` gives (spec v0.45.0).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn monitor(
         coop: CoopHandle,
         root_snapshot: Arc<Obj>,
@@ -201,6 +211,7 @@ impl ExecContext {
         entry_source_id: Arc<str>,
         depth: u32,
         block: Arc<MultiRun>,
+        owner: Option<WorkerSlot>,
     ) -> ExecContext {
         let mut cx = ExecContext {
             coop,
@@ -220,6 +231,7 @@ impl ExecContext {
             entry_source_id,
             slot: None,
             block: Some(block),
+            progress_slot: owner,
             writeback: None,
         };
         cx.module = module.map(|m| cx.module_ref(m));

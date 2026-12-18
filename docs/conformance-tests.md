@@ -5,7 +5,7 @@ fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·�
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **191쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **192쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 191개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 191개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 192개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 192개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 195개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 196개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 191개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 192개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,15 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.9.0 — 스펙 v0.44.0, Java 0.59.0을 따름; jar 0.59.0; load average 약 15–25):
+현재 결과(2026-12-18, 0.9.0 뒤의 `main` — 스펙 v0.45.0; 기준은 Java 작업 사본으로 빌드한 jar, load average 약 5–12):
+게이트 22개 모두 통과 — 네이티브 196/196(병렬 10 s, 스레드 하나 51 s), wasm 검사 384/384(1,920 run, 44 s), `tools/diff-run.sh`
+194개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과, 기록 말뭉치 126개와 파서
+참조 덤프 194개·묶음 넷이 그대로, 테스트 1,645개(debug·release). `PROGRESS`를 위해 쓴 스크립트 22개(값의 종류, 사본, 위치가
+붙은 에러와 `onerror`, 멈춘·kill된·`limit`에 기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL`)가
+CLI로 jar와 같고(jar는 세 번), fixture 198과 함께 REPL 세 방식(`--show-result -i`, 줄 입력, 줄 입력+`--show-result`) 69건도
+같다. 디버거에서 멈춘 워커가 평가한 `PROGRESS`, `--check`, `--show-result`도 jar와 같다.
+
+0.9.0 때의 결과(2026-12-18, 0.9.0 — 스펙 v0.44.0, Java 0.59.0을 따름; jar 0.59.0; load average 약 15–25):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.7 s)과
   `--test-threads=1`(50.7 s) 모두 195/195 통과(fixture 197에 다섯 줄이 늘었다). 같은 날 릴리스 전 트리에서는 11 s와
@@ -256,7 +264,7 @@ v0.11.0은 이름 해석 순서(호스트 차단 → 스크립트 함수 → 빌
 
 | fixture | 검증 내용 |
 |---|---|
-| `132_monitor_thread_info` | monitor 안에서 genuine Result의 `value`가 `{id,key,functionName,state,returnValue,shell}`로 투영되고, SHELL 호스트 필드가 없을 때 `{}`를 사용하며, `multi` 종료 뒤에는 원래 worker 반환값만 남는지 검증 |
+| `132_monitor_thread_info` | monitor 안에서 genuine Result의 `value`가 `{id,key,functionName,state,returnValue,shell}`(스펙 v0.45.0부터 `state` 뒤에 `progress` — [아래](#spec-v0450-스레드의-진행-상황-progress-198))로 투영되고, SHELL 호스트 필드가 없을 때 `{}`를 사용하며, `multi` 종료 뒤에는 원래 worker 반환값만 남는지 검증 |
 
 실제 프로세스의 bounded polling, PID/스레드 metadata 전달, 최신 출력 보존은 fixture가 아니라 Java
 `ShellTest`를 옮긴 `tests/builtins_shell.rs`·`tests/multi_shell.rs`·`tests/task_simple.rs`가 검증한다.
@@ -756,6 +764,34 @@ Rust 쪽은 `value::encoding`의 이름표를 JDK 별칭 52개와 `CP949`에서 
 `a\u017Fcii`·`lat\u0131n1` 같은, 유니코드 대소문자 변환으로만 글자가 되는 문자는 글자가 아니다). 변환표와 디코딩·인코딩은
 그대로다. Java `TextEncodingTest`의 새 `noOtherEncodingAndNoOtherNameIsTaken`을 `tests/value_encoding.rs`로 옮겼고,
 플레이그라운드의 `READ_FILE` 설명(영·한)은 propertee-js `51597e2`의 것이다. 이로써 R-HOST-14가 없어졌다.
+
+## spec v0.45.0 스레드의 진행 상황 `PROGRESS` (198)
+
+ProperTee 작업 사본(v0.45.0, 커밋 전)과 propertee2-java 작업 사본(`9067cf2` 위, CHANGELOG `Unreleased` — 0.60.0 예정)의
+묶음이다. 문법은 바뀌지 않았다. 워커는 전역을 쓸 수 없고 값은 끝날 때 오므로, monitor는 워커가 도는지와 그 `SHELL`
+명령의 마지막 줄만 볼 수 있었다. `PROGRESS(value)`는 어떤 값이든 부른 스레드의 진행 상황으로 앞의 것 대신 보관하고
+(사본으로) `{}`를 돌려준다. 인자는 정확히 하나다(아니면 `PROGRESS() requires a value argument`). monitor는 워커의 것을
+스레드 정보의 `progress`(`state` 뒤, 준 적이 없으면 `{}`, 워커가 끝난 뒤에도 남음)로 읽는다. monitor 본문의 `PROGRESS`는
+그 블록을 실행하는 스레드의 것이라 바깥 블록의 monitor에 넘어가고, `multi` 밖에서는 메인 스레드의 것이며 그것을 읽는
+monitor는 없다. `PROGRESS`는 인터프리터가 디스패치하는 이름이라 호스트 함수로 등록할 수 없다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `198_progress` | 워커의 진행 상황은 주기 전에는 `{}`, 그 뒤에는 마지막으로 준 값의 사본(나중에 바꾼 변수는 반영되지 않음); 스레드 정보의 키 순서 `id, key, functionName, state, progress, returnValue, shell`; 블록 뒤의 항목은 평소의 Result; `thread d: PROGRESS(...)`처럼 스레드의 함수 자체가 `PROGRESS`여도 됨; 인자가 없거나 둘이면 위치가 붙은 런타임 에러; monitor가 도는 워커의 진행 상황을 보고 멈춘 뒤에도 그 값을 봄; 안쪽 monitor의 `PROGRESS`가 그 블록을 실행하는 워커의 것이 되어 바깥 monitor가 읽음; `multi` 밖에서는 `{}`를 돌려줄 뿐 |
+
+Rust 쪽(`interp/multi.rs`, Java `doProgress`): 워커 슬롯(`Slot`)에 `progress`를 두고, 실행 문맥에 `progress_slot`(Java
+`progressSlot`)을 더했다 — 워커는 자기 슬롯, monitor는 블록이 시작할 때 그 블록을 실행하는 문맥에서 읽은 슬롯(그래서
+monitor 안의 monitor도 같은 스레드의 것), 메인 스레드는 없음. `PROGRESS`는 `call.rs`의 동기 디스패치에서 받아 값을 복사해
+슬롯에 두고(메인 스레드에서도 복사는 한다 — Java처럼), monitor의 캡처(`monitor_collection`)가 그 사본을 다시 복사해 스레드
+정보에 넣는다(`observation.rs`). `INTERPRETER_DISPATCHED_NAMES`는 여덟 개가 되었다. Java는 모든 `PROGRESS`를 v1 façade의
+스레드 관찰자에게도 알리지만(`Interpreter.ThreadObserver.progress`, façade의 `ThreadContext.progress`와 `onThreadUpdated`) 이
+런타임에는 façade가 없어 옮기지 않았다 — Rust 호스트는 스레드의 진행 상황을 읽지 못하고, 메인 스레드의 것은 어디에도
+남지 않는다(Java `FacadeTest.progressReachesTheHostListener`도 옮길 대상이 없다). 테스트: Java `ProgressTest`를 옮긴
+`tests/interp_progress.rs`(import한 함수, monitor 안의 monitor, 결과 변수 없는 블록), 등록 거부 목록(`tests/interp_interpreter.rs`,
+`tests/builtins_test.rs`); 스레드 정보를 통째로 찍는 `tests/multi_shell.rs`의 `projection_shape_and_one_line_tail`은
+기대값에 `"progress": {}`가 더해졌다(스펙이 말하는, 객체 전체를 찍는 monitor의 경우다). 플레이그라운드의 `PROGRESS`
+설명은 영문이 propertee-js 작업 사본의 것이고 한글은 이 저장소에서 옮겼다. 파서 참조는 198의 덤프를 새로 만들고
+저장된 묶음 넷을 다시 만들었다(`adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다 — Java 작업 사본으로 빌드한 jar).
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 

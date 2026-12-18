@@ -53,14 +53,16 @@ impl WorkerShellObservation {
     }
 
     /// Java `monitorValue`: build (and consume) this worker's monitor-only value projection —
-    /// `{id, key, functionName, state, returnValue, shell}`, with copies of the return value and
-    /// of the last SHELL result.
-    pub(crate) fn monitor_value(&self, thread_state: &str, return_value: Value) -> Result<Value, TeeError> {
-        let mut info = Obj::with_capacity(6);
+    /// `{id, key, functionName, state, progress, returnValue, shell}`, with copies of the
+    /// worker's progress (spec v0.45.0; `{}` until it has given one), of the return value and of
+    /// the last SHELL result.
+    pub(crate) fn monitor_value(&self, thread_state: &str, progress: Option<Value>, return_value: Value) -> Result<Value, TeeError> {
+        let mut info = Obj::with_capacity(7);
         info.insert("id", Value::Int(i64::from(self.thread_id)));
         info.insert("key", Value::from(self.result_key.as_str()));
         info.insert("functionName", Value::from(self.function_name.as_str()));
         info.insert("state", Value::from(thread_state));
+        info.insert("progress", progress.map(|p| p.deep_copy()).transpose()?.unwrap_or_else(Value::empty_object));
         info.insert("returnValue", return_value.deep_copy()?);
         let mut s = lock(&self.slot);
         if !s.has_shell {

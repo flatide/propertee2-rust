@@ -220,10 +220,10 @@ fn host_longs_are_integers_inside_the_range() {
 }
 
 /// Spec v0.13.0: interpreter-dispatched names are a host-API error at registration time
-/// (STOP_THREAD/KILL_THREAD since v0.39.0).
+/// (STOP_THREAD/KILL_THREAD since v0.39.0, PROGRESS since v0.45.0).
 #[test]
 fn interpreter_dispatched_names_cannot_be_registered() {
-    for name in ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD"] {
+    for name in ["PRINT", "PRINTF", "SLEEP", "FAIL", "UNWRAP", "STOP_THREAD", "KILL_THREAD", "PROGRESS"] {
         let err = Engine::new().register_external(name, |_| Ok(Value::Int(1))).err().expect("rejected");
         assert!(err.contains(&format!("'{name}'")), "{err}");
     }

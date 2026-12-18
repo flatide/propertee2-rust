@@ -16,7 +16,7 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.9.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.44.0`), for an About screen or `--version`;
+  language specification it implements (`0.45.0`), for an About screen or `--version`;
   `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.59.0`).
 
 ## Adding the dependency
@@ -429,9 +429,10 @@ engine.register_external_future(
   external's (an integer outside the range becomes the nearest decimal; Infinity or NaN is a
   runtime error), and its error — or, natively, its panic — is a runtime error at the call, which
   the script's `onerror` handler sees (spec v0.37.0; Java `addRawBuiltin`).
-- The interpreter-dispatched names `PRINT`, `PRINTF`, `SLEEP`, `FAIL`, `UNWRAP`, and since spec
-  v0.39.0 `STOP_THREAD` and `KILL_THREAD` (`interp::INTERPRETER_DISPATCHED_NAMES`) cannot be
-  registered: every registration method returns `Err` for them.
+- The interpreter-dispatched names `PRINT`, `PRINTF`, `SLEEP`, `FAIL`, `UNWRAP`, since spec
+  v0.39.0 `STOP_THREAD` and `KILL_THREAD`, and since spec v0.45.0 `PROGRESS`
+  (`interp::INTERPRETER_DISPATCHED_NAMES`) cannot be registered: every registration method
+  returns `Err` for them.
 
 ## Host traits
 
@@ -543,7 +544,9 @@ the potentially blocking ones through its blocking path (off the baton natively)
   main thread (0), an unknown id or a run that is over. Workers are numbered 1, 2, … in a run (a
   session's numbers go on across its snippets) as their blocks announce them, in spawn order: the
   `thread_id` of a `DebugFrame` at a break in the worker and the `id` of the thread information a
-  monitor sees. There is no thread observer (Java's serves the v1 façade, which is not ported).
+  monitor sees. There is no thread observer (Java's serves the v1 façade, which is not ported),
+  so a host does not see a thread's `PROGRESS` either (spec v0.45.0): a script's monitor reads a
+  worker's, and the main thread's is kept nowhere.
 - **Stopping a thread (spec v0.39.0).** A host function a stopped worker is in is not interrupted:
   the worker ends when it returns, and what it returned is dropped. Code that awaits `CoopHandle`
   operations itself sees the stop as `Err(Signal::ThreadStop(StopKind))`, raised where an abort is
