@@ -1086,3 +1086,12 @@ CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./grad
    `JAVA_BASELINE`을 올리고 그 jar로 다시 확인한다. `pt_version`이 스펙 버전을 담으므로 `dist/wasm`은 다시 빌드했다.
 4. **플레이그라운드.** 인코딩은 wasm 엔진이 하므로 페이지에는 JS 작업 사본의 `READ_FILE` 설명(영·한)만 옮겼다(JS의
    `encodingOf`가 ASCII 대문자로 바꾼 것은 JS 가상 파일 시스템의 일이다).
+5. **버전 0.9.0 (2026-12-18).** 1–4를 담은 커밋(`6667af5`)을 사용자 요청("릴리스해줘")으로 0.9.0으로 릴리스했다.
+   받던 이름이 에러가 되므로 마이너 판이다. 릴리스 준비 중에 세 저장소가 커밋되었다 — ProperTee `fe4d11b`,
+   propertee2-java Release 0.59.0(`9067cf2`), propertee-js `51597e2`. ProperTee와 JS의 커밋은 00:28 스냅숏과 바이트까지
+   같고, Java는 코드·테스트·fixture가 같고 버전 표기(`build.gradle`, CHANGELOG 제목, README·runtime-notes의 버전
+   문구)만 다르며 jar는 MANIFEST만 다르다. 그래서 `JAVA_BASELINE`을 0.59.0으로 올리고(3의 "그대로"는 여기서 끝난다;
+   crate 문서 첫 줄도 "Release 0.59.0, spec v0.44.0"), `dist/`를 모두 다시 빌드한 뒤 0.59.0 jar(`dist/propertee2.jar`)로
+   게이트 22개를 다시 돌렸다. `JAVA_BASELINE`을 담는 것은 wasm의 `pt_version`뿐이라 macOS 바이너리는 바이트가 그대로였고,
+   두 Linux 바이너리는 바뀌었다(빈 target 디렉터리에서 다시 빌드해도 같은 바이트다). `build-linux.sh`가 이제 새 파일로
+   복사하므로 macOS 바이너리는 다시 빌드한 뒤에도 바로 실행된다.

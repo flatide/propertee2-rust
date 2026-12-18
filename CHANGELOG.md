@@ -5,10 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows specification v0.44.0 (ProperTee's working tree, not yet committed): the file encodings
-are a closed list. propertee2-java implements it in its working tree (to be 0.59.0);
-`JAVA_BASELINE` stays 0.58.0 until that release. No grammar change; fixture `197_file_encodings`
-grows by five lines from Java.
+## [0.9.0] - 2026-12-18
+
+Follows `propertee2-java` Release 0.59.0 (`9067cf2`), which implements the language
+specification v0.44.0 (was v0.43.0; ProperTee `fe4d11b`): the file encodings are a closed list.
+No grammar change; the conformance suite has the same 191 fixtures, `197_file_encodings` five
+lines longer from Java, all passing byte for byte natively and on wasm32. `dist/` is rebuilt: the
+two static Linux binaries, the macOS binary and the wasm engine are 0.9.0, and the playground on
+GitHub Pages runs that engine. The minor version goes up because scripts can see the change: an
+encoding name 0.8.0 took from the JDK's aliases (`l1`, `euckr`, …) is now an error.
 
 ### Changed
 
@@ -20,12 +25,11 @@ grows by five lines from Java.
   encoding is taken in any runtime now, so the difference R-HOST-14 recorded (the jar took about a
   hundred more charsets) is gone. A file in another encoding is still read and written back byte
   for byte as `ISO-8859-1`.
-- `SPEC_VERSION` is 0.44.0; `dist/wasm` is rebuilt, so the playground runs the new engine, and its
-  `READ_FILE` reference (English and Korean) lists the eleven names, from propertee-js's working
-  tree.
+- The crates are 0.9.0, `SPEC_VERSION` is 0.44.0 and `JAVA_BASELINE` 0.59.0. The playground's
+  `READ_FILE` reference (English and Korean) lists the eleven names, from propertee-js
+  `51597e2`.
 - Tests: fixture 197 from Java, Java's new `TextEncodingTest.noOtherEncodingAndNoOtherNameIsTaken`
-  (`tests/value_encoding.rs`); the parser reference of 197 regenerated with a jar built from Java's
-  working tree.
+  (`tests/value_encoding.rs`); the parser reference of 197 regenerated with the 0.59.0 jar.
 
 ### Fixed
 

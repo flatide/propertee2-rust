@@ -4,8 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.58.0 (HEAD `8c31a6f`), implementing the language specification **v0.44.0** — its closed
-list of file encodings as propertee2-java's working tree has it, ahead of that runtime's release (the
+Release 0.59.0 (HEAD `9067cf2`), implementing the language specification **v0.44.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -31,57 +30,54 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.8.0 (unreleased, on `main`):** this tree follows specification v0.44.0, in which the
-file encodings are a closed list: the six encodings, under the eleven names of the spec's table
-(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`,
-`CP949`/`MS949`), in any ASCII letter case, and nothing else in any runtime. 0.8.0 also took the
+Version **0.9.0** (2026-12-18) follows propertee2-java Release 0.59.0 (specification v0.43.0 to
+v0.44.0), in which the file encodings are a closed list: the six encodings of 0.8.0, taken only
+under the eleven names of the spec's table (`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`,
+`ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`, `CP949`/`MS949`), in any ASCII letter
+case, and nothing else in any runtime. 0.8.0 also took the
 JDK's other aliases of the six (`l1`, `euckr`, `ksc5601`, …), which are now
-`unsupported encoding`; and the difference R-HOST-14 recorded is gone, since the Java runtime no
-longer takes its JDK's other charsets ([`CHANGELOG.md`](CHANGELOG.md)). The specification and
-propertee2-java make the change in their working trees, not yet committed; checked on 2026-12-18
-against a jar built from Java's: 191/191 fixtures natively and on wasm32, all 193 scripts through
-the CLI, the 311 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios, the 126
-recorded corpora, the parser references, 1,641 tests, and 124,624 decodings, encodings and names
-against the jar's `TextEncoding` (every name and alias of every JDK charset in several letter
-cases, near misses of the eleven, 20,000 random names). The list below is 0.8.0's.
-
-Version **0.8.0** (2026-12-17) follows propertee2-java from Release 0.56.0 to 0.58.0
-(specification v0.42.0 to v0.43.0). With 0.57.0, `READ_FILE`, `READ_LINES`, `FILE_LINES`,
-`WRITE_FILE`, `WRITE_LINES` and `APPEND_FILE` take a file's encoding as their last argument —
-`READ_FILE(path, "EUC-KR")` — and nothing is replaced on the way: a file that is not valid in its
-encoding, UTF-8 included, is an error naming the line, and text the encoding cannot hold is not
-written ([`CHANGELOG.md`](CHANGELOG.md)). This runtime knows the six encodings every runtime knows
-(UTF-8, US-ASCII, ISO-8859-1, windows-1252, EUC-KR, CP949), with the JDK's bytes for each; the jar
-takes about a hundred more (R-HOST-14). 0.58.0 changes no language: `--show-shell` works under
-`--dap` (`stderr` output events), `--show-result` under `-i`, in the REPL and under `--dap`, and
-the REPL, its debugger and the DAP server show values as JSON (`{"test":"hello"}`, `"hello"`)
-instead of in `PRINT`'s form. Measured on macOS arm64 against the 0.58.0 jar on OpenJDK 25.0.4.1
-(Homebrew), on 2026-12-17:
+`unsupported encoding` — so the minor version goes up — and the difference R-HOST-14 recorded is
+gone, since the Java runtime no longer takes its JDK's other charsets
+([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against the 0.59.0 jar on OpenJDK
+25.0.4.1 (Homebrew), on 2026-12-18:
 
 - **Conformance:** 191/191 fixtures byte-exact natively (the 195 tests of `tests/conformance.rs`,
   5 repetitions, in parallel and on one thread) and on wasm32 (382/382 checks in 1,910 runs, real
   and virtual clock); through the CLI the release binary prints what the jar prints for all 193
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 193 fixture scripts and the adversarial set) are the 0.58.0 jar's
+  references (the dumps of the 193 fixture scripts and the adversarial set) are the 0.59.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
 - **Tests:** 1,641 tests pass in the workspace, 23 of them doctests (4 more are ignored), with
-  Java's `TextEncodingTest` and `FileEncodingTest` and the new cases of its `ReplTest`, `DapTest`,
-  `CliTest` and `EngineSessionTest` among them; the CLI, REPL, debugger-console, `--check`,
-  `--show-result` and DAP scenarios (311) also pass against the jar.
-- **Differential testing against Java:** every one- and two-byte input and every BMP character of
-  the five encoding tables against the JDK; 83,904 random decodings, encodings and names against
-  the 0.57.0 jar's `TextEncoding` (the names only Java knows aside, R-HOST-14); 447 random scripts
-  reading and writing files through both command lines (their output and the 1,765 files they
-  left); and every fixture through the REPL three ways (573 cases: `-i --show-result`, and its
-  lines typed in with and without `--show-result`) against the 0.58.0 jar.
+  Java's `TextEncodingTest` (its new `noOtherEncodingAndNoOtherNameIsTaken` included),
+  `FileEncodingTest`, and the cases of its `ReplTest`, `DapTest`, `CliTest` and
+  `EngineSessionTest` that 0.8.0 took over among them; the CLI, REPL, debugger-console,
+  `--check`, `--show-result` and DAP scenarios (311) also pass against the jar.
+- **Differential testing against Java:** 124,624 random decodings, encodings and names against
+  the 0.59.0 jar's `TextEncoding`, every answer the same — the names are every name and alias of every
+  JDK charset in several letter cases, near misses of the eleven (spaces, `_` for `-`, full-width
+  letters, `ſ` and `ı`) and 20,000 random ones, and the only names both take are the 167 letter
+  cases of the eleven. The tables, the file built-ins and the REPL are 0.8.0's, checked then
+  against the JDK and the 0.57.0 and 0.58.0 jars.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.1 MB (3.5 MB stripped), the static musl
   builds about 4.9 MB (x86_64) and 4.5 MB (aarch64), as `build-linux.sh` builds them;
-  `propertee.wasm` is about 1.97 MB, 687 KB with `gzip -9` (the encoding tables add about 48 KB,
+  `propertee.wasm` is about 1.97 MB, 686 KB with `gzip -9` (the encoding tables take about 48 KB,
   30 KB with gzip).
+
+Release 0.8.0 (2026-12-17) followed propertee2-java from Release 0.56.0 to 0.58.0 (specification
+v0.42.0 to v0.43.0): `READ_FILE`, `READ_LINES`, `FILE_LINES`, `WRITE_FILE`, `WRITE_LINES` and
+`APPEND_FILE` take a file's encoding as their last argument — `READ_FILE(path, "EUC-KR")` — and
+replace nothing on the way, and with 0.58.0 `--show-shell` works under `--dap`, `--show-result`
+under `-i`, in the REPL and under `--dap`, and the REPL, its debugger and the DAP server show
+values as JSON. It was checked against the 0.58.0 jar: 191/191 fixtures natively and on wasm32,
+all 193 scripts through the CLI and the `dist/` macOS binary, 311 CLI, REPL, debugger, `--check`,
+`--show-result` and DAP scenarios, 1,641 tests, every one- and two-byte input and every BMP
+character of the five encoding tables against the JDK, 83,904 random decodings, encodings and
+names against the 0.57.0 jar, 447 random scripts reading and writing files through both command
+lines, and every fixture through the REPL three ways (573 cases).
 
 Release 0.7.0 (2026-12-17) followed propertee2-java from Release 0.55.0 to 0.56.0 (specification
 v0.41.0 to v0.42.0): `LIST_DIR` and `LIST_DIR_NAMES` take several name patterns in one, separated
@@ -167,9 +163,10 @@ browser automation (both samples run, the keywords colored, the reference in Eng
 no failed request), again not a person; the 0.5.1 one changes only in that reference's text, and
 the 0.6.0 one only in the `TYPE_OF` and `JSON_PARSE` reference, both checked by the Node page
 harness; the 0.6.1 page is the 0.6.0 one with the new engine, the 0.7.0 one changes only in the
-`LIST_DIR` reference and its new sample, and the 0.8.0 one keeps its files as bytes and gains the
+`LIST_DIR` reference and its new sample, the 0.8.0 one keeps its files as bytes and gains the
 encoding argument in its File I/O reference (English and Korean) and EUC-KR lines in sample 17,
-both checked by the Node page harness too. See
+and the 0.9.0 one changes only in the `READ_FILE` reference (the eleven names), all checked by the
+Node page harness too. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -231,7 +228,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used |
-| `-v`, `--version` | print `propertee2 0.8.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.9.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

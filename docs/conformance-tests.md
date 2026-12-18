@@ -42,15 +42,23 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.8.0 뒤의 `main` — 스펙 v0.44.0; 기준은 Java 작업 사본으로 빌드한 jar, load average 약 6–10):
-게이트 22개 모두 통과 — 네이티브 195/195(병렬 11 s, 스레드 하나 52 s), wasm 검사 382/382(1,910 run, 43 s), `tools/diff-run.sh`
-193개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과, 기록 말뭉치 126개와 파서
-참조 덤프 193개·묶음 넷이 그대로, 테스트 1,641개(debug·release). jar의 `TextEncoding`에 대고 디코딩 20,000건·인코딩
-20,000건·이름 84,624건(JDK의 모든 charset 이름과 별칭을 그대로·대문자·소문자·섞어서, 열한 이름의 근접 오답 — 공백,
-`_`/`-` 바꿈, 전각, `ſ`·`ı`·`İ`·`K`(켈빈) — 와 무작위 이름 20,000개)이 모두 같았다(jar와 이 런타임 모두 받는 이름은 열한
-이름의 대소문자 변형 167건).
+현재 결과(2026-12-18, 0.9.0 — 스펙 v0.44.0, Java 0.59.0을 따름; jar 0.59.0; load average 약 15–25):
 
-현재 결과(2026-12-17, 0.8.0 — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 10–15):
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.7 s)과
+  `--test-threads=1`(50.7 s) 모두 195/195 통과(fixture 197에 다섯 줄이 늘었다). 같은 날 릴리스 전 트리에서는 11 s와
+  52 s였다.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.9.0)으로
+  검사 382/382(1,910 run, 44 s), `--smoke` 82/82.
+- CLI: `tools/diff-run.sh`가 jar 0.59.0과 release `propertee2` 0.9.0으로 `.tee` 193개(fixture 191개와 모듈 2개) 모두
+  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0), `dist/`의 macOS 바이너리로도 193개 모두 `SAME`.
+  CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과하고, 기록 말뭉치 126개와 파서
+  참조 덤프 193개·묶음 넷이 그대로다. 테스트 1,641개(debug·release).
+- 인코딩: jar의 `TextEncoding`에 대고 디코딩 20,000건·인코딩 20,000건·이름 84,624건(JDK의 모든 charset 이름과 별칭을
+  그대로·대문자·소문자·섞어서, 열한 이름의 근접 오답 — 공백, `_`/`-` 바꿈, 전각, `ſ`·`ı`·`İ`·`K`(켈빈) — 와 무작위
+  이름 20,000개)이 모두 같았다(jar와 이 런타임 모두 받는 이름은 열한 이름의 대소문자 변형 167건). 처음에는 Java 작업
+  사본으로 빌드한 jar(클래스 파일이 0.59.0 jar와 같고 MANIFEST의 버전만 다르다)와, 릴리스 때 0.59.0 jar와 다시 비교했다.
+
+0.8.0 때의 결과(2026-12-17, 0.8.0 — 스펙 v0.43.0, Java 0.58.0을 따름; jar 0.58.0; load average 약 10–15):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(11.3 s)과
   `--test-threads=1`(58.1 s) 모두 195/195 통과(fixture 197이 늘었다). 같은 날 릴리스 전 트리에서는 10.9 s와
@@ -735,19 +743,19 @@ Rust 쪽:
 
 ## spec v0.44.0 인코딩 목록을 닫음 (197)
 
-ProperTee 작업 사본(v0.44.0, 커밋 전)과 propertee2-java 작업 사본(`8c31a6f` 위, CHANGELOG `Unreleased` — 0.59.0 예정)의
-묶음이다. 문법은 바뀌지 않았고 fixture도 늘지 않았다: v0.43.0이 런타임에 맡겼던 "더 알 수도 있다"를 없애, 인코딩은
+ProperTee `fe4d11b`(v0.44.0)와 propertee2-java Release 0.59.0(`9067cf2`)의 묶음이다(구현은 커밋 전의 작업 사본을 보고
+했고, 커밋된 코드·테스트·fixture는 그 사본과 같으며 jar는 MANIFEST의 버전만 다르다). 문법은 바뀌지 않았고 fixture도 늘지 않았다: v0.43.0이 런타임에 맡겼던 "더 알 수도 있다"를 없애, 인코딩은
 여섯, 이름은 표의 열한 개(`UTF-8`/`UTF8`, `US-ASCII`/`ASCII`, `ISO-8859-1`/`LATIN1`, `windows-1252`/`CP1252`, `EUC-KR`,
 `CP949`/`MS949`)뿐이고 대소문자는 ASCII의 것이다. 그 밖의 이름은 모르는 이름과 같은 `unsupported encoding`이다.
 
 | fixture | 검증 내용 |
 |---|---|
-| `197_file_encodings` | 위 v0.43.0 절의 내용에 다섯 줄을 더했다: 다른 인코딩(`Shift_JIS`, `GBK`, `ISO-8859-15`, `windows-1251`)과 여섯의 JDK 별칭(`euckr`, `ks_c_5601-1987`, `latin-1`, `ISO8859-1`, `windows-949`, `utf_8`)이 읽기·쓰기 모두 `unsupported encoding`이고, 그 뒤에도 쓰인 파일이 없다 |
+| `197_file_encodings` | 위 v0.43.0 절의 내용에 다섯 줄을 더했다: 다른 인코딩(`Shift_JIS`, `GBK`, `ISO-8859-15`, `windows-1251`)과 여섯을 가리키는 다른 이름(`euckr`, `ks_c_5601-1987`, `latin-1`, `ISO8859-1`, `windows-949`, `utf_8` — `latin-1`과 `utf_8`은 JDK 별칭도 아니다)이 읽기·쓰기 모두 `unsupported encoding`이고, 그 뒤에도 쓰인 파일이 없다 |
 
 Rust 쪽은 `value::encoding`의 이름표를 JDK 별칭 52개와 `CP949`에서 스펙의 열한 개로 줄인 것이 전부다(Java처럼
 `a\u017Fcii`·`lat\u0131n1` 같은, 유니코드 대소문자 변환으로만 글자가 되는 문자는 글자가 아니다). 변환표와 디코딩·인코딩은
 그대로다. Java `TextEncodingTest`의 새 `noOtherEncodingAndNoOtherNameIsTaken`을 `tests/value_encoding.rs`로 옮겼고,
-플레이그라운드의 `READ_FILE` 설명(영·한)은 propertee-js 작업 사본의 것이다. 이로써 R-HOST-14가 없어졌다.
+플레이그라운드의 `READ_FILE` 설명(영·한)은 propertee-js `51597e2`의 것이다. 이로써 R-HOST-14가 없어졌다.
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -836,7 +844,7 @@ W4b와 W4b-2b에서 더한 그 밖의 회귀 테스트:
 | `src/parser/memo_tests.rs` | 프로세스 전체 풀에서 데운 예측 메모가 차가운 메모와 같은 트리·에러·결정을 낸다(R-IMPL-1) |
 | `crates/propertee-cli/tests/fd_limit.rs` | CLI가 HotSpot처럼 `RLIMIT_NOFILE` soft 한도를 올린다(R-CLI-8) |
 | `crates/propertee-cli/tests/os_errors.rs` | OS 에러 문구가 jar와 같다: 모듈 루트와 `FILE_LINES`의 `<path>: <strerror>`(ELOOP 접미사 포함), 0.2.0부터 Result를 돌려주는 파일 빌트인의 `<strerror>: <path>`(Java `FileErrors.message`) |
-| `tests/value_encoding.rs` | Java `TextEncodingTest`(0.57.0, 이름은 스펙 v0.44.0의 작업 사본대로): 이름(스펙의 열한 개를 ASCII 대소문자 무관으로, `CP949`·`MS949`는 Windows 코드 페이지, 다른 인코딩과 여섯의 JDK 별칭·공백 붙은 이름은 받지 않음, 유니코드 대소문자로만 글자가 되는 `ſ`·`ı`는 글자가 아님), 줄을 밝히는 디코딩 에러, 글자를 밝히는 인코딩 에러(짝 없는 반쪽도), ISO-8859-1의 왕복, `READ_LINES`의 창(1–7바이트씩 주는 원천, 창 밖의 줄은 보지 않음, BOM은 남김) |
+| `tests/value_encoding.rs` | Java `TextEncodingTest`(0.57.0, 이름은 0.59.0 — 스펙 v0.44.0): 이름(스펙의 열한 개를 ASCII 대소문자 무관으로, `CP949`·`MS949`는 Windows 코드 페이지, 다른 인코딩과 여섯의 JDK 별칭·공백 붙은 이름은 받지 않음, 유니코드 대소문자로만 글자가 되는 `ſ`·`ı`는 글자가 아님), 줄을 밝히는 디코딩 에러, 글자를 밝히는 인코딩 에러(짝 없는 반쪽도), ISO-8859-1의 왕복, `READ_LINES`의 창(1–7바이트씩 주는 원천, 창 밖의 줄은 보지 않음, BOM은 남김) |
 | `tests/builtins_encoding.rs` | Java `FileEncodingTest`(0.57.0)의 CLI provider 쪽: 디스크의 바이트, 실패한 쓰기는 아무것도 쓰지 않음, `FILE_LINES`의 런타임 에러, 없는 파일·디렉터리, UTF-8의 엄격한 읽기, 문자열이 아닌 인코딩, 다른 인코딩은 provider의 `read_at`·`write_bytes`로만 가고 UTF-8은 텍스트 메서드로 감; trait의 기본 `write_bytes` |
 | `src/value/encoding.rs`의 `every_short_input_and_every_character_as_the_jdk` | 다섯 인코딩의 1·2바이트 입력 전부(디코딩)와 BMP 글자 전부(인코딩)가 JDK와 같다 — `tools/encodings/GenTables.java`가 JDK에서 계산한 체크섬과 비교 |
 | `crates/propertee-cli/tests/read_limits.rs` | 크기를 모르는 원천(`/dev/zero`)의 `READ_FILE`·`READ_JSON_FILE`과 CLI의 스크립트 읽기가 Java의 배열 한계에서 `Required array size too large`로 멈춘다 — 메모리 감시 아래 실제 한계로(R-HOST-4; `READ_LINES`·HTTP 본문·콘솔·DAP 헤더는 작은 한계를 쓰는 단위 테스트) |
