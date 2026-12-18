@@ -28,23 +28,15 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.10.0 뒤(릴리스 전, `main`):** `propertee2 --dap`이 진행 보고를 받는 클라이언트(`initialize`의
-`supportsProgressReporting` — VS Code가 그렇다)에 스레드마다의 `PROGRESS`를 DAP 진행 이벤트로 보낸다 — `progressStart`,
-`progressUpdate`, `progressEnd`; `PROGRESS`를 주는 스레드마다 진행 하나, 제목은 그 키(메인 스레드는 `main`) — 그래서 DAP
-서버로 스크립트를 돌리는 편집기가 실행이 어디까지 왔는지 보여 줄 수 있다. jar는 보내지 않는다(R-DAP-6). 그리고 스레드
-관찰자는 이제 자기만의 값을 받는다: 0.10.0에서는 관찰자가 진행 값이나 끝난 워커의 값 안의 `FILE_LINES` 배열을 읽으면
-스크립트의 것도 읽혔다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-18에 0.60.0 jar와 비교했다: 게이트 22개(테스트 1,653개,
-fixture 192/192 네이티브와 wasm32, CLI로 스크립트 194개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오
-312개, 기록 말뭉치 126개, 파서 참조). 아래 목록은 0.10.0의 것이다.
-
-**0.10.0**(2026-12-18). propertee2-java Release 0.60.0(명세 v0.44.0에서 v0.45.0으로)을 따르는 판이다: 스레드가 어디까지
-했는지 알릴 수 있다. `PROGRESS(value)`는 어떤 값이든 부른 스레드의 진행 상황으로 보관하고, `multi` 블록의
-monitor는 워커의 것을 스레드 정보의 새 필드 `progress`(`state` 뒤, 워커가 주기 전에는 `{}`)로 읽는다. monitor 본문에서는
-그 블록을 실행하는 스레드의 진행 상황이고, `multi` 밖에서는 메인 스레드의 것이며 그것을 읽는 monitor는 없다
-([`CHANGELOG.md`](CHANGELOG.md)). 스레드 정보 객체를 통째로 찍거나 비교하거나 키를 도는 monitor는 새 필드를 만나므로
-마이너 판이 올랐다. 호스트는 `Engine::set_thread_observer`(Java의 `ThreadObserver` — 거기서는 v1 façade만 쓴다)로
-실행의 스레드와 그 진행 상황을, 메인 스레드의 것까지 모두 받으므로, 스크립트를 돌리는 편집기가 스레드마다 어디까지
-왔는지 보여 줄 수 있다. 2026-12-18에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.60.0 jar와 비교해 측정했다:
+**0.10.1**(2026-12-18). 0.10.0에 호스트 쪽 변경 둘을 더한 판이다. `propertee2 --dap`이 진행 보고를 받는
+클라이언트(`initialize`의 `supportsProgressReporting` — VS Code가 그렇다)에 스레드마다의 `PROGRESS`를 DAP 진행 이벤트로
+보낸다 — `progressStart`, `progressUpdate`, `progressEnd`; `PROGRESS`를 주는 스레드마다 진행 하나, 제목은 그 키(메인
+스레드는 `main`) — 그래서 DAP 서버로 스크립트를 돌리는 편집기가 실행이 어디까지 왔는지 보여 줄 수 있다. jar는 보내지
+않는다(R-DAP-6). 그리고 스레드 관찰자는 자기만의 값을 받는다: 0.10.0에서는 관찰자가 진행 값이나 끝난 워커의 값 안의
+`FILE_LINES` 배열을 읽으면 스크립트의 것도 읽혔다([`CHANGELOG.md`](CHANGELOG.md)). 언어는 0.10.0 그대로다:
+propertee2-java Release 0.60.0, 명세 v0.45.0 — `PROGRESS(value)`가 어떤 값이든 부른 스레드의 진행 상황으로 보관하고
+`multi` 블록의 monitor가 워커의 것을 스레드 정보의 새 필드 `progress`로 읽는다. 2026-12-18에 macOS arm64에서 OpenJDK
+25.0.4.1(Homebrew)의 0.60.0 jar와 비교해 측정했다:
 
 - **Conformance:** fixture 192/192가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 196개, 5회
   반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,920 run에서 검사 384/384) 모두이고, CLI로도 release
@@ -52,17 +44,26 @@ monitor는 워커의 것을 스레드 정보의 새 필드 `progress`(`state` �
   같다).
 - **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 194개와
   adversarial 묶음의 덤프)는 0.60.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,651개가 통과한다(doctest 24개 포함, 4개는 제외). Java의 `ProgressTest`와 스레드
-  관찰자의 테스트도 그 안에 있다. CLI·REPL·디버거 콘솔·`--check`·`--show-result`·DAP 시나리오(311개)는 jar에 대고 돌려도 통과한다.
-- **Java와의 차등 실행:** `PROGRESS`를 위해 쓴 스크립트 22개 — 값의 종류, 사본, 에러와 `onerror`, 멈춘·kill된·기다리던
-  워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL` — 가 두 CLI에서 jar와 같은 것을 찍고, fixture
-  198과 함께 REPL로 세 가지(69건: `-i --show-result`, 그리고 줄을 입력하며 `--show-result` 있이·없이)도 같다. 워커의
-  `debug>`에서 평가한 `PROGRESS`, `--check`, `--show-result`도 같다.
+- **테스트:** 워크스페이스의 테스트 1,653개가 통과한다(doctest 24개 포함, 4개는 제외). Java의 `ProgressTest`, 스레드
+  관찰자와 DAP 진행 이벤트의 테스트도 그 안에 있다. CLI·REPL·디버거 콘솔·`--check`·`--show-result`·DAP 시나리오(312개)는
+  jar에 대고 돌려도 통과한다 — 진행 이벤트의 테스트는 그것을 청하지 않는 클라이언트의 흐름으로.
+- **Java와의 차등 실행**(0.10.0에서; 이 판은 스크립트 모드와 REPL을 바꾸지 않는다): `PROGRESS`를 위해 쓴 스크립트
+  22개 — 값의 종류, 사본, 에러와 `onerror`, 멈춘·kill된·기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈,
+  `FILE_LINES`, `SHELL` — 가 두 CLI에서 jar와 같은 것을 찍고, fixture 198과 함께 REPL로 세 가지(69건: `-i --show-result`,
+  그리고 줄을 입력하며 `--show-result` 있이·없이)도 같다. 워커의 `debug>`에서 평가한 `PROGRESS`, `--check`,
+  `--show-result`도 같다.
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
   3.9 MB 대 66 MB다. macOS 바이너리는 약 4.1 MB(strip하면 3.5 MB), 정적 musl 빌드는 약 4.9 MB(x86_64)와
-  4.5 MB(aarch64)다(`build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.97 MB(`gzip -9` 689 KB; 인코딩 변환표가
+  4.6 MB(aarch64)다(`build-linux.sh`로 빌드한 것). `propertee.wasm`은 약 1.98 MB(`gzip -9` 689 KB; 인코딩 변환표가
   약 48 KB, gzip으로 30 KB를 차지한다).
+
+0.10.0(2026-12-18)은 propertee2-java Release 0.60.0(명세 v0.44.0에서 v0.45.0까지)을 따른 판으로, `PROGRESS(value)`가
+어떤 값이든 부른 스레드의 진행 상황으로 보관하고, `multi` 블록의 monitor가 워커의 것을 스레드 정보의 `progress`로 읽으며,
+호스트가 `Engine::set_thread_observer`로 실행의 스레드와 그 진행 상황을 받는다. 0.60.0 jar와 비교해 fixture
+192/192(네이티브와 wasm32), CLI와 `dist/`의 macOS 바이너리로 스크립트 194개, CLI·REPL·디버거·`--check`·`--show-result`·DAP
+시나리오 311개, 테스트 1,651개, `PROGRESS`를 위해 쓴 스크립트 22개를 두 CLI로, fixture 198과 함께 REPL로 세 가지(69건)
+검증했다.
 
 0.9.0(2026-12-18)은 propertee2-java Release 0.59.0(명세 v0.43.0에서 v0.44.0까지)을 따른 판으로, 파일 인코딩이 닫힌
 목록이 되었다 — 0.8.0의 여섯 인코딩을 명세 표의 이름 열한 개로만, ASCII 대소문자 무관으로 받는다 — 그래서 0.8.0이
@@ -143,7 +144,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
 요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이고, 0.7.0에서는 `LIST_DIR` 설명과 새 예제만, 0.8.0에서는 파일을 바이트로 두고 파일 I/O 설명(영·한)에 인코딩
-인자를, 예제 17에 EUC-KR 줄을 더했으며, 0.9.0에서는 `READ_FILE` 설명(이름 열한 개)만 바뀌었고, 0.10.0에서는 `PROGRESS` 설명(영·한)과 그 강조가 더해졌으며, 모두 역시 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+인자를, 예제 17에 EUC-KR 줄을 더했으며, 0.9.0에서는 `READ_FILE` 설명(이름 열한 개)만 바뀌었고, 0.10.0에서는 `PROGRESS` 설명(영·한)과 그 강조가 더해졌으며, 모두 역시 Node의 페이지 하네스로 확인했다. 0.10.1의 페이지는 0.10.0의 것에 엔진만 새것이다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -204,7 +205,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
-| `-v`, `--version` | `propertee2 0.10.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.10.1 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이

@@ -42,13 +42,20 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.10.0 뒤의 `main` — DAP 진행 이벤트와 관찰자의 사본; jar 0.60.0; load average 약 6–8):
-게이트 22개 모두 통과 — 테스트 1,653개(debug·release), 네이티브 196/196(병렬 11 s, 스레드 하나 50 s), wasm 검사
-384/384(1,920 run, 45 s), `tools/diff-run.sh` 194개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가
-jar에 대고도 통과(새 `progress_events_for_a_client_that_reports_progress`는 진행 보고를 받지 않는 클라이언트의 흐름만 jar와
-비교한다), 기록 말뭉치 126개와 파서 참조 덤프 194개·묶음 넷이 그대로.
+현재 결과(2026-12-18, 0.10.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
 
-현재 결과(2026-12-18, 0.10.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 6–10):
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.7 s)과
+  `--test-threads=1`(52.3 s) 모두 196/196 통과.
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.10.1)으로
+  검사 384/384(1,920 run, 46 s), `--smoke` 82/82.
+- CLI: `tools/diff-run.sh`가 jar 0.60.0과 release `propertee2` 0.10.1로 `.tee` 194개 모두 `SAME`, `dist/`의 macOS
+  바이너리로는 193개가 `SAME`이고 하나(`126_multi_limit_cap`)는 jar 자신의 세 번이 서로 달라(부하) 판정하지 않았다가 다시
+  돌려 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과하고(새
+  `progress_events_for_a_client_that_reports_progress`는 진행 보고를 청하지 않는 클라이언트의 흐름만 jar와 비교한다), 기록
+  말뭉치 126개와 파서 참조 덤프 194개·묶음 넷이 그대로다. 테스트 1,653개(debug·release).
+- DAP 진행 이벤트: `dist/`의 macOS 바이너리가 진행 보고를 청한 클라이언트에 `tests/dap.rs`의 기록과 같은 이벤트를 보낸다.
+
+0.10.0 때의 결과(2026-12-18, 0.10.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 6–10):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.6 s)과
   `--test-threads=1`(49.6 s) 모두 196/196 통과(fixture 198이 늘었다).

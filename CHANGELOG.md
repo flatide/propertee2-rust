@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-18
+
+0.10.0 with two changes for hosts and no language change: `propertee2 --dap` sends each thread's
+`PROGRESS` as DAP progress events to a client that reports progress, and a thread observer gets
+values of its own. `SPEC_VERSION` stays 0.45.0 and `JAVA_BASELINE` 0.60.0; the conformance suite
+is the same 192 fixtures, all passing byte for byte natively and on wasm32. `dist/` is rebuilt:
+the two static Linux binaries, the macOS binary and the wasm engine are 0.10.1, and the
+playground on GitHub Pages runs that engine. A patch version: a DAP client gets the new events
+only when it asks for progress, and a script runs as it did.
+
 ### Added
 
 - **`propertee2 --dap` sends each thread's `PROGRESS` as DAP progress events** to a client that
