@@ -30,18 +30,16 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-Version **0.10.1** (2026-12-18) is 0.10.0 with two changes for hosts. `propertee2 --dap` sends
-each thread's `PROGRESS` as DAP progress events to a client that reports progress
-(`supportsProgressReporting` in `initialize`, as VS Code does) — `progressStart`,
-`progressUpdate` and `progressEnd`, one progress for each thread that gives any, titled with its
-key (`main` for the main thread) — so an editor that runs scripts through the DAP server can show
-how far a run has come; the jar sends none (R-DAP-6). And a thread observer gets values of its
-own: in 0.10.0, an observer that read a `FILE_LINES` array in a progress or in an ended worker's
-value loaded it for the script too ([`CHANGELOG.md`](CHANGELOG.md)). The language is 0.10.0's:
-propertee2-java Release 0.60.0, specification v0.45.0, in which `PROGRESS(value)` keeps any value
-as the progress of the thread that calls it and a `multi` block's monitor reads a worker's as
-`progress`, a new field of its thread information. Measured on macOS arm64 against the 0.60.0 jar
-on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-18:
+Version **0.11.0** (2026-12-18) adds `propertee2 --lsp`, a Language Server Protocol server for
+editors: diagnostics as a document changes (what a run would be refused for, found as `--check`
+finds it, and as warnings the calls of ALL-CAPS functions the runtime does not have), semantic
+tokens, completion with the built-ins' reference in English or Korean, and signature help — so an
+editor such as flatcode can check, color and complete ProperTee as it is typed (see
+[Editors](#editors---lsp)); the jar has no such option (R-CLI-11). The core gains what the server
+is built on: `parser::pieces`, `builtin::docs` and `parser::lint`
+([`docs/embedding.md`](docs/embedding.md)). The language is 0.10.0's: propertee2-java Release
+0.60.0, specification v0.45.0. Measured on macOS arm64 against the 0.60.0 jar on OpenJDK 25.0.4.1
+(Homebrew), on 2026-12-18:
 
 - **Conformance:** 192/192 fixtures byte-exact natively (the 196 tests of `tests/conformance.rs`,
   5 repetitions, in parallel and on one thread) and on wasm32 (384/384 checks in 1,920 runs, real
@@ -50,24 +48,28 @@ on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-18:
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
   references (the dumps of the 194 fixture scripts and the adversarial set) are the 0.60.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,653 tests pass in the workspace, 24 of them doctests (4 more are ignored), with
-  Java's `ProgressTest`, the thread observer's and the DAP progress events' among them; the CLI,
-  REPL, debugger-console, `--check`, `--show-result` and DAP scenarios (312) also pass against the
-  jar — the progress events' test there on the stream of a client that does not ask for them.
-- **Differential testing against Java** (on 0.10.0, whose script mode and REPL this release does
-  not change): 22 scripts written for `PROGRESS` — every kind of value, its copies, its errors and
-  `onerror`, stopped, killed and waiting workers and `onstop`, a monitor inside a monitor, modules,
-  `FILE_LINES`, `SHELL` — print what the jar prints through both command lines, and with fixture
-  198 three ways through the REPL (69 cases: `-i --show-result`, and the lines typed in with and
-  without `--show-result`); so do a `PROGRESS` evaluated at a worker's `debug>` prompt, `--check`
-  and `--show-result`.
+- **Tests:** 1,687 tests pass in the workspace, 25 of them doctests (4 more are ignored), the
+  language server's among them, run over the built binary; the CLI, REPL, debugger-console,
+  `--check`, `--show-result` and DAP scenarios (312) also pass against the jar, whose usage text
+  is given the `--lsp` lines first.
+- **The language server:** every `.tee` file of the neighboring repositories (871), cut at random
+  points as typing leaves them — over 25,000 document versions and 228,000 requests for
+  diagnostics, semantic tokens, completion and signature help, through the release binary and the
+  macOS binary in `dist/` — gets an answer to every request, none slower than 6 ms; on all 871
+  files the server's errors are `--check`'s: the same verdict, message and position.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
-  of 3.9 MB against 66 MB; the macOS binary is about 4.1 MB (3.5 MB stripped), the static musl
-  builds about 4.9 MB (x86_64) and 4.6 MB (aarch64), as `build-linux.sh` builds them;
-  `propertee.wasm` is about 1.98 MB, 689 KB with `gzip -9` (the encoding tables take about 48 KB,
-  30 KB with gzip).
+  of 3.9 MB against 66 MB; the macOS binary is about 4.3 MB (3.7 MB stripped), the static musl
+  builds about 5.2 MB (x86_64) and 4.8 MB (aarch64), as `build-linux.sh` builds them — the
+  language server and the built-ins' reference take about 0.25 MB of each; `propertee.wasm` is
+  about 1.98 MB, 690 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+
+Release 0.10.1 (2026-12-18) was 0.10.0 with two changes for hosts: `propertee2 --dap` sends each
+thread's `PROGRESS` as DAP progress events to a client that reports progress (R-DAP-6), and a
+thread observer gets values of its own. It was checked against the 0.60.0 jar: 192/192 fixtures
+natively and on wasm32, all 194 scripts through the CLI and the `dist/` macOS binary, 312 CLI,
+REPL, debugger, `--check`, `--show-result` and DAP scenarios, and 1,653 tests.
 
 Release 0.10.0 (2026-12-18) followed propertee2-java Release 0.60.0 (specification v0.44.0 to
 v0.45.0): `PROGRESS(value)` keeps any value as the progress of the thread that calls it, a `multi`
@@ -187,7 +189,7 @@ harness; the 0.6.1 page is the 0.6.0 one with the new engine, the 0.7.0 one chan
 encoding argument in its File I/O reference (English and Korean) and EUC-KR lines in sample 17,
 the 0.9.0 one changes only in the `READ_FILE` reference (the eleven names), and the 0.10.0 one
 gains the `PROGRESS` reference (English and Korean) and its highlighting, all checked by the Node
-page harness too; the 0.10.1 page is the 0.10.0 one with the new engine. See
+page harness too; the 0.10.1 and 0.11.0 pages are the 0.10.0 one with their engines. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -250,7 +252,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
 | `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion and signature help (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
-| `-v`, `--version` | print `propertee2 0.10.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.11.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

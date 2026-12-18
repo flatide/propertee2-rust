@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
+`propertee2 --lsp`, a language server for editors, and three pieces of the core for tools that
+read scripts without running them; no language change. `SPEC_VERSION` stays 0.45.0 and
+`JAVA_BASELINE` 0.60.0; the conformance suite is the same 192 fixtures, all passing byte for byte
+natively and on wasm32. `dist/` is rebuilt: the two static Linux binaries, the macOS binary and
+the wasm engine are 0.11.0, and the playground on GitHub Pages runs that engine. A minor version:
+the CLI gains an option and the core public APIs, and scripts run as they did.
+
 ### Added
 
 - **`propertee2 --lsp`: a Language Server Protocol server for editors** (this build's own; the

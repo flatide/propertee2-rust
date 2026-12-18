@@ -42,7 +42,22 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.10.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
+현재 결과(2026-12-18, 0.11.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.3 s)과
+  `--test-threads=1`(49.7 s) 모두 196/196 통과(버전 번호를 올리기 전의, 같은 코드).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.11.0)으로
+  검사 384/384(1,920 run, 46 s), `--smoke` 83/83.
+- CLI: `tools/diff-run.sh`가 jar 0.60.0과 release `propertee2`로, 그리고 `dist/`의 macOS 바이너리(0.11.0)로 `.tee` 194개
+  모두 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과하고(jar의 사용법에는
+  `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 194개·묶음 넷이 그대로다. 테스트
+  1,687개(debug·release).
+- 언어 서버(R-CLI-11): 이웃 저장소의 `.tee` 871개를 무작위 지점에서 잘라 입력 중인 문서로 만들어, release 바이너리로
+  시드 넷(하나는 fixture만)과 `dist/`의 macOS 바이너리로 시드 하나 — 문서 판 25,000여 개, 진단·시맨틱 토큰·자동완성·
+  파라미터 안내 요청 228,000여 개 — 를 돌려 에러 0, 6 ms를 넘긴 요청 없음. 871개 모두에서 두 바이너리의 에러 진단이
+  `--check`와 판정·메시지·위치까지 같다.
+
+0.10.1 때의 결과(2026-12-18, 0.10.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.7 s)과
   `--test-threads=1`(52.3 s) 모두 196/196 통과.
@@ -975,7 +990,7 @@ Java 0.58.0(`8c31a6f`)의 디버거 쪽 CLI 테스트(Java `ReplTest`·`DapTest`
 | `crates/propertee-cli/src/dap.rs`의 단위 테스트 | Java `ShellOutput.flush`가 마지막 세 바이트 안에서 리드 바이트를 찾는 규칙(모자란 문자만 기다림, 잘못된 바이트는 그대로 보냄)과 flush 하나가 이벤트 하나 |
 | `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold_in_a_session` | R-CLI-9를 REPL과 `--dap`에서: 핸들러 값의 Infinity를 stderr(DAP는 `stderr` 이벤트)에 거절하고 세션은 계속(jar의 REPL은 죽고, DAP 스크립트 스레드는 `exited` 전에 죽음) |
 
-0.10.1 뒤에 더한 `--lsp`(R-CLI-11)의 테스트(Rust에만 있다 — `tests/lsp.rs`는 jar에 대고는 건너뛴다):
+0.11.0에서 더한 `--lsp`(R-CLI-11)의 테스트(Rust에만 있다 — `tests/lsp.rs`는 jar에 대고는 건너뛴다):
 
 | 파일 | 검증 내용 |
 |---|---|
