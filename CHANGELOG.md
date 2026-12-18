@@ -5,10 +5,16 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows specification v0.45.0 (ProperTee's working tree, not yet committed): a thread's progress,
-`PROGRESS`. propertee2-java implements it in its working tree (on `9067cf2`, to be 0.60.0);
-`JAVA_BASELINE` stays 0.59.0 until that release. No grammar change; the conformance suite has 192
-fixtures (was 191, `198_progress` new from Java), all passing byte for byte natively and on wasm32.
+## [0.10.0] - 2026-12-18
+
+Follows `propertee2-java` Release 0.60.0 (`4b424af`), which implements the language
+specification v0.45.0 (was v0.44.0; ProperTee `8eae220`): a thread's progress, `PROGRESS`. No
+grammar change; the conformance suite has 192 fixtures (was 191, `198_progress` new from Java),
+all passing byte for byte natively and on wasm32. `dist/` is rebuilt: the two static Linux
+binaries, the macOS binary and the wasm engine are 0.10.0, and the playground on GitHub Pages runs
+that engine. The minor version goes up because scripts and hosts can see the change: the
+monitor's thread information has a new field, and `INTERPRETER_DISPATCHED_NAMES` is a longer
+array. A host can now observe a run's threads and their progress (`Engine::set_thread_observer`).
 
 ### Added
 
@@ -25,23 +31,30 @@ fixtures (was 191, `198_progress` new from Java), all passing byte for byte nati
 - In a monitor body `PROGRESS` is the progress of the thread that runs the block — a worker of an
   outer block, whose monitor then reads it, or the main thread. Outside a `multi` block it is the
   main thread's, which no monitor reads.
-- Not ported: Java also gives every `PROGRESS` to its v1 façade's thread observer
-  (`Interpreter.ThreadObserver.progress`, `ThreadContext.progress` and `onThreadUpdated`), which
-  this port does not have, so no Rust host reads a thread's progress, and the main thread's is
-  kept nowhere.
+- **A host observes the threads of a run**: `Engine::set_thread_observer` takes an
+  `interp::ThreadObserver` (Java `Interpreter.ThreadObserver`, which there serves the v1 façade),
+  told of every `multi` worker as its block announces it (`created(&ThreadInfo)`: id, parent,
+  function, key — a block announces all its workers before any runs), as it ends (`ended(id,
+  &ThreadEnd)`: `Done`, `Error`, `Stopped` or `Aborted`, once), and of every `PROGRESS`
+  (`progress(id, &value)`, 0 for the main thread). So an editor or any other host can list a run's
+  threads with how far each has come, the main thread's progress included. Unlike Java's, which is
+  always given 0, the parent is the thread that runs the block.
 
 ### Changed
 
 - `PROGRESS` is an interpreter-dispatched name: `INTERPRETER_DISPATCHED_NAMES` has eight names
   (`[&str; 8]`), and `Engine::register_*` refuse it as they refuse the other seven.
-- `SPEC_VERSION` is 0.45.0. `dist/wasm` is rebuilt, so the playground runs the new engine; its
-  function reference has `PROGRESS` (English from propertee-js's working tree, and Korean) and
+- The crates are 0.10.0, `SPEC_VERSION` is 0.45.0 and `JAVA_BASELINE` 0.60.0. The playground's
+  function reference has `PROGRESS` (English from propertee-js `0f5649b`, and Korean) and
   highlights it.
 - Tests: fixture 198 from Java; Java's `ProgressTest` (`tests/interp_progress.rs`: an imported
-  function, a monitor inside a monitor, a block without a result variable); the registration
-  tests know the eighth name, and `tests/multi_shell.rs`, which prints a whole
-  thread-information object, expects its `"progress": {}`. The parser reference of 198 was made,
-  and the stored bundles regenerated, with a jar built from Java's working tree (the
+  function, a monitor inside a monitor, a block without a result variable); the observer's
+  `tests/interp_thread_observer.rs` (the scenario of Java's
+  `FacadeTest.progressReachesTheHostListener`, every way a worker ends, the parents of nested
+  blocks, an aborted run, a session's numbering); the registration tests know the eighth name,
+  and `tests/multi_shell.rs`, which prints a whole thread-information object, expects its
+  `"progress": {}`. The parser reference of 198 was made, and the stored bundles regenerated,
+  with a jar built from Java's tree before its release, whose classes the 0.60.0 jar has (the
   `adversarial` sample changed with the fixtures it samples).
 
 ## [0.9.0] - 2026-12-18

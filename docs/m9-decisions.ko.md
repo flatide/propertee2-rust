@@ -759,7 +759,7 @@ Java가 릴리스하기 전까지는 crate를 0.3.0으로 두고 CHANGELOG의 [U
 기준 작업 사본에 더해진 것이라, 처음 구현에서 빠졌다가 독립 리뷰가 찾았다. Java façade의 스레드 리스너
 (`ThreadState.STOPPED`, `ThreadObserver.stopped`)는 façade가 없어 옮기지 않았다(D5). 그래서 Rust 호스트는 스레드
 id를 디버거의 `thread_id`나 monitor의 thread information `id`로 안다. **사람이 정할 것:** Rust 호스트(예: floe)에
-스레드 표가 필요해지면 그때 관찰자 API를 더한다.
+스레드 표가 필요해지면 그때 관찰자 API를 더한다. → 2026-12-18 사용자 요청으로 더했다((q) 2).
 
 ### 6. 디버거와 스레드 멈춤
 
@@ -1109,12 +1109,21 @@ CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./grad
    워커 슬롯의 `progress`(Java `Slot.progress`), 실행 문맥의 `progress_slot`(Java `progressSlot`; monitor는 블록이 시작할
    때 그 블록을 실행하는 문맥에서 읽는다 — Java `progressOwner`), 캡처가 사본을 스레드 정보에 넣음(Java
    `monitorValue`). `INTERPRETER_DISPATCHED_NAMES`가 여덟 개라 등록도 거부된다.
-2. **호스트 쪽은 옮기지 않는다.** Java는 모든 `PROGRESS`를 `Interpreter.ThreadObserver.progress(id, value)`(id 0은 메인
-   스레드)로 알리고, v1 façade가 그것을 `ThreadContext.progress`와 `onThreadUpdated`로 TeeBox에 넘긴다. 관찰자를 다는
-   것은 façade뿐이고(Java `Engine`에도 없다) façade는 옮기지 않으므로(D5, (i) 5와 같은 판단) Rust 호스트는 스레드의
-   진행 상황을 읽지 못하고, 메인 스레드의 것은 어디에도 남지 않는다. 스펙은 호스트가 보여 줄 수 "있다"고만 한다.
-   **사람이 정할 것:** Rust 호스트(예: floe)가 실행의 스레드와 진행 상황을 보여 줘야 하면 그때 관찰자 API(스레드의
-   생성·끝·진행 상황)를 더한다 — 그 자리는 `do_progress`다.
+2. **호스트 쪽: 관찰자 API를 더했다.** Java는 모든 `PROGRESS`를 `Interpreter.ThreadObserver.progress(id, value)`(id 0은
+   메인 스레드)로 알리고, v1 façade가 그것을 `ThreadContext.progress`와 `onThreadUpdated`로 TeeBox에 넘긴다. 관찰자를
+   다는 것은 façade뿐이라(Java `Engine`에도 없다) 처음에는 옮기지 않았는데((i) 5와 같은 판단), 0.10.0 릴리스를 준비하던
+   중 사용자가 "flatcode등에서 사용할 수 있으니 추가해줘"라고 해서 옮겼다: `interp::ThreadObserver`와
+   `Engine::set_thread_observer`. 메서드는 셋이고 모두 기본으로 아무것도 하지 않는다 — `created(&ThreadInfo)`(id, parent,
+   function, key; 블록이 워커를 모두, spawn 순서로, 어느 것도 돌기 전에 알린다), `ended(id, &ThreadEnd)`(Java의
+   `completed`·`error`·`stopped`를 하나로: `Done(value)`, `Error(text)`, `Stopped(value)` — 차례 전에 멈춘 워커도 —,
+   `Aborted` — 중단과 디버거 quit; 알린 워커마다 한 번), `progress(id, &Value)`(런타임의 사본 그대로, 메인 스레드는 0).
+   부르는 자리는 Java와 같다(`run_threads`, 워커의 끝, `end_unstarted`, `do_progress`), 모두 바톤 위에서 잠금을 쥐지 않은
+   채로. Java와 다른 점 하나: `ThreadInfo.parent`는 그 블록을 실행하는 스레드(monitor 본문이면 그 블록을 실행하는
+   스레드 — `PROGRESS`가 그 스레드의 것인 것과 같다)이고 Java는 늘 0을 준다 — 중첩 블록의 키가 겹쳐도 호스트가 나무로
+   그릴 수 있게. 테스트 `tests/interp_thread_observer.rs`(Java `FacadeTest.progressReachesTheHostListener`의 시나리오, 끝나는
+   방식 전부와 부모, 중단된 실행, 세션). **남은 것(사람이 정할 것):** flatcode는 외부 런타임(`propertee2`)이 있으면 그것을
+   `--dap`으로 돌리는데, 이 API는 코어의 것이라 그 길로는 닿지 않는다 — DAP 이벤트로 내보낼지(Java DAP에는 없음)는
+   따로 정한다.
 3. **`SPEC_VERSION`은 0.45.0, `JAVA_BASELINE`은 0.59.0 그대로.** (p) 3과 같은 이유다: Java가 릴리스하면(0.60.0 예정)
    `JAVA_BASELINE`을 올리고 그 jar로 다시 확인한다. `pt_version`이 스펙 버전을 담으므로 `dist/wasm`은 다시 빌드했다.
 4. **플레이그라운드.** `PROGRESS` 설명의 영문은 JS 작업 사본의 것 그대로이고(예제 출력 `running 2/3`, `running 3/3`,
@@ -1129,3 +1138,14 @@ CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./grad
    `onerror`, 멈춘·kill된·`limit`에 기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL`)가 CLI로
    jar와 같고, fixture 198과 함께 REPL 세 방식 69건, 디버거에서 멈춘 워커가 평가한 `PROGRESS`, `--check`·`--show-result`도
    같다.
+7. **버전 0.10.0 (2026-12-18).** 반영 커밋(`7e0e535`)을 사용자 요청("릴리즈해줘")으로 0.10.0으로 릴리스했고,
+   준비하던 중 사용자 요청으로 2의 관찰자 API를 같은 릴리스(릴리스 커밋)에 더했다. 스레드 정보에 키가 늘고 공개 상수의
+   타입이 바뀌므로 마이너 판이다. 릴리스를 시작할 때 세 저장소는 아직 커밋 전이라 Java보다 앞서 릴리스하려고
+   `JAVA_BASELINE`을 0.59.0으로 둔 채 `dist/`를 빌드하고 게이트를 돌렸는데, 그 사이 세 저장소가 커밋되었다 — ProperTee
+   `8eae220`, propertee2-java Release 0.60.0(`4b424af`), propertee-js `0f5649b`. ProperTee와 JS의 커밋은 12:41 스냅숏과
+   바이트까지 같고, Java는 코드·테스트·fixture가 같고 버전 표기(`build.gradle`, CHANGELOG 제목, README·runtime-notes의 버전
+   문구)만 다르며 jar는 MANIFEST만 다르다(클래스 전부 같음). 그래서 0.9.0 때처럼 `JAVA_BASELINE`을 0.60.0으로 올리고
+   (3의 "그대로"는 여기서 끝난다; crate 문서 첫 줄도 "Release 0.60.0, spec v0.45.0"), 문서의 "작업 사본" 표현을 커밋
+   해시로 바꾸고, `dist/`를 다시 빌드한 뒤 0.60.0 jar(`dist/propertee2.jar`)로 게이트 22개를 다시 돌렸다. `dist/`: wasm
+   `b8b22d71…`(1,974,972 B, gzip 688,503), macOS `1ea16fa6…`(4,089,408 B — `JAVA_BASELINE`만 바뀐 재빌드에서 바이트 그대로),
+   musl x86_64 `3057144c…`(4,897,520 B), aarch64 `37795aaf…`(4,531,312 B).

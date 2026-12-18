@@ -25,6 +25,7 @@ fn measure() -> Vec<(&'static str, usize)> {
         loop_limit_warns: false,
         max_call_depth: 100,
         failure_reporter: None,
+        thread_observer: None,
     };
     let interp = Interp::new(
         cfg,

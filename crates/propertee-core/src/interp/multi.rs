@@ -40,12 +40,16 @@
 //! block starts, so a monitor inside a monitor gives the same thread's; on the main thread none,
 //! and the value is kept nowhere. The monitor's capture copies a worker's into its thread
 //! information as `progress`, `{}` until the worker has given one.
+//!
+//! A host's [`ThreadObserver`](super::ThreadObserver) (Java `threadObserver`) is told of each
+//! worker as its block announces it — all of them, in spawn order, before any runs — and as it
+//! ends, once, and of every `PROGRESS`, the main thread's as 0.
 
 use super::context::{put, ExecContext, Mode};
 use super::eval::int_literal;
 use super::modules::{lock, ModuleInstance};
 use super::observation::WorkerShellObservation;
-use super::{Flow, Interp, R};
+use super::{Flow, Interp, ThreadEnd, ThreadInfo, R};
 use crate::ast::{Access, Block, Call, Expr, Ident, Monitor, Span, Stmt};
 use crate::builtin::ShellObserver;
 use crate::coop::{CoopHandle, FiberId};
@@ -277,6 +281,9 @@ impl Interp {
                 .collect()
         });
         let keys: Vec<String> = plan.pending.iter().map(|p| p.key.clone()).collect();
+        // what a thread observer is told of each worker, before the pending calls move on
+        let announced: Option<Vec<String>> =
+            self.cfg.thread_observer.as_ref().map(|_| plan.pending.iter().map(|p| p.func_name.clone()).collect());
         let run = Arc::new(MultiRun {
             interp,
             parent: cx.coop.id(),
@@ -303,6 +310,14 @@ impl Interp {
             let mut live = lock(&self.live_workers);
             for (i, tid) in run.tids.iter().enumerate() {
                 live.insert(*tid, (Arc::downgrade(&run), i));
+            }
+        }
+        // a thread observer is told of every worker up front, in spawn order (Java `created`), with
+        // the thread that runs the block — the one a monitor's PROGRESS is the progress of
+        if let (Some(observer), Some(functions)) = (&self.cfg.thread_observer, announced) {
+            let parent = cx.progress_slot.as_ref().map_or(0, WorkerSlot::thread_id);
+            for ((tid, key), function) in run.tids.iter().zip(&run.keys).zip(functions) {
+                observer.created(&ThreadInfo { id: *tid, parent, function, key: key.clone() });
             }
         }
         // a worker running this block passes a stop it is given on to the block's threads
@@ -418,7 +433,11 @@ impl Interp {
         // the copy is made on every thread, the main thread's included (Java)
         let value = value.into_copy().map_err(|e| cx.at(e.into(), span))?;
         if let Some(slot) = &cx.progress_slot {
-            slot.set_progress(value);
+            slot.set_progress(value.clone());
+        }
+        // a host is told of every call, the main thread's as 0 (Java `threadObserver.progress`)
+        if let Some(observer) = &self.cfg.thread_observer {
+            observer.progress(cx.progress_slot.as_ref().map_or(0, WorkerSlot::thread_id), &value);
         }
         Ok(Value::empty_object())
     }
@@ -510,6 +529,11 @@ impl WorkerSlot {
     /// What the thread function's `onstop` block returned (`None`: nothing).
     pub(crate) fn set_stop_value(&self, value: Option<Value>) {
         lock(&self.run.slots[self.index]).stop_value = value;
+    }
+
+    /// The worker's thread id (Java `slot.tid`).
+    pub(crate) fn thread_id(&self) -> i32 {
+        self.run.tids.get(self.index).copied().unwrap_or(0)
     }
 
     /// The worker's key in its block's result collection (Java `ec().slot.key`).
@@ -627,10 +651,19 @@ impl MultiRun {
         self.end_slot(i);
         if let Some(key) = self.keys.get(i) {
             let value = self.stopped_value(i);
-            self.set_entry(key, result::stopped(value));
+            self.set_entry(key, result::stopped(value.clone()));
+            self.observe_end(i, &ThreadEnd::Stopped(value));
         }
         self.remaining.fetch_sub(1, Ordering::SeqCst);
         self.signal_parent(coop);
+    }
+
+    /// Tells the run's thread observer, if there is one, how worker `i` ended (Java `completed`,
+    /// `error` and `stopped`).
+    fn observe_end(&self, i: usize, end: &ThreadEnd) {
+        if let (Some(observer), Some(tid)) = (&self.interp.cfg.thread_observer, self.tids.get(i)) {
+            observer.ended(*tid, end);
+        }
     }
 
     /// The last finisher among the workers and the monitor wakes the parent.
@@ -668,32 +701,38 @@ impl MultiRun {
         // thread's function — `thread a: STOP_THREAD("a")` — ends stopped too, and what it
         // returned is dropped (a script function's end is one already: `call_user`)
         let r = r.and_then(|v| cx.coop.stop_point().map(|()| v).map_err(Flow::from));
-        match r {
+        let end = match r {
             // the returned value itself (Java `Result.ok(r)`): it may be shared with the
             // snapshot, a built-in property or another entry
-            Ok(v) => self.set_entry(&p.key, result::ok(v)),
+            Ok(v) => {
+                self.set_entry(&p.key, result::ok(v.clone()));
+                ThreadEnd::Done(v)
+            }
             // the host aborted the run: no message, no entry (the run is unwinding)
-            Err(Flow::Abort) => {}
+            Err(Flow::Abort) => ThreadEnd::Aborted,
             // a debugger quit ends the WHOLE run: abort this run only (a session stays usable);
             // the parent turns its abort back into the quit
             Err(Flow::DebugQuit) => {
                 self.debug_quit.store(true, Ordering::SeqCst);
                 cx.coop.abort_run();
+                ThreadEnd::Aborted
             }
             // a script error or a stray control-flow signal: never leave the entry "running"
-            Err(Flow::Error(e)) => self.fail_entry(&p.key, &e.positioned()),
-            Err(Flow::Break) => self.fail_entry(&p.key, &failure_text("Break")),
-            Err(Flow::Continue) => self.fail_entry(&p.key, &failure_text("Continue")),
-            Err(Flow::Return(_)) => self.fail_entry(&p.key, &failure_text("Return")),
+            Err(Flow::Error(e)) => self.fail_entry(&p.key, e.positioned()),
+            Err(Flow::Break) => self.fail_entry(&p.key, failure_text("Break")),
+            Err(Flow::Continue) => self.fail_entry(&p.key, failure_text("Continue")),
+            Err(Flow::Return(_)) => self.fail_entry(&p.key, failure_text("Return")),
             // another thread ended this one (spec v0.39.0): not an error, nothing reported; the
             // value is what its `onstop` block returned (`call_user` ran it), else the stop's
             // message (spec v0.40.0)
             Err(Flow::ThreadStop(_)) => {
                 let value = self.stopped_value(i);
-                self.set_entry(&p.key, result::stopped(value));
+                self.set_entry(&p.key, result::stopped(value.clone()));
+                ThreadEnd::Stopped(value)
             }
-        }
+        };
         self.end_slot(i);
+        self.observe_end(i, &end);
         self.remaining.fetch_sub(1, Ordering::SeqCst);
         self.admit_next(&cx.coop); // free the slot before releasing the parent
         self.signal_parent(&cx.coop);
@@ -718,10 +757,12 @@ impl MultiRun {
         put(&mut lock(&self.collection), key, value);
     }
 
-    /// A failed worker: `[THREAD ERROR] <text>` on the err sink, and an error Result entry.
-    fn fail_entry(&self, key: &str, text: &str) {
+    /// A failed worker: `[THREAD ERROR] <text>` on the err sink, and an error Result entry; how
+    /// it ended, for a thread observer.
+    fn fail_entry(&self, key: &str, text: String) -> ThreadEnd {
         self.interp.err_line(&format!("[THREAD ERROR] {text}"));
-        self.set_entry(key, result::error(text));
+        self.set_entry(key, result::error(&text));
+        ThreadEnd::Error(text)
     }
 
     /// Java `monitorCollection`: the watchdog's capture — a deep copy of the collection whose

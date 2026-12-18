@@ -103,6 +103,8 @@ pub(crate) struct Config {
     /// Java `failureReporter`: where a failure is reported before the `onerror` handler runs
     /// (`None`: the error sink).
     pub(crate) failure_reporter: Option<super::FailureReporter>,
+    /// Java `threadObserver`: who is told of the workers and of every `PROGRESS`.
+    pub(crate) thread_observer: Option<std::sync::Arc<dyn super::ThreadObserver>>,
 }
 
 /// The two output channels (Java `out` / `err`).

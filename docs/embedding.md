@@ -15,9 +15,9 @@ Facts that hold everywhere below:
   builtins (one registry per run or session).
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
-- `propertee_core::VERSION` is the crate version (`0.9.0`) and `propertee_core::SPEC_VERSION` the
+- `propertee_core::VERSION` is the crate version (`0.10.0`) and `propertee_core::SPEC_VERSION` the
   language specification it implements (`0.45.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.59.0`).
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.60.0`).
 
 ## Adding the dependency
 
@@ -543,10 +543,24 @@ the potentially blocking ones through its blocking path (off the baton natively)
   run driven by `poll` carries it out at its next poll. It answers false for an ended worker, the
   main thread (0), an unknown id or a run that is over. Workers are numbered 1, 2, … in a run (a
   session's numbers go on across its snippets) as their blocks announce them, in spawn order: the
-  `thread_id` of a `DebugFrame` at a break in the worker and the `id` of the thread information a
-  monitor sees. There is no thread observer (Java's serves the v1 façade, which is not ported),
-  so a host does not see a thread's `PROGRESS` either (spec v0.45.0): a script's monitor reads a
-  worker's, and the main thread's is kept nowhere.
+  `thread_id` of a `DebugFrame` at a break in the worker, the `id` of the thread information a
+  monitor sees, and the ids a thread observer is told (below).
+- **Observing the threads.** `Engine::set_thread_observer(Some(observer))` (Java
+  `Interpreter.setThreadObserver`) tells an `Arc<dyn interp::ThreadObserver>` of the threads of
+  every run and session of that engine. `created(&ThreadInfo)`: a `multi` block announced a worker
+  — its `id`, its `parent` (the thread that runs the block: 0 for the main thread, else the worker
+  whose code, or whose block's monitor, runs it), the name of its `function` and its `key`; a block
+  announces all its workers, in spawn order, before any of them runs, one that waits for its turn
+  under `limit` too. `ended(id, &ThreadEnd)`: the worker ended, once — `Done(value)`,
+  `Error(text)` (its entry's text, which `[THREAD ERROR]` reported), `Stopped(value)` (a worker
+  stopped before its turn too) or `Aborted` (the run aborted or quit from the debugger first).
+  `progress(id, &value)`: a `PROGRESS(value)` (spec v0.45.0), 0 for the main thread and, in a
+  monitor body, the thread that runs the block; the value is the runtime's own copy, so the
+  observer reads it and keeps a deep copy or its text, not the value. Each method does nothing by
+  default. They are called on the run's baton between its steps, so they have to be quick and must
+  not block; a host that does more passes the event to a thread of its own. With it a host lists a
+  run's threads and shows how far each has come — the main thread's progress included, which no
+  script reads. Java calls its observer only for its v1 façade, and always gives it the parent 0.
 - **Stopping a thread (spec v0.39.0).** A host function a stopped worker is in is not interrupted:
   the worker ends when it returns, and what it returned is dropped. Code that awaits `CoopHandle`
   operations itself sees the stop as `Err(Signal::ThreadStop(StopKind))`, raised where an abort is

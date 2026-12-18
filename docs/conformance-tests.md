@@ -42,13 +42,20 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.9.0 뒤의 `main` — 스펙 v0.45.0; 기준은 Java 작업 사본으로 빌드한 jar, load average 약 5–12):
-게이트 22개 모두 통과 — 네이티브 196/196(병렬 10 s, 스레드 하나 51 s), wasm 검사 384/384(1,920 run, 44 s), `tools/diff-run.sh`
-194개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과, 기록 말뭉치 126개와 파서
-참조 덤프 194개·묶음 넷이 그대로, 테스트 1,645개(debug·release). `PROGRESS`를 위해 쓴 스크립트 22개(값의 종류, 사본, 위치가
-붙은 에러와 `onerror`, 멈춘·kill된·`limit`에 기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL`)가
-CLI로 jar와 같고(jar는 세 번), fixture 198과 함께 REPL 세 방식(`--show-result -i`, 줄 입력, 줄 입력+`--show-result`) 69건도
-같다. 디버거에서 멈춘 워커가 평가한 `PROGRESS`, `--check`, `--show-result`도 jar와 같다.
+현재 결과(2026-12-18, 0.10.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 6–10):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.6 s)과
+  `--test-threads=1`(49.6 s) 모두 196/196 통과(fixture 198이 늘었다).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.10.0)으로
+  검사 384/384(1,920 run, 45 s), `--smoke` 82/82.
+- CLI: `tools/diff-run.sh`가 jar 0.60.0과 release `propertee2` 0.10.0으로 `.tee` 194개(fixture 192개와 모듈 2개) 모두
+  `SAME`(`JAVA-NONDETERMINISTIC`·`TIMEOUT` 0), `dist/`의 macOS 바이너리로도 194개 모두 `SAME`.
+  CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 311개가 jar에 대고도 통과하고, 기록 말뭉치 126개와 파서
+  참조 덤프 194개·묶음 넷이 그대로다. 테스트 1,651개(debug·release; 스레드 관찰자의 테스트 5개와 doctest 하나 포함).
+- `PROGRESS`: 이 기능을 위해 쓴 스크립트 22개(값의 종류, 사본, 위치가 붙은 에러와 `onerror`, 멈춘·kill된·`limit`에
+  기다리던 워커와 `onstop`, monitor 안의 monitor, 모듈, `FILE_LINES`, `SHELL`)가 `dist/`의 macOS 바이너리로 jar 0.60.0과
+  같고(jar는 세 번), fixture 198과 함께 REPL 세 방식(`--show-result -i`, 줄 입력, 줄 입력+`--show-result`) 69건도 같다.
+  디버거에서 멈춘 워커가 평가한 `PROGRESS`, `--check`, `--show-result`도 jar와 같다(클래스가 같은 작업 사본 jar로).
 
 0.9.0 때의 결과(2026-12-18, 0.9.0 — 스펙 v0.44.0, Java 0.59.0을 따름; jar 0.59.0; load average 약 15–25):
 
@@ -767,8 +774,8 @@ Rust 쪽은 `value::encoding`의 이름표를 JDK 별칭 52개와 `CP949`에서 
 
 ## spec v0.45.0 스레드의 진행 상황 `PROGRESS` (198)
 
-ProperTee 작업 사본(v0.45.0, 커밋 전)과 propertee2-java 작업 사본(`9067cf2` 위, CHANGELOG `Unreleased` — 0.60.0 예정)의
-묶음이다. 문법은 바뀌지 않았다. 워커는 전역을 쓸 수 없고 값은 끝날 때 오므로, monitor는 워커가 도는지와 그 `SHELL`
+ProperTee `8eae220`(v0.45.0)와 propertee2-java Release 0.60.0(`4b424af`)의 묶음이다(구현은 커밋 전의 작업 사본을 보고
+했고, 커밋된 코드·테스트·fixture는 그 사본과 같으며 jar는 MANIFEST의 버전만 다르다). 문법은 바뀌지 않았다. 워커는 전역을 쓸 수 없고 값은 끝날 때 오므로, monitor는 워커가 도는지와 그 `SHELL`
 명령의 마지막 줄만 볼 수 있었다. `PROGRESS(value)`는 어떤 값이든 부른 스레드의 진행 상황으로 앞의 것 대신 보관하고
 (사본으로) `{}`를 돌려준다. 인자는 정확히 하나다(아니면 `PROGRESS() requires a value argument`). monitor는 워커의 것을
 스레드 정보의 `progress`(`state` 뒤, 준 적이 없으면 `{}`, 워커가 끝난 뒤에도 남음)로 읽는다. monitor 본문의 `PROGRESS`는
@@ -783,15 +790,18 @@ Rust 쪽(`interp/multi.rs`, Java `doProgress`): 워커 슬롯(`Slot`)에 `progre
 `progressSlot`)을 더했다 — 워커는 자기 슬롯, monitor는 블록이 시작할 때 그 블록을 실행하는 문맥에서 읽은 슬롯(그래서
 monitor 안의 monitor도 같은 스레드의 것), 메인 스레드는 없음. `PROGRESS`는 `call.rs`의 동기 디스패치에서 받아 값을 복사해
 슬롯에 두고(메인 스레드에서도 복사는 한다 — Java처럼), monitor의 캡처(`monitor_collection`)가 그 사본을 다시 복사해 스레드
-정보에 넣는다(`observation.rs`). `INTERPRETER_DISPATCHED_NAMES`는 여덟 개가 되었다. Java는 모든 `PROGRESS`를 v1 façade의
-스레드 관찰자에게도 알리지만(`Interpreter.ThreadObserver.progress`, façade의 `ThreadContext.progress`와 `onThreadUpdated`) 이
-런타임에는 façade가 없어 옮기지 않았다 — Rust 호스트는 스레드의 진행 상황을 읽지 못하고, 메인 스레드의 것은 어디에도
-남지 않는다(Java `FacadeTest.progressReachesTheHostListener`도 옮길 대상이 없다). 테스트: Java `ProgressTest`를 옮긴
+정보에 넣는다(`observation.rs`). `INTERPRETER_DISPATCHED_NAMES`는 여덟 개가 되었다. 호스트는 Java
+`Interpreter.ThreadObserver`를 옮긴 `interp::ThreadObserver`(`Engine::set_thread_observer`)로 워커가 알려질 때(`created`)와 끝날
+때(`ended`: `Done`·`Error`·`Stopped`·`Aborted`), 그리고 모든 `PROGRESS`(`progress`, 메인 스레드는 0)를 받는다 — Java는 이
+관찰자를 v1 façade에서만 쓰지만, 사용자 요청으로(flatcode 같은 호스트가 쓰도록) 옮겼다. Java와 달리 `ThreadInfo.parent`는
+그 블록을 실행하는 스레드다(Java는 늘 0). Java `FacadeTest.progressReachesTheHostListener`의 시나리오는
+`tests/interp_thread_observer.rs`가 이 API로 검사한다(끝나는 방식 전부, 부모, 중단된 실행, 세션도). 테스트: Java `ProgressTest`를 옮긴
 `tests/interp_progress.rs`(import한 함수, monitor 안의 monitor, 결과 변수 없는 블록), 등록 거부 목록(`tests/interp_interpreter.rs`,
 `tests/builtins_test.rs`); 스레드 정보를 통째로 찍는 `tests/multi_shell.rs`의 `projection_shape_and_one_line_tail`은
 기대값에 `"progress": {}`가 더해졌다(스펙이 말하는, 객체 전체를 찍는 monitor의 경우다). 플레이그라운드의 `PROGRESS`
-설명은 영문이 propertee-js 작업 사본의 것이고 한글은 이 저장소에서 옮겼다. 파서 참조는 198의 덤프를 새로 만들고
-저장된 묶음 넷을 다시 만들었다(`adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다 — Java 작업 사본으로 빌드한 jar).
+설명은 영문이 propertee-js `0f5649b`의 것이고 한글은 이 저장소에서 옮겼다. 파서 참조는 198의 덤프를 새로 만들고
+저장된 묶음 넷을 다시 만들었다(`adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다 — Java 작업 사본으로 빌드한 jar;
+0.60.0 jar는 클래스가 같고 덤프도 같다).
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -1616,6 +1626,13 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   cannot represent`, 위치 없음). `Engine::session`은 실패할 수 없는 생성자로 두었으므로 그런 세션은 만들어지고,
   그 세션의 모든 평가가 같은 에러로 실패한다(`EngineError::Runtime`). Java의 `Engine.Session` 생성자는 그 자리에서
   던진다. 스크립트에는 보이지 않고, 세션을 만드는 시점에 에러를 기대한 임베더만 다르게 본다(m9-decisions (g)).
+- **R-API-7 스레드 관찰자.** `Engine::set_thread_observer`(`interp::ThreadObserver`, 0.10.0)는 Java
+  `Interpreter.ThreadObserver`를 옮긴 것이다. Java는 그것을 v1 façade만 달고(`Engine`에는 없다), 이 런타임은 엔진에
+  단다. 부르는 때와 값은 같다: 블록이 워커를 모두 알릴 때(`created`), 워커가 끝날 때 한 번(Java `completed`·`error`·
+  `stopped`가 `ended`의 `ThreadEnd` 하나로; Java가 `error`로 알리는 중단과 디버거 quit은 `Aborted`), `PROGRESS`마다
+  (`progress`, 메인 스레드는 0). 다른 것 하나: `ThreadInfo.parent`는 그 블록을 실행하는 스레드(monitor 본문이면 그
+  블록을 실행하는 스레드)인데 Java의 `created`는 `parentId`로 늘 0을 받는다. 스크립트에는 보이지 않는다(m9-decisions
+  (q) 2).
 
 ### CLI·REPL·DAP (R-CLI, R-DAP)
 

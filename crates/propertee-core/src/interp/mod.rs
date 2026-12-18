@@ -283,10 +283,8 @@ pub fn require_replaceable_name(name: &str) -> Result<(), String> {
 ///
 /// A worker is named by its thread id: the workers of a run (or of a session) are numbered 1, 2, …
 /// in the order their `multi` blocks announce them, each block's in spawn order (0 is the main
-/// thread). The same id is [`DebugFrame::thread_id`] at a break in the worker and `id` in the
-/// thread information a monitor sees (spec v0.21.0). There is no thread observer: Java's
-/// (`Interpreter.ThreadObserver`, which also hears every `PROGRESS` — spec v0.45.0) serves the
-/// v1 façade, which is not ported.
+/// thread). The same id is [`DebugFrame::thread_id`] at a break in the worker, `id` in the
+/// thread information a monitor sees (spec v0.21.0), and the id a [`ThreadObserver`] is told.
 #[derive(Clone)]
 pub struct ThreadStopHandle {
     interp: Weak<Interp>,
@@ -311,6 +309,99 @@ impl fmt::Debug for ThreadStopHandle {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ThreadStopHandle").finish_non_exhaustive()
     }
+}
+
+/// Observes the threads of a run (Java `Interpreter.ThreadObserver`): the `multi` workers as their
+/// blocks announce them and as they end, and every `PROGRESS` (spec v0.45.0), the main thread's
+/// included — what a host that lists a run's threads shows. Installed with
+/// [`Engine::set_thread_observer`]; every run and session of that engine reports to it.
+///
+/// Every method has a default that does nothing, so an observer implements what it needs. They
+/// are called on the run's baton, between its steps, so they have to be quick and must not block;
+/// a host that does more hands the event to a thread of its own. Ids are those of
+/// [`ThreadStopHandle`]: workers 1, 2, … in the order their blocks announce them, the main thread
+/// 0, which is never announced.
+///
+/// ```
+/// use propertee_core::interp::{ThreadEnd, ThreadInfo, ThreadObserver};
+/// use propertee_core::{Engine, Obj, Value};
+/// use std::sync::{Arc, Mutex};
+///
+/// #[derive(Default)]
+/// struct Log(Mutex<Vec<String>>);
+/// impl ThreadObserver for Log {
+///     fn created(&self, thread: &ThreadInfo) {
+///         self.0.lock().unwrap().push(format!("{} {} {}", thread.id, thread.key, thread.function));
+///     }
+///     fn progress(&self, id: i32, value: &Value) {
+///         self.0.lock().unwrap().push(format!("{id} at {}", value.as_str().unwrap_or("?")));
+///     }
+///     fn ended(&self, id: i32, end: &ThreadEnd) {
+///         let done = matches!(end, ThreadEnd::Done(_));
+///         self.0.lock().unwrap().push(format!("{id} ended, done {done}"));
+///     }
+/// }
+///
+/// let log = Arc::new(Log::default());
+/// let mut engine = Engine::new();
+/// engine.set_thread_observer(Some(log.clone()));
+/// let src = "function copy() do\n    PROGRESS(\"half\")\n    return 1\nend\n\
+///            PROGRESS(\"start\")\nmulti r do\n    thread photos: copy()\nend";
+/// engine.run(src, &Obj::new()).unwrap();
+/// assert_eq!(*log.0.lock().unwrap(), ["0 at start", "1 photos copy", "1 at half", "1 ended, done true"]);
+/// ```
+pub trait ThreadObserver: Send + Sync {
+    /// A `multi` block announced a worker. A block announces all its workers, in spawn order,
+    /// before any of them runs — a worker that waits for its turn under `limit` too.
+    fn created(&self, thread: &ThreadInfo) {
+        let _ = thread;
+    }
+
+    /// Worker `id` ended, as `end` says. Every announced worker ends once, unless the run is
+    /// dropped before it ends.
+    fn ended(&self, id: i32, end: &ThreadEnd) {
+        let _ = (id, end);
+    }
+
+    /// `PROGRESS(value)` gave thread `id`'s progress (spec v0.45.0): a worker's, or 0 for the main
+    /// thread — in a monitor body, the thread that runs the block. `value` is the runtime's own
+    /// copy, the one a monitor's thread information is copied from: read it, and keep
+    /// [`Value::deep_copy`] of it or its text, not the value itself. Called at every call.
+    fn progress(&self, id: i32, value: &Value) {
+        let _ = (id, value);
+    }
+}
+
+/// A `multi` worker as its block announces it to a [`ThreadObserver`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct ThreadInfo {
+    /// The worker's thread id (1, 2, …).
+    pub id: i32,
+    /// The thread that runs the block: 0 for the main thread, else the worker whose code — or
+    /// whose block's monitor — runs it. (Java's observer is always given 0.)
+    pub parent: i32,
+    /// The name of the worker's function, as the `thread` statement wrote it, without a module
+    /// alias.
+    pub function: String,
+    /// Its key in the block's result collection (`#1`, `#2`, … for a thread without one).
+    pub key: String,
+}
+
+/// How a `multi` worker ended (Java `ThreadObserver.completed`, `error` and `stopped`).
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum ThreadEnd {
+    /// Its function returned this value, the value of its entry `{status: "done", ok: true}`.
+    Done(Value),
+    /// A runtime error ended it: the text of its entry, which `[THREAD ERROR]` reported.
+    Error(String),
+    /// Another thread, the monitor or the host stopped it (spec v0.39.0): its entry's value — what
+    /// its `onstop` block returned, else the stop's message. A worker stopped while it waited for
+    /// its turn under `limit` ends this way without having run.
+    Stopped(Value),
+    /// The run was aborted, or quit from the debugger, before the worker ended: it has no entry.
+    Aborted,
 }
 
 /// What a completed run leaves for its host (Java `Engine.Outcome`).
@@ -377,6 +468,7 @@ pub struct Engine {
     stack_size: usize,
     max_call_depth: u32,
     failure_reporter: Option<FailureReporter>,
+    thread_observer: Option<Arc<dyn ThreadObserver>>,
 }
 
 impl Default for Engine {
@@ -437,6 +529,7 @@ impl Engine {
             stack_size: DEFAULT_STACK_SIZE,
             max_call_depth: DEFAULT_MAX_CALL_DEPTH,
             failure_reporter: None,
+            thread_observer: None,
         }
     }
 
@@ -448,6 +541,15 @@ impl Engine {
     /// [`EngineError::Runtime`].
     pub fn set_failure_reporter(&mut self, reporter: Option<FailureReporter>) -> &mut Self {
         self.failure_reporter = reporter;
+        self
+    }
+
+    /// Who observes the threads of this engine's runs and sessions (Java
+    /// `Interpreter.setThreadObserver`): the `multi` workers as they are announced and as they
+    /// end, and every `PROGRESS` (spec v0.45.0) — see [`ThreadObserver`]. `None` (the default):
+    /// no one.
+    pub fn set_thread_observer(&mut self, observer: Option<Arc<dyn ThreadObserver>>) -> &mut Self {
+        self.thread_observer = observer;
         self
     }
 
@@ -786,6 +888,7 @@ impl Engine {
             loop_limit_warns: self.loop_limit_warns,
             max_call_depth: self.max_call_depth,
             failure_reporter: self.failure_reporter.clone(),
+            thread_observer: self.thread_observer.clone(),
         }
     }
 

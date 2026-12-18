@@ -82,8 +82,9 @@ strings and comments before an error), `exh3` / `exh4` (every sequence of up to 
 token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construct just within
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
 
-With a jar built from the propertee2-java working tree of 2026-12-18 (on `9067cf2`, to be 0.60.0; spec v0.45.0,
-`PROGRESS`, no grammar change) all four stored bundles and every fixture reference were regenerated again: the
+With a jar built from the propertee2-java working tree of 2026-12-18 (on `9067cf2`; its classes are those of
+Release 0.60.0, `4b424af`; spec v0.45.0, `PROGRESS`, no grammar change) all four stored bundles and every fixture
+reference were regenerated again: the
 references of the 191 fixtures before it and the `tricky`, `charfuzz` and `programs` bundles came out byte for
 byte the same, `198_progress` was added, and the `adversarial` sample changed with the fixtures it samples.
 
