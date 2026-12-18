@@ -195,12 +195,12 @@ page harness too; the 0.10.1 page is the 0.10.0 one with the new engine. See
 | Path | Contents |
 |---|---|
 | `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 192 fixtures in `tests/fixtures/` |
-| `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, file module resolver |
+| `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, language server (`lsp/`), file module resolver |
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
 | `dist/` | build outputs: `wasm/` (`propertee.wasm`, `propertee.js`, `.sha256`) from `build-wasm.sh`; `propertee2-*` binaries from `build-linux.sh` |
 | `docs/` | `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md` (historical) |
-| `tools/` | `ast/` (parser diff against ANTLR), `diff-run.sh` (jar against binary), `third-party-notices.py` (writes `THIRD-PARTY-NOTICES`) |
+| `tools/` | `ast/` (parser diff against ANTLR), `diff-run.sh` (jar against binary), `third-party-notices.py` (writes `THIRD-PARTY-NOTICES`), `builtin-docs.mjs` (writes the core's built-in reference from the playground's panel) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | release builds: the binaries to carry into a closed network, the wasm engine (Korean) |
 
 ## Quick start
@@ -249,6 +249,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
+| `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion and signature help (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
 | `-v`, `--version` | print `propertee2 0.10.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
@@ -260,7 +261,7 @@ Exit codes, as in the Java CLI (since its 0.46.0, spec v0.37.0):
 | Code | Meaning |
 |---|---|
 | 0 | the run completed (under `--check`: the script would run) |
-| 1 | the run failed or was refused (under `--check`: it would be refused): a runtime error (also one the script's `onerror` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP stream failure |
+| 1 | the run failed or was refused (under `--check`: it would be refused): a runtime error (also one the script's `onerror` handler followed), a load-time refusal, a syntax error, a file that cannot be read, a bad module root, a DAP or LSP stream failure, `--lsp` ended without `shutdown` |
 | 2 | bad usage (the message and the usage text go to stderr), also a `-p` value that is not a JSON object or holds a number too large to represent |
 
 A runtime error is reported as `Runtime error: Runtime Error at line L:C: <message>` on stdout (on
@@ -317,6 +318,51 @@ Debug alike (`["--show-shell", "--show-result"]`): the DAP server reads them fro
 line, as the jar does since 0.58.0. VS Code reports progress, so while it debugs a script it shows
 the `PROGRESS` of each thread that gives one, titled with the thread's key (`main` for the main
 thread), until the thread ends; the jar sends no such events.
+
+### Editors (`--lsp`)
+
+`propertee2 --lsp` is a Language Server Protocol server on stdin/stdout, this build's own (the jar
+has none). An editor starts it once and keeps it for every open `.tee` document. It offers:
+
+- **Diagnostics** (`textDocument/publishDiagnostics`, after each `didOpen`, `didChange` and
+  `didSave`, with the document's `version`). Severity 1 (Error): what a run would be refused for,
+  found as `--check` finds it — the first syntax error (its message without the
+  `syntax error at L:C - ` prefix), else the first load-time violation or import failure; a
+  module's own error goes on the `import` of that module, its position in the message. Severity 2
+  (Warning): every call of an ALL-CAPS function the runtime does not have, with the nearest known
+  name — `unknown function 'PRNT' (did you mean 'PRINT'?)`, the playground's check. `source` is
+  `propertee2`.
+- **Semantic tokens** (`textDocument/semanticTokens/full`). Types: `keyword`, `string`, `number`,
+  `comment`, `operator`, `function`, `parameter`, `variable`, `property`, `namespace`; modifiers:
+  `declaration`, `defaultLibrary` (built-in functions, `_PROPS`, `_ARGS`), `readonly` (`_PROPS`,
+  `_ARGS`), `static` (globals: top-level variables and `::name`). They are read from the
+  document's tokens rather than its parse, so they stay the same while an edit leaves the
+  document unparsable; a string or comment over several lines is one token per line.
+- **Completion** (`textDocument/completion`, trigger character `:`): the keywords, the built-in
+  functions (`detail` the signature, `documentation` what the playground's panel says — in Korean
+  when the client's `locale`, or `initializationOptions.locale`, starts with `ko`), the
+  document's functions, its import aliases, and the variables in scope (in a function its
+  parameters and locals; in top-level code the globals, `_PROPS` and `_ARGS`). After `::` the
+  globals; after `alias::` the functions of the imported module; nothing in a comment or a
+  string, after `.`, or where a name is being defined. The list is complete and unfiltered
+  (`isIncomplete: false`): the client filters it by what is typed.
+- **Signature help** (`textDocument/signatureHelp`, trigger characters `(` and `,`): the innermost
+  call open at the cursor — a built-in (each form of one called in several ways: `RANDOM()`,
+  `RANDOM(min, max)`), a function of the document, or `alias::name` of an imported module — and
+  the argument the cursor is in. Parameters are offsets into the label when the client takes them
+  (`labelOffsetSupport`), else strings.
+
+Documents are synchronized whole (`textDocumentSync.change` 1; incremental changes a client sends
+anyway are applied too), and positions count UTF-16 code units, LSP's default. Imports resolve as
+a run resolves them: from `--module-root <dir>`, else `initializationOptions.moduleRoot`, else the
+document's directory. `shutdown` then `exit` ends the server with exit code 0; `exit` without
+`shutdown`, or the end of its input, with 1.
+
+An editor's client starts `propertee2 --lsp` for ProperTee documents, sends
+`didOpen`/`didChange` and reads the diagnostics, as for any language server; for highlighting it
+also asks for `textDocument/semanticTokens/full` after each change (mapping the legend's types to
+its colors), and for parameter hints `textDocument/signatureHelp` after `(` and `,`. flatcode's
+client does the first part for Python and Bash today.
 
 ### Environment variables
 
@@ -527,6 +573,9 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
   as a range bound, …), this runtime reports an ordinary error or succeeds. In a
   `multi` worker the jar does not crash: since 0.47.0 it reports the failure as that worker's
   error, with other text than this runtime's, so such scripts differ there too (R-GEN-1).
+- **A language server.** `propertee2 --lsp` (diagnostics, semantic tokens, completion, signature
+  help for editors) is this build's own; the jar refuses it as `unknown option: --lsp`. Run
+  against the jar, the CLI tests give its usage text the `--lsp` lines before comparing (R-CLI-11).
 - **Performance, not output:** copying deep, narrow structures over and over costs a constant
   factor more than the jar (3.4–4.1 times on chains of tiny containers, measured on 0.1.0;
   R-VAL-11), and `multi` workers that interleave deep recursion pay for every hand-over in

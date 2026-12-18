@@ -34,6 +34,8 @@
 //!   ports Java's pattern parser and translates each construct to the `regex` crate (gaps are
 //!   documented there).
 
+pub mod docs;
+mod docs_data;
 pub mod http;
 
 mod args;

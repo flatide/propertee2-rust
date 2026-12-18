@@ -2,6 +2,9 @@
 //! paths. Every expectation was captured from the Java reference (`propertee2.jar` 0.47.0) running
 //! the same scenario; `{DIR}` is the scenario's temp dir. Run them against the jar with
 //! `PROPERTEE2_CMD="java -jar …/propertee2.jar" cargo test -p propertee-cli --test cli -- --include-ignored`.
+//!
+//! The usage text below is this build's: Java's plus the `--lsp` lines (Rust only). Against the
+//! jar, the runs give the jar's usage text those lines before comparing ([`with_our_usage`]).
 
 mod common;
 use common::*;
@@ -45,15 +48,24 @@ macro_rules! usage {
             "  --dap                Debug Adapter Protocol server on stdio (for IDEs;\n",
             "                       the script arrives via the DAP launch request).\n",
             "                       --show-shell and --show-result apply to that script\n",
+            "  --lsp                Language Server Protocol server on stdio (for editors:\n",
+            "                       diagnostics, semantic tokens, completion, signature\n",
+            "                       help). Imports resolve from --module-root, else from\n",
+            "                       each document's directory\n",
             "  -v, --version        print version and exit\n",
             "  -h, --help           print this help and exit",
         )
     };
 }
 
+/// The usage text is Java's with the `--lsp` lines (this build's own option), and nothing else
+/// changed: taking them out again gives Java's text back.
 #[test]
-fn usage_text_is_javas() {
+fn usage_text_is_javas_and_lsp() {
     assert_eq!(propertee_cli::args::USAGE, usage!());
+    let java = usage!().replacen(LSP_USAGE_LINES, "", 1);
+    assert_eq!(with_our_usage_always(&java), usage!());
+    assert!(!java.contains("--lsp"));
 }
 
 /// Java prints `propertee2 <version>`; the Rust build appends the build kind (floe convention).

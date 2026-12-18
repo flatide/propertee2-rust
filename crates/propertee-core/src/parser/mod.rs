@@ -19,6 +19,7 @@ mod atn;
 mod atn_data;
 pub mod dump;
 mod lexer;
+pub mod lint;
 pub mod load_checks;
 #[cfg(test)]
 mod memo_tests;
@@ -31,6 +32,7 @@ use crate::ast::{Program, SourceFile};
 use crate::error::SyntaxError;
 use std::sync::Arc;
 
+pub use lexer::{pieces, Piece, PieceKind};
 pub use parse::MAX_RULE_DEPTH;
 
 /// Parse a complete source (Java `Parsing.parse(source, sourceId)`). A blank or `<unknown>`

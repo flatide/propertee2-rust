@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **`propertee2 --lsp`: a Language Server Protocol server for editors** (this build's own; the
+  jar has none), on stdin/stdout, so an editor such as flatcode can check, color and complete
+  ProperTee as it is typed. It publishes **diagnostics** as a document changes — what a run
+  would be refused for, found as `--check` finds it (the first syntax error, else the first
+  load-time violation or import failure; a module's own error goes on its `import`), and as
+  warnings the calls of ALL-CAPS functions the runtime does not have, with the nearest known
+  name; answers **semantic tokens** (`full`; types `keyword`, `string`, `number`, `comment`,
+  `operator`, `function`, `parameter`, `variable`, `property`, `namespace`, modifiers
+  `declaration`, `defaultLibrary`, `readonly`, `static`), read from the tokens so they hold
+  while the document does not parse; **completion** — keywords, the built-in functions with their
+  signature and reference (Korean for a `ko` locale), the document's functions, imports and the
+  variables in scope, after `alias::` the imported module's functions; and **signature help** for
+  the innermost open call (built-ins with each of their forms, the document's functions, a
+  module's). Documents sync whole, positions are UTF-16; imports resolve from `--module-root`,
+  `initializationOptions.moduleRoot` or the document's directory. `--lsp` takes `--module-root`
+  and nothing else (bad usage otherwise). The usage text gains its lines; run against the jar,
+  the CLI tests give the jar's usage those lines before comparing (R-CLI-11).
+- **For hosts and tools, in `propertee-core`:** `parser::pieces(source)` cuts a source into the
+  pieces the lexer reads — tokens, and the whitespace and comments it skips — and never fails
+  (text it cannot read is an `Invalid` piece, and the pieces go on after it); `builtin::docs` is
+  the reference of every built-in function (signature, description, what it returns, when it
+  fails, in English and Korean), generated from the playground's function panel by
+  `tools/builtin-docs.mjs` (`web/test/playground-page.mjs` checks it is current); and
+  `parser::lint` is the unknown-function check (`unknown_functions`, `known_names`,
+  `nearest_name`), moved from the wasm engine, whose `pt_validate` reports what it did.
+
 ## [0.10.1] - 2026-12-18
 
 0.10.0 with two changes for hosts and no language change: `propertee2 --dap` sends each thread's

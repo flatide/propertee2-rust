@@ -92,6 +92,33 @@ pub fn command() -> Command {
     }
 }
 
+/// The last line `--dap` has in the usage text, after which this build's `--lsp` lines go.
+pub const DAP_USAGE_LAST_LINE: &str = "                       --show-shell and --show-result apply to that script\n";
+
+/// The usage text's lines for `--lsp`, this build's own option (the Java CLI has no language
+/// server).
+pub const LSP_USAGE_LINES: &str = concat!(
+    "  --lsp                Language Server Protocol server on stdio (for editors:\n",
+    "                       diagnostics, semantic tokens, completion, signature\n",
+    "                       help). Imports resolve from --module-root, else from\n",
+    "                       each document's directory\n",
+);
+
+/// Against the reference ([`is_reference`]), `text` with the jar's usage text made this build's:
+/// the `--lsp` lines after `--dap`'s. Otherwise `text` as it is.
+pub fn with_our_usage(text: &str) -> String {
+    if is_reference() {
+        with_our_usage_always(text)
+    } else {
+        text.to_string()
+    }
+}
+
+/// [`with_our_usage`] whatever the command under test.
+pub fn with_our_usage_always(text: &str) -> String {
+    text.replace(DAP_USAGE_LAST_LINE, &format!("{DAP_USAGE_LAST_LINE}{LSP_USAGE_LINES}"))
+}
+
 /// What a finished run left.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Run {
@@ -140,7 +167,8 @@ pub fn run_os(cwd: &Path, args: &[std::ffi::OsString], stdin: &[u8], env: &[(&st
     let err = collect(child.stderr.take().unwrap());
     let code = wait(&mut child, RUN_TIMEOUT);
     let _ = writer.join();
-    Run { code, stdout: text(out), stderr: text(err) }
+    // the jar has no --lsp: its usage text is given this build's lines (`with_our_usage`)
+    Run { code, stdout: with_our_usage(&text(out)), stderr: with_our_usage(&text(err)) }
 }
 
 fn collect(mut r: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8>> {

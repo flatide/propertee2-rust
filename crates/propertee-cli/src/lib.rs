@@ -28,6 +28,7 @@ pub mod dap_wire;
 pub mod debug_console;
 pub mod file_module_resolver;
 pub mod java;
+pub mod lsp;
 pub mod repl;
 pub mod script;
 pub mod stack;

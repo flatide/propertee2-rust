@@ -6,7 +6,8 @@
 //! everything after it is `_ARGS` (option parsing stops there, like python). `--dap` is an option
 //! like the others since Java 0.58.0 (until then it started the server ignoring what followed):
 //! after the loop it wins over the checks of the other modes, and of the rest of the command line
-//! the server uses `--show-shell` and `--show-result` only.
+//! the server uses `--show-shell` and `--show-result` only. `--lsp`, this build's own (Java has no
+//! language server), takes no script and no other option but `--module-root`.
 
 use propertee_core::value::{format, json, Obj, Value};
 
@@ -47,6 +48,10 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
   --dap                Debug Adapter Protocol server on stdio (for IDEs;
                        the script arrives via the DAP launch request).
                        --show-shell and --show-result apply to that script
+  --lsp                Language Server Protocol server on stdio (for editors:
+                       diagnostics, semantic tokens, completion, signature
+                       help). Imports resolve from --module-root, else from
+                       each document's directory
   -v, --version        print version and exit
   -h, --help           print this help and exit";
 
@@ -90,6 +95,11 @@ pub enum Invocation {
         /// `--show-result`: the script's result follows its output, as one more `stdout` line.
         show_result: bool,
     },
+    /// `--lsp` (this build's own): the Language Server Protocol server on stdio.
+    Lsp {
+        /// `--module-root <dir>`: where the documents' imports resolve.
+        module_root: Option<String>,
+    },
     /// Bad usage: `propertee2: <message>` and the usage on stderr, exit 2.
     Usage(String),
     /// A script run or the REPL.
@@ -128,11 +138,14 @@ impl Options {
     }
 }
 
-/// Java `Main.main`'s option loop, then `--dap`, and the `--show-result`, `--check` and
-/// `--result-only` checks after it, in that order.
+/// Java `Main.main`'s option loop, then `--lsp` (this build's), `--dap`, and the `--show-result`,
+/// `--check` and `--result-only` checks after it, in that order.
 pub fn parse(args: &[String]) -> Invocation {
     let mut opts = Options::default();
     let mut dap = false;
+    let mut lsp = false;
+    // an option `--lsp` does not take (all but `--module-root`), or a script
+    let mut not_for_lsp = false;
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -140,6 +153,9 @@ pub fn parse(args: &[String]) -> Invocation {
             opts.script_args.push(a.clone());
             i += 1;
             continue;
+        }
+        if !matches!(a.as_str(), "--lsp" | "--module-root") {
+            not_for_lsp = true;
         }
         match a.as_str() {
             "-h" | "--help" => return Invocation::Help,
@@ -167,6 +183,7 @@ pub fn parse(args: &[String]) -> Invocation {
                 opts.module_root = Some(args[i].clone());
             }
             "--dap" => dap = true,
+            "--lsp" => lsp = true,
             _ => {
                 if a.starts_with('-') {
                     return Invocation::Usage(format!("unknown option: {a}"));
@@ -175,6 +192,12 @@ pub fn parse(args: &[String]) -> Invocation {
             }
         }
         i += 1;
+    }
+    if lsp {
+        if not_for_lsp {
+            return Invocation::Usage("--lsp takes no script and no other option but --module-root".to_string());
+        }
+        return Invocation::Lsp { module_root: opts.module_root };
     }
     if dap {
         return Invocation::Dap { show_shell: opts.show_shell, show_result: opts.show_result };
@@ -260,6 +283,38 @@ mod tests {
         assert!(matches!(run(&["--dap", "-h"]), Invocation::Help));
         assert_eq!(usage(&["-p", "[1]", "-h"]), "-p value must be a JSON object");
         assert_eq!(usage(&["--bogus", "-h"]), "unknown option: --bogus");
+    }
+
+    /// `--lsp` (this build's own) takes `--module-root` and nothing else: no other option and no
+    /// script. The options that act at once still do; after the script it is a script argument.
+    #[test]
+    fn lsp_takes_a_module_root_only() {
+        let lsp = |args: &[&str]| match run(args) {
+            Invocation::Lsp { module_root } => module_root,
+            other => panic!("expected Lsp, got {other:?}"),
+        };
+        assert_eq!(lsp(&["--lsp"]), None);
+        assert_eq!(lsp(&["--module-root", "m", "--lsp"]), Some("m".to_string()));
+        assert_eq!(lsp(&["--lsp", "--module-root", "m"]), Some("m".to_string()));
+        let refused = "--lsp takes no script and no other option but --module-root";
+        for args in [
+            &["--lsp", "s.tee"][..],
+            &["--lsp", "--dap"],
+            &["--dap", "--lsp"],
+            &["-p", "{}", "--lsp"],
+            &["--lsp", "-i"],
+            &["--lsp", "--check"],
+            &["--lsp", "--result-only"],
+            &["--lsp", "--show-result"],
+            &["--show-shell", "--lsp"],
+        ] {
+            assert_eq!(usage(args), refused, "{args:?}");
+        }
+        assert_eq!(usage(&["--lsp", "--bogus"]), "unknown option: --bogus");
+        assert_eq!(usage(&["--lsp", "--module-root"]), "missing directory after --module-root");
+        assert!(matches!(run(&["--lsp", "-h"]), Invocation::Help));
+        assert!(matches!(run(&["--lsp", "-v"]), Invocation::Version));
+        assert_eq!(opts(&["s.tee", "--lsp"]).script_args, vec!["--lsp"]);
     }
 
     /// `--dap` is parsed like the other options (Java 0.58.0; until then it started the server

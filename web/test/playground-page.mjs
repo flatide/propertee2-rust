@@ -404,6 +404,14 @@ export function pageTests(loadEngine) {
             eq(check.problems.filter(p => p.kind === 'unknown-function'), [], 'every documented name is known to the engine');
         },
 
+        'page: the core\'s built-in reference is generated from this panel (tools/builtin-docs.mjs)': async () => {
+            // propertee2 --lsp gives the panel's signatures and texts: the generated table must be the panel's
+            const { generate, OUTPUT } = await import(path.join(ROOT, 'tools/builtin-docs.mjs'));
+            const html = fs.readFileSync(path.join(ROOT, 'web/playground/index.html'), 'utf8');
+            eq(fs.readFileSync(OUTPUT, 'utf8') === generate(html), true,
+                'crates/propertee-core/src/builtin/docs_data.rs is the panel\'s (run node tools/builtin-docs.mjs)');
+        },
+
         'page: output lines do not force a layout each (the scroll follows once per frame)': async () => {
             const page = openPage(null, { output: true });
             for (let i = 0; i < 1000; i++) page.ctx.appendOutput(`line ${i}\n`);

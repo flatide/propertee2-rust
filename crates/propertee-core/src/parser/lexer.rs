@@ -101,6 +101,102 @@ pub(crate) struct LexError {
     pub msg: String,
 }
 
+/// What a [`Piece`] of source text is: one of the token kinds of the lexer rules of
+/// `grammar/ProperTee.g4`, or what the lexer skips, or text it cannot read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum PieceKind {
+    /// A keyword (`if`, `then`, …, `otherwise`; `true`, `false` and `null` among them).
+    Keyword,
+    /// An identifier (`ID`).
+    Identifier,
+    /// An integer literal (`INTEGER`; a decimal is two of them around a `.`).
+    Integer,
+    /// A string literal (`STRING`), its quotes included; it may span lines.
+    String,
+    /// An operator or punctuation: `.`, `=`, `(`, `)`, `,`, `:`, `-`, `*`, `/`, `%`, `+`, `$`, `{`,
+    /// `}`, `[`, `..`, `]`, `>`, `<`, `==`, `>=`, `<=`, `!=` or `::`.
+    Symbol,
+    /// `// …` up to the end of the line (the line break not included).
+    LineComment,
+    /// `/* … */`. An unclosed `/*` is no comment: it reads as `/` and `*`, as the runtime reads it.
+    BlockComment,
+    /// Spaces, tabs, line breaks and `;`.
+    Whitespace,
+    /// Text the lexer cannot read, where a run stops with `token recognition error`: a character no
+    /// rule starts with, a `!` not followed by `=`, a string left open (to the end of the source).
+    Invalid,
+}
+
+/// A piece of source text as the lexer reads it: its kind and its byte range.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Piece {
+    /// What it is.
+    pub kind: PieceKind,
+    /// Byte offset of its first byte.
+    pub start: usize,
+    /// Byte offset just past its last byte.
+    pub end: usize,
+}
+
+impl Piece {
+    /// The piece's text in `source` (the source it was read from).
+    pub fn text<'s>(&self, source: &'s str) -> &'s str {
+        source.get(self.start..self.end).unwrap_or("")
+    }
+}
+
+/// `source` cut into pieces as the runtime's lexer reads it, in order and without gaps — the
+/// tokens, and also the whitespace and comments the lexer skips. It never fails: text the lexer
+/// cannot read is an [`PieceKind::Invalid`] piece, and the pieces go on after it (the runtime stops
+/// at the first). For editors: highlighting, and finding what is around a position in text that
+/// may not parse.
+pub fn pieces(source: &str) -> Vec<Piece> {
+    let mut lx = Lexer::new(source);
+    let mut out = Vec::new();
+    while lx.pos < source.len() {
+        let start = lx.pos;
+        let kind = match lx.scan() {
+            Scanned::Skipped(kind) => kind,
+            Scanned::Token(t) if t.ty == tt::EOF => break,
+            Scanned::Token(t) => piece_kind(t.ty),
+            Scanned::Error(_) => {
+                // a string left open runs to the end; any other error is one character
+                let end = if lx.bytes[start] == b'"' {
+                    source.len()
+                } else {
+                    start + lx.char_at(start).map_or(1, char::len_utf8)
+                };
+                lx.advance_to(end);
+                PieceKind::Invalid
+            }
+        };
+        out.push(Piece { kind, start, end: lx.pos });
+    }
+    out
+}
+
+/// The piece kind of token type `ty`.
+fn piece_kind(ty: i32) -> PieceKind {
+    match ty {
+        tt::K_IF..=tt::K_OTHERWISE => PieceKind::Keyword,
+        tt::ID => PieceKind::Identifier,
+        tt::INTEGER => PieceKind::Integer,
+        tt::STRING => PieceKind::String,
+        _ => PieceKind::Symbol,
+    }
+}
+
+/// What one step of the lexer found.
+enum Scanned {
+    /// Text the lexer skips (`WS`, `COMMENT`, `BLOCK_COMMENT`), consumed.
+    Skipped(PieceKind),
+    /// A token (EOF at the end), consumed.
+    Token(Token),
+    /// The lexer error at this point; nothing consumed.
+    Error(LexError),
+}
+
 /// The whole token stream: every token up to the first lexer error, terminated by EOF when
 /// there is no error. ANTLR lexes lazily; the parser raises [`Lexed::error`] exactly when it
 /// first asks for token index `tokens.len()` (see `parse::Tokens::sync`).
@@ -111,7 +207,7 @@ pub(crate) struct Lexed {
 
 /// Lex `src` completely (stopping at the first error).
 pub(crate) fn lex(src: &str) -> Lexed {
-    let mut lx = Lexer { src, bytes: src.as_bytes(), pos: 0, line: 1, col: 0, no_close_from: usize::MAX };
+    let mut lx = Lexer::new(src);
     let mut tokens = Vec::new();
     loop {
         match lx.next_token() {
@@ -151,6 +247,10 @@ fn is_ws(b: u8) -> bool {
 }
 
 impl<'s> Lexer<'s> {
+    fn new(src: &'s str) -> Lexer<'s> {
+        Lexer { src, bytes: src.as_bytes(), pos: 0, line: 1, col: 0, no_close_from: usize::MAX }
+    }
+
     /// The character at byte offset `at` (if any).
     fn char_at(&self, at: usize) -> Option<char> {
         self.src.get(at..).and_then(|s| s.chars().next())
@@ -179,105 +279,119 @@ impl<'s> Lexer<'s> {
     /// Java `Lexer.nextToken`: skip `WS`/`COMMENT`/`BLOCK_COMMENT`, then emit one token or EOF.
     fn next_token(&mut self) -> Result<Token, LexError> {
         loop {
-            let (start, line, col) = (self.pos, self.line, self.col);
-            let Some(&b) = self.bytes.get(start) else {
-                let at = self.src.len() as u32;
-                return Ok(Token { ty: tt::EOF, start: at, end: at, line, col });
-            };
-            let next = self.bytes.get(start + 1).copied();
-            let ty = match b {
-                _ if is_ws(b) => {
-                    let mut end = start + 1;
-                    while self.bytes.get(end).is_some_and(|&c| is_ws(c)) {
-                        end += 1;
-                    }
-                    self.advance_to(end);
-                    continue;
-                }
-                b'/' if next == Some(b'/') => {
-                    // COMMENT : '//' ~[\r\n]*
-                    let mut end = start + 2;
-                    while self.bytes.get(end).is_some_and(|&c| c != b'\r' && c != b'\n') {
-                        end += 1;
-                    }
-                    self.advance_to(end);
-                    continue;
-                }
-                b'/' if next == Some(b'*') => {
-                    // BLOCK_COMMENT : '/*' .*? '*/' — when unclosed, the automaton dies at EOF and
-                    // falls back to its last accept: the one-character '/' token.
-                    if let Some(close) = self.find_close(start + 2) {
-                        self.advance_to(close + 2);
-                        continue;
-                    }
-                    self.bump_ascii(1);
-                    tt::SLASH
-                }
-                b'"' => return self.string(start, line, col),
-                _ if is_id_start(b) => {
-                    let mut end = start + 1;
-                    while self.bytes.get(end).is_some_and(|&c| is_id_part(c)) {
-                        end += 1;
-                    }
-                    let text = self.src.get(start..end).unwrap_or("");
-                    let ty = KEYWORDS.iter().position(|k| *k == text).map_or(tt::ID, |i| tt::K_IF + i as i32);
-                    self.bump_ascii(end - start);
-                    ty
-                }
-                b'0'..=b'9' => {
-                    let mut end = start + 1;
-                    while self.bytes.get(end).is_some_and(|c| c.is_ascii_digit()) {
-                        end += 1;
-                    }
-                    self.bump_ascii(end - start);
-                    tt::INTEGER
-                }
-                _ => {
-                    let (ty, len) = match (b, next) {
-                        (b'.', Some(b'.')) => (tt::DOTDOT, 2),
-                        (b':', Some(b':')) => (tt::GLOBAL_PREFIX, 2),
-                        (b'=', Some(b'=')) => (tt::EQ, 2),
-                        (b'>', Some(b'=')) => (tt::GE, 2),
-                        (b'<', Some(b'=')) => (tt::LE, 2),
-                        (b'!', Some(b'=')) => (tt::NE, 2),
-                        (b'.', _) => (tt::DOT, 1),
-                        (b'=', _) => (tt::ASSIGN, 1),
-                        (b'(', _) => (tt::LPAREN, 1),
-                        (b')', _) => (tt::RPAREN, 1),
-                        (b',', _) => (tt::COMMA, 1),
-                        (b':', _) => (tt::COLON, 1),
-                        (b'-', _) => (tt::MINUS, 1),
-                        (b'*', _) => (tt::STAR, 1),
-                        (b'/', _) => (tt::SLASH, 1),
-                        (b'%', _) => (tt::PERCENT, 1),
-                        (b'+', _) => (tt::PLUS, 1),
-                        (b'$', _) => (tt::DOLLAR, 1),
-                        (b'{', _) => (tt::LBRACE, 1),
-                        (b'}', _) => (tt::RBRACE, 1),
-                        (b'[', _) => (tt::LBRACK, 1),
-                        (b']', _) => (tt::RBRACK, 1),
-                        (b'>', _) => (tt::GT, 1),
-                        (b'<', _) => (tt::LT, 1),
-                        (b'!', _) => {
-                            // '!' is only a prefix of '!='; the automaton consumed it and died on
-                            // the next character, which the error text includes.
-                            let mut stop = start + 1;
-                            if let Some(c) = self.char_at(stop) {
-                                stop += c.len_utf8();
-                            }
-                            return Err(self.error(start, stop, line, col));
-                        }
-                        _ => {
-                            let stop = start + self.char_at(start).map_or(1, char::len_utf8);
-                            return Err(self.error(start, stop, line, col));
-                        }
-                    };
-                    self.bump_ascii(len);
-                    ty
-                }
-            };
-            return Ok(Token { ty, start: start as u32, end: self.pos as u32, line, col });
+            match self.scan() {
+                Scanned::Skipped(_) => continue,
+                Scanned::Token(t) => return Ok(t),
+                Scanned::Error(e) => return Err(e),
+            }
         }
+    }
+
+    /// One step of [`Lexer::next_token`]: one skipped run of text, one token, or the error.
+    fn scan(&mut self) -> Scanned {
+        let (start, line, col) = (self.pos, self.line, self.col);
+        let Some(&b) = self.bytes.get(start) else {
+            let at = self.src.len() as u32;
+            return Scanned::Token(Token { ty: tt::EOF, start: at, end: at, line, col });
+        };
+        let next = self.bytes.get(start + 1).copied();
+        let ty = match b {
+            _ if is_ws(b) => {
+                let mut end = start + 1;
+                while self.bytes.get(end).is_some_and(|&c| is_ws(c)) {
+                    end += 1;
+                }
+                self.advance_to(end);
+                return Scanned::Skipped(PieceKind::Whitespace);
+            }
+            b'/' if next == Some(b'/') => {
+                // COMMENT : '//' ~[\r\n]*
+                let mut end = start + 2;
+                while self.bytes.get(end).is_some_and(|&c| c != b'\r' && c != b'\n') {
+                    end += 1;
+                }
+                self.advance_to(end);
+                return Scanned::Skipped(PieceKind::LineComment);
+            }
+            b'/' if next == Some(b'*') => {
+                // BLOCK_COMMENT : '/*' .*? '*/' — when unclosed, the automaton dies at EOF and
+                // falls back to its last accept: the one-character '/' token.
+                if let Some(close) = self.find_close(start + 2) {
+                    self.advance_to(close + 2);
+                    return Scanned::Skipped(PieceKind::BlockComment);
+                }
+                self.bump_ascii(1);
+                tt::SLASH
+            }
+            b'"' => {
+                return match self.string(start, line, col) {
+                    Ok(t) => Scanned::Token(t),
+                    Err(e) => Scanned::Error(e),
+                }
+            }
+            _ if is_id_start(b) => {
+                let mut end = start + 1;
+                while self.bytes.get(end).is_some_and(|&c| is_id_part(c)) {
+                    end += 1;
+                }
+                let text = self.src.get(start..end).unwrap_or("");
+                let ty = KEYWORDS.iter().position(|k| *k == text).map_or(tt::ID, |i| tt::K_IF + i as i32);
+                self.bump_ascii(end - start);
+                ty
+            }
+            b'0'..=b'9' => {
+                let mut end = start + 1;
+                while self.bytes.get(end).is_some_and(|c| c.is_ascii_digit()) {
+                    end += 1;
+                }
+                self.bump_ascii(end - start);
+                tt::INTEGER
+            }
+            _ => {
+                let (ty, len) = match (b, next) {
+                    (b'.', Some(b'.')) => (tt::DOTDOT, 2),
+                    (b':', Some(b':')) => (tt::GLOBAL_PREFIX, 2),
+                    (b'=', Some(b'=')) => (tt::EQ, 2),
+                    (b'>', Some(b'=')) => (tt::GE, 2),
+                    (b'<', Some(b'=')) => (tt::LE, 2),
+                    (b'!', Some(b'=')) => (tt::NE, 2),
+                    (b'.', _) => (tt::DOT, 1),
+                    (b'=', _) => (tt::ASSIGN, 1),
+                    (b'(', _) => (tt::LPAREN, 1),
+                    (b')', _) => (tt::RPAREN, 1),
+                    (b',', _) => (tt::COMMA, 1),
+                    (b':', _) => (tt::COLON, 1),
+                    (b'-', _) => (tt::MINUS, 1),
+                    (b'*', _) => (tt::STAR, 1),
+                    (b'/', _) => (tt::SLASH, 1),
+                    (b'%', _) => (tt::PERCENT, 1),
+                    (b'+', _) => (tt::PLUS, 1),
+                    (b'$', _) => (tt::DOLLAR, 1),
+                    (b'{', _) => (tt::LBRACE, 1),
+                    (b'}', _) => (tt::RBRACE, 1),
+                    (b'[', _) => (tt::LBRACK, 1),
+                    (b']', _) => (tt::RBRACK, 1),
+                    (b'>', _) => (tt::GT, 1),
+                    (b'<', _) => (tt::LT, 1),
+                    (b'!', _) => {
+                        // '!' is only a prefix of '!='; the automaton consumed it and died on
+                        // the next character, which the error text includes.
+                        let mut stop = start + 1;
+                        if let Some(c) = self.char_at(stop) {
+                            stop += c.len_utf8();
+                        }
+                        return Scanned::Error(self.error(start, stop, line, col));
+                    }
+                    _ => {
+                        let stop = start + self.char_at(start).map_or(1, char::len_utf8);
+                        return Scanned::Error(self.error(start, stop, line, col));
+                    }
+                };
+                self.bump_ascii(len);
+                ty
+            }
+        };
+        Scanned::Token(Token { ty, start: start as u32, end: self.pos as u32, line, col })
     }
 
     /// `STRING : '"' ( '\\' . | ~["\\] )* '"'` — raw, may span lines.
@@ -407,6 +521,114 @@ mod tests {
         assert_eq!(e("s = \"ab\tc"), (2, 1, 4, "token recognition error at: '\"ab\\tc'".to_string()));
         assert_eq!(e("\"x\\"), (0, 1, 0, "token recognition error at: '\"x\\'".to_string()));
         assert_eq!(e("é"), (0, 1, 0, "token recognition error at: 'é'".to_string()));
+    }
+
+    fn kinds(src: &str) -> Vec<(PieceKind, &str)> {
+        pieces(src).iter().map(|p| (p.kind, p.text(src))).collect()
+    }
+
+    #[test]
+    fn pieces_keep_what_the_lexer_skips() {
+        use PieceKind::*;
+        assert_eq!(
+            kinds("if x == 1 then // c\n  s = \"a\nb\" /* d */ ;y.z :: f(2..3)\nend"),
+            vec![
+                (Keyword, "if"),
+                (Whitespace, " "),
+                (Identifier, "x"),
+                (Whitespace, " "),
+                (Symbol, "=="),
+                (Whitespace, " "),
+                (Integer, "1"),
+                (Whitespace, " "),
+                (Keyword, "then"),
+                (Whitespace, " "),
+                (LineComment, "// c"),
+                (Whitespace, "\n  "),
+                (Identifier, "s"),
+                (Whitespace, " "),
+                (Symbol, "="),
+                (Whitespace, " "),
+                (String, "\"a\nb\""),
+                (Whitespace, " "),
+                (BlockComment, "/* d */"),
+                (Whitespace, " ;"),
+                (Identifier, "y"),
+                (Symbol, "."),
+                (Identifier, "z"),
+                (Whitespace, " "),
+                (Symbol, "::"),
+                (Whitespace, " "),
+                (Identifier, "f"),
+                (Symbol, "("),
+                (Integer, "2"),
+                (Symbol, ".."),
+                (Integer, "3"),
+                (Symbol, ")"),
+                (Whitespace, "\n"),
+                (Keyword, "end"),
+            ]
+        );
+        assert_eq!(pieces(""), vec![]);
+    }
+
+    #[test]
+    fn pieces_go_on_past_what_the_lexer_cannot_read() {
+        use PieceKind::*;
+        // the runtime stops at the first of these; the pieces mark each and go on
+        assert_eq!(
+            kinds("x @ !y é !="),
+            vec![
+                (Identifier, "x"),
+                (Whitespace, " "),
+                (Invalid, "@"),
+                (Whitespace, " "),
+                (Invalid, "!"),
+                (Identifier, "y"),
+                (Whitespace, " "),
+                (Invalid, "é"),
+                (Whitespace, " "),
+                (Symbol, "!="),
+            ]
+        );
+        // a string left open runs to the end; an unclosed block comment is '/' and '*'
+        assert_eq!(kinds("a = \"b\nc"), vec![(Identifier, "a"), (Whitespace, " "), (Symbol, "="), (Whitespace, " "), (Invalid, "\"b\nc")]);
+        assert_eq!(kinds("/* x"), vec![(Symbol, "/"), (Symbol, "*"), (Whitespace, " "), (Identifier, "x")]);
+        assert_eq!(kinds("\"\\"), vec![(Invalid, "\"\\")]);
+    }
+
+    /// On every fixture the pieces cover the source, and the token pieces are the parser's
+    /// tokens (up to its first lexer error).
+    #[test]
+    fn pieces_agree_with_the_lexer_on_every_fixture() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let mut seen = 0;
+        for entry in std::fs::read_dir(&dir).expect("fixtures") {
+            let path = entry.expect("entry").path();
+            if path.extension().is_none_or(|e| e != "tee") {
+                continue;
+            }
+            let src = std::fs::read_to_string(&path).expect("fixture text");
+            let ps = pieces(&src);
+            let mut at = 0;
+            for p in &ps {
+                assert_eq!(p.start, at, "{}: a gap before {p:?}", path.display());
+                at = p.end;
+            }
+            assert_eq!(at, src.len(), "{}", path.display());
+            let lexed = lex(&src);
+            let tokens: Vec<(usize, usize)> =
+                lexed.tokens.iter().filter(|t| t.ty != tt::EOF).map(|t| (t.start as usize, t.end as usize)).collect();
+            let token_pieces: Vec<(usize, usize)> = ps
+                .iter()
+                .filter(|p| !matches!(p.kind, PieceKind::Whitespace | PieceKind::LineComment | PieceKind::BlockComment))
+                .map(|p| (p.start, p.end))
+                .take(tokens.len())
+                .collect();
+            assert_eq!(token_pieces, tokens, "{}", path.display());
+            seen += 1;
+        }
+        assert!(seen >= 192, "{seen} fixtures");
     }
 
     #[test]

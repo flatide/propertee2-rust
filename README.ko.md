@@ -152,12 +152,12 @@ Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 �
 | 경로 | 내용 |
 |---|---|
 | `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 192개(`tests/fixtures/`) |
-| `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 파일 모듈 리졸버 |
+| `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 언어 서버(`lsp/`), 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
 | `dist/` | 빌드 산출물: `build-wasm.sh`의 `wasm/`(`propertee.wasm`, `propertee.js`, `.sha256`), `build-linux.sh`의 `propertee2-*` 바이너리 |
 | `docs/` | `conformance-tests.md`, `embedding.md`, `m9-decisions.ko.md`, `PORTING_PLAN.ko.md`(역사 문서) |
-| `tools/` | `ast/`(ANTLR와의 파서 비교), `diff-run.sh`(jar와 바이너리 비교), `third-party-notices.py`(`THIRD-PARTY-NOTICES` 생성) |
+| `tools/` | `ast/`(ANTLR와의 파서 비교), `diff-run.sh`(jar와 바이너리 비교), `third-party-notices.py`(`THIRD-PARTY-NOTICES` 생성), `builtin-docs.mjs`(플레이그라운드 패널에서 코어의 내장 함수 설명 생성) |
 | `build-linux.sh`, `build-wasm.sh`, [`BUILD.md`](BUILD.md) | 릴리스 빌드: 폐쇄망에 반입할 바이너리, wasm 엔진 |
 
 ## 빠른 시작
@@ -205,6 +205,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
+| `--lsp` | stdin/stdout 위의 Language Server Protocol 서버. 편집기용으로, 문서가 바뀔 때마다의 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내(signature help)를 준다([편집기](#편집기---lsp) 참고). 이 빌드에만 있는 옵션이다: jar에는 없다(R-CLI-11). `--module-root`(문서의 import를 찾는 곳)만 받고, 다른 옵션이나 스크립트는 받지 않는다 |
 | `-v`, `--version` | `propertee2 0.10.1 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
@@ -216,7 +217,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | 코드 | 의미 |
 |---|---|
 | 0 | 실행이 끝까지 돌았다(`--check`에서는 실행될 스크립트다) |
-| 1 | 실행이 실패했거나 거부됐다(`--check`에서는 거부될 스크립트다): 런타임 에러(스크립트의 `onerror` 핸들러가 이어 돈 경우도), 로드 시점 거부, 구문 에러, 읽을 수 없는 파일, 잘못된 모듈 루트, DAP 스트림 실패 |
+| 1 | 실행이 실패했거나 거부됐다(`--check`에서는 거부될 스크립트다): 런타임 에러(스크립트의 `onerror` 핸들러가 이어 돈 경우도), 로드 시점 거부, 구문 에러, 읽을 수 없는 파일, 잘못된 모듈 루트, DAP·LSP 스트림 실패, `shutdown` 없이 끝난 `--lsp` |
 | 2 | 사용법 오류(메시지와 사용법을 stderr에). JSON 객체가 아니거나 표현할 수 없을 만큼 큰 수가 든 `-p` 값도 |
 
 런타임 에러는 stdout(`--result-only`에서는 stderr)에 `Runtime error: Runtime Error at line L:C: <메시지>`로
@@ -263,6 +264,42 @@ ProperTee 확장(`ProperTee/editors/vscode`, 0.6.1)은 Run에 `<command> <args�
 (`["--show-shell", "--show-result"]`) Run과 Debug에 함께 적용된다: DAP 서버가 jar 0.58.0처럼 자기 명령줄에서 읽는다.
 VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안 `PROGRESS`를 주는 스레드마다 그 진행 상황을 스레드의
 키(메인 스레드는 `main`)를 제목으로 그 스레드가 끝날 때까지 보여 준다. jar는 이런 이벤트를 보내지 않는다.
+
+### 편집기 (`--lsp`)
+
+`propertee2 --lsp`는 stdin/stdout 위의 Language Server Protocol 서버로, 이 빌드에만 있다(jar에는 없다). 편집기는
+이것을 한 번 띄워 열린 `.tee` 문서 전부에 쓴다. 주는 것:
+
+- **진단**(`textDocument/publishDiagnostics`. `didOpen`·`didChange`·`didSave`마다, 문서의 `version`과 함께). 심각도
+  1(Error): 실행이 거부될 이유를 `--check`처럼 찾은 것 — 첫 구문 에러(메시지에서 `syntax error at L:C - `를 뺀
+  것), 없으면 첫 로드 시점 위반이나 import 실패. 모듈 자신의 에러는 그 모듈의 `import`에 붙고, 위치는 메시지에
+  있다. 심각도 2(Warning): 런타임에 없는 대문자 함수의 호출마다, 가장 가까운 아는 이름과 함께 —
+  `unknown function 'PRNT' (did you mean 'PRINT'?)`, 플레이그라운드의 검사와 같다. `source`는 `propertee2`.
+- **시맨틱 토큰**(`textDocument/semanticTokens/full`). 종류: `keyword`, `string`, `number`, `comment`, `operator`,
+  `function`, `parameter`, `variable`, `property`, `namespace`. 수식어: `declaration`, `defaultLibrary`(내장 함수,
+  `_PROPS`, `_ARGS`), `readonly`(`_PROPS`, `_ARGS`), `static`(전역: 최상위 변수와 `::name`). 파싱 결과가 아니라
+  문서의 토큰에서 읽으므로, 편집하는 동안 문서가 파싱되지 않아도 같게 나온다. 여러 줄에 걸친 문자열·주석은 줄마다
+  토큰 하나다.
+- **자동완성**(`textDocument/completion`, 트리거 문자 `:`): 키워드, 내장 함수(`detail`은 시그니처, `documentation`은
+  플레이그라운드 함수 패널의 설명 — 클라이언트의 `locale`이나 `initializationOptions.locale`이 `ko`로 시작하면
+  한국어), 문서의 함수, import 별칭, 그 자리에서 보이는 변수(함수 안에서는 파라미터와 지역 변수, 최상위 코드에서는
+  전역과 `_PROPS`·`_ARGS`). `::` 뒤에는 전역, `alias::` 뒤에는 그 모듈의 함수. 주석·문자열 안, `.` 뒤, 이름을 정의하는
+  자리에서는 아무것도 주지 않는다. 목록은 거르지 않은 전체이고(`isIncomplete: false`), 입력한 글자로 거르는 것은
+  클라이언트다.
+- **함수 파라미터 안내**(`textDocument/signatureHelp`, 트리거 문자 `(`와 `,`): 커서에서 열려 있는 가장 안쪽 호출 —
+  내장 함수(여러 모양으로 부르는 함수는 모양마다: `RANDOM()`, `RANDOM(min, max)`), 문서의 함수, import한 모듈의
+  `alias::name` — 과 커서가 있는 인자. 파라미터는 클라이언트가 받으면(`labelOffsetSupport`) 레이블 안의 위치로,
+  아니면 문자열로 준다.
+
+문서는 통째로 동기화하고(`textDocumentSync.change` 1. 클라이언트가 그래도 보내는 부분 변경도 적용한다), 위치는 LSP
+기본인 UTF-16 코드 단위로 센다. import는 실행과 같은 규칙으로 찾는다: `--module-root <dir>`, 없으면
+`initializationOptions.moduleRoot`, 그것도 없으면 문서의 디렉터리. `shutdown` 뒤 `exit`이면 종료 코드 0, `shutdown`
+없는 `exit`이나 입력 끝이면 1이다.
+
+편집기의 클라이언트는 ProperTee 문서에 `propertee2 --lsp`를 띄우고, 여느 언어 서버처럼 `didOpen`/`didChange`를 보내고
+진단을 읽는다. 강조에는 바뀔 때마다 `textDocument/semanticTokens/full`을 요청해 legend의 종류를 자기 색에 대응시키고,
+파라미터 안내에는 `(`와 `,` 뒤에 `textDocument/signatureHelp`를 요청한다. flatcode의 클라이언트는 지금 Python과
+Bash에 앞부분을 한다.
 
 ### 환경 변수
 
@@ -452,6 +489,9 @@ fixture 192개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
   무한대 소수 리터럴 등)에서 이 런타임은 평범한 에러를 내거나 성공한다. `multi` 워커 안에서는 jar가
   죽지 않고 0.47.0부터 그 실패를 그 워커의 에러로 알리는데, 문구가 이 런타임과 달라 그런 스크립트는 거기서도
   결과가 다르다(R-GEN-1).
+- **언어 서버.** `propertee2 --lsp`(편집기용 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내)는 이 빌드에만 있다.
+  jar는 `unknown option: --lsp`로 거부한다. CLI 테스트를 jar에 대고 돌릴 때는 jar의 사용법에 `--lsp` 줄을 넣고
+  비교한다(R-CLI-11).
 - **출력이 아니라 성능:** 깊고 좁은 구조를 거듭 복사하면 jar보다 상수 배 느리고(작은 컨테이너의 사슬에서
   3.4–4.1배, 0.1.0에서 측정; R-VAL-11), 깊은 재귀를 번갈아 도는 `multi` 워커는 바톤을 넘길 때마다 호출 깊이에
   비례하는 비용을 치르지만, 깊이 상한 64 덕분에 그 비용은 작다(R-CONC-5).

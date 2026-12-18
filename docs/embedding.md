@@ -698,6 +698,45 @@ can keep up to that much while it lives; a thread that only frees values made el
 drops an `Outcome`) keeps none, nor do the engine's helper threads of blocking work. A container
 made from a recycled cell is a new container like any other.
 
+## For editors and tools
+
+Three pieces of the core serve tools that read scripts without running them (the CLI's language
+server, `propertee2 --lsp`, is built on them):
+
+```rust
+use propertee_core::builtin::docs;
+use propertee_core::parser::{self, lint, PieceKind};
+
+let source = "x = SUBSTRNG(\"abc\", 2) // typo";
+// every piece the lexer reads, whitespace and comments included; never fails
+let comment = parser::pieces(source).into_iter().find(|p| p.kind == PieceKind::LineComment).unwrap();
+assert_eq!(comment.text(source), "// typo");
+// calls of ALL-CAPS functions the runtime does not have, with the nearest known name
+let program = parser::parse(source, "x.tee").unwrap();
+let unknown = lint::unknown_functions(&program, &lint::known_names(&[]));
+assert_eq!(unknown[0].suggestion.as_deref(), Some("SUBSTRING"));
+// the reference of a built-in, in English and Korean
+let d = docs::doc("SUBSTRING").unwrap();
+assert_eq!(d.signature, "SUBSTRING(s, start, [length])");
+assert_eq!(docs::parameters(d.forms()[0]), ["s", "start", "[length]"]);
+```
+
+- `parser::pieces(source)` cuts the source into `Piece`s (`kind`, byte `start` and `end`)
+  without gaps: keywords, identifiers, integers, strings, symbols, line and block comments,
+  whitespace. Text the lexer cannot read is an `Invalid` piece — one character, or a string left
+  open, to the end — and the pieces go on after it, where the runtime stops at the first. A
+  decimal is two integers around a `.`, as the grammar reads it.
+- `parser::lint::unknown_functions(program, known)` is the playground's check: since spec v0.12.0
+  an ALL-CAPS name belongs to the runtime and its host, so a call of one the run does not know can
+  only fail. `known_names(externals)` is the catalog, the interpreter-dispatched names and the
+  host's ALL-CAPS externals; each finding has the call name's position (line and column from 1,
+  byte range) and the nearest known name within edit distance 2.
+- `builtin::docs::docs()` and `doc(name)` give each built-in's `BuiltinDoc`: `signature` (the
+  forms of a function called in several ways joined by ` | ` or ` / ` — `forms()` splits them,
+  `parameters(form)` lists a form's parameters, `[optional]` and `rest...` as written),
+  `category`, `description`, `returns`, `failure`, and each of them in Korean (`*_ko`). The data
+  is generated from the playground's function panel (`tools/builtin-docs.mjs`).
+
 ## On wasm32
 
 The core builds for `wasm32-unknown-unknown` with the `regex` feature (`shell` is compiled out

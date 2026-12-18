@@ -975,6 +975,16 @@ Java 0.58.0(`8c31a6f`)의 디버거 쪽 CLI 테스트(Java `ReplTest`·`DapTest`
 | `crates/propertee-cli/src/dap.rs`의 단위 테스트 | Java `ShellOutput.flush`가 마지막 세 바이트 안에서 리드 바이트를 찾는 규칙(모자란 문자만 기다림, 잘못된 바이트는 그대로 보냄)과 flush 하나가 이벤트 하나 |
 | `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold_in_a_session` | R-CLI-9를 REPL과 `--dap`에서: 핸들러 값의 Infinity를 stderr(DAP는 `stderr` 이벤트)에 거절하고 세션은 계속(jar의 REPL은 죽고, DAP 스크립트 스레드는 `exited` 전에 죽음) |
 
+0.10.1 뒤에 더한 `--lsp`(R-CLI-11)의 테스트(Rust에만 있다 — `tests/lsp.rs`는 jar에 대고는 건너뛴다):
+
+| 파일 | 검증 내용 |
+|---|---|
+| `crates/propertee-cli/tests/lsp.rs` | 실제 바이너리의 stdio로: 초기화 전의 요청(-32002), `initialize` 응답(capabilities·legend·serverInfo) 전체, 두 번째 `initialize`·모르는 메서드·`shutdown` 뒤의 요청, 종료 코드(`shutdown` 뒤 `exit` 0, 없이 `exit`·입력 끝 1); 문서가 바뀔 때마다의 진단(구문 에러, 로드 시점 거부, 없는 대문자 함수의 경고와 제안, UTF-16 위치, 닫히지 않은 문자열, 닫을 때 비움), 부분 변경; import(문서 디렉터리, `--module-root`, `initializationOptions.moduleRoot`, 없는 모듈, 모듈의 구문 에러가 그 `import`에); 시맨틱 토큰 전체; 자동완성(내장 함수의 설명, 키워드, 문서의 함수·전역, 함수 안의 파라미터, 주석 안), 함수 파라미터 안내(문자열·위치 레이블, 한국어); 사용법 에러 |
+| `crates/propertee-cli/src/lsp/*.rs`의 단위 테스트 | 위치 변환(UTF-16, `\r\n`·`\r`, 런타임의 줄·열), 문서 구조(함수·본문·import, 깨진 머리, 닫히지 않은 본문, 식별자의 역할, 범위별 이름, 소수), 토큰 분류와 상대 인코딩, 자동완성이 원하는 것, 시그니처(열린 호출, 중첩, 모양 고르기), 진단 |
+| `crates/propertee-cli/src/args.rs`의 `lsp_takes_a_module_root_only` | `--lsp`는 `--module-root`만 받고, 다른 옵션·스크립트와는 사용법 에러, `-h`·`-v`는 여전히 바로 동작 |
+| `crates/propertee-core/src/parser/lexer.rs`의 `pieces_*` | `parser::pieces`가 렉서가 건너뛰는 것까지 빈틈없이 자르고, 읽지 못하는 글 뒤에도 이어 가며, fixture 전부에서 렉서와 같은 토큰 |
+| `crates/propertee-core/src/builtin/docs.rs`의 단위 테스트, `web/test/playground-page.mjs` | 호스트 없이 부를 수 있는 이름마다 설명이 하나씩; 시그니처의 모양과 파라미터; 코어의 설명이 플레이그라운드 패널에서 만든 그대로 |
+
 ---
 
 ## Rust 차이
@@ -1713,6 +1723,13 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   CLI 테스트를 jar에 대고 돌릴 때 jar의 사용법에 이 옵션의 줄을 넣고 비교했는데, 이제 그 보정 없이 같다.
   `crates/propertee-cli/tests/check.rs`도 jar에 대고 돈다. fixture·생성 프로그램·말뭉치·망가뜨린 fixture 사본 2,653개에서
   Rust와 jar 0.54.0의 `--check`가 종료 코드·stdout·stderr까지 같았다(2026-12-05).
+- **R-CLI-11 `--lsp`.** Rust에만 있는 옵션(2026-12-18 사용자 요청 — flatcode에서 쓰도록): stdin/stdout 위의 Language
+  Server Protocol 서버(진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내; README의 Editors). jar는
+  `propertee2: unknown option: --lsp`와 사용법, 종료 코드 2다. 사용법 텍스트에 이 옵션의 줄 넷이 늘어, CLI 테스트를
+  jar에 대고 돌릴 때는 jar의 사용법에 그 줄을 넣고 비교한다(`tests/common/mod.rs`의 `with_our_usage`;
+  `cli::usage_text_is_javas_and_lsp`는 그 줄을 빼면 Java의 텍스트임을 본다). 진단의 에러는 `--check`와 같은
+  판정이고(`Engine::check`), 경고(없는 대문자 함수)는 플레이그라운드의 `pt_validate`와 같은 검사(코어의
+  `parser::lint`)다. `tests/lsp.rs`는 jar에 대고는 건너뛴다.
 - **R-DAP-1 응답 순서.** `continue`·`next`·`stepIn`·`stepOut`의 응답은 언제나 스크립트를 재개하기 전에 보낸다.
   Java는 재개한 뒤 다른 스레드에서 응답하므로 다음 이벤트가 응답보다 먼저 올 수 있다. Rust는 Java가 낼 수
   있는 순서 중 가장 흔한 하나로 고정되어 대화 기록이 결정적이다.

@@ -9,7 +9,7 @@ use crate::args::{self, Invocation, Options};
 use crate::console::{self, Output};
 use crate::repl::{self, ReplIo, ReplOptions};
 use crate::script::{self, ScriptRun};
-use crate::{dap, java};
+use crate::{dap, java, lsp};
 use std::path::{Path, PathBuf};
 
 /// Run the command with the process's stdin/stdout/stderr (call it on a big-stack thread, see
@@ -41,6 +41,16 @@ pub fn main(argv: &[String], stack_bytes: usize) -> i32 {
                 Ok(()) => 0,
                 Err(message) => {
                     err.println(&format!("propertee2: --dap: {message}"));
+                    1
+                }
+            }
+        }
+        Invocation::Lsp { module_root } => {
+            // Language Server Protocol server on stdio (this build's own): an editor spawns it
+            match lsp::serve_stdio(lsp::LspOptions { module_root }) {
+                Ok(code) => code,
+                Err(message) => {
+                    err.println(&format!("propertee2: --lsp: {message}"));
                     1
                 }
             }
