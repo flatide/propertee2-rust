@@ -301,3 +301,82 @@ fn an_observer_implements_what_it_needs() {
     assert_eq!(engine.run(source, &Obj::new()).unwrap(), "done done\n");
     assert_eq!(*only.0.lock().unwrap(), [1, 2, 0]);
 }
+
+/// The value `progress` gets is the observer's own: reading a `FILE_LINES` array in it — as a host
+/// does to show it — reads the file into that copy only, so the monitor still meets the array the
+/// script gave, unread. Here the file is rewritten after `PROGRESS`, and the monitor's read fails
+/// as the jar's does, with the observer or without it.
+#[test]
+fn an_observer_reading_a_file_lines_progress_changes_nothing_the_script_sees() {
+    struct Shows(Mutex<Vec<String>>);
+    impl ThreadObserver for Shows {
+        fn progress(&self, _: i32, value: &Value) {
+            self.0.lock().unwrap().push(format::display(value).unwrap_or_else(|e| e.message));
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("propertee-observer-lines-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("w.txt").to_string_lossy().into_owned();
+    let source = format!(
+        "WRITE_FILE(\"{path}\", \"one\\ntwo\")\n\
+         function w() do\n\
+         \x20   lines = FILE_LINES(\"{path}\")\n\
+         \x20   PROGRESS(lines)\n\
+         \x20   WRITE_FILE(\"{path}\", \"rewritten\")\n\
+         \x20   return \"w\"\n\
+         end\n\
+         multi r do\n\
+         \x20   thread w: w()\n\
+         monitor 10\n\
+         \x20   if r.w.status == \"done\" then\n\
+         \x20       PRINT(\"monitor:\", r.w.value.progress)\n\
+         \x20   end\n\
+         end\n\
+         PRINT(r.w.value)\n"
+    );
+    let expected = format!(
+        "[MONITOR ERROR] Runtime Error at line 12:9: FILE_LINES() cannot read '{path}': it was rewritten after \
+         FILE_LINES() was called — call FILE_LINES() again\nw\n"
+    );
+    assert_eq!(Engine::new().run(&source, &Obj::new()).unwrap(), expected);
+    let shows = Arc::new(Shows(Mutex::new(Vec::new())));
+    let mut engine = Engine::new();
+    engine.set_thread_observer(Some(shows.clone()));
+    assert_eq!(engine.run(&source, &Obj::new()).unwrap(), expected);
+    assert_eq!(*shows.0.lock().unwrap(), ["[ 'one', 'two' ]"]);
+
+    // a worker's value is the observer's copy too: the script's entry stays the unread array
+    struct ShowsEnds(Mutex<Vec<String>>);
+    impl ThreadObserver for ShowsEnds {
+        fn ended(&self, _: i32, end: &ThreadEnd) {
+            if let ThreadEnd::Done(v) = end {
+                self.0.lock().unwrap().push(format::display(v).unwrap_or_else(|e| e.message));
+            }
+        }
+    }
+    let returned = format!(
+        "WRITE_FILE(\"{path}\", \"one\\ntwo\")\n\
+         function w() do\n\
+         \x20   return FILE_LINES(\"{path}\")\n\
+         end\n\
+         multi r do\n\
+         \x20   thread w: w()\n\
+         end\n\
+         WRITE_FILE(\"{path}\", \"rewritten\")\n\
+         PRINT(r.w.value)\n"
+    );
+    let refused = format!(
+        "Runtime Error at line 9:1: FILE_LINES() cannot read '{path}': it was rewritten after FILE_LINES() was called \
+         — call FILE_LINES() again"
+    );
+    // the buffered run writes the runtime error as its last line
+    let refused = format!("Runtime error: {refused}\n");
+    assert_eq!(Engine::new().run(&returned, &Obj::new()).unwrap(), refused);
+    let ends = Arc::new(ShowsEnds(Mutex::new(Vec::new())));
+    let mut engine = Engine::new();
+    engine.set_thread_observer(Some(ends.clone()));
+    assert_eq!(engine.run(&returned, &Obj::new()).unwrap(), refused);
+    assert_eq!(*ends.0.lock().unwrap(), ["[ 'one', 'two' ]"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

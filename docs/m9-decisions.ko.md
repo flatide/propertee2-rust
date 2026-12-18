@@ -1149,3 +1149,22 @@ CHANGELOG `Unreleased` — 0.59.0 예정; jar는 그 사본을 복사해 `./grad
    해시로 바꾸고, `dist/`를 다시 빌드한 뒤 0.60.0 jar(`dist/propertee2.jar`)로 게이트 22개를 다시 돌렸다. `dist/`: wasm
    `b8b22d71…`(1,974,972 B, gzip 688,503), macOS `1ea16fa6…`(4,089,408 B — `JAVA_BASELINE`만 바뀐 재빌드에서 바이트 그대로),
    musl x86_64 `3057144c…`(4,897,520 B), aarch64 `37795aaf…`(4,531,312 B).
+8. **DAP 진행 이벤트 (2026-12-18, 0.10.0 뒤).** 사용자 요청("DAP 이벤트도 추가해줘")으로, flatcode처럼 외부 런타임을
+   `propertee2 --dap`으로 돌리는 호스트도 진행 상황을 받게 했다(R-DAP-6). 정한 것: DAP 표준 진행 이벤트
+   (`progressStart`·`progressUpdate`·`progressEnd`)를 쓰고, 클라이언트가 `initialize`에 `supportsProgressReporting: true`를
+   줄 때만 보낸다 — 프로토콜이 정한 협상이라 그 값을 주지 않는 클라이언트는 jar와 같은 흐름을 받고, VS Code는 그
+   값을 주므로 디버깅 중 진행 알림을 보여 준다. 사용법 텍스트는 Java와 같게 두었다(CLI 테스트가 jar의 것과 비교한다).
+   스레드마다 진행 하나(`thread-<DAP 스레드 id>`), 제목은 결과 컬렉션의 키(함수 이름은 겹치기 쉽다), 메인 스레드는
+   `main`. 메시지는 `PRINT`의 글(문자열은 따옴표 없이 — DAP의 값 표시인 JSON은 진행 문구로 읽기 어렵다). 같은 메시지는
+   다시 보내지 않고, 시간으로 솎지는 않는다(마지막 값이 늦게 갈 수 있어서) — 큰 루프에서 매번 다른 값을 주면 그만큼
+   이벤트가 나간다. 끝: 워커는 관찰자의 `ended`에서, 메인 스레드와 아직 열린 것은 스크립트가 끝날 때 `exited` 앞에서.
+   flatcode가 받으려면 `initialize`에 `supportsProgressReporting: true`를 넣고 세 이벤트를 처리해야 한다(지금은 넣지
+   않는다).
+9. **관찰자의 값은 관찰자만의 사본 (2026-12-18, 0.10.0 뒤).** 8을 만들며 DAP 쪽이 진행 값을 `PRINT`의 글로 바꾸다 보니,
+   0.10.0처럼 런타임이 보관한 사본(monitor의 스레드 정보가 거기서 복사된다)을 관찰자에게 그대로 주면 그 안의
+   `FILE_LINES` 배열을 읽는 순간 그 사본이 읽힌 상태가 된다는 것을 알았다 — 이 런타임의 `FILE_LINES` 배열은 같은 배열을
+   가리키는 모든 별칭에 읽힌 것이 보인다. 그러면 파일이 그 사이 다시 쓰였을 때 jar의 monitor는 에러를 내는데 Rust는
+   관찰자가 읽어 둔 줄을 찍는다. `ended`의 `Done`·`Stopped` 값(엔트리 값 자체)도 같다. 그래서 둘 다 관찰자에게 깊은
+   사본을 준다(관찰자가 있을 때만 드는 비용; 자기 자신을 담은 값은 복사할 수 없어 그대로). Java는 런타임의 것을 주고
+   "바꾸지 말 것"이라고만 한다(R-API-7). 테스트 `an_observer_reading_a_file_lines_progress_changes_nothing_the_script_sees`는
+   두 경우를 jar의 출력과 비교하고, 사본 없이 되돌리면 둘 다 실패함을 확인했다.

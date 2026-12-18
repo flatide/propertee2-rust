@@ -28,6 +28,15 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
+**0.10.0 뒤(릴리스 전, `main`):** `propertee2 --dap`이 진행 보고를 받는 클라이언트(`initialize`의
+`supportsProgressReporting` — VS Code가 그렇다)에 스레드마다의 `PROGRESS`를 DAP 진행 이벤트로 보낸다 — `progressStart`,
+`progressUpdate`, `progressEnd`; `PROGRESS`를 주는 스레드마다 진행 하나, 제목은 그 키(메인 스레드는 `main`) — 그래서 DAP
+서버로 스크립트를 돌리는 편집기가 실행이 어디까지 왔는지 보여 줄 수 있다. jar는 보내지 않는다(R-DAP-6). 그리고 스레드
+관찰자는 이제 자기만의 값을 받는다: 0.10.0에서는 관찰자가 진행 값이나 끝난 워커의 값 안의 `FILE_LINES` 배열을 읽으면
+스크립트의 것도 읽혔다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-18에 0.60.0 jar와 비교했다: 게이트 22개(테스트 1,653개,
+fixture 192/192 네이티브와 wasm32, CLI로 스크립트 194개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오
+312개, 기록 말뭉치 126개, 파서 참조). 아래 목록은 0.10.0의 것이다.
+
 **0.10.0**(2026-12-18). propertee2-java Release 0.60.0(명세 v0.44.0에서 v0.45.0으로)을 따르는 판이다: 스레드가 어디까지
 했는지 알릴 수 있다. `PROGRESS(value)`는 어떤 값이든 부른 스레드의 진행 상황으로 보관하고, `multi` 블록의
 monitor는 워커의 것을 스레드 정보의 새 필드 `progress`(`state` 뒤, 워커가 주기 전에는 `{}`)로 읽는다. monitor 본문에서는
@@ -194,7 +203,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--check` | 스크립트를 실행하지 않고 검사한다(Java 0.54.0에도 같은 옵션이 있다. 이 저장소에서 옮겨 갔다). 파싱하고, 로드 시점 규칙을 적용하고, import를 찾아 검사한다. 실행이 첫 문장 전에 하는 일까지만 하고 멈춘다. 실행될 스크립트라면 아무것도 찍지 않고 종료 코드 0이다. 아니면 실행이 멈췄을 에러를 실행과 같은 문구로 stderr에 쓰고 종료 코드 1이며, stdout은 비어 있다. 실행해야만 드러나는 에러(없는 함수, 타입 에러)는 알리지 않는다. `-i`나 `--result-only`와 함께 쓸 수 없다 |
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
-| `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다 |
+| `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
 | `-v`, `--version` | `propertee2 0.10.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
@@ -251,6 +260,8 @@ ProperTee 확장(`ProperTee/editors/vscode`, 0.6.1)은 Run에 `<command> <args�
 구성에서는 `command`와 `commandArgs`로 둘 다 덮어쓸 수 있고, `program`, `props`(`-p` 프로퍼티), `args`
 (`_ARGS`)는 jar 때와 같이 동작한다. `--show-shell`·`--show-result`는 `propertee.runtime.args`에 넣으면
 (`["--show-shell", "--show-result"]`) Run과 Debug에 함께 적용된다: DAP 서버가 jar 0.58.0처럼 자기 명령줄에서 읽는다.
+VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안 `PROGRESS`를 주는 스레드마다 그 진행 상황을 스레드의
+키(메인 스레드는 `main`)를 제목으로 그 스레드가 끝날 때까지 보여 준다. jar는 이런 이벤트를 보내지 않는다.
 
 ### 환경 변수
 
@@ -392,7 +403,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,651개, ignore 4개)
+cargo test --workspace                                                # 모든 crate (테스트 1,653개, ignore 4개)
 cargo test -p propertee-core --test conformance                       # fixture 192개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나

@@ -207,6 +207,7 @@ fn the_dap_backend_reports_a_failure_on_out_before_the_handler_runs() {
         args: Vec::new(),
         resolver: Arc::new(FileModuleResolver::new(&dir.path).expect("module root")),
         task_runner: Arc::new(SimpleTaskRunner::new()),
+        thread_observer: None,
     };
     let mut session = EngineBackend.open_session(&config, sink("out"), sink("err"));
     let handled = session.eval("onerror failure do\n    PRINT(\"handler\", failure.line, failure.column)\n    return 7\nend\nPRINT(\"before\")\nx = 1 / 0\n");

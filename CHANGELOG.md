@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **`propertee2 --dap` sends each thread's `PROGRESS` as DAP progress events** to a client that
+  reports progress (`supportsProgressReporting: true` in `initialize`, as VS Code does), so an
+  editor that runs scripts through the DAP server — flatcode, VS Code — can show how far a run
+  has come. Each thread that gives progress has one, `thread-<DAP thread id>` (`thread-1` for the
+  main thread): its first `PROGRESS` starts it (`progressStart`, titled with the thread's key,
+  `main` for the main thread), a call that changes the message updates it (`progressUpdate`), and
+  it ends with the thread (`progressEnd`; the main thread's, and any still open, when the script
+  ends). The message is the value as `PRINT` writes it. A client that does not report progress
+  gets the messages it got before, which are the jar's; the jar sends no progress events
+  (R-DAP-6). Built on the core's `ThreadObserver`; `dap::SessionConfig` has a `thread_observer`.
+
+### Fixed
+
+- **A thread observer gets values of its own.** In 0.10.0 `ThreadObserver::progress` got the copy
+  of the value the runtime keeps, which a monitor's thread information is copied from, and
+  `ended` got the entry's value the script reads after the block. An observer that read a
+  `FILE_LINES` array in one of them — to show it — loaded it there too, so the monitor or the
+  script then saw the lines as they were when the observer read them, where the jar reads the
+  file again (and fails if it was rewritten since). Both now get a copy of their own;
+  `tests/interp_thread_observer.rs` checks the two cases against the jar's output.
+
 ## [0.10.0] - 2026-12-18
 
 Follows `propertee2-java` Release 0.60.0 (`4b424af`), which implements the language

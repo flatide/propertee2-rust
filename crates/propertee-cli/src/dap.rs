@@ -42,7 +42,8 @@ use crate::{java, wiring};
 use propertee_core::host::default::jstring::decode_lossy;
 use propertee_core::host::default::read_string;
 use propertee_core::interp::{
-    BreakReason, BreakReply, Breakpoints, DebugCommand, DebugFrame, DebugHandler, EvalError, Sink,
+    BreakReason, BreakReply, Breakpoints, DebugCommand, DebugFrame, DebugHandler, EvalError, Sink, ThreadEnd,
+    ThreadInfo, ThreadObserver,
 };
 use propertee_core::module::{ModuleRequest, ModuleResolver};
 use propertee_core::parser;
@@ -50,7 +51,7 @@ use propertee_core::task::{SimpleTaskRunner, TaskRunner};
 use propertee_core::value::{format, Obj, Value};
 use propertee_core::{EngineError, Session, TeeError};
 use std::collections::hash_map::Entry;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
@@ -85,6 +86,9 @@ pub struct SessionConfig {
     pub resolver: Arc<FileModuleResolver>,
     /// The server's SHELL runner (shut down when the server ends).
     pub task_runner: Arc<SimpleTaskRunner>,
+    /// Who is told of the run's threads: what sends the progress events to a client that
+    /// reports progress (Rust only), else no one.
+    pub thread_observer: Option<Arc<dyn ThreadObserver>>,
 }
 
 /// The session operations the server uses (Java `Engine.Session`).
@@ -139,6 +143,7 @@ impl DapBackend for EngineBackend {
     fn open_session(&self, config: &SessionConfig, out: Sink, err: Sink) -> Box<dyn DapSession> {
         let mut engine =
             wiring::engine(config.task_runner.clone(), config.args.clone(), &config.source_id, config.resolver.clone());
+        engine.set_thread_observer(config.thread_observer.clone());
         // Java: `setFailureReporter(e -> output("stdout", "Runtime error: " + e.positioned() + "\n"))`
         // — the event `out` sends for that line, so the reporter writes through the same sink.
         let out = Arc::new(Mutex::new(out));
@@ -348,6 +353,92 @@ fn complete_utf8(bytes: &[u8]) -> usize {
     len
 }
 
+/// The progress events of a run whose client reports progress (`supportsProgressReporting` in
+/// `initialize`; Rust only, R-DAP-6). Each thread that calls `PROGRESS` has a progress of its own,
+/// `thread-<DAP thread id>`: its first call starts it (`progressStart`, titled with the thread's
+/// key in its block's result collection, `main` for the main thread), a later call that changes
+/// the message updates it (`progressUpdate`), and it ends when the thread ends (`progressEnd`) —
+/// the main thread's, and any other still open, when the script ends. The message is the value
+/// as `PRINT` writes it (the observer's own copy, so a `FILE_LINES` array read for it is read
+/// only there). Events go out on the script thread, in order with its output.
+struct DapProgress {
+    wire: Arc<Wire>,
+    state: Mutex<ProgressState>,
+}
+
+#[derive(Default)]
+struct ProgressState {
+    /// The key of each announced worker that has not ended, by core thread id.
+    keys: HashMap<i32, String>,
+    /// The last message sent for each thread whose progress is open, by core thread id.
+    open: BTreeMap<i32, String>,
+}
+
+impl DapProgress {
+    fn new(wire: Arc<Wire>) -> DapProgress {
+        DapProgress { wire, state: Mutex::new(ProgressState::default()) }
+    }
+
+    /// The progress id of core thread `id` (DAP thread ids are 1-based: the main thread is 1).
+    fn progress_id(id: i32) -> Value {
+        Value::string(format!("thread-{}", id.saturating_add(1)))
+    }
+
+    /// The script has ended: every progress still open ends, the main thread's included.
+    fn finish(&self) {
+        let open = std::mem::take(&mut lock(&self.state).open);
+        for id in open.into_keys() {
+            event(&self.wire, "progressEnd", obj([("progressId", DapProgress::progress_id(id))]));
+        }
+    }
+}
+
+impl ThreadObserver for DapProgress {
+    fn created(&self, thread: &ThreadInfo) {
+        lock(&self.state).keys.insert(thread.id, thread.key.clone());
+    }
+
+    fn ended(&self, id: i32, _: &ThreadEnd) {
+        let mut state = lock(&self.state);
+        state.keys.remove(&id);
+        if state.open.remove(&id).is_some() {
+            event(&self.wire, "progressEnd", obj([("progressId", DapProgress::progress_id(id))]));
+        }
+    }
+
+    fn progress(&self, id: i32, value: &Value) {
+        let message = format::display(value).unwrap_or_else(|e| e.message);
+        let mut state = lock(&self.state);
+        match state.open.get_mut(&id) {
+            None => {
+                let title = match state.keys.get(&id) {
+                    Some(key) => key.clone(),
+                    None => "main".to_string(),
+                };
+                state.open.insert(id, message.clone());
+                event(
+                    &self.wire,
+                    "progressStart",
+                    obj([
+                        ("progressId", DapProgress::progress_id(id)),
+                        ("title", Value::string(title)),
+                        ("message", Value::string(message)),
+                    ]),
+                );
+            }
+            Some(last) if *last != message => {
+                last.clone_from(&message);
+                event(
+                    &self.wire,
+                    "progressUpdate",
+                    obj([("progressId", DapProgress::progress_id(id)), ("message", Value::string(message))]),
+                );
+            }
+            Some(_) => {} // the same message again: nothing new to show
+        }
+    }
+}
+
 /// The DAP server (Java `cli/Dap`).
 pub struct Dap {
     wire: Arc<Wire>,
@@ -370,6 +461,10 @@ pub struct Dap {
     configured: bool,
     started: bool,
     exit_after_reply: bool,
+    /// The client reports progress (`supportsProgressReporting` in `initialize`).
+    progress_reporting: bool,
+    /// The progress events of the launched run, when the client reports progress.
+    progress: Option<Arc<DapProgress>>,
 }
 
 impl Dap {
@@ -411,6 +506,8 @@ impl Dap {
             configured: false,
             started: false,
             exit_after_reply: false,
+            progress_reporting: false,
+            progress: None,
         }
     }
 
@@ -464,6 +561,8 @@ impl Dap {
     fn handle(&mut self, command: &str, request: &Obj, args: &Obj) -> Result<(), String> {
         match command {
             "initialize" => {
+                // Rust only: a client that reports progress gets the threads' `PROGRESS`
+                self.progress_reporting = matches!(args.get("supportsProgressReporting"), Some(Value::Bool(true)));
                 self.ok(
                     request,
                     obj([
@@ -629,6 +728,7 @@ impl Dap {
             }
         }
         let no_debug = matches!(self.launch_args.get("noDebug"), Some(Value::Bool(true)));
+        self.progress = self.progress_reporting.then(|| Arc::new(DapProgress::new(self.wire.clone())));
         let config = SessionConfig {
             program_path: program,
             source_id,
@@ -636,6 +736,7 @@ impl Dap {
             args,
             resolver,
             task_runner: self.task_runner.clone(),
+            thread_observer: self.progress.clone().map(|p| p as Arc<dyn ThreadObserver>),
         };
         self.launch = Some((config, no_debug));
         self.registry = Registry::Shadow(ShadowSets::default());
@@ -713,6 +814,7 @@ impl Dap {
             wire: self.wire.clone(),
             paused: self.paused.clone(),
             cmds: self.cmd_rx.clone(),
+            progress: self.progress.clone(),
         };
         let spawned = std::thread::Builder::new()
             .name("propertee2-dap-script".to_string())
@@ -815,6 +917,9 @@ struct ScriptRun {
     wire: Arc<Wire>,
     paused: Arc<Paused>,
     cmds: Arc<Mutex<Receiver<Cmd>>>,
+    /// The progress events, when the client reports progress: what is still open ends with the
+    /// script.
+    progress: Option<Arc<DapProgress>>,
 }
 
 impl ScriptRun {
@@ -884,6 +989,9 @@ impl ScriptRun {
                 // aborted from the debugger
                 Err(EngineError::DebugQuit | EngineError::Aborted) => {}
             },
+        }
+        if let Some(progress) = &self.progress {
+            progress.finish();
         }
         event(&self.wire, "exited", obj([("exitCode", Value::from(exit_code))]));
         event(&self.wire, "terminated", Obj::new());

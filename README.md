@@ -30,6 +30,18 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
+**Since 0.10.0 (unreleased, on `main`):** `propertee2 --dap` sends each thread's `PROGRESS` as DAP
+progress events to a client that reports progress (`supportsProgressReporting` in `initialize`, as
+VS Code does) — `progressStart`, `progressUpdate` and `progressEnd`, one progress for each thread
+that gives any, titled with its key (`main` for the main thread) — so an editor that runs scripts
+through the DAP server can show how far a run has come; the jar sends none (R-DAP-6). And a
+thread observer now gets values of its own: in 0.10.0, an observer that read a `FILE_LINES` array
+in a progress or in an ended worker's value loaded it for the script too
+([`CHANGELOG.md`](CHANGELOG.md)). Checked on 2026-12-18 against the 0.60.0 jar: the 22 gates
+(1,653 tests, 192/192 fixtures natively and on wasm32, all 194 scripts through the CLI, the 312
+CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios, the 126 recorded corpora, the
+parser references). The list below is 0.10.0's.
+
 Version **0.10.0** (2026-12-18) follows propertee2-java Release 0.60.0 (specification v0.44.0 to
 v0.45.0), in which a thread can say how far it has come: `PROGRESS(value)` keeps any value as the
 progress of the thread that calls it, and a `multi` block's monitor reads a worker's as `progress`, a new field
@@ -236,7 +248,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--check` | check the script without running it (Java 0.54.0 has the same option, ported from here): parse it, apply the load-time rules, and resolve and check its imports — what a run does before its first statement — then stop. Nothing is printed and the exit code is 0 when the script would run; otherwise the error the run would stop with goes to stderr, in the run's words, with exit code 1, and stdout stays empty. Errors only running finds (an unknown function, a type error) are not reported. Not with `-i` or `--result-only` |
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
-| `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used |
+| `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
 | `-v`, `--version` | print `propertee2 0.10.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
@@ -302,7 +314,9 @@ reset the arguments to `[]`. A `launch.json` configuration can override both wit
 `commandArgs`; `program`, `props` (the `-p` properties) and `args` (`_ARGS`) work as with the jar.
 `--show-shell` and `--show-result` go into `propertee.runtime.args` and then apply to Run and to
 Debug alike (`["--show-shell", "--show-result"]`): the DAP server reads them from its command
-line, as the jar does since 0.58.0.
+line, as the jar does since 0.58.0. VS Code reports progress, so while it debugs a script it shows
+the `PROGRESS` of each thread that gives one, titled with the thread's key (`main` for the main
+thread), until the thread ends; the jar sends no such events.
 
 ### Environment variables
 
@@ -456,7 +470,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,651 tests, 4 ignored)
+cargo test --workspace                                                # every crate (1,653 tests, 4 ignored)
 cargo test -p propertee-core --test conformance                       # the 192 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture

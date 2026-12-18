@@ -42,6 +42,12 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
+현재 결과(2026-12-18, 0.10.0 뒤의 `main` — DAP 진행 이벤트와 관찰자의 사본; jar 0.60.0; load average 약 6–8):
+게이트 22개 모두 통과 — 테스트 1,653개(debug·release), 네이티브 196/196(병렬 11 s, 스레드 하나 50 s), wasm 검사
+384/384(1,920 run, 45 s), `tools/diff-run.sh` 194개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가
+jar에 대고도 통과(새 `progress_events_for_a_client_that_reports_progress`는 진행 보고를 받지 않는 클라이언트의 흐름만 jar와
+비교한다), 기록 말뭉치 126개와 파서 참조 덤프 194개·묶음 넷이 그대로.
+
 현재 결과(2026-12-18, 0.10.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 6–10):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.6 s)과
@@ -1630,9 +1636,11 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `Interpreter.ThreadObserver`를 옮긴 것이다. Java는 그것을 v1 façade만 달고(`Engine`에는 없다), 이 런타임은 엔진에
   단다. 부르는 때와 값은 같다: 블록이 워커를 모두 알릴 때(`created`), 워커가 끝날 때 한 번(Java `completed`·`error`·
   `stopped`가 `ended`의 `ThreadEnd` 하나로; Java가 `error`로 알리는 중단과 디버거 quit은 `Aborted`), `PROGRESS`마다
-  (`progress`, 메인 스레드는 0). 다른 것 하나: `ThreadInfo.parent`는 그 블록을 실행하는 스레드(monitor 본문이면 그
-  블록을 실행하는 스레드)인데 Java의 `created`는 `parentId`로 늘 0을 받는다. 스크립트에는 보이지 않는다(m9-decisions
-  (q) 2).
+  (`progress`, 메인 스레드는 0). 다른 것 둘: `ThreadInfo.parent`는 그 블록을 실행하는 스레드(monitor 본문이면 그
+  블록을 실행하는 스레드)인데 Java의 `created`는 `parentId`로 늘 0을 받는다. 그리고 관찰자가 받는 값(`progress`의 값,
+  `ended`의 `Done`·`Stopped` 값)은 관찰자만의 사본이다 — Java는 런타임이 보관한 사본과 엔트리 값 자체를 넘기므로
+  관찰자가 그 안의 `FILE_LINES` 배열을 읽으면 스크립트의 것도 읽힌다(0.10.0의 Rust도 그랬다, m9-decisions (q) 9).
+  스크립트에는 보이지 않는다(m9-decisions (q) 2).
 
 ### CLI·REPL·DAP (R-CLI, R-DAP)
 
@@ -1715,6 +1723,16 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   최단 왕복 자릿수를 쓴다. JDK의 짝수 반올림과 두 자리 subnormal 규칙은 따르지 않는다(극단값 몇 개만 해당).
 - **R-DAP-5 비정상적인 요청 순서.** program 없는 launch 뒤의 `setBreakpoints`처럼 Java가 NullPointerException으로
   실패하는 요청 순서에도 Rust는 정상 응답한다.
+- **R-DAP-6 진행 이벤트.** `initialize` 인자에 `supportsProgressReporting: true`를 준 클라이언트(VS Code가 그렇다)에게
+  Rust 서버는 스레드의 `PROGRESS`(스펙 v0.45.0)를 DAP 진행 이벤트로 보낸다(사용자 요청, 2026-12-18 — flatcode 같은
+  호스트가 외부 런타임으로도 받도록). `PROGRESS`를 주는 스레드마다 진행 하나 `thread-<DAP 스레드 id>`(메인 스레드는
+  `thread-1`, 워커 N은 `thread-<N+1>`): 첫 호출이 `progressStart`(제목은 블록의 결과 컬렉션에서의 키, 메인 스레드는
+  `main`; monitor 본문의 호출은 그 블록을 실행하는 스레드의 것), 메시지가 바뀐 호출은 `progressUpdate`(같은 메시지는
+  보내지 않는다), 스레드가 끝나면 `progressEnd` — 메인 스레드의 것과 아직 열린 것은 스크립트가 끝날 때(`exited` 앞).
+  메시지는 값을 `PRINT`가 쓰는 대로 쓴 글이고, 이벤트는 스크립트 스레드에서 출력과 차례대로 나간다. 코어의
+  `ThreadObserver`(R-API-7)로 만든다. Java 서버는 이런 이벤트를 보내지 않으며, 그 값을 주지 않은 클라이언트는 Rust
+  서버에서도 jar와 같은 메시지 흐름을 받는다(`tests/dap.rs`의 `progress_events_for_a_client_that_reports_progress`가 두
+  경우를 본다 — 앞의 것은 jar에 대고도).
 
 ### wasm 엔진·글루·플레이그라운드 (R-WASM)
 

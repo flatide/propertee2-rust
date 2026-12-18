@@ -364,9 +364,10 @@ pub trait ThreadObserver: Send + Sync {
     }
 
     /// `PROGRESS(value)` gave thread `id`'s progress (spec v0.45.0): a worker's, or 0 for the main
-    /// thread — in a monitor body, the thread that runs the block. `value` is the runtime's own
-    /// copy, the one a monitor's thread information is copied from: read it, and keep
-    /// [`Value::deep_copy`] of it or its text, not the value itself. Called at every call.
+    /// thread — in a monitor body, the thread that runs the block. `value` is a copy of the
+    /// observer's own, apart from the one a monitor's thread information is copied from: keep it
+    /// or read it freely (reading a `FILE_LINES` array in it reads the file into this copy only;
+    /// Java gives its observer the runtime's copy). Called at every call.
     fn progress(&self, id: i32, value: &Value) {
         let _ = (id, value);
     }
@@ -388,7 +389,10 @@ pub struct ThreadInfo {
     pub key: String,
 }
 
-/// How a `multi` worker ended (Java `ThreadObserver.completed`, `error` and `stopped`).
+/// How a `multi` worker ended (Java `ThreadObserver.completed`, `error` and `stopped`). A value is
+/// a copy of the entry's value, the observer's own: reading a `FILE_LINES` array in it reads the
+/// file into that copy only, not into the entry the script reads after the block (Java gives its
+/// observer the entry's value itself).
 #[derive(Clone, Debug)]
 #[non_exhaustive]
 pub enum ThreadEnd {

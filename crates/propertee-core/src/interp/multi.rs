@@ -435,9 +435,12 @@ impl Interp {
         if let Some(slot) = &cx.progress_slot {
             slot.set_progress(value.clone());
         }
-        // a host is told of every call, the main thread's as 0 (Java `threadObserver.progress`)
+        // a host is told of every call, the main thread's as 0 (Java `threadObserver.progress`),
+        // with a copy of its own: nothing it does with it — keep it, read a FILE_LINES array in it
+        // — reaches the copy a monitor reads (Java gives its observer the runtime's copy)
         if let Some(observer) = &self.cfg.thread_observer {
-            observer.progress(cx.progress_slot.as_ref().map_or(0, WorkerSlot::thread_id), &value);
+            let own = value.deep_copy().map_err(|e| cx.at(e.into(), span))?;
+            observer.progress(cx.progress_slot.as_ref().map_or(0, WorkerSlot::thread_id), &own);
         }
         Ok(Value::empty_object())
     }
@@ -659,11 +662,20 @@ impl MultiRun {
     }
 
     /// Tells the run's thread observer, if there is one, how worker `i` ended (Java `completed`,
-    /// `error` and `stopped`).
+    /// `error` and `stopped`), with a copy of the entry's value of its own: reading a `FILE_LINES`
+    /// array in it does not read the one the script will (Java gives its observer the value).
     fn observe_end(&self, i: usize, end: &ThreadEnd) {
-        if let (Some(observer), Some(tid)) = (&self.interp.cfg.thread_observer, self.tids.get(i)) {
-            observer.ended(*tid, end);
-        }
+        let (Some(observer), Some(tid)) = (&self.interp.cfg.thread_observer, self.tids.get(i)) else {
+            return;
+        };
+        // a value that contains itself cannot be copied (CONTAINS_ITSELF): the observer gets it
+        let own = |v: &Value| v.deep_copy().unwrap_or_else(|_| v.clone());
+        let end = match end {
+            ThreadEnd::Done(v) => ThreadEnd::Done(own(v)),
+            ThreadEnd::Stopped(v) => ThreadEnd::Stopped(own(v)),
+            other => other.clone(),
+        };
+        observer.ended(*tid, &end);
     }
 
     /// The last finisher among the workers and the monitor wakes the parent.

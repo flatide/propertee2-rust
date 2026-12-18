@@ -1651,8 +1651,13 @@ fn values_are_shown_as_json() {
 /// Launch `program` (`noDebug` when asked) on a server started with `options` before `--dap`, and
 /// run it to its end.
 fn run_to_the_end(dir: &TempDir, options: &[&str], program: &str, no_debug: bool) -> DapClient {
+    run_to_the_end_with(dir, options, "{}", program, no_debug)
+}
+
+/// [`run_to_the_end`] with the `initialize` request's `arguments`.
+fn run_to_the_end_with(dir: &TempDir, options: &[&str], initialize: &str, program: &str, no_debug: bool) -> DapClient {
     let mut c = DapClient::spawn_options(&dir.path, options);
-    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"initialize","arguments":{}}"#));
+    c.send(&format!(r#"{{"seq":1,"type":"request","command":"initialize","arguments":{initialize}}}"#));
     c.until(&[("event", "initialized")]);
     let launch = format!(
         r#"{{"seq":2,"type":"request","command":"launch","arguments":{{"program":"{{DIR}}/{program}"{}}}}}"#,
@@ -1774,4 +1779,57 @@ fn show_result_under_dap_reports_as_script_mode() {
             ])
         )
     );
+}
+
+/// Rust only (R-DAP-6): a client that reports progress (`supportsProgressReporting` in
+/// `initialize`) gets the threads' `PROGRESS` as DAP progress events — one progress for each thread
+/// that gives any, started by its first call (titled with its key, `main` for the main thread, and
+/// in a monitor body the thread that runs the block), updated when the message changes, ended with
+/// the thread (the main thread's with the script) — in order with the output. A client that does
+/// not report progress gets none, as from the jar.
+#[test]
+fn progress_events_for_a_client_that_reports_progress() {
+    let dir = TempDir::new("progress_events_for_a_client_that_reports_progress");
+    dir.write(
+        "p.tee",
+        "function work(n) do\n    loop i in [1..n] do\n        PROGRESS(i + \"/\" + n)\n    end\n    PROGRESS(n + \"/\" + n)\n    return n\nend\n\
+         PROGRESS(\"start\")\nmulti r do\n    thread a: work(2)\n    thread b: work(1)\n    thread quiet: LEN([])\nmonitor 10\n\
+         \x20   if r.a.status == \"done\" and r.b.status == \"done\" and r.quiet.status == \"done\" then\n\
+         \x20       PROGRESS({\"ended\": r.a.status})\n    end\nend\nPRINT(r.a.value, r.b.value)\nPROGRESS({\"done\": true})\n",
+    );
+    let seen = |c: &DapClient| -> Vec<String> {
+        c.received
+            .iter()
+            .filter(|b| ["\"event\":\"progress", "\"event\":\"output\"", "\"event\":\"exited\""].iter().any(|e| b.contains(e)))
+            .map(|b| b[..b.rfind(",\"seq\":").expect("seq")].to_string())
+            .collect()
+    };
+    let output = r#"{"type":"event","event":"output","body":{"category":"stdout","output":"2 1\n"}"#;
+    let exited = r#"{"type":"event","event":"exited","body":{"exitCode":0}"#;
+    for no_debug in [true, false] {
+        let c = run_to_the_end(&dir, &[], "p.tee", no_debug);
+        assert_eq!(seen(&c), [output, exited]);
+        if is_reference() {
+            continue;
+        }
+        let mut c = run_to_the_end_with(&dir, &[], r#"{"supportsProgressReporting":true}"#, "p.tee", no_debug);
+        assert_eq!(
+            seen(&c),
+            [
+                r#"{"type":"event","event":"progressStart","body":{"progressId":"thread-1","title":"main","message":"start"}"#,
+                r#"{"type":"event","event":"progressStart","body":{"progressId":"thread-2","title":"a","message":"1/2"}"#,
+                r#"{"type":"event","event":"progressStart","body":{"progressId":"thread-3","title":"b","message":"1/1"}"#,
+                r#"{"type":"event","event":"progressUpdate","body":{"progressId":"thread-2","message":"2/2"}"#,
+                r#"{"type":"event","event":"progressEnd","body":{"progressId":"thread-3"}"#,
+                r#"{"type":"event","event":"progressEnd","body":{"progressId":"thread-2"}"#,
+                r#"{"type":"event","event":"progressUpdate","body":{"progressId":"thread-1","message":"{ \"ended\": 'done' }"}"#,
+                output,
+                r#"{"type":"event","event":"progressUpdate","body":{"progressId":"thread-1","message":"{ \"done\": true }"}"#,
+                r#"{"type":"event","event":"progressEnd","body":{"progressId":"thread-1"}"#,
+                exited,
+            ],
+            "noDebug {no_debug}"
+        );
+        assert_eq!(c.stderr(), "");
+    }
 }

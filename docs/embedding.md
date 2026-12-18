@@ -555,8 +555,9 @@ the potentially blocking ones through its blocking path (off the baton natively)
   `Error(text)` (its entry's text, which `[THREAD ERROR]` reported), `Stopped(value)` (a worker
   stopped before its turn too) or `Aborted` (the run aborted or quit from the debugger first).
   `progress(id, &value)`: a `PROGRESS(value)` (spec v0.45.0), 0 for the main thread and, in a
-  monitor body, the thread that runs the block; the value is the runtime's own copy, so the
-  observer reads it and keeps a deep copy or its text, not the value. Each method does nothing by
+  monitor body, the thread that runs the block. The values an observer gets — the progress, and
+  `Done`'s and `Stopped`'s — are copies of its own: it may keep them or read them (reading a
+  `FILE_LINES` array in one reads the file into that copy only). Each method does nothing by
   default. They are called on the run's baton between its steps, so they have to be quick and must
   not block; a host that does more passes the event to a thread of its own. With it a host lists a
   run's threads and shows how far each has come — the main thread's progress included, which no
