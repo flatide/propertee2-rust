@@ -42,7 +42,23 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-18, 0.11.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
+현재 결과(2026-12-19, 0.11.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 5–7):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.3 s)과
+  `--test-threads=1`(49.8 s) 모두 196/196 통과(버전 번호를 올리기 전의, 같은 코드).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5 --clock both`가 `dist/wasm/propertee.wasm`(0.11.1)으로
+  검사 384/384(1,920 run, 45 s), `--smoke` 83/83.
+- CLI: `tools/diff-run.sh`가 jar 0.60.0과 release `propertee2`로, 그리고 `dist/`의 macOS 바이너리(0.11.1)로 `.tee` 194개
+  모두 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과하고(jar의 사용법에는
+  `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 194개·묶음 넷이 그대로다. 테스트
+  1,704개(debug·release).
+- 언어 서버(R-CLI-11): 이웃 저장소의 `.tee` 871개를 무작위 지점에서 잘라 입력 중인 문서로 만들어, release 바이너리로
+  시드 셋과 `dist/`의 macOS 바이너리로 시드 하나 — 문서 판 24,000여 개, hover·정의로 이동·포맷팅을 포함한 요청
+  797,000여 개 — 를 돌려 에러 0. 871개 모두에서 `dist/` 바이너리의 에러 진단이 `--check`와 판정·메시지·위치까지
+  같다. 포맷팅은 871개와 그 변형 26,130개에서 flatcode의 `format.rs`(고치지 않고 컴파일한 것)와 같은 글을 내고, 식별자
+  29,785개에서 정의는 flatcode의 `symbols.rs`와 72곳 말고 같다(그 72곳은 서버가 더 아는 곳 — m9 (s) 1·5).
+
+0.11.0 때의 결과(2026-12-18, 0.11.0 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 8–12):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.3 s)과
   `--test-threads=1`(49.7 s) 모두 196/196 통과(버전 번호를 올리기 전의, 같은 코드).
@@ -990,7 +1006,7 @@ Java 0.58.0(`8c31a6f`)의 디버거 쪽 CLI 테스트(Java `ReplTest`·`DapTest`
 | `crates/propertee-cli/src/dap.rs`의 단위 테스트 | Java `ShellOutput.flush`가 마지막 세 바이트 안에서 리드 바이트를 찾는 규칙(모자란 문자만 기다림, 잘못된 바이트는 그대로 보냄)과 flush 하나가 이벤트 하나 |
 | `crates/propertee-cli/tests/rust_specific.rs`의 `show_result_refuses_a_handler_value_json_cannot_hold_in_a_session` | R-CLI-9를 REPL과 `--dap`에서: 핸들러 값의 Infinity를 stderr(DAP는 `stderr` 이벤트)에 거절하고 세션은 계속(jar의 REPL은 죽고, DAP 스크립트 스레드는 `exited` 전에 죽음) |
 
-0.11.0에서 더한 `--lsp`(R-CLI-11)의 테스트와, 그 뒤 더한 hover·정의로 이동·포맷팅의 테스트(Rust에만 있다 —
+0.11.0에서 더한 `--lsp`(R-CLI-11)의 테스트와, 0.11.1에서 더한 hover·정의로 이동·포맷팅의 테스트(Rust에만 있다 —
 `tests/lsp.rs`는 jar에 대고는 건너뛴다):
 
 | 파일 | 검증 내용 |

@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-19
+
+`propertee2 --lsp` answers hover, go to definition and formatting, and the core gives each
+built-in's short reference to hosts and tools; no language change. `SPEC_VERSION` stays 0.45.0 and
+`JAVA_BASELINE` 0.60.0; the conformance suite is the same 192 fixtures, all passing byte for byte
+natively and on wasm32. `dist/` is rebuilt: the two static Linux binaries, the macOS binary and
+the wasm engine are 0.11.1, and the playground on GitHub Pages runs that engine. A patch version:
+scripts run as they did, the core's public API only grows (`Brief`, and `BuiltinDoc`'s two new
+fields; both structs are `#[non_exhaustive]`), and a client gets the new answers when it asks for
+them.
+
 ### Added
 
 - **`propertee2 --lsp` answers hover, go to definition and formatting**, so an editor can show
