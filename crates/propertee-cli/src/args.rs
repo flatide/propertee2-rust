@@ -50,8 +50,9 @@ pub const USAGE: &str = "usage: propertee2 [-p <json-object>] [--module-root <di
                        --show-shell and --show-result apply to that script
   --lsp                Language Server Protocol server on stdio (for editors:
                        diagnostics, semantic tokens, completion, signature
-                       help). Imports resolve from --module-root, else from
-                       each document's directory
+                       help, hover, go to definition, formatting). Imports
+                       resolve from --module-root, else from each document's
+                       directory
   -v, --version        print version and exit
   -h, --help           print this help and exit";
 

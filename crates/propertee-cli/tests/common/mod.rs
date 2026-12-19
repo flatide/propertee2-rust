@@ -100,8 +100,9 @@ pub const DAP_USAGE_LAST_LINE: &str = "                       --show-shell and -
 pub const LSP_USAGE_LINES: &str = concat!(
     "  --lsp                Language Server Protocol server on stdio (for editors:\n",
     "                       diagnostics, semantic tokens, completion, signature\n",
-    "                       help). Imports resolve from --module-root, else from\n",
-    "                       each document's directory\n",
+    "                       help, hover, go to definition, formatting). Imports\n",
+    "                       resolve from --module-root, else from each document's\n",
+    "                       directory\n",
 );
 
 /// Against the reference ([`is_reference`]), `text` with the jar's usage text made this build's:

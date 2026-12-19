@@ -734,8 +734,11 @@ assert_eq!(docs::parameters(d.forms()[0]), ["s", "start", "[length]"]);
 - `builtin::docs::docs()` and `doc(name)` give each built-in's `BuiltinDoc`: `signature` (the
   forms of a function called in several ways joined by ` | ` or ` / ` — `forms()` splits them,
   `parameters(form)` lists a form's parameters, `[optional]` and `rest...` as written),
-  `category`, `description`, `returns`, `failure`, and each of them in Korean (`*_ko`). The data
-  is generated from the playground's function panel (`tools/builtin-docs.mjs`).
+  `category`, `description`, `returns`, `failure`, and each of them in Korean (`*_ko`); and
+  `brief` (`brief_ko` in Korean), the short reference an editor shows over a call — `params`
+  (each parameter, with what to give there), `returns`, `fails` (a runtime error, unless it says
+  `.ok=false`) and an `example` (`CALL → VALUE`, the value the call gives, or `CODE  // note`).
+  The data is generated from the playground's function panel (`tools/builtin-docs.mjs`).
 
 ## On wasm32
 

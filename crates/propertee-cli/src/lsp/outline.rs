@@ -1,11 +1,12 @@
 //! A document's shape read from its pieces alone (`propertee_core::parser::pieces`): what still
 //! holds while it is being typed and does not parse. That is the functions it defines (name,
-//! parameters, body), its imports, the function body a point is in, and what each identifier
-//! names. The grammar keeps this simple: `if` and `do` open a block and `end` closes it; `then`,
-//! `elseif`, `else` and `monitor` open none.
+//! parameters, body), its imports, the function body a point is in, what each identifier names,
+//! and the scopes its variables live in. The grammar keeps this simple: `if` and `do` open a block
+//! and `end` closes it; `then`, `elseif`, `else` and `monitor` open none.
 //!
-//! Highlighting, completion and signature help all read the document this way, parsed or not, so
-//! what they show does not change as an edit makes the document stop parsing and parse again.
+//! Highlighting, completion, signature help, hover and go to definition all read the document this
+//! way, parsed or not, so what they show does not change as an edit makes the document stop
+//! parsing and parse again.
 
 use propertee_core::parser::{pieces, Piece, PieceKind};
 use std::collections::{BTreeSet, HashMap};
@@ -43,6 +44,8 @@ pub struct FunctionOutline {
     /// Where its `end` starts, the text's end while it has none; for a header with no `do`, the
     /// header's end.
     pub body_end: usize,
+    /// Just past its `end`; `None` while it has none.
+    pub end: Option<usize>,
     /// Defined directly under the root: what an import registers.
     pub top_level: bool,
 }
@@ -54,8 +57,42 @@ pub struct ImportOutline {
     pub version: Option<i32>,
     /// `None` while `as alias` is not written yet.
     pub alias: Option<String>,
+    pub alias_span: Option<(usize, usize)>,
     pub start: usize,
     pub end: usize,
+}
+
+/// What a scope is (spec "Variable Scope", "Multi Blocks"): where a plain name is looked up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScopeKind {
+    /// Top-level code: the globals.
+    Root,
+    /// A function's body: its parameters and locals. A name it does not bind is read, when it runs,
+    /// from the scopes of the code that called it — not known from the text.
+    Function,
+    /// A `multi` block's setup: its own locals, then those of the scopes around it up to the
+    /// function it is in; never the globals.
+    Setup,
+    /// A `multi` block's monitor body: a fresh scope of its own, holding the result variable.
+    Monitor,
+}
+
+/// A scope of the document.
+#[derive(Clone, Copy, Debug)]
+pub struct Scope {
+    pub kind: ScopeKind,
+    /// The scope around it (none for the root).
+    pub parent: Option<usize>,
+    /// A setup's and a monitor's: the token index of the `multi` block's result variable.
+    pub result: Option<usize>,
+}
+
+/// What a variable's binding makes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BindingKind {
+    Global,
+    Local,
+    Parameter,
 }
 
 /// What an identifier names, read from the tokens around it.
@@ -82,6 +119,10 @@ pub struct Outline<'a> {
     pub toks: Vec<Tok<'a>>,
     pub functions: Vec<FunctionOutline>,
     pub imports: Vec<ImportOutline>,
+    /// Every scope; the root first.
+    pub scopes: Vec<Scope>,
+    /// The scope each token is in (by index into `toks`); a function's parameters are in its body's.
+    pub scope_of: Vec<usize>,
 }
 
 impl<'a> Outline<'a> {
@@ -92,7 +133,8 @@ impl<'a> Outline<'a> {
             .filter(|p| !matches!(p.kind, PieceKind::Whitespace | PieceKind::LineComment | PieceKind::BlockComment))
             .map(|p| Tok { kind: p.kind, start: p.start, end: p.end, text: &text[p.start..p.end] })
             .collect();
-        let mut outline = Outline { text, pieces, toks, functions: Vec::new(), imports: Vec::new() };
+        let mut outline =
+            Outline { text, pieces, toks, functions: Vec::new(), imports: Vec::new(), scopes: Vec::new(), scope_of: Vec::new() };
         outline.read_blocks();
         outline
     }
@@ -100,11 +142,16 @@ impl<'a> Outline<'a> {
     fn read_blocks(&mut self) {
         use PieceKind::{Identifier, Integer, Keyword, Symbol};
         let toks = &self.toks;
-        // each open block: the function it is the body of, if it is one
-        let mut stack: Vec<Option<usize>> = Vec::new();
+        let mut scopes = vec![Scope { kind: ScopeKind::Root, parent: None, result: None }];
+        let mut scope_of = vec![0; toks.len()];
+        // each open block: the function it is the body of, and the scope it opens
+        let mut stack: Vec<(Option<usize>, Option<usize>)> = Vec::new();
+        // a `multi` whose `do` is still to come: its result variable's token
+        let mut multi: Option<Option<usize>> = None;
         let mut i = 0;
         while i < toks.len() {
             let t = toks[i];
+            let here = stack.iter().rev().find_map(|&(_, scope)| scope).unwrap_or(0);
             if t.is(Keyword, "import") {
                 let mut j = i + 1;
                 let mut path = Vec::new();
@@ -127,21 +174,26 @@ impl<'a> Outline<'a> {
                     }
                 }
                 let mut alias = None;
+                let mut alias_span = None;
                 if toks.get(j).is_some_and(|a| a.is(Keyword, "as")) {
                     end = toks[j].end;
                     j += 1;
                     if let Some(a) = toks.get(j).filter(|a| a.kind == Identifier) {
                         alias = Some(a.text.to_string());
+                        alias_span = Some((a.start, a.end));
                         end = a.end;
                         j += 1;
                     }
                 }
-                self.imports.push(ImportOutline { module_id: path.join("."), version, alias, start: t.start, end });
+                self.imports.push(ImportOutline { module_id: path.join("."), version, alias, alias_span, start: t.start, end });
+                scope_of[i..j].fill(here);
                 i = j;
                 continue;
             }
             if t.is(Keyword, "function") {
+                multi = None;
                 let mut f = FunctionOutline { start: t.start, body_end: t.end, top_level: stack.is_empty(), ..Default::default() };
+                let mut params = Vec::new();
                 let mut j = i + 1;
                 if let Some(n) = toks.get(j).filter(|n| n.kind == Identifier) {
                     f.name = n.text.to_string();
@@ -161,6 +213,7 @@ impl<'a> Outline<'a> {
                         if p.kind == Identifier {
                             f.params.push(p.text.to_string());
                             f.param_spans.push((p.start, p.end));
+                            params.push(j);
                         }
                         f.body_end = p.end;
                         j += 1;
@@ -169,25 +222,65 @@ impl<'a> Outline<'a> {
                         }
                     }
                 }
+                // the header is in the scope around; the parameters, in the body's
+                scope_of[i..j].fill(here);
                 if toks.get(j).is_some_and(|d| d.is(Keyword, "do")) {
                     f.body_start = Some(toks[j].end);
                     f.body_end = self.text.len();
-                    stack.push(Some(self.functions.len()));
+                    let body = scopes.len();
+                    scopes.push(Scope { kind: ScopeKind::Function, parent: Some(here), result: None });
+                    for k in params {
+                        scope_of[k] = body;
+                    }
+                    scope_of[j] = here;
+                    stack.push((Some(self.functions.len()), Some(body)));
                     j += 1;
                 }
                 self.functions.push(f);
                 i = j;
                 continue;
             }
-            if t.is(Keyword, "if") || t.is(Keyword, "do") {
-                stack.push(None);
-            } else if t.is(Keyword, "end") {
-                if let Some(Some(f)) = stack.pop() {
-                    self.functions[f].body_end = t.start;
+            scope_of[i] = here;
+            if t.kind == Keyword {
+                // what a `multi`'s header holds besides its result variable: `limit` and its
+                // expression; any other word ends a header left unfinished
+                if !matches!(t.text, "multi" | "do" | "limit" | "not" | "and" | "or" | "true" | "false" | "null") {
+                    multi = None;
+                }
+                match t.text {
+                    "multi" => multi = Some(toks.get(i + 1).filter(|r| r.kind == Identifier).map(|_| i + 1)),
+                    // a `multi`'s `do` opens its setup's scope
+                    "do" => {
+                        let setup = multi.take().map(|result| {
+                            scopes.push(Scope { kind: ScopeKind::Setup, parent: Some(here), result });
+                            scopes.len() - 1
+                        });
+                        stack.push((None, setup));
+                    }
+                    "if" => stack.push((None, None)),
+                    // the setup's scope ends; the monitor body's begins
+                    "monitor" => {
+                        if let Some((_, Some(scope))) = stack.last_mut() {
+                            let setup = scopes[*scope];
+                            if setup.kind == ScopeKind::Setup {
+                                scopes.push(Scope { kind: ScopeKind::Monitor, parent: setup.parent, result: setup.result });
+                                *scope = scopes.len() - 1;
+                            }
+                        }
+                    }
+                    "end" => {
+                        if let Some((Some(f), _)) = stack.pop() {
+                            self.functions[f].body_end = t.start;
+                            self.functions[f].end = Some(t.end);
+                        }
+                    }
+                    _ => {}
                 }
             }
             i += 1;
         }
+        self.scopes = scopes;
+        self.scope_of = scope_of;
     }
 
     /// The function whose body `offset` is in (the innermost).
@@ -297,6 +390,77 @@ impl<'a> Outline<'a> {
             }
         }
         out
+    }
+
+    /// The binding the variable or parameter at token `k` reads: the token index of the first
+    /// binding of its name in the scope it is read from (spec "Variable Scope"). That is the
+    /// globals for `::name` and in top-level code; a function's own parameters and locals; a
+    /// setup's own, then those of the scopes around it up to the function it is in; a monitor
+    /// body's own, its result variable first. `None` when there is none there — in a function, a
+    /// name it does not bind is read from its caller's scopes when it runs (not known from the
+    /// text); at the top level, it may be a property the host gives.
+    pub fn binding(&self, k: usize) -> Option<usize> {
+        let name = self.toks[k].text;
+        let bindings = self.bindings();
+        if self.after_global_prefix(k) {
+            return bindings.get(&(0, name)).copied();
+        }
+        let mut s = self.scope_of[k];
+        loop {
+            let scope = self.scopes[s];
+            if scope.kind == ScopeKind::Monitor {
+                if let Some(r) = scope.result.filter(|&r| self.toks[r].text == name) {
+                    return Some(r);
+                }
+            }
+            if let Some(&b) = bindings.get(&(s, name)) {
+                return Some(b);
+            }
+            match (scope.kind, scope.parent) {
+                (ScopeKind::Setup, Some(p)) if p != 0 => s = p,
+                _ => return None,
+            }
+        }
+    }
+
+    /// What the binding at token `b` (as [`Outline::binding`] gives) makes its name.
+    pub fn binding_kind(&self, b: usize) -> BindingKind {
+        if self.declarations().get(&self.toks[b].start).is_some_and(|r| matches!(r, Role::Parameter { .. })) {
+            BindingKind::Parameter
+        } else if self.after_global_prefix(b) || self.scope_of[b] == 0 {
+            BindingKind::Global
+        } else {
+            BindingKind::Local
+        }
+    }
+
+    /// Every scope's bindings: (scope, name) → the token index of the first binding of the name
+    /// there. A binding is a parameter, or a variable a statement sets — an assignment, a loop's,
+    /// a `multi`'s result, the name `onerror`, `onstop` or `otherwise` gives — in its scope; with
+    /// `::`, a global.
+    fn bindings(&self) -> HashMap<(usize, &'a str), usize> {
+        let declared = self.declarations();
+        let known = BTreeSet::new();
+        let mut out = HashMap::new();
+        for (k, t) in self.toks.iter().enumerate() {
+            if t.kind != PieceKind::Identifier {
+                continue;
+            }
+            let scope = match self.role(k, &known, &declared) {
+                Role::Parameter { declaration: true } => self.scope_of[k],
+                Role::Variable { declaration: true, built_in: false, .. } if self.after_global_prefix(k) => 0,
+                Role::Variable { declaration: true, built_in: false, .. } => self.scope_of[k],
+                _ => continue,
+            };
+            out.entry((scope, t.text)).or_insert(k);
+        }
+        out
+    }
+
+    /// The variable at token `k` is written with `::` (`::name`, `$::name`): a global. (A name
+    /// after `alias::` is a module's function, not a variable.)
+    fn after_global_prefix(&self, k: usize) -> bool {
+        k > 0 && self.toks[k - 1].is(PieceKind::Symbol, "::")
     }
 
     /// For a decimal `1.5` (`INTEGER . INTEGER`, not after a `.`), the `.` token's index → true.

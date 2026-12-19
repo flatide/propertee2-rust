@@ -1,6 +1,7 @@
 //! `propertee2 --lsp`, this build's own language server (the Java CLI has none, so these tests skip
 //! themselves against the reference): the protocol's life cycle, diagnostics as documents change,
-//! imports, semantic tokens, completion and signature help, over the built binary's stdio.
+//! imports, semantic tokens, completion, signature help, hover, go to definition and formatting,
+//! over the built binary's stdio.
 
 mod common;
 use common::*;
@@ -27,9 +28,18 @@ struct Lsp {
 }
 
 impl Lsp {
+    /// The server in an environment with no locale: the client's says what language it answers in.
     fn start(cwd: &Path, options: &[&str]) -> Lsp {
+        Lsp::start_with(cwd, options, &[])
+    }
+
+    fn start_with(cwd: &Path, options: &[&str], env: &[(&str, &str)]) -> Lsp {
         let mut cmd = command();
         cmd.arg("--lsp").args(options).current_dir(cwd);
+        for key in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            cmd.env_remove(key);
+        }
+        cmd.envs(env.iter().copied());
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         let mut child = cmd.spawn().expect("spawn the command under test");
         let stdin = child.stdin.take();
@@ -207,6 +217,7 @@ fn the_protocol_life_cycle() {
         r#""textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"#,
         r#""completionProvider":{"triggerCharacters":[":"]},"#,
         r#""signatureHelpProvider":{"triggerCharacters":["(",","],"retriggerCharacters":[","]},"#,
+        r#""hoverProvider":true,"definitionProvider":true,"documentFormattingProvider":true,"#,
         r#""semanticTokensProvider":{"legend":{"tokenTypes":["keyword","string","number","comment","operator","function","parameter","variable","property","namespace"],"#,
         r#""tokenModifiers":["declaration","defaultLibrary","readonly","static"]},"full":true}},"#,
         r#""serverInfo":{"name":"propertee2","version":"VERSION"}}"#,
@@ -214,10 +225,13 @@ fn the_protocol_life_cycle() {
     assert_eq!(text(&result), want.replace("VERSION", env!("CARGO_PKG_VERSION")));
     let again = lsp.request("initialize", r#"{"capabilities":{}}"#);
     assert_eq!(text(&get(&again, "error")), r#"{"code":-32600,"message":"the server is already initialized"}"#);
-    let unknown = lsp.request("textDocument/hover", &at("file:///x.tee", 0, 0));
-    assert_eq!(text(&unknown), r#"{"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"unknown method: textDocument/hover"}}"#);
+    let unknown = lsp.request("textDocument/references", &at("file:///x.tee", 0, 0));
+    assert_eq!(text(&unknown), r#"{"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"unknown method: textDocument/references"}}"#);
     // a request about a document that is not open
-    assert_eq!(text(&lsp.result("textDocument/completion", &at("file:///x.tee", 0, 0))), "null");
+    for method in ["textDocument/completion", "textDocument/hover", "textDocument/definition"] {
+        assert_eq!(text(&lsp.result(method, &at("file:///x.tee", 0, 0))), "null", "{method}");
+    }
+    assert_eq!(text(&lsp.result("textDocument/formatting", r#"{"textDocument":{"uri":"file:///x.tee"},"options":{}}"#)), "null");
     assert_eq!(text(&lsp.result("textDocument/semanticTokens/full", r#"{"textDocument":{"uri":"file:///x.tee"}}"#)), r#"{"data":[]}"#);
     assert_eq!(text(&lsp.result("shutdown", "null")), "null");
     let late = lsp.request("textDocument/completion", "{}");
@@ -480,6 +494,151 @@ fn korean_and_label_offsets() {
         )
     );
     assert_eq!(lsp.finish(), 0);
+}
+
+/// A range object from `(line, character)` to `(line, character)`.
+fn span(from: (u32, u32), to: (u32, u32)) -> String {
+    format!(r#"{{"start":{},"end":{}}}"#, position(from.0, from.1), position(to.0, to.1))
+}
+
+/// A hover's text.
+fn hover_text(lsp: &mut Lsp, uri: &str, line: u32, character: u32) -> String {
+    let hover = lsp.result("textDocument/hover", &at(uri, line, character));
+    match &get(&get(&hover, "contents"), "value") {
+        Value::Str(s) => s.to_string(),
+        other => panic!("no hover text: {}", text(other)),
+    }
+}
+
+/// Hover: a built-in's reference, a function's parameters and the comment above it, where a
+/// variable is bound; as plain text, or Markdown for a client that prefers it. Go to definition: a
+/// function, a variable's binding, an imported module's function in the module's file (the
+/// editor's text when the module is open there), as Locations or LocationLinks.
+#[test]
+fn hover_and_definition() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("lsp-navigate");
+    dir.write("util/m.tee", "// Reads it.\nfunction read(path, n) do\n  return path\nend\n");
+    let uri = uri_of(&dir, "main.tee");
+    let module = uri_of(&dir, "util/m.tee");
+    let mut lsp = Lsp::start(&dir.path, &[]);
+    lsp.initialize(r#"{"capabilities":{}}"#);
+    let source = "import util.m as m\ntotal = 0\n// Adds.\nfunction add(a, b) do\n  return a + b\nend\nPRINT(add(total, 1), m::read(\"x\"))\n";
+    lsp.open(&uri, 1, source);
+    // a built-in: its short reference — the parameters, what it returns, when it fails, an
+    // example — as plain text (the client asks for no format)
+    let b = docs::doc("PRINT").unwrap().brief;
+    let reference = format!("PRINT(args...)\n  args...  {}\nReturns: {}\nFails: {}\nExample: {}", b.params[0].1, b.returns, b.fails, b.example);
+    assert_eq!(
+        text(&lsp.result("textDocument/hover", &at(&uri, 6, 2))),
+        format!(r#"{{"contents":{{"kind":"plaintext","value":{}}},"range":{}}}"#, quote(&reference), span((6, 0), (6, 5)))
+    );
+    assert_eq!(hover_text(&mut lsp, &uri, 6, 7), "add(a, b)\nAdds.");
+    assert_eq!(hover_text(&mut lsp, &uri, 6, 11), "Global variable total · line 2");
+    assert_eq!(hover_text(&mut lsp, &uri, 6, 24), "m::read(path, n)\nReads it.");
+    assert_eq!(hover_text(&mut lsp, &uri, 6, 21), format!("import util.m as m\n{}/util/m.tee", dir.str()));
+    let location = |uri: &str, range: String| format!(r#"[{{"uri":"{uri}","range":{range}}}]"#);
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 7))), location(&uri, span((3, 9), (3, 12))));
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 11))), location(&uri, span((1, 0), (1, 5))));
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 21))), location(&uri, span((0, 17), (0, 18))));
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 24))), location(&module, span((1, 9), (1, 13))));
+    // a name of the import: the module's file
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 0, 8))), location(&module, span((0, 0), (0, 0))));
+    // nothing to show: a keyword; no definition: a built-in
+    assert_eq!(text(&lsp.result("textDocument/hover", &at(&uri, 3, 1))), "null");
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 2))), "null");
+    // the module open in the editor, changed and not saved: its text there
+    lsp.open(&module, 1, "\n\nfunction read(path) do\nend\n");
+    assert_eq!(text(&lsp.result("textDocument/definition", &at(&uri, 6, 24))), location(&module, span((2, 9), (2, 13))));
+    assert_eq!(hover_text(&mut lsp, &uri, 6, 24), "m::read(path)");
+    assert_eq!(lsp.finish(), 0);
+    // a client that prefers Markdown and takes LocationLinks
+    let mut lsp = Lsp::start(&dir.path, &[]);
+    lsp.initialize(
+        r#"{"capabilities":{"textDocument":{"hover":{"contentFormat":["markdown","plaintext"]},"definition":{"linkSupport":true}}}}"#,
+    );
+    lsp.open(&uri, 1, source);
+    let hover = lsp.result("textDocument/hover", &at(&uri, 6, 7));
+    assert_eq!(text(&get(&hover, "contents")), format!(r#"{{"kind":"markdown","value":{}}}"#, quote("```propertee\nadd(a, b)\n```\n\nAdds.")));
+    assert_eq!(
+        text(&lsp.result("textDocument/definition", &at(&uri, 6, 7))),
+        format!(
+            r#"[{{"originSelectionRange":{},"targetUri":"{uri}","targetRange":{},"targetSelectionRange":{}}}]"#,
+            span((6, 6), (6, 9)),
+            span((3, 0), (5, 3)),
+            span((3, 9), (3, 12))
+        )
+    );
+    assert_eq!(lsp.finish(), 0);
+}
+
+/// Formatting: the edits of the layout, in whitespace only; none for a document laid out already;
+/// `null` for one the lexer stops in. The client's tab size, tabs and final line break count.
+#[test]
+fn formatting() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("lsp-format");
+    let uri = uri_of(&dir, "main.tee");
+    let mut lsp = Lsp::start(&dir.path, &[]);
+    lsp.initialize(r#"{"capabilities":{}}"#);
+    let format = |lsp: &mut Lsp, options: &str| text(&lsp.result("textDocument/formatting", &format!(r#"{{"textDocument":{{"uri":"{uri}"}},"options":{options}}}"#)));
+    let edit = |range: String, new_text: &str| format!(r#"{{"range":{range},"newText":{}}}"#, quote(new_text));
+    lsp.open(&uri, 1, "x=1\nif x then\nPRINT(x)  // show\nend\n");
+    let spaces = r#"{"tabSize":4,"insertSpaces":true}"#;
+    assert_eq!(
+        format(&mut lsp, spaces),
+        format!("[{},{},{}]", edit(span((0, 1), (0, 1)), " "), edit(span((0, 2), (0, 2)), " "), edit(span((2, 0), (2, 0)), "    "))
+    );
+    lsp.change(&uri, 2, "x = 1\nif x then\n    PRINT(x)  // show\nend\n");
+    assert_eq!(format(&mut lsp, spaces), "[]");
+    // tabs, and a final line break asked for
+    lsp.change(&uri, 3, "if x then\nPRINT(x)\nend");
+    assert_eq!(
+        format(&mut lsp, r#"{"tabSize":2,"insertSpaces":false,"insertFinalNewline":true}"#),
+        format!("[{},{}]", edit(span((1, 0), (1, 0)), "\t"), edit(span((2, 3), (2, 3)), "\n"))
+    );
+    assert_eq!(format(&mut lsp, r#"{"tabSize":2,"insertSpaces":true}"#), format!("[{}]", edit(span((1, 0), (1, 0)), "  ")));
+    // the lexer stops: a string left open
+    lsp.change(&uri, 4, "x=1\nPRINT(\"open");
+    assert_eq!(format(&mut lsp, spaces), "null");
+    assert_eq!(lsp.finish(), 0);
+}
+
+/// A client that gives no locale gets the environment's language (`LC_ALL`, then `LC_MESSAGES`,
+/// then `LANG`); one that gives a locale, its own.
+#[test]
+fn korean_from_the_environment() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("lsp-locale");
+    let uri = uri_of(&dir, "main.tee");
+    let d = docs::doc("LEN").unwrap();
+    let brief = |b: docs::Brief, [returns, fails, example]: [&str; 3]| {
+        format!("LEN(s)\n  s  {}\n{returns}: {}\n{fails}: {}\n{example}: {}", b.params[0].1, b.returns, b.fails, b.example)
+    };
+    let korean = brief(d.brief_ko, ["반환", "실패", "예"]);
+    let english = brief(d.brief, ["Returns", "Fails", "Example"]);
+    /// The environment, the initialize params, and whether the answers are in Korean.
+    type Case<'a> = (&'a [(&'a str, &'a str)], &'a str, bool);
+    let cases: [Case<'_>; 4] = [
+        (&[("LANG", "ko_KR.UTF-8")], r#"{"capabilities":{}}"#, true),
+        (&[("LANG", "ko_KR.UTF-8")], r#"{"capabilities":{},"locale":"en"}"#, false),
+        (&[("LANG", "ko_KR.UTF-8"), ("LC_ALL", "C")], r#"{"capabilities":{}}"#, false),
+        (&[("LANG", "C"), ("LC_MESSAGES", "ko_KR")], r#"{"capabilities":{}}"#, true),
+    ];
+    for (env, params, in_korean) in cases {
+        let mut lsp = Lsp::start_with(&dir.path, &[], env);
+        lsp.initialize(params);
+        lsp.open(&uri, 1, "n = LEN(\"abc\")\n");
+        assert_eq!(hover_text(&mut lsp, &uri, 0, 5), if in_korean { &korean } else { &english }.as_str(), "{env:?} {params}");
+        assert_eq!(hover_text(&mut lsp, &uri, 0, 0), if in_korean { "전역 변수 n · 1행" } else { "Global variable n · line 1" });
+        assert_eq!(lsp.finish(), 0);
+    }
 }
 
 /// `--lsp` takes no script and no option but `--module-root`: bad usage, exit 2.

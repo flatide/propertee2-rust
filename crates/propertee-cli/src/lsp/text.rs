@@ -112,6 +112,36 @@ fn to_u32(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
 
+/// The line breaks in `s` as LSP counts them: `\r\n`, `\n` and `\r` each one.
+pub fn line_breaks(s: &str) -> usize {
+    let bytes = s.as_bytes();
+    (0..bytes.len()).filter(|&i| bytes[i] == b'\n' || (bytes[i] == b'\r' && bytes.get(i + 1) != Some(&b'\n'))).count()
+}
+
+/// The `file://` URI of an absolute path: every byte but a letter, a digit, `-`, `.`, `_`, `~` and
+/// `/` percent-escaped.
+pub fn file_uri(path: &std::path::Path) -> String {
+    #[cfg(unix)]
+    let bytes = {
+        use std::os::unix::ffi::OsStrExt;
+        path.as_os_str().as_bytes().to_vec()
+    };
+    #[cfg(not(unix))]
+    let bytes = path.to_string_lossy().replace('\\', "/").into_bytes();
+    let mut uri = String::from("file://");
+    if bytes.first() != Some(&b'/') {
+        uri.push('/');
+    }
+    for b in bytes {
+        if b.is_ascii_alphanumeric() || b"-._~/".contains(&b) {
+            uri.push(char::from(b));
+        } else {
+            uri.push_str(&format!("%{b:02X}"));
+        }
+    }
+    uri
+}
+
 /// The path of a `file://` URI (percent-escapes decoded); `None` for any other URI.
 pub fn uri_path(uri: &str) -> Option<std::path::PathBuf> {
     let rest = uri.strip_prefix("file://")?;
@@ -189,5 +219,16 @@ mod tests {
         assert_eq!(uri_path("file:///a/b%20c/%ED%95%9C.tee").unwrap(), std::path::PathBuf::from("/a/b c/한.tee"));
         assert_eq!(uri_path("file://localhost/x.tee").unwrap(), std::path::PathBuf::from("/x.tee"));
         assert_eq!(uri_path("untitled:1"), None);
+        // and back: what a URI cannot hold as it is, escaped
+        let path = std::path::Path::new("/a/b c/한 #1?.tee");
+        assert_eq!(file_uri(path), "file:///a/b%20c/%ED%95%9C%20%231%3F.tee");
+        assert_eq!(uri_path(&file_uri(path)).unwrap(), path);
+    }
+
+    #[test]
+    fn line_breaks_count_crlf_once() {
+        assert_eq!(line_breaks("a\r\nb\rc\nd"), 3);
+        assert_eq!(line_breaks("  ;\r"), 1);
+        assert_eq!(line_breaks("x"), 0);
     }
 }

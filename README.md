@@ -251,7 +251,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | run the script in a REPL session (its `debug` statements break), then stay in the REPL with its state |
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
-| `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion and signature help (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
+| `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion, signature help, hover, go to definition and formatting (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
 | `-v`, `--version` | print `propertee2 0.11.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
@@ -342,7 +342,8 @@ has none). An editor starts it once and keeps it for every open `.tee` document.
   document unparsable; a string or comment over several lines is one token per line.
 - **Completion** (`textDocument/completion`, trigger character `:`): the keywords, the built-in
   functions (`detail` the signature, `documentation` what the playground's panel says — in Korean
-  when the client's `locale`, or `initializationOptions.locale`, starts with `ko`), the
+  when the client's `locale`, or `initializationOptions.locale`, starts with `ko`, or when the
+  client gives none and the environment's does: `LC_ALL`, else `LC_MESSAGES`, else `LANG`), the
   document's functions, its import aliases, and the variables in scope (in a function its
   parameters and locals; in top-level code the globals, `_PROPS` and `_ARGS`). After `::` the
   globals; after `alias::` the functions of the imported module; nothing in a comment or a
@@ -353,18 +354,54 @@ has none). An editor starts it once and keeps it for every open `.tee` document.
   `RANDOM(min, max)`), a function of the document, or `alias::name` of an imported module — and
   the argument the cursor is in. Parameters are offsets into the label when the client takes them
   (`labelOffsetSupport`), else strings.
+- **Hover** (`textDocument/hover`) on a name: for a built-in function its short reference, written
+  for a reader who knows what the function is for — its signature, each parameter, what it
+  returns, when it fails (a runtime error; `.ok=false` where it returns a Result) and an example
+  (`SUBSTRING("ProperTee", 1, 6) → "Proper"`); for a function of the document, or `alias::name` of an
+  imported module, its parameters and the comment right above its definition (`//` lines or a
+  `/* */` block, with no blank line between); for an import or its alias, the import and the
+  module's file; for a variable or a parameter, whether it is a global, a local or a parameter
+  and the line of its first binding (`Global variable total · line 2`); for `_PROPS` and `_ARGS`,
+  what they hold. Plain text, one line after another, or Markdown (the signature in a `propertee`
+  code block) for a client that lists `markdown` first in `hover.contentFormat`; in Korean as the
+  reference is.
+- **Go to definition** (`textDocument/definition`): a function's definitions (an imported
+  module's function in the module's file), an alias's name in its `import`, the module's file from
+  the names of an `import`, and a variable's or parameter's first binding in the scope it is read
+  from, as the runtime reads it — the globals in top-level code and with `::`; a function's own
+  parameters and locals; a `multi` setup's own locals, then those of the function it is in; a
+  monitor body's own and the block's result variable. A function does not see the globals by a
+  plain name, and a name it does not bind is read, when it runs, from the locals of the code that
+  called it: such a name has no definition, nor have built-ins, `_PROPS` and `_ARGS`.
+  `Location`s, or `LocationLink`s (the whole definition, and the name under the cursor) for a
+  client with `definition.linkSupport`.
+- **Formatting** (`textDocument/formatting`): the layout of flatcode's Format, as edits of the
+  whitespace between tokens only — no token, comment or `;` changes, and no line is joined or
+  split (a `return`'s value starts on its line). A line is indented one step (`tabSize` columns,
+  or a tab when `insertSpaces` is false) for each block and bracket open around it, and one more
+  after a line that ends with an operator or a word it goes on from; `end`, `else`, `elseif`,
+  `monitor` and a closing bracket go back to their opening line's indentation. Tokens are one
+  space apart, with none inside brackets, around `.` and `..`, after `$` and `::`, before `,` and
+  `:`, between a name and its `(` or `::`, or after a unary `-`; a comment after code keeps its
+  column when it can; at most one blank line in a row and none at the start; the document ends
+  with one line break if it ended with any (always, with `insertFinalNewline`). A document the
+  lexer stops in — a string or a block comment left open, a character no token starts with — gets
+  `null`.
 
 Documents are synchronized whole (`textDocumentSync.change` 1; incremental changes a client sends
 anyway are applied too), and positions count UTF-16 code units, LSP's default. Imports resolve as
 a run resolves them: from `--module-root <dir>`, else `initializationOptions.moduleRoot`, else the
-document's directory. `shutdown` then `exit` ends the server with exit code 0; `exit` without
-`shutdown`, or the end of its input, with 1.
+document's directory; completion, signature help, hover and go to definition read a module open
+in the editor as it is there, saved or not (diagnostics read files, as a run does). `shutdown`
+then `exit` ends the server with exit code 0; `exit` without `shutdown`, or the end of its input,
+with 1.
 
 An editor's client starts `propertee2 --lsp` for ProperTee documents, sends
 `didOpen`/`didChange` and reads the diagnostics, as for any language server; for highlighting it
 also asks for `textDocument/semanticTokens/full` after each change (mapping the legend's types to
-its colors), and for parameter hints `textDocument/signatureHelp` after `(` and `,`. flatcode's
-client does the first part for Python and Bash today.
+its colors), and for parameter hints `textDocument/signatureHelp` after `(` and `,`. flatcode (1.19
+and later) does so for `.tee` documents when its runtime offers `--lsp`, and takes hover, go to
+definition and Format from the server when the server offers them.
 
 ### Environment variables
 
@@ -576,7 +613,8 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
   `multi` worker the jar does not crash: since 0.47.0 it reports the failure as that worker's
   error, with other text than this runtime's, so such scripts differ there too (R-GEN-1).
 - **A language server.** `propertee2 --lsp` (diagnostics, semantic tokens, completion, signature
-  help for editors) is this build's own; the jar refuses it as `unknown option: --lsp`. Run
+  help, hover, go to definition and formatting for editors) is this build's own; the jar refuses
+  it as `unknown option: --lsp`. Run
   against the jar, the CLI tests give its usage text the `--lsp` lines before comparing (R-CLI-11).
 - **Performance, not output:** copying deep, narrow structures over and over costs a constant
   factor more than the jar (3.4–4.1 times on chains of tiny containers, measured on 0.1.0;

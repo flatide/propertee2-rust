@@ -6,23 +6,33 @@
 //!   does not have;
 //! - semantic tokens (`textDocument/semanticTokens/full`);
 //! - completion (`textDocument/completion`) and signature help (`textDocument/signatureHelp`):
-//!   the built-in functions with their reference (in Korean when the client's locale is), the
-//!   keywords, the document's functions, imports and variables in scope, and after `alias::` the
-//!   imported module's functions.
+//!   the built-in functions with their reference, the keywords, the document's functions, imports
+//!   and variables in scope, and after `alias::` the imported module's functions;
+//! - hover (`textDocument/hover`): a built-in function's reference, a function's parameters and
+//!   the comment above its definition, an import's module file, what a variable is and where it
+//!   is bound — as plain text or Markdown, the client's preference;
+//! - go to definition (`textDocument/definition`): a function's definition (an imported module's
+//!   in the module's file), an alias's import, a variable's first binding in its scope;
+//! - formatting (`textDocument/formatting`): the layout flatcode gives, changing only whitespace.
 //!
 //! Documents are synchronized whole (`TextDocumentSyncKind.Full`; a client's incremental changes
 //! are applied too). Positions count UTF-16 units, LSP's default. Imports resolve as a run
 //! resolves them: from `--module-root` or `initializationOptions.moduleRoot` when given, else from
-//! the document's directory.
+//! the document's directory; a module open in the editor is read as it is there. The reference
+//! and the hovers are in Korean when the client's locale is, or when it gives none and the
+//! environment's (`LC_ALL`, `LC_MESSAGES`, `LANG`) is.
 
 mod complete;
 mod diagnose;
+mod format;
+mod navigate;
 mod outline;
 mod text;
 mod tokens;
 
 use crate::dap_wire::{as_list, as_map, encode_frame, int_or_zero, obj, FrameError, FrameReader};
 use crate::file_module_resolver::FileModuleResolver;
+use navigate::Module;
 use outline::{ImportOutline, Outline};
 use propertee_core::module::{ModuleRequest, ModuleResolver};
 use propertee_core::parser::lint;
@@ -60,10 +70,14 @@ pub struct Server<W: Write> {
     out: W,
     initialized: bool,
     shutdown: bool,
-    /// The built-ins' reference in Korean (the client's locale starts with `ko`).
+    /// The built-ins' reference and the hovers in Korean (the locale starts with `ko`).
     korean: bool,
     /// The client takes a signature's parameters as offsets into its label.
     label_offsets: bool,
+    /// The client prefers hovers in Markdown to plain text.
+    hover_markdown: bool,
+    /// The client takes definitions as `LocationLink`s.
+    definition_links: bool,
     module_root: Option<PathBuf>,
     documents: HashMap<String, Document>,
     /// The function names the runtime has.
@@ -79,6 +93,8 @@ impl<W: Write> Server<W> {
             shutdown: false,
             korean: false,
             label_offsets: false,
+            hover_markdown: false,
+            definition_links: false,
             module_root: options.module_root.map(PathBuf::from),
             documents: HashMap::new(),
             known: lint::known_names(&[]),
@@ -165,6 +181,9 @@ impl<W: Write> Server<W> {
             "textDocument/semanticTokens/full" => self.semantic_tokens(params),
             "textDocument/completion" => self.completion(params),
             "textDocument/signatureHelp" => self.signature_help(params),
+            "textDocument/hover" => self.hover(params),
+            "textDocument/definition" => self.definition(params),
+            "textDocument/formatting" => self.formatting(params),
             _ => return self.error(id, METHOD_NOT_FOUND, &format!("unknown method: {method}")),
         };
         self.respond(id, result);
@@ -231,13 +250,24 @@ impl<W: Write> Server<W> {
 
     fn initialize(&mut self, params: &Obj) -> Value {
         let capabilities = as_map(params.get("capabilities"));
-        let parameter_information = as_map(
-            as_map(as_map(as_map(capabilities.get("textDocument")).get("signatureHelp")).get("signatureInformation"))
-                .get("parameterInformation"),
-        );
+        let document = as_map(capabilities.get("textDocument"));
+        let parameter_information =
+            as_map(as_map(as_map(document.get("signatureHelp")).get("signatureInformation")).get("parameterInformation"));
         self.label_offsets = matches!(parameter_information.get("labelOffsetSupport"), Some(Value::Bool(true)));
+        // the first of the formats the client lists that the server writes
+        let formats = as_list(as_map(document.get("hover")).get("contentFormat"));
+        let format = formats.iter().filter_map(Value::as_str).find(|f| matches!(*f, "markdown" | "plaintext"));
+        self.hover_markdown = format == Some("markdown");
+        self.definition_links = matches!(as_map(document.get("definition")).get("linkSupport"), Some(Value::Bool(true)));
         let options = as_map(params.get("initializationOptions"));
-        let locale = options.get("locale").or_else(|| params.get("locale")).and_then(Value::as_str).unwrap_or("");
+        let locale = match options.get("locale").or_else(|| params.get("locale")).and_then(Value::as_str) {
+            Some(locale) => locale.to_string(),
+            // a client that gives none (flatcode): the environment's, as a program's messages are
+            None => ["LC_ALL", "LC_MESSAGES", "LANG"]
+                .iter()
+                .find_map(|key| std::env::var(key).ok().filter(|v| !v.is_empty()))
+                .unwrap_or_default(),
+        };
         self.korean = locale.to_ascii_lowercase().starts_with("ko");
         if self.module_root.is_none() {
             self.module_root = options.get("moduleRoot").and_then(Value::as_str).map(PathBuf::from);
@@ -255,6 +285,9 @@ impl<W: Write> Server<W> {
                 "signatureHelpProvider",
                 obj([("triggerCharacters", strings(&["(", ","])), ("retriggerCharacters", strings(&[","]))]).into(),
             ),
+            ("hoverProvider", true.into()),
+            ("definitionProvider", true.into()),
+            ("documentFormattingProvider", true.into()),
             (
                 "semanticTokensProvider",
                 obj([
@@ -291,8 +324,7 @@ impl<W: Write> Server<W> {
         let Some((uri, doc, at)) = self.point(params) else { return Value::Null };
         let o = Outline::new(&doc.text);
         let (want, start) = complete::context(&o, at);
-        let resolver = self.resolver(text::uri_path(uri).as_deref());
-        let module = |import: &ImportOutline| module_source(resolver.as_deref(), import);
+        let module = |import: &ImportOutline| self.module(uri, import).map(|m| m.text);
         let items: Vec<Value> = complete::items(&o, &want, start, self.korean, &module)
             .into_iter()
             .map(|item| {
@@ -312,8 +344,7 @@ impl<W: Write> Server<W> {
     fn signature_help(&self, params: &Obj) -> Value {
         let Some((uri, doc, at)) = self.point(params) else { return Value::Null };
         let o = Outline::new(&doc.text);
-        let resolver = self.resolver(text::uri_path(uri).as_deref());
-        let module = |import: &ImportOutline| module_source(resolver.as_deref(), import);
+        let module = |import: &ImportOutline| self.module(uri, import).map(|m| m.text);
         let Some(help) = complete::signature_help(&o, at, self.korean, &module) else { return Value::Null };
         let signatures: Vec<Value> = help
             .signatures
@@ -348,6 +379,73 @@ impl<W: Write> Server<W> {
         .into()
     }
 
+    fn hover(&self, params: &Obj) -> Value {
+        let Some((uri, doc, at)) = self.point(params) else { return Value::Null };
+        let o = Outline::new(&doc.text);
+        let Some((k, target)) = navigate::target(&o, at) else { return Value::Null };
+        let module = |import: &ImportOutline| self.module(uri, import);
+        let Some(hover) = navigate::hover(&o, &target, self.korean, &module) else { return Value::Null };
+        let kind = if self.hover_markdown { "markdown" } else { "plaintext" };
+        let contents = obj([("kind", kind.into()), ("value", hover.render(self.hover_markdown).into())]);
+        let name = o.toks[k];
+        obj([("contents", contents.into()), ("range", range(&LineIndex::new(&doc.text), name.start, name.end))]).into()
+    }
+
+    fn definition(&self, params: &Obj) -> Value {
+        let Some((uri, doc, at)) = self.point(params) else { return Value::Null };
+        let o = Outline::new(&doc.text);
+        let Some((k, target)) = navigate::target(&o, at) else { return Value::Null };
+        let module = |import: &ImportOutline| self.module(uri, import);
+        let Some(found) = navigate::definition(&o, &target, &module) else { return Value::Null };
+        let (target_uri, target_text) = match &found.module {
+            Some(m) => (m.uri.as_str(), m.text.as_str()),
+            None => (uri, doc.text.as_str()),
+        };
+        let index = LineIndex::new(target_text);
+        let name = o.toks[k];
+        let origin = range(&LineIndex::new(&doc.text), name.start, name.end);
+        let places = found
+            .places
+            .iter()
+            .map(|&((start, end), (full_start, full_end))| {
+                let place = if self.definition_links {
+                    obj([
+                        ("originSelectionRange", origin.clone()),
+                        ("targetUri", target_uri.into()),
+                        ("targetRange", range(&index, full_start, full_end)),
+                        ("targetSelectionRange", range(&index, start, end)),
+                    ])
+                } else {
+                    obj([("uri", target_uri.into()), ("range", range(&index, start, end))])
+                };
+                place.into()
+            })
+            .collect();
+        Value::array(places)
+    }
+
+    fn formatting(&self, params: &Obj) -> Value {
+        let uri = string(as_map(params.get("textDocument")).get("uri"));
+        let Some(doc) = self.documents.get(&uri) else { return Value::Null };
+        let given = as_map(params.get("options"));
+        let options = format::Options {
+            tab_size: match given.get("tabSize") {
+                Some(Value::Int(n)) if (1..=32).contains(n) => *n as usize,
+                _ => 4,
+            },
+            insert_spaces: !matches!(given.get("insertSpaces"), Some(Value::Bool(false))),
+            insert_final_newline: matches!(given.get("insertFinalNewline"), Some(Value::Bool(true))),
+        };
+        // a document the lexer stops in is not formatted: no edits to give (`null`)
+        let Ok(formatted) = format::format(&doc.text, options) else { return Value::Null };
+        let index = LineIndex::new(&doc.text);
+        let edits = format::edits(&doc.text, &formatted)
+            .into_iter()
+            .map(|(start, end, new_text)| obj([("range", range(&index, start, end)), ("newText", new_text.into())]).into())
+            .collect();
+        Value::array(edits)
+    }
+
     /// A request's document and point: its URI, the open document, the byte offset.
     fn point<'s>(&'s self, params: &Obj) -> Option<(&'s str, &'s Document, usize)> {
         let uri = string(as_map(params.get("textDocument")).get("uri"));
@@ -363,6 +461,25 @@ impl<W: Write> Server<W> {
             None => path?.parent()?.to_path_buf(),
         };
         FileModuleResolver::new(&root).ok().map(Arc::new)
+    }
+
+    /// The module an import of document `uri` names, as a run resolves it; its text the editor's
+    /// when it is open there (what the editor shows, saved or not), else the file's.
+    fn module(&self, uri: &str, import: &ImportOutline) -> Option<Module> {
+        let resolver = self.resolver(text::uri_path(uri).as_deref())?;
+        let request = ModuleRequest { module_id: import.module_id.clone(), version: import.version };
+        let found = resolver.resolve(&request).ok().flatten()?;
+        let path = PathBuf::from(&found.source_id);
+        let mut open: Vec<(&String, &Document)> = self
+            .documents
+            .iter()
+            .filter(|(u, _)| text::uri_path(u).and_then(|p| std::fs::canonicalize(p).ok()).is_some_and(|p| p == path))
+            .collect();
+        open.sort_by_key(|(u, _)| u.as_str());
+        Some(match open.first() {
+            Some((u, doc)) => Module { uri: u.to_string(), path: found.source_id, text: doc.text.clone() },
+            None => Module { uri: text::file_uri(&path), path: found.source_id, text: found.source },
+        })
     }
 
     fn publish(&mut self, uri: &str) {
@@ -410,12 +527,6 @@ impl<W: Write> Server<W> {
         let _ = self.out.write_all(&encode_frame(&message));
         let _ = self.out.flush();
     }
-}
-
-/// The source of an import, as a run would read it.
-fn module_source(resolver: Option<&FileModuleResolver>, import: &ImportOutline) -> Option<String> {
-    let request = ModuleRequest { module_id: import.module_id.clone(), version: import.version };
-    resolver?.resolve(&request).ok().flatten().map(|m| m.source)
 }
 
 fn string(v: Option<&Value>) -> String {

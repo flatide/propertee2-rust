@@ -5,6 +5,55 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **`propertee2 --lsp` answers hover, go to definition and formatting**, so an editor can show
+  what a name is, jump to where it is defined and lay a script out — flatcode takes all three from
+  the server when it offers them.
+  - **Hover** (`textDocument/hover`): for a built-in function a short reference written for a
+    reader who knows what it is for — each parameter, what it returns, when it fails, and an
+    example (`SUBSTRING("ProperTee", 1, 6) → "Proper"`), fitting a small popup (eight lines of 68
+    columns); a function's parameters and the comment right above its
+    definition, for the document's functions and an imported module's (`alias::name`); an
+    import's module file; whether a variable is a global, a local or a parameter, and the line of
+    its first binding; what `_PROPS` and `_ARGS` hold. Plain text, or Markdown for a client that
+    prefers it (`hover.contentFormat`).
+  - **Go to definition** (`textDocument/definition`): a function's definitions, an imported
+    module's function in the module's file, an alias's `import`, the module's file from the names
+    of an `import`, and a variable's first binding in the scope the runtime reads it from — the
+    globals at the top level and with `::`, a function's own parameters and locals, a `multi`
+    setup's own then the function's around it, a monitor body's own and the block's result
+    variable. A name a function does not bind has none: the runtime reads it from the caller's
+    locals. `Location`s, or `LocationLink`s for a client with `definition.linkSupport`.
+  - **Formatting** (`textDocument/formatting`): flatcode's layout (its Format, ported, and
+    checked to give the same text on every `.tee` file of the workspace and 26,000 variants of
+    them), as edits of the whitespace between tokens only — no token, comment or `;` changes and
+    no line is joined or split. `tabSize`, `insertSpaces` and `insertFinalNewline` are honored; a
+    document the lexer stops in (a string or a block comment left open) gets `null`.
+
+- **For hosts and tools, in `propertee-core`:** `builtin::docs::Brief`, each built-in's short
+  reference in English and Korean (`BuiltinDoc::brief`, `brief_ko`): its parameters with what to
+  give, what it returns, when it fails, and an example. It is written in the playground page
+  (`FN_BRIEF`, `FN_BRIEF_KO`, beside the panel's reference) and generated with it by
+  `tools/builtin-docs.mjs`, which checks that each brief names its signature's parameters; a core
+  test runs every example that says what a call gives (`CALL → VALUE`).
+
+### Changed
+
+- **`propertee2 --lsp` answers in Korean when the client gives no locale and the environment's
+  is Korean** (`LC_ALL`, else `LC_MESSAGES`, else `LANG`): the built-ins' reference in
+  completion and signature help, and the hovers. A client's own locale still decides first.
+- **Completion and signature help read a module open in the editor as it is there**, saved or not,
+  as hover and go to definition do; diagnostics still read the module's file, as a run does.
+
+### Fixed
+
+- **The built-in reference of `FILE_EXISTS` and of `LEN` (in Korean)** said what the runtime does
+  not do: `FILE_EXISTS` with a path that is not a string is a runtime error (in the jar too), not
+  a Result with `.ok=false`, and `LEN` of anything but a string, an array or an object is a
+  runtime error (spec v0.7.0), not 0. The playground's panel, completion and signature help say so
+  now.
+
 ## [0.11.0] - 2026-12-18
 
 `propertee2 --lsp`, a language server for editors, and three pieces of the core for tools that

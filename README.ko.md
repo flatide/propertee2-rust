@@ -207,7 +207,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
-| `--lsp` | stdin/stdout 위의 Language Server Protocol 서버. 편집기용으로, 문서가 바뀔 때마다의 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내(signature help)를 준다([편집기](#편집기---lsp) 참고). 이 빌드에만 있는 옵션이다: jar에는 없다(R-CLI-11). `--module-root`(문서의 import를 찾는 곳)만 받고, 다른 옵션이나 스크립트는 받지 않는다 |
+| `--lsp` | stdin/stdout 위의 Language Server Protocol 서버. 편집기용으로, 문서가 바뀔 때마다의 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내(signature help), hover 도움말, 정의로 이동, 코드 포맷팅을 준다([편집기](#편집기---lsp) 참고). 이 빌드에만 있는 옵션이다: jar에는 없다(R-CLI-11). `--module-root`(문서의 import를 찾는 곳)만 받고, 다른 옵션이나 스크립트는 받지 않는다 |
 | `-v`, `--version` | `propertee2 0.11.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
@@ -283,8 +283,9 @@ VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안
   문서의 토큰에서 읽으므로, 편집하는 동안 문서가 파싱되지 않아도 같게 나온다. 여러 줄에 걸친 문자열·주석은 줄마다
   토큰 하나다.
 - **자동완성**(`textDocument/completion`, 트리거 문자 `:`): 키워드, 내장 함수(`detail`은 시그니처, `documentation`은
-  플레이그라운드 함수 패널의 설명 — 클라이언트의 `locale`이나 `initializationOptions.locale`이 `ko`로 시작하면
-  한국어), 문서의 함수, import 별칭, 그 자리에서 보이는 변수(함수 안에서는 파라미터와 지역 변수, 최상위 코드에서는
+  플레이그라운드 함수 패널의 설명 — 클라이언트의 `locale`이나 `initializationOptions.locale`이 `ko`로 시작하면,
+  클라이언트가 locale을 주지 않을 때는 환경의 것(`LC_ALL`, 없으면 `LC_MESSAGES`, 없으면 `LANG`)이 그러면 한국어),
+  문서의 함수, import 별칭, 그 자리에서 보이는 변수(함수 안에서는 파라미터와 지역 변수, 최상위 코드에서는
   전역과 `_PROPS`·`_ARGS`). `::` 뒤에는 전역, `alias::` 뒤에는 그 모듈의 함수. 주석·문자열 안, `.` 뒤, 이름을 정의하는
   자리에서는 아무것도 주지 않는다. 목록은 거르지 않은 전체이고(`isIncomplete: false`), 입력한 글자로 거르는 것은
   클라이언트다.
@@ -292,16 +293,39 @@ VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안
   내장 함수(여러 모양으로 부르는 함수는 모양마다: `RANDOM()`, `RANDOM(min, max)`), 문서의 함수, import한 모듈의
   `alias::name` — 과 커서가 있는 인자. 파라미터는 클라이언트가 받으면(`labelOffsetSupport`) 레이블 안의 위치로,
   아니면 문자열로 준다.
+- **hover 도움말**(`textDocument/hover`), 이름 위에서: 내장 함수는 그 함수가 무엇을 하는지는 안다고 보고 쓴 짧은
+  설명 — 시그니처, 파라미터마다 한 줄, 반환, 실패(런타임 에러, Result를 주는 함수는 `.ok=false`), 예
+  (`SUBSTRING("ProperTee", 1, 6) → "Proper"`). 문서의
+  함수와 import한 모듈의 `alias::name`은 파라미터와 정의 바로 위의 주석(`//` 줄들이나 `/* */` 블록, 빈 줄 없이
+  붙은 것). import나 그 별칭은 그 import와 모듈 파일. 변수와 파라미터는 전역·지역·파라미터 중 무엇인지와 처음
+  바인딩된 줄(`전역 변수 total · 2행`). `_PROPS`와 `_ARGS`는 담는 것. 평문(줄마다 하나)으로, `hover.contentFormat`에
+  `markdown`을 먼저 적은 클라이언트에는 Markdown(시그니처는 `propertee` 코드 블록)으로 준다. 한국어 여부는 함수
+  설명과 같다.
+- **정의로 이동**(`textDocument/definition`): 함수의 정의(import한 모듈의 함수는 모듈 파일에서), 별칭의 `import` 속
+  이름, `import`의 이름들에서는 모듈 파일, 변수와 파라미터는 런타임이 읽는 스코프에서의 첫 바인딩 — 최상위 코드와
+  `::`는 전역, 함수는 자기 파라미터와 지역 변수, `multi` 설정은 자기 지역 변수 다음 그것을 둘러싼 함수의 것,
+  monitor 본문은 자기 것과 블록의 결과 변수. 함수는 평범한 이름으로 전역을 보지 않고, 스스로 바인딩하지 않는 이름은
+  실행될 때 호출한 코드의 지역 변수에서 읽으므로 정의가 없다. 내장 함수와 `_PROPS`·`_ARGS`도 없다. `Location`으로,
+  `definition.linkSupport`가 있는 클라이언트에는 `LocationLink`(정의 전체와 커서 아래의 이름)로 준다.
+- **코드 포맷팅**(`textDocument/formatting`): flatcode의 Format과 같은 배치를, 토큰 사이 공백만 고치는 편집으로 준다 —
+  토큰·주석·`;`는 바꾸지 않고, 줄을 잇거나 나누지 않는다(`return`의 값은 그 줄에서 시작한다). 줄은 둘러싼 블록과
+  괄호마다 한 단계(`tabSize`칸, `insertSpaces`가 false면 탭 하나) 들여 쓰고, 연산자나 이어지는 단어로 끝난 줄 다음은
+  한 단계 더 들여 쓴다. 줄 머리의 `end`·`else`·`elseif`·`monitor`와 닫는 괄호는 연 줄의 들여쓰기로 돌아간다. 토큰
+  사이는 한 칸이고, 괄호 안쪽, `.`·`..` 양옆, `$`·`::` 뒤, `,`·`:` 앞, 이름과 그 `(`·`::` 사이, 단항 `-` 뒤에는 띄우지
+  않는다. 코드 뒤의 주석은 되도록 제 열을 지킨다. 빈 줄은 연달아 하나까지, 맨 앞에는 없고, 문서 끝은 줄바꿈으로
+  끝났으면 줄바꿈 하나로 끝난다(`insertFinalNewline`이면 늘). lexer가 멈추는 문서 — 열린 채 끝난 문자열이나 블록
+  주석, 어떤 토큰도 시작하지 않는 문자 — 에는 `null`을 준다.
 
 문서는 통째로 동기화하고(`textDocumentSync.change` 1. 클라이언트가 그래도 보내는 부분 변경도 적용한다), 위치는 LSP
 기본인 UTF-16 코드 단위로 센다. import는 실행과 같은 규칙으로 찾는다: `--module-root <dir>`, 없으면
-`initializationOptions.moduleRoot`, 그것도 없으면 문서의 디렉터리. `shutdown` 뒤 `exit`이면 종료 코드 0, `shutdown`
-없는 `exit`이나 입력 끝이면 1이다.
+`initializationOptions.moduleRoot`, 그것도 없으면 문서의 디렉터리. 자동완성, 함수 파라미터 안내, hover, 정의로
+이동은 편집기에 열린 모듈을 저장 여부와 상관없이 편집기에 있는 대로 읽는다(진단은 실행처럼 파일을 읽는다).
+`shutdown` 뒤 `exit`이면 종료 코드 0, `shutdown` 없는 `exit`이나 입력 끝이면 1이다.
 
 편집기의 클라이언트는 ProperTee 문서에 `propertee2 --lsp`를 띄우고, 여느 언어 서버처럼 `didOpen`/`didChange`를 보내고
 진단을 읽는다. 강조에는 바뀔 때마다 `textDocument/semanticTokens/full`을 요청해 legend의 종류를 자기 색에 대응시키고,
-파라미터 안내에는 `(`와 `,` 뒤에 `textDocument/signatureHelp`를 요청한다. flatcode의 클라이언트는 지금 Python과
-Bash에 앞부분을 한다.
+파라미터 안내에는 `(`와 `,` 뒤에 `textDocument/signatureHelp`를 요청한다. flatcode(1.19부터)는 런타임에 `--lsp`가
+있으면 `.tee` 문서에 이렇게 하고, 서버가 hover·정의로 이동·포맷팅을 주면 그것을 쓴다.
 
 ### 환경 변수
 
@@ -491,7 +515,8 @@ fixture 192개는 그대로 통과하고, 차이는 그 바깥에서만 드러�
   무한대 소수 리터럴 등)에서 이 런타임은 평범한 에러를 내거나 성공한다. `multi` 워커 안에서는 jar가
   죽지 않고 0.47.0부터 그 실패를 그 워커의 에러로 알리는데, 문구가 이 런타임과 달라 그런 스크립트는 거기서도
   결과가 다르다(R-GEN-1).
-- **언어 서버.** `propertee2 --lsp`(편집기용 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내)는 이 빌드에만 있다.
+- **언어 서버.** `propertee2 --lsp`(편집기용 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내, hover 도움말, 정의로
+  이동, 코드 포맷팅)는 이 빌드에만 있다.
   jar는 `unknown option: --lsp`로 거부한다. CLI 테스트를 jar에 대고 돌릴 때는 jar의 사용법에 `--lsp` 줄을 넣고
   비교한다(R-CLI-11).
 - **출력이 아니라 성능:** 깊고 좁은 구조를 거듭 복사하면 jar보다 상수 배 느리고(작은 컨테이너의 사슬에서

@@ -50,8 +50,9 @@ macro_rules! usage {
             "                       --show-shell and --show-result apply to that script\n",
             "  --lsp                Language Server Protocol server on stdio (for editors:\n",
             "                       diagnostics, semantic tokens, completion, signature\n",
-            "                       help). Imports resolve from --module-root, else from\n",
-            "                       each document's directory\n",
+            "                       help, hover, go to definition, formatting). Imports\n",
+            "                       resolve from --module-root, else from each document's\n",
+            "                       directory\n",
             "  -v, --version        print version and exit\n",
             "  -h, --help           print this help and exit",
         )
