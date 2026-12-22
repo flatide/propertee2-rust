@@ -1,0 +1,77 @@
+// LIST_DIR / LIST_DIR_NAMES options: the types to list, and hidden entries (spec v0.46.0)
+// Uses ::testDir injected as builtin property
+
+dir = ::testDir + "/in"
+MKDIR(dir + "/sub")
+MKDIR(dir + "/pics.png")
+MKDIR(dir + "/.cache")
+loop name in ["a.png", "b.txt", ".env", ".hidden.png"] do
+    WRITE_FILE(dir + "/" + name, name)
+end
+
+function names(entries) do
+    out = []
+    loop e in entries do
+        out = PUSH(out, e.name)
+    end
+    return out
+end
+
+// A hidden entry - its name starts with a dot - is left out unless hidden is true
+PRINT(names(UNWRAP(LIST_DIR(dir))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir))))
+PRINT(names(UNWRAP(LIST_DIR(dir, "*", {"hidden": true}))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*", {"hidden": true}))))
+PRINT(names(UNWRAP(LIST_DIR(dir, "*", {"hidden": false}))))
+
+// Whatever the pattern: one that names a hidden entry needs the option too
+PRINT(names(UNWRAP(LIST_DIR(dir, ".env"))))
+PRINT(names(UNWRAP(LIST_DIR(dir, ".env", {"hidden": true}))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.png"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.png", {"hidden": true}))))
+
+// type keeps the entries of one type, or of several separated by commas
+PRINT(UNWRAP(LIST_DIR(dir, "*.png", {"type": "file"})))
+PRINT(UNWRAP(LIST_DIR(dir, "*.png", {"type": "dir"})))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "*.png", {"type": "file"})))
+PRINT(names(UNWRAP(LIST_DIR(dir, "*", {"type": "dir, file"}))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*", {"type": " file ,dir,file"}))))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "*", {"type": "link"})))
+
+// Both together
+PRINT(names(UNWRAP(LIST_DIR(dir, "*", {"type": "dir", "hidden": true}))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.png, .e*", {"type": "file", "hidden": true}))))
+
+// The options are the last argument, so they need no pattern before them
+PRINT(names(UNWRAP(LIST_DIR(dir, {"type": "dir"}))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, {"type": "file", "hidden": true}))))
+
+// An empty object asks for nothing
+PRINT(names(UNWRAP(LIST_DIR(dir, {}))))
+PRINT(names(UNWRAP(LIST_DIR(dir, "*.txt", null))))
+
+// A type or an option there is none of is an error Result, as a malformed pattern is
+PRINT(LIST_DIR(dir, "*", {"type": "folder"}))
+PRINT(LIST_DIR_NAMES(dir, "*", {"type": "file,"}))
+PRINT(LIST_DIR(dir, {"type": "File"}))
+PRINT(LIST_DIR(dir, "*", {"hiden": true}))
+PRINT(LIST_DIR_NAMES(dir, "[a-", {"type": "folder"}))
+
+// A value of the wrong type is a runtime error, as a pattern that is not a string is
+function notAnObject() do
+    return LIST_DIR(::dir, "*", "file")
+end
+function typeNotAString() do
+    return LIST_DIR_NAMES(::dir, "*", {"type": ["file", "dir"]})
+end
+function hiddenNotABoolean() do
+    return LIST_DIR(::dir, {"hidden": "yes"})
+end
+multi result do
+    thread object: notAnObject()
+    thread type: typeNotAString()
+    thread hidden: hiddenNotABoolean()
+end
+loop key, r in result do
+    PRINT(key, r.status, r.value)
+end

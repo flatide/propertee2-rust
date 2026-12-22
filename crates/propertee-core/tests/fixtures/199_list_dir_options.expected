@@ -1,0 +1,32 @@
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ '.cache', '.env', '.hidden.png', 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ '.cache', '.env', '.hidden.png', 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[]
+[ '.env' ]
+[ 'a.png', 'pics.png' ]
+[ '.hidden.png', 'a.png', 'pics.png' ]
+[ { "name": 'a.png', "type": 'file', "size": 5 } ]
+[ { "name": 'pics.png', "type": 'dir', "size": 0 } ]
+[ { "name": 'a.png', "type": 'file' } ]
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[]
+[ '.cache', 'pics.png', 'sub' ]
+[ '.env', '.hidden.png', 'a.png' ]
+[ 'pics.png', 'sub' ]
+[ '.env', '.hidden.png', 'a.png', 'b.txt' ]
+[ 'a.png', 'b.txt', 'pics.png', 'sub' ]
+[ 'b.txt' ]
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() unsupported type 'folder' (use file, dir or link)' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR_NAMES() unsupported type '' (use file, dir or link)' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() unsupported type 'File' (use file, dir or link)' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR() unsupported option 'hiden' (use type or hidden)' }
+{ "status": 'error', "ok": false, "value": 'LIST_DIR_NAMES() invalid pattern [a-: Missing ']' }
+[THREAD ERROR] Runtime Error at line 62:12: LIST_DIR() options must be an object
+[THREAD ERROR] Runtime Error at line 65:12: LIST_DIR_NAMES() option type must be a string
+[THREAD ERROR] Runtime Error at line 68:12: LIST_DIR() option hidden must be a boolean
+object error Runtime Error at line 62:12: LIST_DIR() options must be an object
+type error Runtime Error at line 65:12: LIST_DIR_NAMES() option type must be a string
+hidden error Runtime Error at line 68:12: LIST_DIR() option hidden must be a boolean

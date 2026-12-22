@@ -15,17 +15,18 @@ function names(entries) do
     return out
 end
 
-// Each entry's name and type, sorted by name
-loop e in UNWRAP(LIST_DIR_NAMES(dir)) do
+// Each entry's name and type, sorted by name; a name that starts with a dot is listed when asked
+// for (spec v0.46.0)
+loop e in UNWRAP(LIST_DIR_NAMES(dir, {"hidden": true})) do
     PRINT(e.name, e.type)
 end
 
 // A pattern is a glob over the names
-PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.ice"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.ice", {"hidden": true}))))
 PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "?.ice"))))
-PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.{ice,tee}"))))
+PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "*.{ice,tee}", {"hidden": true}))))
 PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "[ab]*"))))
-PRINT(UNWRAP(LIST_DIR_NAMES(dir, "[!.a-c]*")))
+PRINT(UNWRAP(LIST_DIR_NAMES(dir, "[!.a-c]*", {"hidden": true})))
 PRINT(names(UNWRAP(LIST_DIR_NAMES(dir, "\\[x].ice"))))
 PRINT(UNWRAP(LIST_DIR_NAMES(dir, "*.csv")))
 

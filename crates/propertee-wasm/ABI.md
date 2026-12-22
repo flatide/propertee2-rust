@@ -260,7 +260,7 @@ host-gated builtins through `CoopHandle::blocking`, inline on wasm), so each ope
 | `file.readAt` | `{"op":"file.readAt","path","offset","length"}` | **raw bytes** of the file at `offset` (fewer only at the end, none at or past it) — every text read: `FILE_LINES` streams files this way, and `READ_FILE`, `READ_LINES` and `READ_JSON_FILE` read a file's bytes to the end (1 MiB a call; a window of `READ_LINES` stops once it has its lines) and decode them in the engine, strictly |
 | `file.read` | `{"op":"file.read","path"}` | the content as a JSON string — no longer sent since spec v0.43.0 (2026-12-17); the glue still answers it |
 | `file.info` | `{"op":"file.info","path"}` | `{"type":"file"\|"dir","size"(bytes),"modified"(epoch ms)}` |
-| `file.list` | `{"op":"file.list","path"}` | `[{"name","type","size"}]` (Rust sorts them in Java `String.compareTo` order) |
+| `file.list` | `{"op":"file.list","path"}` | `[{"name","type","size"}]`: every entry, hidden ones too — `LIST_DIR`'s options are applied to the answer (Rust sorts them in Java `String.compareTo` order) |
 | `file.delete` | `{"op":"file.delete","path"}` | anything (fails for a directory or a missing file) |
 | `module.resolve` | `{"op":"module.resolve","moduleId","version"\|null}` | `null` (not found → `Module '<request>' was not found`) or `{"moduleId","version","sourceId","source"}` |
 

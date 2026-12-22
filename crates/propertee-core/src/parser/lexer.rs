@@ -628,7 +628,7 @@ mod tests {
             assert_eq!(token_pieces, tokens, "{}", path.display());
             seen += 1;
         }
-        assert!(seen >= 192, "{seen} fixtures");
+        assert!(seen >= 193, "{seen} fixtures");
     }
 
     #[test]

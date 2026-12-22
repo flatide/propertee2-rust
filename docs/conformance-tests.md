@@ -5,7 +5,7 @@ fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·�
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **192쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **193쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 192개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 192개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 193개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 193개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 196개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 197개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 192개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 193개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,14 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-19, 0.11.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 5–7):
+현재 결과(2026-12-22, 0.11.1 뒤의 `main` — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 15–25):
+게이트 모두 통과 — 네이티브 197/197(병렬 11 s, 스레드 하나 72 s), wasm 검사 386/386(1,930 run, 54 s)과 `--smoke` 83/83,
+`tools/diff-run.sh` 195개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과(jar의
+사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 195개·묶음 넷이 그대로, 테스트
+1,709개(debug·release). 두 목록 함수를 옵션과 함께 무작위로 부른 36,000건도 CLI로 jar와 같다
+([아래](#spec-v0460-list_dir-나열-옵션-종류와-숨김-항목-199-그리고-140-갱신)).
+
+0.11.1 때의 결과(2026-12-19, 0.11.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 5–7):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(10.3 s)과
   `--test-threads=1`(49.8 s) 모두 196/196 통과(버전 번호를 올리기 전의, 같은 코드).
@@ -232,7 +239,7 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 | `71_async_external` | 외부 함수 `SLOW_FETCH`, `SLOW_COMPUTE`, `SLOW_TIMEOUT` | `register_external_async`(바톤 반납 계약) | `host.external`(Promise로 응답) |
 | `72_shell`, `78_task_basic`, `80_task_unique_ids` | TaskRunner 없음 — `SHELL() requires a host-provided TaskRunner in this environment` | `Engine` 기본값 `UnsupportedTaskRunner` | 같은 기본값 |
 | `83_type_env` | ENV | 기본 플랫폼(`DefaultPlatform`) | `host.env` = `process.env` |
-| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern`, `196_list_dir_patterns`, `197_file_encodings` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
+| `85_file_io`, `124_read_json_file`, `125_read_file_write_json`, `138_file_lines`, `140_list_dir_pattern`, `196_list_dir_patterns`, `197_file_encodings`, `199_list_dir_options` | 새 임시 디렉터리를 `testDir` 프로퍼티로 주입 | `DefaultPlatform` + 임시 디렉터리 | Node `fs` 위의 `host.fs` + 임시 디렉터리 |
 | `73_keyword_ignore` | `if` 숨김 | `set_hidden_keywords(["if"])` | `cfg.hidden` |
 | `74_function_ignore`, `112_load_reject_dead_branch` | `SHELL` 무시 | `set_ignored_functions(["SHELL"])` | `cfg.ignored` |
 | `111_thread_ignored_function` | `blocked_fn` 무시 | `set_ignored_functions(["blocked_fn"])` | `cfg.ignored` |
@@ -380,7 +387,7 @@ BOM, C0 제어 문자 등)를 둘러싼 경우는 `.expected`를 ASCII로 유지
 
 | fixture | 검증 내용 |
 |---|---|
-| `140_list_dir_pattern` | (85처럼 `testDir` 주입) `LIST_DIR_NAMES`의 이름순 정렬(점으로 시작하는 이름 포함)과 항목별 `{name, type}`(파일 `"file"`, 디렉터리 `"dir"`, v0.28.0), glob `*`(앞의 `.`도 맞음)·`?`·`{a,b}`·`[ab]`·`[!.a-c]`·`\[`(글자 그대로)·맞는 것 없음(빈 배열), 같은 패턴의 `LIST_DIR`(파일 크기, 디렉터리 size 0), 빈 패턴·`/`가 든 패턴·닫히지 않은 `[`의 에러 Result 메시지 |
+| `140_list_dir_pattern` | (85처럼 `testDir` 주입) `LIST_DIR_NAMES`의 이름순 정렬(점으로 시작하는 이름 포함 — 스펙 v0.46.0부터 `{"hidden": true}`로)과 항목별 `{name, type}`(파일 `"file"`, 디렉터리 `"dir"`, v0.28.0), glob `*`(앞의 `.`도 맞음)·`?`·`{a,b}`·`[ab]`·`[!.a-c]`·`\[`(글자 그대로)·맞는 것 없음(빈 배열), 같은 패턴의 `LIST_DIR`(파일 크기, 디렉터리 size 0), 빈 패턴·`/`가 든 패턴·닫히지 않은 `[`의 에러 Result 메시지 |
 
 심볼릭 링크(`LIST_DIR`: 파일·디렉터리를 가리키는 링크는 그 대상으로, 깨진 링크·순환 링크·접근할 수
 없는 대상을 가리키는 링크는 `"link"`; `LIST_DIR_NAMES`: 모든 링크가 `"link"`), 읽을 수 없는 디렉터리와
@@ -847,6 +854,38 @@ monitor 안의 monitor도 같은 스레드의 것), 메인 스레드는 없음. 
 저장된 묶음 넷을 다시 만들었다(`adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다 — Java 작업 사본으로 빌드한 jar;
 0.60.0 jar는 클래스가 같고 덤프도 같다).
 
+## spec v0.46.0 `LIST_DIR` 나열 옵션: 종류와 숨김 항목 (199, 그리고 140 갱신)
+
+ProperTee `106b3ee`(v0.46.0)와 propertee2-java Release 0.61.0(`740ae18`)의 묶음이다. 문법은 바뀌지 않았다.
+`LIST_DIR(path, [pattern], [options])`와 `LIST_DIR_NAMES(path, [pattern], [options])`가 그 항목들 가운데 무엇을 나열할지
+정하는 객체를 마지막 인자로 받는다: `type`은 `"file"`·`"dir"`·`"link"` 중 하나나 쉼표로 구분한 여러 개이고 나열 결과의
+`type`과 견준다(`LIST_DIR`는 링크를 따라가고, `LIST_DIR_NAMES`에서는 모든 링크가 `"link"`), `hidden`은 불리언이다.
+**동작이 바뀐다:** 이름이 점으로 시작하는 항목은 `{"hidden": true}`일 때만, 패턴과 상관없이 나열된다. 그래서
+`140_list_dir_pattern`은 이제 `{"hidden": true}`로 묻고, 기대 출력은 그대로다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `199_list_dir_options` | (85처럼 `testDir` 주입) 옵션이 없으면 숨김 항목이 빠지고 `{"hidden": true}`면 나열되며 점으로 시작하는 패턴도 마찬가지; `type` 하나와 쉼표로 구분한 여러 개(공백은 무시), 패턴과 함께, 패턴 없이 두 번째 인자로; 빈 객체는 옵션이 없는 것과 같음; 없는 종류·없는 옵션의 error Result 메시지; 객체가 아닌 옵션, 문자열이 아닌 `type`, 불리언이 아닌 `hidden`은 런타임 에러 |
+
+Rust 쪽(`builtin/files.rs`의 `Listing`, Java `Builtins.Listing`): 인자가 둘이고 둘째가 객체(`null`과 Result 포함)면 그것이
+옵션이다. 네 번째부터는 무시한다. 순서는 경로·패턴의 타입, 옵션이 객체인지, 그리고 옵션을 넣은 순서대로 값의 타입 —
+여기까지는 앞에 못 쓰는 것이 있어도 런타임 에러다 — 이고, 그다음에 첫 문제(패턴, 그다음 옵션 순서대로 없는 종류나
+옵션)가 error Result가 된다. 거르는 일은 내장 함수가 provider의 목록을 받은 뒤에 한다: `PlatformProvider`는 숨김 항목까지
+모두 나열하고(계약은 그대로), 그래서 `list_dir`만 구현한 provider도 옵션을 따른다. 종류 앞뒤의 공백은 Java의
+`replaceAll("^ +| +$", "")`처럼 뺀다 — `$`는 글 끝의 줄바꿈 앞에도 맞으므로 `"file \n"`의 공백도 빠지고, 줄바꿈이 남아
+없는 종류가 된다(`without_spaces_around`).
+
+검사: Java `ListDirTest`의 새 테스트(두 함수에서의 링크, 목록만 주는 provider; v1 provider를 거친 것은 façade가 없어
+빼고)를 `tests/builtins_listdir.rs`로 옮기고, 인자의 순서와 메시지, 못 쓰는 값들, 링크·FIFO·읽을 수 없는 디렉터리가 섞인
+트리의 두 목록을 더했다 — 기대값은 같은 트리와 같은 provider로 돌린 0.61.0 jar의 출력이다. jar와의 차등 실행(macOS,
+2026-12-22): 인자의 구석(종류·옵션·객체의 여러 모양, 공백과 줄바꿈, 에러의 순서) 125줄과, 파일·디렉터리·링크·숨김 항목이
+든 디렉터리에서 두 함수를 무작위 경로·패턴·옵션으로 부른 36,000건(시드 24개)이 CLI로 같았다. stderr의 스레드 에러 줄은 같은
+줄이 순서만 다를 때가 있는데, 같은 스크립트를 되풀이하면 jar도 Rust도 그 순서가 달라지고(목록을 읽는 동안 다른 스레드가 이어
+돈다) 가장 흔한 순서는 서로 같다. 파서 참조는 0.61.0 jar로 다시 만들었다:
+fixture 가운데 140의 덤프가 바뀌고 199의 덤프가 새로 생겼으며, 저장된 묶음은 fixture를 표본으로 쓰는 `adversarial`만
+바뀌었다. 플레이그라운드의 설명(영·한)과 짧은 설명, 샘플 17은 이 저장소에서 썼다 — propertee-js의 플레이그라운드는
+v0.45.0에 멈춰 있고 이 저장소의 것이 그 자리를 잇는다.
+
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
 ### 코어 언어 (순서 안정)
@@ -960,7 +999,7 @@ Java에 대응하는 단위 테스트가 없다.
 | `tests/strings_parity.rs`의 `a_string_longer_than_java_s_longest_is_an_error` | 결과가 2,147,483,647단위를 넘을 `REPLACE`(긴 대체 문자열, 빈 대상)와 `JOIN`이 그 호출 위치의 `String is too long: …` 런타임 에러이고, 워커에서는 `[THREAD ERROR]`와 `error false`로 run이 계속된다 — 64K 단위 문자열로, 기가바이트를 할당하지 않고(R-VAL-12) |
 | `tests/builtins_files.rs`의 `a_path_holding_half_a_character_is_an_error` | 반쪽이 든 경로가 jar처럼 죽지 않고 Java `InvalidPathException`의 문구로 된 에러이며(`FILE_EXISTS`는 false, `FILE_LINES`는 런타임 에러) 아무것도 쓰지 않는다(R-HOST-4) |
 | `tests/host_glob.rs` | glob의 문법·매치·에러 문구를 JDK 25의 답으로 고정한다 — 정준 등가 없는 Linux의 매처와 있는 macOS의 매처 모두, 깊이 중첩된 클래스와 그룹까지(R-HOST-9–13) |
-| `tests/builtins_listdir.rs`의 provider·플랫폼 테스트 | Java `ListDirTest`를 넘는 것: `list_dir`만 구현한 provider에서 기본 `list_dir_matching`이 이름마다 Java의 `Path.of`대로 맞추고 provider의 순서를 지키며 `*`도 매처를 거치는 것, 세 빌트인이 provider의 어느 메서드를 부르는지, 이유를 앞에 붙이는 provider 에러, 이름에 NUL이 든 항목(R-HOST-4), 두 목록의 UTF-16 정렬, 모든 종류의 항목, 플랫폼 JDK의 매처(macOS의 정준 등가) — 기대값은 같은 provider·디렉터리로 돌린 jar의 출력 |
+| `tests/builtins_listdir.rs`의 provider·플랫폼 테스트 | Java `ListDirTest`를 넘는 것: `list_dir`만 구현한 provider에서 기본 `list_dir_matching`이 이름마다 Java의 `Path.of`대로 맞추고 provider의 순서를 지키며 `*`도 매처를 거치는 것, 세 빌트인이 provider의 어느 메서드를 부르는지, 이유를 앞에 붙이는 provider 에러, 이름에 NUL이 든 항목(R-HOST-4), 두 목록의 UTF-16 정렬, 모든 종류의 항목, 플랫폼 JDK의 매처(macOS의 정준 등가), 그리고 나열 옵션(스펙 v0.46.0)의 종류·숨김 항목·못 쓰는 값·에러의 순서 — 기대값은 같은 provider·디렉터리로 돌린 jar의 출력 |
 
 0.3.0에서 더한, Java에 대응하는 테스트가 없는 회귀 테스트(CLI·REPL 시나리오의 기대값은 0.50.0 jar로 확인했고, 나머지는
 같은 규칙을 프로세스 안에서 검사한다):
@@ -1156,7 +1195,9 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   같다: 반쪽 `h`를 키로 넣은 `o`에서 `HAS_KEY(o, "?")`와 `GET(o, "?").ok`가 jar에서 false, Rust에서 true다(다른
   반쪽 `l`로 찾은 `HAS_KEY(o, l)`과 `GET(o, l)`도 그렇다). 없는 단계를 알리는 `GET`의 메시지도 에러 메시지라, `r
   = GET({}, h)`의 `GET() "?" does not exist`에서 `CONTAINS(r.value, h)`는 jar에서 true, Rust에서 false다(찍히는
-  출력과 `LEN`은 같다; jar 0.50.0으로 확인, 2026-11-29). 스레드의 키도 결과 객체의 키라 같다(spec v0.39.0):
+  출력과 `LEN`은 같다; jar 0.50.0으로 확인, 2026-11-29). 나열 옵션의 메시지도 같다(spec v0.46.0): `LIST_DIR(p,
+  {"type": h})`의 `unsupported type '?'`와 반쪽을 이름으로 한 옵션의 `unsupported option '?'`에서 `CONTAINS(r.value,
+  h)`가 jar에서 true, Rust에서 false다(jar 0.61.0, 2026-12-22). 스레드의 키도 결과 객체의 키라 같다(spec v0.39.0):
   반쪽 `h`를 키로 준 `STOP_THREAD(h)`는 키가 `"?"`인 스레드를 멈추고(jar는 `STOP_THREAD() no thread '?' in this
   multi block` 에러), `STOP_THREAD("?")`는 반쪽을 키로 만든 스레드를 멈춘다(jar는 같은 에러; 2026-11-30 확인).
   jar로 확인(UTF-16 패키지와 이 문서, 2026-11-17;

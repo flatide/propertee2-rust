@@ -118,6 +118,8 @@ const FIXTURES: &[&str] = &[
     "197_file_encodings",
     // spec v0.45.0: PROGRESS — a thread's progress, read by its block's monitor
     "198_progress",
+    // spec v0.46.0: LIST_DIR / LIST_DIR_NAMES options — type and hidden (host-injected testDir)
+    "199_list_dir_options",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -129,6 +131,7 @@ const TEMP_DIR_FIXTURES: &[&str] = &[
     "140_list_dir_pattern",
     "196_list_dir_patterns",
     "197_file_encodings",
+    "199_list_dir_options",
 ];
 
 /// The only fixture saved without a final newline (a file artifact, not a behavior difference).
@@ -487,12 +490,12 @@ fixture_tests! {
     f192_null_empty_object => "192_null_empty_object", f193_error_null_as_object => "193_error_null_as_object",
     f194_value_text => "194_value_text", f195_error_operand_types => "195_error_operand_types",
     f196_list_dir_patterns => "196_list_dir_patterns", f197_file_encodings => "197_file_encodings",
-    f198_progress => "198_progress",
+    f198_progress => "198_progress", f199_list_dir_options => "199_list_dir_options",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 192);
+    assert_eq!(FIXTURES.len(), 193);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

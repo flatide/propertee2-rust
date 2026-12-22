@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.60.0 (HEAD `4b424af`), implementing the language specification **v0.45.0** (the
+Release 0.61.0 (HEAD `740ae18`), implementing the language specification **v0.46.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +29,20 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.11.1 (unreleased, on `main`):** this tree follows propertee2-java Release 0.61.0 and
+specification v0.46.0, in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
+`LIST_DIR(".", "*.png", {"type": "file", "hidden": true})` — for the types to list and for hidden
+entries. **A behavior change:** an entry whose name starts with a dot is now left out unless
+`{"hidden": true}` asks for it, whatever the pattern, so a script that has to see such names needs
+the option ([`CHANGELOG.md`](CHANGELOG.md)). A host's `PlatformProvider` lists every entry as
+before; the built-ins apply the options. The reference that `--lsp` and the playground show no
+longer says that a path which is not a string gives an error Result (it is a runtime error).
+Checked on 2026-12-22 against the 0.61.0 jar: 193/193 fixtures natively and on wasm32, all 195
+scripts through the CLI, the 312 CLI, REPL, debugger, `--check`, `--show-result` and DAP
+scenarios, the 126 recorded corpora, the parser references, 1,709 tests, and 36,000 random calls
+of the two functions over a directory of files, directories, links and hidden entries. The list
+below is 0.11.1's.
 
 Version **0.11.1** (2026-12-19) adds hover, go to definition and formatting to `propertee2 --lsp`
 (see [Editors](#editors---lsp)). Hover shows a built-in's short reference — its parameters, what
@@ -211,7 +225,7 @@ the core; the page does not show them), checked by the Node page harness. See
 
 | Path | Contents |
 |---|---|
-| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 192 fixtures in `tests/fixtures/` |
+| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 193 fixtures in `tests/fixtures/` |
 | `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, language server (`lsp/`), file module resolver |
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
@@ -571,7 +585,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 
 ```sh
 cargo test --workspace                                                # every crate (1,653 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 192 fixtures: real and virtual clock, poll budgets 1-16
+cargo test -p propertee-core --test conformance                       # the 193 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -598,7 +612,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 192 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 193 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both

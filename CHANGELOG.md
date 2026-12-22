@@ -5,6 +5,54 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows propertee2-java Release 0.61.0 (`740ae18`) and specification v0.46.0 (ProperTee
+`106b3ee`): `LIST_DIR` and `LIST_DIR_NAMES` take options for the types to list and for hidden
+entries, which are left out from now on. `SPEC_VERSION` is 0.46.0 and `JAVA_BASELINE` 0.61.0. No
+grammar change; the conformance suite has 193 fixtures (was 192: `199_list_dir_options` is new, and
+`140_list_dir_pattern` asks for hidden entries where it lists them), all passing byte for byte
+natively and on wasm32. `dist/wasm` is rebuilt; the native binaries in `dist/` are still 0.11.1's.
+
+### Changed
+
+- **Behavior change (spec v0.46.0): `LIST_DIR` and `LIST_DIR_NAMES` leave out hidden entries.** An
+  entry whose name starts with a dot — a file, a directory or a link, on every file system — is
+  listed only with `{"hidden": true}`, whatever the pattern: `LIST_DIR(path, ".env*")` gives an
+  empty array. A script that has to see such names, as a plain listing gave them until now, asks
+  for them; without the option it does not fail, the entries are just not there.
+- **A third argument means something now.** It used to be ignored; it is the options, and one that
+  is not an object is a runtime error (`LIST_DIR() options must be an object`). Further arguments
+  are ignored as before.
+
+### Added
+
+- **Listing options (spec v0.46.0):** `LIST_DIR(path, [pattern], [options])` and
+  `LIST_DIR_NAMES(path, [pattern], [options])`, as in
+  `LIST_DIR(".", "*.png", {"type": "file", "hidden": true})`. `type` is `"file"`, `"dir"` or
+  `"link"`, or several separated by commas (`"dir, file"`), and is compared with the `type` the
+  listing gives: `LIST_DIR` follows links, so `"file"` keeps a link to a file, while to
+  `LIST_DIR_NAMES` every link is a `"link"`. The options are always the last argument and need no
+  pattern before them: `LIST_DIR(path, {"type": "dir"})`. A type or an option there is none of is
+  an error Result (`LIST_DIR() unsupported type 'folder' (use file, dir or link)`,
+  `LIST_DIR() unsupported option 'hiden' (use type or hidden)`); a `type` that is not a string and
+  a `hidden` that is not a boolean are runtime errors.
+- For hosts nothing changes: a `PlatformProvider` still lists every entry, hidden ones included,
+  and the built-ins apply the options to what it lists, so every provider — one that implements
+  only `list_dir` too — follows them. A provider that already left hidden entries out keeps them
+  from a script that asks for them.
+- The playground's reference of the two functions, their short references (the hover and signature
+  help of `--lsp`, `builtin::docs`) and sample 17 (File I/O) show the options.
+- Tests: fixture `199_list_dir_options`, the new cases of Java's `ListDirTest`, and the values the
+  options refuse with the order they are looked at (`tests/builtins_listdir.rs`).
+
+### Fixed
+
+- **The built-ins' reference no longer says that a path which is not a string gives an error
+  Result** — for `FILE_INFO`, `WRITE_FILE`, `WRITE_JSON_FILE`, `WRITE_LINES`, `APPEND_FILE`,
+  `MKDIR`, `LIST_DIR`, `LIST_DIR_NAMES`, `DELETE_FILE` and `SHELL_CTX`, in English and Korean. It
+  is a runtime error, as it is in Java; so is `JSON_PARSE` of something other than a string, and
+  `WRITE_LINES` with something other than an array. The text is what `--lsp` shows in completion,
+  signature help and hover, and the playground's panel; the runtime did not change.
+
 ## [0.11.1] - 2026-12-19
 
 `propertee2 --lsp` answers hover, go to definition and formatting, and the core gives each

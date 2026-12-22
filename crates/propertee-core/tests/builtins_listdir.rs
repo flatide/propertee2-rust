@@ -1,6 +1,6 @@
-//! Java `interp/ListDirTest`: `LIST_DIR` / `LIST_DIR_NAMES` (spec v0.27.0, v0.28.0) — what
-//! fixture 140 cannot set up: symbolic links, unreadable directories, messages that name the
-//! temporary path, and a provider that implements only `list_dir(path)`. (The Java test runs
+//! Java `interp/ListDirTest`: `LIST_DIR` / `LIST_DIR_NAMES` (spec v0.27.0, v0.28.0; the options,
+//! v0.46.0) — what fixtures 140 and 199 cannot set up: symbolic links, unreadable directories,
+//! messages that name the temporary path, and a provider that implements only `list_dir(path)`. (The Java test runs
 //! each script through the v1 façade's provider too, which is not ported.) The provider
 //! scenarios beyond Java's own were run through the jar's `Engine` with such a provider; their
 //! expected text is the jar's.
@@ -164,12 +164,49 @@ fn a_pattern_must_be_a_string() {
         "Runtime error: Runtime Error at line 1:1: LIST_DIR() requires a string argument\n"
     );
     assert_eq!(
-        dir.run("LIST_DIR_NAMES(d, {})\n"),
+        dir.run("LIST_DIR_NAMES(d, {}, {})\n"),
         "Runtime error: Runtime Error at line 1:1: LIST_DIR_NAMES() requires a string argument\n"
     );
     // the path is looked at first, and a pattern that cannot be used before the directory is
     assert_eq!(dir.run("LIST_DIR(5, 5)\n"), "Runtime error: Runtime Error at line 1:1: LIST_DIR() requires a string argument\n");
     assert_eq!(dir.run("PRINT(LIST_DIR(d + \"/missing\", \"[a-\").value)\n"), "LIST_DIR() invalid pattern [a-: Missing ']\n");
+}
+
+/// The names of a listing's entries, or its error.
+const NAMES: &str = r#"function names(r) do
+    if not r.ok then
+        return r.value
+    end
+    out = []
+    loop e in r.value do
+        out = PUSH(out, e.name)
+    end
+    return out
+end
+"#;
+
+/// Spec v0.46.0 (Java `typesAreTheOnesTheListingGives`): `type` is the entry's type as the listing
+/// gives it, so a link `LIST_DIR` follows is what it points to, and to `LIST_DIR_NAMES` every link
+/// is a `"link"`.
+#[test]
+fn types_are_the_ones_the_listing_gives() {
+    let dir = Dir::new();
+    dir.linked_tree();
+    symlink("a.txt", dir.path.join(".to-a")).unwrap();
+    let script = r#"loop type in ["file", "dir", "link", "file, link"] do
+    PRINT(names(LIST_DIR(d, {"type": type})), names(LIST_DIR_NAMES(d, {"type": type})))
+end
+PRINT(names(LIST_DIR(d, "*to-a", {"type": "file", "hidden": true})))
+PRINT(names(LIST_DIR_NAMES(d, "*to-a", {"type": "link", "hidden": true})))
+PRINT(names(LIST_DIR(d + "/missing", {"type": "file"})))
+"#;
+    let expected = "[ 'a.txt', 'to-a' ] [ 'a.txt' ]\n\
+                    [ 'sub', 'to-sub' ] [ 'sub' ]\n\
+                    [ 'broken', 'loop1', 'loop2' ] [ 'broken', 'loop1', 'loop2', 'to-a', 'to-sub' ]\n\
+                    [ 'a.txt', 'broken', 'loop1', 'loop2', 'to-a' ] [ 'a.txt', 'broken', 'loop1', 'loop2', 'to-a', 'to-sub' ]\n\
+                    [ '.to-a', 'to-a' ]\n\
+                    [ '.to-a', 'to-a' ]\n";
+    assert_eq!(dir.run(&format!("{NAMES}{script}")), format!("{expected}No such file or directory: {}\n", dir.file("missing")));
 }
 
 /// A host provider written before spec v0.27.0: it implements only the one-argument
@@ -298,6 +335,96 @@ fn a_provider_that_only_lists_filters_by_several_patterns() {
     );
 }
 
+/// Spec v0.46.0 (Java `aProviderThatOnlyListsFollowsTheOptions`): a provider lists every entry;
+/// the options are applied to what it lists. A type of its own that the listing does not have is
+/// listed only when none is asked for.
+#[test]
+fn a_provider_that_only_lists_follows_the_options() {
+    let entries = [(".git", "dir", 0), (".rc", "file", 1), ("a.ice", "file", 2), ("b.ice", "dir", 0)];
+    let script = "PRINT(UNWRAP(LIST_DIR(d)))\nPRINT(UNWRAP(LIST_DIR(d, \"*.ice\", {\"type\": \"dir\"})))\nPRINT(UNWRAP(LIST_DIR_NAMES(d, {\"type\": \"dir\", \"hidden\": true})))\n";
+    assert_eq!(
+        run_on(OnlyListDir::new(&entries), script).0,
+        "[ { \"name\": 'a.ice', \"type\": 'file', \"size\": 2 }, { \"name\": 'b.ice', \"type\": 'dir', \"size\": 0 } ]\n\
+         [ { \"name\": 'b.ice', \"type\": 'dir', \"size\": 0 } ]\n\
+         [ { \"name\": '.git', \"type\": 'dir' }, { \"name\": 'b.ice', \"type\": 'dir' } ]\n"
+    );
+    let script = format!("{NAMES}PRINT(names(LIST_DIR(d)), names(LIST_DIR(d, {{\"type\": \"file,dir,link\"}})), names(LIST_DIR(d, {{\"type\": \"socket\"}})))\n");
+    let provider = OnlyListDir::new(&[("a", "file", 1), ("s", "socket", 0)]);
+    assert_eq!(run_on(provider, &script).0, "[ 'a', 's' ] [ 'a' ] LIST_DIR() unsupported type 'socket' (use file, dir or link)\n");
+}
+
+/// What the options may be and where they may stand (spec v0.46.0): an object as the last
+/// argument, `null` and a Result among the objects, and what follows a third argument is not
+/// looked at. Of several things that cannot be used the first is named: the pattern, then the
+/// options in their order. The expected text is the jar's for the same provider.
+#[test]
+fn the_options_and_what_cannot_be_used_in_them() {
+    let script = r#"loop o in [null, {}, {"hidden": false}, {"hidden": true}, {"type": "dir"}, {"type": " link ,dir", "hidden": true}] do
+    PRINT(names(LIST_DIR(d, o)), names(LIST_DIR_NAMES(d, "*", o)))
+end
+PRINT(names(LIST_DIR(d, "*", {"type": "file"}, 5)))
+PRINT(names(LIST_DIR(d, OK({"hidden": true}))))
+PRINT(names(LIST_DIR(d, "", {"type": "x"})))
+PRINT(names(LIST_DIR(d, "a/b", {"hiden": 1})))
+PRINT(names(LIST_DIR(d, "*", {"hiden": 1, "type": "x"})))
+PRINT(names(LIST_DIR(d, "*", {"type": "file, x, y", "hiden": 1})))
+PRINT(names(LIST_DIR_NAMES(d, {"Type": "file"})))
+loop t in JSON_PARSE("[\"\", \" \", \"file,\", \"file,,dir\", \"FILE\", \"file dir\", \"file;dir\", \"file\\t\", \"file \\n\", \"file  \\r\\n\", \"file \\u2028\", \" file \\n \", \" \\n\", \"file \\n\\n\"]").value do
+    PRINT(JSON_FORMAT(t), JSON_FORMAT(names(LIST_DIR(d, {"type": t}))))
+end
+"#;
+    let provider = OnlyListDir::new(&[(".h", "dir", 0), ("a", "file", 1), ("b", "dir", 0), ("c", "link", 0)]);
+    let unsupported = |t: &str| format!("LIST_DIR() unsupported type '{t}' (use file, dir or link)");
+    let mut expected = "[ 'a', 'b', 'c' ] [ 'a', 'b', 'c' ]\n".repeat(3);
+    expected.push_str("[ '.h', 'a', 'b', 'c' ] [ '.h', 'a', 'b', 'c' ]\n[ 'b' ] [ 'b' ]\n[ '.h', 'b', 'c' ] [ '.h', 'b', 'c' ]\n[ 'a' ]\n");
+    expected.push_str("LIST_DIR() unsupported option 'status' (use type or hidden)\nLIST_DIR() pattern must not be empty\n");
+    expected.push_str("LIST_DIR() pattern is matched against entry names and cannot contain a slash: a/b\n");
+    expected.push_str(&format!("LIST_DIR() unsupported option 'hiden' (use type or hidden)\n{}\n", unsupported("x")));
+    expected.push_str("LIST_DIR_NAMES() unsupported option 'Type' (use type or hidden)\n");
+    // the spaces around a type are ignored, also those before a line break that ends the text
+    for (given, named) in [
+        ("", ""),
+        (" ", ""),
+        ("file,", ""),
+        ("file,,dir", ""),
+        ("FILE", "FILE"),
+        ("file dir", "file dir"),
+        ("file;dir", "file;dir"),
+        ("file\\t", "file\\t"),
+        ("file \\n", "file\\n"),
+        ("file  \\r\\n", "file\\r\\n"),
+        ("file \u{2028}", "file\u{2028}"),
+        (" file \\n ", "file \\n"),
+        (" \\n", "\\n"),
+        ("file \\n\\n", "file \\n\\n"),
+    ] {
+        expected.push_str(&format!("\"{given}\" \"{}\"\n", unsupported(named)));
+    }
+    assert_eq!(run_on(provider, &format!("{NAMES}{script}")).0, expected);
+}
+
+/// An argument or an option value of the wrong type is a runtime error, whatever else is wrong
+/// with the call, and the provider is not asked. The expected text is the jar's.
+#[test]
+fn options_of_the_wrong_type_are_runtime_errors() {
+    for (call, error) in [
+        ("LIST_DIR(d, \"*\", 5)", "LIST_DIR() options must be an object"),
+        ("LIST_DIR_NAMES(d, \"*\", [])", "LIST_DIR_NAMES() options must be an object"),
+        ("LIST_DIR(d, \"\", \"file\")", "LIST_DIR() options must be an object"),
+        ("LIST_DIR(d, {}, {})", "LIST_DIR() requires a string argument"),
+        ("LIST_DIR(d, 5, {\"type\": 5})", "LIST_DIR() requires a string argument"),
+        ("LIST_DIR(d, [])", "LIST_DIR() requires a string argument"),
+        ("LIST_DIR(d, {\"type\": 5, \"hidden\": 5})", "LIST_DIR() option type must be a string"),
+        ("LIST_DIR(d, \"[a-\", {\"hiden\": 1, \"type\": null})", "LIST_DIR() option type must be a string"),
+        ("LIST_DIR(d, {\"hidden\": 5, \"type\": 5})", "LIST_DIR() option hidden must be a boolean"),
+        ("LIST_DIR_NAMES(d, {\"type\": \"x\", \"hidden\": \"true\"})", "LIST_DIR_NAMES() option hidden must be a boolean"),
+    ] {
+        let (out, calls) = run_on(OnlyListDir::new(&[("a", "file", 1)]), &format!("{call}\n"));
+        assert_eq!(out, format!("Runtime error: Runtime Error at line 1:1: {error}\n"), "{call}");
+        assert!(calls.is_empty(), "{call}");
+    }
+}
+
 /// Spec v0.33.0: a file size or time past 32 bits is an integer, so sizes add up from 0 —
 /// before, a total over 2 GiB of files under 2 GiB each was "Integer overflow" unless it began
 /// at 0.0.
@@ -316,8 +443,9 @@ const SHOW: &str = "function show(label, r) do\n    if r.ok then\n        out = 
 
 /// The default `list_dir_matching` matches each name as the path Java makes of it (`Path.of`:
 /// `a/` is `a`, `a//b` is `a/b`), in the provider's order, and `*` goes through the matcher like
-/// any pattern; the default `list_dir_names` gives what `list_dir_matching` gives. The expected
-/// text is the jar's for the same provider.
+/// any pattern; the default `list_dir_names` gives what `list_dir_matching` gives. `.` and `..`,
+/// which the default platform never lists, are hidden entries. The expected text is the jar's for
+/// the same provider.
 #[test]
 fn the_default_methods_filter_the_providers_own_listing() {
     let provider = OnlyListDir::new(&[
@@ -331,14 +459,15 @@ fn the_default_methods_filter_the_providers_own_listing() {
         ("x", "link", 6),
     ]);
     let script = format!(
-        "{SHOW}show(\"all\", LIST_DIR(d))\nshow(\"names\", LIST_DIR_NAMES(d))\n\
+        "{SHOW}show(\"shown\", LIST_DIR(d))\nh = {{\"hidden\": true}}\nshow(\"all\", LIST_DIR(d, h))\nshow(\"names\", LIST_DIR_NAMES(d, h))\n\
          loop p in [\"*\", \"**\", \"?\", \"a\", \"{{,}}\", \"x*\", \"x**\", \".\", \"[!a]\", \"\\\\*\"] do\n    \
-         show(\"LIST_DIR \" + p, LIST_DIR(d, p))\n    show(\"NAMES \" + p, LIST_DIR_NAMES(d, p))\nend\n\
+         show(\"LIST_DIR \" + p, LIST_DIR(d, p, h))\n    show(\"NAMES \" + p, LIST_DIR_NAMES(d, p, h))\nend\n\
          show(\"bad\", LIST_DIR(d, \"[a-\"))\nshow(\"slash\", LIST_DIR(d, \"a/b\"))\nshow(\"empty\", LIST_DIR_NAMES(d, \"\"))\n"
     );
     let (out, calls) = run_on(provider, &script);
     let all = "\"\":file \"a/\":file \"a//b\":dir \"x/y\":file \".\":dir \"..\":dir \"*\":file \"x\":link";
-    let mut expected = format!("all => {all}\nnames => {all}\n");
+    let shown = "\"\":file \"a/\":file \"a//b\":dir \"x/y\":file \"*\":file \"x\":link";
+    let mut expected = format!("shown => {shown}\nall => {all}\nnames => {all}\n");
     for (pattern, names) in [
         ("*", "\"\":file \"a/\":file \".\":dir \"..\":dir \"*\":file \"x\":link"),
         ("**", all),
@@ -360,7 +489,7 @@ fn the_default_methods_filter_the_providers_own_listing() {
     );
     assert_eq!(out, expected);
     // a pattern that cannot be used never reaches the provider
-    assert_eq!(calls, ["/virtual"; 22]);
+    assert_eq!(calls, ["/virtual"; 23]);
 }
 
 /// The default methods match with the platform's matcher too, `*` included (the default
@@ -471,6 +600,11 @@ fn the_builtins_call_the_provider_as_java_does() {
     assert_eq!(run_with(&engine, script, "/virtual"), "2 1 1 1\n");
     assert_eq!(*provider.0.calls.lock().unwrap(), ["/virtual"]);
     assert_eq!(*provider.1.lock().unwrap(), ["matching /virtual Some(\"a\")", "matching /virtual None", "matching /virtual Some(\"b\")"]);
+    // options (spec v0.46.0) are no pattern: the same calls, and what they list is filtered after
+    let script = "o = {\"type\": \"file\"}\nPRINT(LEN(UNWRAP(LIST_DIR(d, o))), LEN(UNWRAP(LIST_DIR(d, \"a\", o))), LEN(UNWRAP(LIST_DIR_NAMES(d, o))), LIST_DIR(d, {\"type\": \"x\"}).ok)\n";
+    assert_eq!(run_with(&engine, script, "/virtual"), "2 0 0 false\n");
+    assert_eq!(*provider.0.calls.lock().unwrap(), ["/virtual"; 2]);
+    assert_eq!(provider.1.lock().unwrap()[3..], ["matching /virtual Some(\"a\")", "matching /virtual None"]);
 }
 
 /// Both listings sort with Java's `String.compareTo` — UTF-16 code units, so a character
@@ -483,7 +617,7 @@ fn listings_sort_in_utf16_order() {
         fs::write(dir.path.join(name), "").unwrap();
     }
     let script = "function names(r) do\n    out = []\n    loop e in UNWRAP(r) do\n        out = PUSH(out, e.name)\n    end\n    return JOIN(out, \" \")\nend\n\
-                  PRINT(names(LIST_DIR(d)))\nPRINT(names(LIST_DIR_NAMES(d)))\nPRINT(names(LIST_DIR(d, \"?\")))\nPRINT(names(LIST_DIR_NAMES(d, \"[!a]\")))\n";
+                  PRINT(names(LIST_DIR(d, {\"hidden\": true})))\nPRINT(names(LIST_DIR_NAMES(d, {\"hidden\": true})))\nPRINT(names(LIST_DIR(d, \"?\")))\nPRINT(names(LIST_DIR_NAMES(d, \"[!a]\")))\n";
     assert_eq!(
         dir.run(script),
         ".z C a b \u{1f600} \u{ff5e}\n.z C a b \u{1f600} \u{ff5e}\nC a b \u{1f600} \u{ff5e}\nC b \u{1f600} \u{ff5e}\n"
@@ -541,7 +675,8 @@ fn every_kind_of_entry_both_ways() {
     }
     let script = "function sizes(r) do\n    out = []\n    loop e in UNWRAP(r) do\n        out = PUSH(out, e.name + \":\" + e.type + \":\" + TO_STRING(e.size))\n    end\n    PRINT(JOIN(out, \" \"))\nend\n\
                   function types(r) do\n    out = []\n    loop e in UNWRAP(r) do\n        out = PUSH(out, e.name + \":\" + e.type + \":\" + TO_STRING(LEN(e)))\n    end\n    PRINT(JOIN(out, \" \"))\nend\n\
-                  sizes(LIST_DIR(d))\ntypes(LIST_DIR_NAMES(d))\nsizes(LIST_DIR(d, \"*o*\"))\ntypes(LIST_DIR_NAMES(d, \"[!a-k]*\"))\nsizes(LIST_DIR(d, \"*\"))\nsizes(LIST_DIR(d + \"/\", \"{sub,to-sub,nope}\"))\n";
+                  h = {\"hidden\": true}\nsizes(LIST_DIR(d, h))\ntypes(LIST_DIR_NAMES(d, h))\nsizes(LIST_DIR(d, \"*o*\"))\ntypes(LIST_DIR_NAMES(d, \"[!a-k]*\", h))\nsizes(LIST_DIR(d, \"*\", h))\nsizes(LIST_DIR(d + \"/\", \"{sub,to-sub,nope}\"))\n\
+                  sizes(LIST_DIR(d))\ntypes(LIST_DIR_NAMES(d))\nsizes(LIST_DIR(d, {\"type\": \"file\"}))\ntypes(LIST_DIR_NAMES(d, {\"type\": \"file\"}))\n";
     if let Ok(path) = std::env::var("PROPERTEE_LISTDIR_SCRIPT") {
         fs::write(path, script).unwrap(); // for running the same script through the jar
     }
@@ -552,7 +687,11 @@ fn every_kind_of_entry_both_ways() {
          broken:link:0 fifo:file:0 locked:dir:0 loop1:link:0 loop2:link:0 to-a:file:5 to-locked:link:0 to-sub:dir:0\n\
          .hidden:file:2 locked:dir:2 loop1:link:2 loop2:link:2 sub:dir:2 to-a:link:2 to-locked:link:2 to-sub:link:2\n\
          .hidden:file:0 a.txt:file:5 broken:link:0 fifo:file:0 locked:dir:0 loop1:link:0 loop2:link:0 sub:dir:0 to-a:file:5 to-locked:link:0 to-sub:dir:0\n\
-         sub:dir:0 to-sub:dir:0\n"
+         sub:dir:0 to-sub:dir:0\n\
+         a.txt:file:5 broken:link:0 fifo:file:0 locked:dir:0 loop1:link:0 loop2:link:0 sub:dir:0 to-a:file:5 to-locked:link:0 to-sub:dir:0\n\
+         a.txt:file:2 broken:link:2 fifo:file:2 locked:dir:2 loop1:link:2 loop2:link:2 sub:dir:2 to-a:link:2 to-locked:link:2 to-sub:link:2\n\
+         a.txt:file:5 fifo:file:0 to-a:file:5\n\
+         a.txt:file:2 fifo:file:2\n"
     );
     // a FIFO is no directory (the jar waits for a writer first: R-HOST-4)
     assert_eq!(

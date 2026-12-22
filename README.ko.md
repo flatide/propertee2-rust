@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.60.0(HEAD `4b424af`)을 옮긴 것으로,
-언어 명세 **v0.45.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.61.0(HEAD `740ae18`)을 옮긴 것으로,
+언어 명세 **v0.46.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,16 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.11.1 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.61.0과 명세 v0.46.0을 따른다: `LIST_DIR`와
+`LIST_DIR_NAMES`가 나열할 종류와 숨김 항목을 정하는 옵션을 받는다 — `LIST_DIR(".", "*.png", {"type": "file",
+"hidden": true})`. **동작이 바뀐다:** 이름이 점으로 시작하는 항목은 패턴과 상관없이 `{"hidden": true}`일 때만
+나열된다. 그런 이름까지 봐야 하는 스크립트에는 이 옵션이 필요하다([`CHANGELOG.md`](CHANGELOG.md)). 호스트의
+`PlatformProvider`는 전처럼 모든 항목을 나열하고, 옵션은 내장 함수가 적용한다. `--lsp`와 플레이그라운드가 보여 주는
+설명은 이제 문자열이 아닌 경로가 error Result라고 하지 않는다(런타임 에러다). 2026-12-22에 0.61.0 jar와 비교했다:
+fixture 193/193(네이티브와 wasm32), CLI로 스크립트 195개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오
+312개, 기록 말뭉치 126개, 파서 참조, 테스트 1,709개, 파일·디렉터리·링크·숨김 항목이 든 디렉터리에 대고 두 함수를
+무작위로 부른 36,000건. 아래 목록은 0.11.1의 것이다.
 
 **0.11.1**(2026-12-19). `propertee2 --lsp`에 hover, 정의로 이동, 포맷팅을 더한 판이다([편집기](#편집기---lsp) 참고).
 hover는 내장 함수의 짧은 설명 — 파라미터, 반환, 실패, 예(`SUBSTRING("ProperTee", 1, 6) → "Proper"`) — 과 함수의
@@ -162,7 +172,7 @@ Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 �
 
 | 경로 | 내용 |
 |---|---|
-| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 192개(`tests/fixtures/`) |
+| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 193개(`tests/fixtures/`) |
 | `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 언어 서버(`lsp/`), 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
@@ -477,7 +487,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 
 ```sh
 cargo test --workspace                                                # 모든 crate (테스트 1,653개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 192개: 실시간·가상 시계, poll 예산 1-16
+cargo test -p propertee-core --test conformance                       # fixture 193개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -501,7 +511,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 192개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 193개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

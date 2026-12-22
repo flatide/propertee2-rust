@@ -265,34 +265,101 @@ fn pattern_problem(name: &str, pattern: &str) -> Option<String> {
     None
 }
 
-/// The optional pattern argument of `LIST_DIR` / `LIST_DIR_NAMES`: a string (a runtime error
-/// otherwise) that is a usable pattern (`Err` holds the error Result otherwise).
-fn pattern_arg<'a>(name: &str, a: &'a [Value]) -> Result<Result<Option<&'a str>, Value>, TeeError> {
-    let Some(v) = a.get(1) else {
-        return Ok(Ok(None));
-    };
-    let pattern = string(name, v)?;
-    Ok(match pattern_problem(name, pattern) {
-        Some(problem) => Err(result::error(&problem)),
-        None => Ok(Some(pattern)),
-    })
+/// What a `LIST_DIR` / `LIST_DIR_NAMES` call asks for (Java `Builtins.Listing`): `(path,
+/// [pattern], [options])`, where the options are an object and always the last argument, so
+/// `LIST_DIR(path, {"type": "dir"})` needs no pattern (spec v0.46.0). The provider lists every
+/// entry, hidden ones included, and [`Listing::value`] keeps those asked for, so any host's
+/// listing follows the options.
+struct Listing<'a> {
+    path: &'a Text,
+    pattern: Option<&'a str>,
+    /// The types to list; `None` for every type.
+    types: Option<Vec<&'static str>>,
+    /// Hidden entries too?
+    hidden: bool,
 }
 
-/// The array of a listing: one object an entry, with its size for `LIST_DIR`.
-fn listing(entries: Vec<DirEntry>, with_size: bool) -> Value {
-    let out = entries
-        .into_iter()
-        .map(|e| {
-            let mut m = Obj::with_capacity(3);
-            m.insert("name", Value::from(e.name));
-            m.insert("type", Value::from(e.kind));
-            if with_size {
-                m.insert("size", Value::from_u64(e.size));
+impl<'a> Listing<'a> {
+    /// The call's arguments. One of the wrong type is a runtime error, whatever else is wrong; the
+    /// inner `Err` is the error Result for the first thing that cannot be used: the pattern, then
+    /// a type or an option there is none of, in the options' order.
+    fn of(name: &str, a: &'a [Value]) -> Result<Result<Listing<'a>, Value>, TeeError> {
+        let path = text(name, arg(name, a, 0)?)?;
+        let (pattern, options) = match a {
+            [_, options] if options.is_object() => (None, Some(options)),
+            _ => (a.get(1), a.get(2)),
+        };
+        let pattern = pattern.map(|v| string(name, v)).transpose()?;
+        let must_be = |what: &str| TeeError::new(format!("{name}() {what}"));
+        let options = match options {
+            Some(v) => v.object_view().ok_or_else(|| must_be("options must be an object"))?.entries(),
+            None => Vec::new(),
+        };
+        let mut listing = Listing { path, pattern, types: None, hidden: false };
+        let mut problem = pattern.and_then(|pattern| pattern_problem(name, pattern));
+        for (option, value) in &options {
+            let unsupported = match &**option {
+                "type" => {
+                    let types = value.as_str().ok_or_else(|| must_be("option type must be a string"))?;
+                    types_named(types).map(|types| listing.types = Some(types))
+                }
+                "hidden" => {
+                    listing.hidden = value.as_bool().ok_or_else(|| must_be("option hidden must be a boolean"))?;
+                    Ok(())
+                }
+                other => Err(format!("option '{other}' (use type or hidden)")),
+            };
+            if let (None, Err(what)) = (&problem, unsupported) {
+                problem = Some(format!("{name}() unsupported {what}"));
             }
-            Value::object(m)
+        }
+        Ok(match problem {
+            Some(problem) => Err(result::error(&problem)),
+            None => Ok(listing),
         })
-        .collect();
-    result::ok(Value::array(out))
+    }
+
+    /// Whether the call asks for an entry. One whose name starts with a dot is hidden, on every
+    /// file system.
+    fn lists(&self, e: &DirEntry) -> bool {
+        (self.hidden || !e.name.starts_with('.')) && self.types.as_ref().is_none_or(|types| types.contains(&e.kind.as_str()))
+    }
+
+    /// The array of the entries asked for: one object an entry, with its size for `LIST_DIR`.
+    fn value(&self, entries: Vec<DirEntry>, with_size: bool) -> Value {
+        let out = entries
+            .into_iter()
+            .filter(|e| self.lists(e))
+            .map(|e| {
+                let mut m = Obj::with_capacity(3);
+                m.insert("name", Value::from(e.name));
+                m.insert("type", Value::from(e.kind));
+                if with_size {
+                    m.insert("size", Value::from_u64(e.size));
+                }
+                Value::object(m)
+            })
+            .collect();
+        result::ok(Value::array(out))
+    }
+}
+
+/// The types a listing's `type` option names, separated by commas, with the spaces around each
+/// ignored; `Err` is what an error Result says of the first one there is none of.
+fn types_named(types: &str) -> Result<Vec<&'static str>, String> {
+    let named = |one: &str| {
+        let one = without_spaces_around(one);
+        ["file", "dir", "link"].into_iter().find(|known| *known == one).ok_or_else(|| format!("type '{one}' (use file, dir or link)"))
+    };
+    types.split(',').map(named).collect()
+}
+
+/// Java `one.replaceAll("^ +| +$", "")`. Its `$` also stands before a line break that ends the
+/// text, so the spaces before the break go too, and the break stays.
+fn without_spaces_around(one: &str) -> String {
+    let one = one.trim_start_matches(' ');
+    let line = ["\r\n", "\n", "\r", "\u{85}", "\u{2028}", "\u{2029}"].iter().find_map(|end| one.strip_suffix(end)).unwrap_or(one);
+    format!("{}{}", line.trim_end_matches(' '), &one[line.len()..])
 }
 
 fn done() -> Value {
@@ -482,31 +549,33 @@ pub(super) fn register(b: &mut Builtins, config: &BuiltinsConfig) {
         })))
     });
 
-    // LIST_DIR(path, [pattern]) (spec v0.27.0): {name, type, size}; a pattern keeps the entries
-    // whose names match it.
+    // LIST_DIR(path, [pattern], [options]) (spec v0.27.0, v0.46.0): {name, type, size}; a pattern
+    // keeps the entries whose names match it, the options those of a type, and hidden ones.
     let p = Arc::clone(&platform);
     b.add_with("LIST_DIR", Kind::HostGated, move |a| {
-        let path = text("LIST_DIR", arg("LIST_DIR", a, 0)?)?;
-        let entries = match pattern_arg("LIST_DIR", a)? {
+        let want = match Listing::of("LIST_DIR", a)? {
             Err(problem) => return Ok(problem),
-            // without a pattern, the one-argument call a provider has always implemented
-            Ok(None) => unmappable(path).and_then(|()| p.list_dir(path)),
-            Ok(pattern) => unmappable(path).and_then(|()| p.list_dir_matching(path, pattern)),
+            Ok(want) => want,
         };
-        Ok(io_result(entries.map(|entries| listing(entries, true))))
+        let entries = unmappable(want.path).and_then(|()| match want.pattern {
+            // without a pattern, the one-argument call a provider has always implemented
+            None => p.list_dir(want.path),
+            pattern => p.list_dir_matching(want.path, pattern),
+        });
+        Ok(io_result(entries.map(|entries| want.value(entries, true))))
     });
 
-    // LIST_DIR_NAMES(path, [pattern]) (spec v0.28.0): each entry's name and its own type. Links
-    // are not followed — a link is a "link" — so a large directory of links lists without
-    // touching what they point to.
+    // LIST_DIR_NAMES(path, [pattern], [options]) (spec v0.28.0, v0.46.0): each entry's name and
+    // its own type. Links are not followed — a link is a "link" — so a large directory of links
+    // lists without touching what they point to.
     let p = Arc::clone(&platform);
     b.add_with("LIST_DIR_NAMES", Kind::HostGated, move |a| {
-        let path = text("LIST_DIR_NAMES", arg("LIST_DIR_NAMES", a, 0)?)?;
-        let pattern = match pattern_arg("LIST_DIR_NAMES", a)? {
+        let want = match Listing::of("LIST_DIR_NAMES", a)? {
             Err(problem) => return Ok(problem),
-            Ok(pattern) => pattern,
+            Ok(want) => want,
         };
-        Ok(io_result(unmappable(path).and_then(|()| p.list_dir_names(path, pattern)).map(|entries| listing(entries, false))))
+        let entries = unmappable(want.path).and_then(|()| p.list_dir_names(want.path, want.pattern));
+        Ok(io_result(entries.map(|entries| want.value(entries, false))))
     });
 
     let (p, rw) = (Arc::clone(&platform), Arc::clone(&io));

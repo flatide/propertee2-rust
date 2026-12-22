@@ -179,6 +179,10 @@ fn call_for(message: &str) -> Option<Vec<(&'static str, Vec<Value>)>> {
         "POP() requires an array argument" => vec![("POP", vec![s("a")])],
         "JOIN() requires an array argument" => vec![("JOIN", vec![int(1), s(",")])],
         "CONCAT() requires an array argument" => vec![("CONCAT", vec![j("[1]"), int(2)])],
+        // 199_list_dir_options (spec v0.46.0): checked before the directory is looked at
+        "LIST_DIR() options must be an object" => vec![("LIST_DIR", vec![s("d"), s("*"), s("file")])],
+        "LIST_DIR_NAMES() option type must be a string" => vec![("LIST_DIR_NAMES", vec![s("d"), s("*"), j(r#"{"type": ["file", "dir"]}"#)])],
+        "LIST_DIR() option hidden must be a boolean" => vec![("LIST_DIR", vec![s("d"), j(r#"{"hidden": "yes"}"#)])],
         _ => return None,
     })
 }

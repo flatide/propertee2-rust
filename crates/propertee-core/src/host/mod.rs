@@ -265,7 +265,9 @@ pub trait PlatformProvider: Send + Sync {
     }
     /// Fails if the path does not exist.
     fn file_info(&self, path: &str) -> io::Result<FileStat>;
-    /// Sorted by name ascending.
+    /// Every entry, sorted by name ascending — hidden ones (a name that starts with a dot) and every
+    /// type included, as in the two listings below: the builtins leave out what the script's options
+    /// do not ask for (spec v0.46.0).
     fn list_dir(&self, path: &str) -> io::Result<Vec<DirEntry>>;
     /// `LIST_DIR` with a name pattern (Java `listDir(path, pattern)`, spec v0.27.0): the entries
     /// whose names match `pattern` — a glob ([`Glob`]), or several separated by `,` or `;` (spec
