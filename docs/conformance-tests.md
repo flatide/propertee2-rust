@@ -42,12 +42,20 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-22, 0.11.1 뒤의 `main` — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 15–25):
-게이트 모두 통과 — 네이티브 197/197(병렬 11 s, 스레드 하나 72 s), wasm 검사 386/386(1,930 run, 54 s)과 `--smoke` 83/83,
-`tools/diff-run.sh` 195개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과(jar의
-사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 195개·묶음 넷이 그대로, 테스트
-1,709개(debug·release). 두 목록 함수를 옵션과 함께 무작위로 부른 36,000건도 CLI로 jar와 같다
-([아래](#spec-v0460-list_dir-나열-옵션-종류와-숨김-항목-199-그리고-140-갱신)).
+현재 결과(2026-12-22, 0.12.0 — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 5–25):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(11 s)과
+  `--test-threads=1`(72 s) 모두 197/197 통과(버전 번호를 올리기 전의, 같은 코드).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`(0.12.0)으로 두 시계에서 검사
+  386/386(1,930 run, 실시간 60 s와 가상 시계 22 s를 동시에), `--smoke` 83/83.
+- CLI: `tools/diff-run.sh`가 jar 0.61.0과 release `propertee2`로, 그리고 `dist/`의 macOS 바이너리(0.12.0)로 `.tee` 195개
+  모두 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 312개가 jar에 대고도 통과하고(jar의 사용법에는
+  `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 195개·묶음 넷이 그대로다. 두 목록 함수를
+  옵션과 함께 무작위로 부른 36,000건도 CLI로 jar와 같다
+  ([아래](#spec-v0460-list_dir-나열-옵션-종류와-숨김-항목-199-그리고-140-갱신)). 테스트 1,709개(debug·release).
+- 언어 서버(R-CLI-11; 보여 주는 설명 말고는 0.11.1의 것): 이웃 저장소의 `.tee` 871개를 무작위 지점에서 잘라 입력 중인
+  문서로 만들어 `dist/`의 macOS 바이너리로 시드 둘 — 문서 판 12,066개, 요청 400,040개 — 을 돌려 에러 0. 871개
+  모두에서 에러 진단이 `--check`와 판정·메시지·위치까지 같다.
 
 0.11.1 때의 결과(2026-12-19, 0.11.1 — 스펙 v0.45.0, Java 0.60.0을 따름; jar 0.60.0; load average 약 5–7):
 

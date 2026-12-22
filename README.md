@@ -30,59 +30,51 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.11.1 (unreleased, on `main`):** this tree follows propertee2-java Release 0.61.0 and
-specification v0.46.0, in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
+Version **0.12.0** (2026-12-22) follows propertee2-java Release 0.61.0 (specification v0.45.0 to
+v0.46.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
 `LIST_DIR(".", "*.png", {"type": "file", "hidden": true})` — for the types to list and for hidden
 entries. **A behavior change:** an entry whose name starts with a dot is now left out unless
 `{"hidden": true}` asks for it, whatever the pattern, so a script that has to see such names needs
 the option ([`CHANGELOG.md`](CHANGELOG.md)). A host's `PlatformProvider` lists every entry as
-before; the built-ins apply the options. The reference that `--lsp` and the playground show no
-longer says that a path which is not a string gives an error Result (it is a runtime error).
-Checked on 2026-12-22 against the 0.61.0 jar: 193/193 fixtures natively and on wasm32, all 195
-scripts through the CLI, the 312 CLI, REPL, debugger, `--check`, `--show-result` and DAP
-scenarios, the 126 recorded corpora, the parser references, 1,709 tests, and 36,000 random calls
-of the two functions over a directory of files, directories, links and hidden entries. The list
-below is 0.11.1's.
+before; the built-ins apply the options. The reference that `--lsp` and the playground show has
+the options, and no longer says of eleven functions that an argument which is not a string gives
+an error Result (it is a runtime error). Measured on macOS arm64 against the 0.61.0 jar on
+OpenJDK 25.0.4.1 (Homebrew), on 2026-12-22:
 
-Version **0.11.1** (2026-12-19) adds hover, go to definition and formatting to `propertee2 --lsp`
-(see [Editors](#editors---lsp)). Hover shows a built-in's short reference — its parameters, what
-it returns, when it fails and an example, as `SUBSTRING("ProperTee", 1, 6) → "Proper"` — and a
-function's parameters and the comment above it; go to definition finds functions, imports and the
-binding a variable is read from, in the scopes the runtime reads; formatting lays a script out as
-flatcode's Format does, changing only the whitespace between tokens. flatcode 1.19 takes all three
-from the server. The core gives the built-ins' short references to hosts and tools
-(`builtin::docs::Brief`, [`docs/embedding.md`](docs/embedding.md)), and the reference of
-`FILE_EXISTS`, and of `LEN` in Korean, now says what the runtime does. The language is 0.10.0's:
-propertee2-java Release 0.60.0, specification v0.45.0. Measured on macOS arm64 against the 0.60.0
-jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-19:
-
-- **Conformance:** 192/192 fixtures byte-exact natively (the 196 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (384/384 checks in 1,920 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 194
+- **Conformance:** 193/193 fixtures byte-exact natively (the 197 tests of `tests/conformance.rs`,
+  5 repetitions, in parallel and on one thread) and on wasm32 (386/386 checks in 1,930 runs, real
+  and virtual clock); through the CLI the release binary prints what the jar prints for all 195
   scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
+- **Listings:** 36,000 random calls of the two functions, with and without patterns and options,
+  over a directory of files, directories, links and hidden entries give what the jar gives.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 194 fixture scripts and the adversarial set) are the 0.60.0 jar's
+  references (the dumps of the 195 fixture scripts and the adversarial set) are the 0.61.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,704 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
+- **Tests:** 1,709 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
   language server's among them, run over the built binary, and one that runs each built-in example
   of the form `CALL → VALUE` (57) through the engine; the CLI, REPL, debugger-console, `--check`,
   `--show-result` and DAP scenarios (312) also pass against the jar, whose usage text is given the
   `--lsp` lines first.
-- **The language server:** every `.tee` file of the neighboring repositories (871), cut at random
-  points as typing leaves them — over 24,000 document versions and 797,000 requests,
-  hover, go to definition and formatting among them, through the release binary and the macOS
-  binary in `dist/` — gets an answer to every request, and on all 871 files the server's errors
-  are `--check`'s. Its formatting gives the text of flatcode's own Format (flatcode's `format.rs`,
-  compiled as it is) on all 871 files and 26,130 variants of them; of 29,785 identifiers, its
-  definitions are flatcode's own but for 72, where the server knows more (an imported module's
-  file, a binding flatcode does not find).
+- **The language server** is 0.11.1's but for the references it shows: over the 871 `.tee` files
+  of the neighboring repositories, cut at random points as typing leaves them, the macOS binary in
+  `dist/` answers 400,040 requests on 12,066 document versions, and on every file its errors
+  are `--check`'s.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.5 MB (3.8 MB stripped), the static musl
   builds about 5.4 MB (x86_64) and 5.0 MB (aarch64), as `build-linux.sh` builds them — the
   language server and the built-ins' references take about 0.4–0.5 MB of each; `propertee.wasm`
-  is about 1.98 MB, 690 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+  is about 1.98 MB, 692 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+
+Release 0.11.1 (2026-12-19) added hover, go to definition and formatting to `propertee2 --lsp`
+([Editors](#editors---lsp)), and the core's `builtin::docs::Brief`, the short references hover
+shows. It was checked against the 0.60.0 jar: 192/192 fixtures natively and on wasm32, all 194
+scripts through the CLI and the `dist/` macOS binary, 312 CLI, REPL, debugger, `--check`,
+`--show-result` and DAP scenarios, 1,704 tests, and over 797,000 requests to the server on the 871
+`.tee` files; its formatting gives the text of flatcode's own Format on those files and 26,130
+variants of them, and of 29,785 identifiers its definitions are flatcode's own but for 72, where
+the server knows more (an imported module's file, a binding flatcode does not find).
 
 Release 0.11.0 (2026-12-18) added `propertee2 --lsp`, a Language Server Protocol server for
 editors with diagnostics, semantic tokens, completion and signature help (R-CLI-11), and the
@@ -218,7 +210,9 @@ gains the `PROGRESS` reference (English and Korean) and its highlighting, all ch
 page harness too; the 0.10.1 and 0.11.0 pages are the 0.10.0 one with their engines, and the
 0.11.1 one corrects the `FILE_EXISTS` reference and the Korean `LEN` one and carries the
 built-ins' short references (`FN_BRIEF`, `FN_BRIEF_KO`, which `tools/builtin-docs.mjs` reads for
-the core; the page does not show them), checked by the Node page harness. See
+the core; the page does not show them), and the 0.12.0 one changes in the `LIST_DIR` and
+`LIST_DIR_NAMES` reference, in what the reference says of eleven functions' failures, and in
+sample 17, all checked by the Node page harness. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -281,7 +275,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee` |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
 | `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion, signature help, hover, go to definition and formatting (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
-| `-v`, `--version` | print `propertee2 0.11.1 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.12.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

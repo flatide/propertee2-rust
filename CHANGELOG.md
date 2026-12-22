@@ -5,12 +5,17 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 Follows propertee2-java Release 0.61.0 (`740ae18`) and specification v0.46.0 (ProperTee
 `106b3ee`): `LIST_DIR` and `LIST_DIR_NAMES` take options for the types to list and for hidden
 entries, which are left out from now on. `SPEC_VERSION` is 0.46.0 and `JAVA_BASELINE` 0.61.0. No
 grammar change; the conformance suite has 193 fixtures (was 192: `199_list_dir_options` is new, and
 `140_list_dir_pattern` asks for hidden entries where it lists them), all passing byte for byte
-natively and on wasm32. `dist/wasm` is rebuilt; the native binaries in `dist/` are still 0.11.1's.
+natively and on wasm32. `dist/` is rebuilt: the two static Linux binaries, the macOS binary and
+the wasm engine are 0.12.0, and the playground on GitHub Pages runs that engine. A minor version:
+the listings of existing scripts change. A project that depends on the crates by path with a
+version requirement (`version = "0.11.1"`) has to raise it.
 
 ### Changed
 
