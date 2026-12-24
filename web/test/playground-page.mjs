@@ -662,6 +662,22 @@ export function pageTests(loadEngine) {
             assert(page.text().includes(want), page.text());
         },
 
+        'page: a module of the virtual repository can import another; the script shares its globals, and an error in it names it (spec v0.47.0)': async () => {
+            const engine = await loadEngine();
+            if (!(await interpreterPresent(engine))) return;
+            const page = openPage(engine);
+            // util.strings as edited in its "module:" entry
+            const edit = line => page.eval(`PLAYGROUND_MODULES['util.strings'] = ${JSON.stringify(`import util.tax as t\n${line}\nfunction bill(n) do\n    return "total " + t::apply(n)\nend`)}`);
+            edit('');
+            page.setScript('import util.strings as str\nimport util.tax as tax\ntax::configure(0.5)\nPRINT(str::bill(100))');
+            await page.ctx.run();
+            assert(page.text().includes('Starting...\ntotal 150\nFinished with result: {}\n'), page.text());
+            page.log.length = 0;
+            edit('import util.none as n');
+            await page.ctx.run();
+            assert(page.text().includes("Runtime Error at module:util.strings line 2:1: Module 'util.none' was not found"), page.text());
+        },
+
         'page: Stop aborts a running computation and a SLEEP': async () => {
             const engine = await loadEngine();
             if (!(await interpreterPresent(engine))) return;

@@ -122,7 +122,7 @@ fn fixtures_refused_at_load() {
         assert_eq!(refusal(&read(&dir.join(format!("{name}.tee")))), at(line, column - 1, message), "{name}");
     }
     let mut others = 0;
-    for dir in [dir.clone(), dir.join("util")] {
+    for dir in [dir.clone(), dir.join("util"), dir.join("shop")] {
         for entry in std::fs::read_dir(&dir).expect("list fixtures").filter_map(|e| e.ok()) {
             let path = entry.path();
             let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
@@ -132,7 +132,7 @@ fn fixtures_refused_at_load() {
             }
         }
     }
-    assert_eq!(others, 195 - refused.len());
+    assert_eq!(others, 200 - refused.len());
 }
 
 /// `break` and `continue` act on a loop around them in the same function body: an `if` and a

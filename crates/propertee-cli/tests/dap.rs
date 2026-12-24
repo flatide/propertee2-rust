@@ -896,6 +896,63 @@ fn module_breakpoint_first_set_mid_run() {
     assert_eq!(c.stderr(), "");
 }
 
+/// A module that only another module imports (spec v0.47.0): a breakpoint set in it before the run
+/// and one first set while paused both reach the run; its frames are in its own source.
+#[test]
+fn breakpoints_in_a_module_only_a_module_imports() {
+    let dir = TempDir::new("breakpoints_in_a_module_only_a_module_imports");
+    dir.write("main.tee", "import lib.report as r\nx = r::sum(4)\nPRINT(x)\n");
+    dir.write("lib/report.tee", concat!(
+        "import lib.calc as c\n",
+        "import lib.text as t\n",
+        "function sum(n) do\n",
+        "    m = c::twice(n)\n",
+        "    return t::label(m)\n",
+        "end\n",
+    ));
+    dir.write("lib/calc.tee", "function twice(n) do\n    d = n * 2\n    return d\nend\n");
+    dir.write("lib/text.tee", "function label(n) do\n    l = \"sum: \" + n\n    return l\nend\n");
+    let mut c = DapClient::spawn(&dir.path);
+    c.send(&dir.fill(r#"{"seq":1,"type":"request","command":"initialize","arguments":{}}"#));
+    c.until(&[("event", "initialized")]);
+    c.send(&dir.fill(r#"{"seq":2,"type":"request","command":"launch","arguments":{"program":"{DIR}/main.tee"}}"#));
+    c.until(&[("command", "launch")]);
+    c.send(&dir.fill(r#"{"seq":3,"type":"request","command":"setBreakpoints","arguments":{"source":{"path":"{DIR}/lib/calc.tee"},"breakpoints":[{"line":2}]}}"#));
+    c.until(&[("command", "setBreakpoints")]);
+    c.send(&dir.fill(r#"{"seq":4,"type":"request","command":"configurationDone"}"#));
+    c.until(&[("event", "stopped")]);
+    c.send(&dir.fill(r#"{"seq":5,"type":"request","command":"setBreakpoints","arguments":{"source":{"path":"{DIR}/lib/text.tee"},"breakpoints":[{"line":3}]}}"#));
+    c.until(&[("command", "setBreakpoints")]);
+    c.send(&dir.fill(r#"{"seq":6,"type":"request","command":"continue"}"#));
+    c.until(&[("event", "stopped")]);
+    c.send(&dir.fill(r#"{"seq":7,"type":"request","command":"stackTrace","arguments":{"threadId":1}}"#));
+    c.until(&[("command", "stackTrace")]);
+    c.send(&dir.fill(r#"{"seq":8,"type":"request","command":"continue"}"#));
+    c.until(&[("event", "terminated")]);
+    c.close();
+    assert_eq!(c.wait_exit(), 0);
+    c.assert_received(
+        &dir,
+        &[
+            r#"{"type":"response","request_seq":1,"command":"initialize","success":true,"body":{"supportsConfigurationDoneRequest":true,"supportsEvaluateForHovers":true,"supportsTerminateRequest":true},"seq":1}"#,
+            r#"{"type":"event","event":"initialized","body":{},"seq":2}"#,
+            r#"{"type":"response","request_seq":2,"command":"launch","success":true,"body":{},"seq":3}"#,
+            r#"{"type":"response","request_seq":3,"command":"setBreakpoints","success":true,"body":{"breakpoints":[{"verified":true,"line":2}]},"seq":4}"#,
+            r#"{"type":"response","request_seq":4,"command":"configurationDone","success":true,"body":{},"seq":5}"#,
+            r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: d = n * 2","threadId":1,"allThreadsStopped":true},"seq":6}"#,
+            r#"{"type":"response","request_seq":5,"command":"setBreakpoints","success":true,"body":{"breakpoints":[{"verified":true,"line":3}]},"seq":7}"#,
+            r#"{"type":"response","request_seq":6,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":8}"#,
+            r#"{"type":"event","event":"stopped","body":{"reason":"breakpoint","description":"paused: return l","threadId":1,"allThreadsStopped":true},"seq":9}"#,
+            r#"{"type":"response","request_seq":7,"command":"stackTrace","success":true,"body":{"stackFrames":[{"id":0,"name":"label","line":3,"column":5,"source":{"name":"text.tee","path":"{DIR}/lib/text.tee"}},{"id":1,"name":"sum","line":5,"column":12,"source":{"name":"report.tee","path":"{DIR}/lib/report.tee"}},{"id":2,"name":"main","line":2,"column":5,"source":{"name":"main.tee","path":"{DIR}/main.tee"}}],"totalFrames":3},"seq":10}"#,
+            r#"{"type":"response","request_seq":8,"command":"continue","success":true,"body":{"allThreadsContinued":true},"seq":11}"#,
+            r#"{"type":"event","event":"output","body":{"category":"stdout","output":"sum: 8\n"},"seq":12}"#,
+            r#"{"type":"event","event":"exited","body":{"exitCode":0},"seq":13}"#,
+            r#"{"type":"event","event":"terminated","body":{},"seq":14}"#,
+        ],
+    );
+    assert_eq!(c.stderr(), "");
+}
+
 #[test]
 fn breakpoints_before_launch_with_module_root() {
     let dir = TempDir::new("breakpoints_before_launch_with_module_root");

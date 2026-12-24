@@ -18,9 +18,10 @@
 //! Documents are synchronized whole (`TextDocumentSyncKind.Full`; a client's incremental changes
 //! are applied too). Positions count UTF-16 units, LSP's default. Imports resolve as a run
 //! resolves them: from `--module-root` or `initializationOptions.moduleRoot` when given, else from
-//! the document's directory; a module open in the editor is read as it is there. The reference
-//! and the hovers are in Korean when the client's locale is, or when it gives none and the
-//! environment's (`LC_ALL`, `LC_MESSAGES`, `LANG`) is.
+//! the document's directory or, for a module that imports others, the one above it where the
+//! scripts that use it are ([`imports::resolver_of`]); a module open in the editor is read as it is
+//! there. The reference and the hovers are in Korean when the client's locale is, or when it gives
+//! none and the environment's (`LC_ALL`, `LC_MESSAGES`, `LANG`) is.
 
 mod complete;
 mod diagnose;
@@ -32,6 +33,7 @@ mod tokens;
 
 use crate::dap_wire::{as_list, as_map, encode_frame, int_or_zero, obj, FrameError, FrameReader};
 use crate::file_module_resolver::FileModuleResolver;
+use crate::imports;
 use navigate::Module;
 use outline::{ImportOutline, Outline};
 use propertee_core::module::{ModuleRequest, ModuleResolver};
@@ -454,21 +456,24 @@ impl<W: Write> Server<W> {
         Some((uri.as_str(), doc, at))
     }
 
-    /// The resolver of a document's imports: the module root, else the document's directory.
-    fn resolver(&self, path: Option<&Path>) -> Option<Arc<FileModuleResolver>> {
-        let root = match &self.module_root {
-            Some(root) => root.clone(),
-            None => path?.parent()?.to_path_buf(),
+    /// The resolver of the imports of the document at `path`: the module root, else the directory
+    /// they resolve from in a run of the document or of a script that imports it.
+    fn resolver(&self, path: Option<&Path>, text: &str) -> Option<Arc<FileModuleResolver>> {
+        let found = match &self.module_root {
+            Some(root) => FileModuleResolver::new(root).ok(),
+            None => {
+                let imports: Vec<ModuleRequest> = Outline::new(text).imports.iter().map(request).collect();
+                imports::resolver_of(path?, &imports)
+            }
         };
-        FileModuleResolver::new(&root).ok().map(Arc::new)
+        found.map(Arc::new)
     }
 
     /// The module an import of document `uri` names, as a run resolves it; its text the editor's
     /// when it is open there (what the editor shows, saved or not), else the file's.
     fn module(&self, uri: &str, import: &ImportOutline) -> Option<Module> {
-        let resolver = self.resolver(text::uri_path(uri).as_deref())?;
-        let request = ModuleRequest { module_id: import.module_id.clone(), version: import.version };
-        let found = resolver.resolve(&request).ok().flatten()?;
+        let resolver = self.resolver(text::uri_path(uri).as_deref(), &self.documents.get(uri)?.text)?;
+        let found = resolver.resolve(&request(import)).ok().flatten()?;
         let path = PathBuf::from(&found.source_id);
         let mut open: Vec<(&String, &Document)> = self
             .documents
@@ -487,7 +492,7 @@ impl<W: Write> Server<W> {
         let path = text::uri_path(uri);
         // the document's path names it as it names a run's script (in a module's errors)
         let source_id = path.as_ref().map_or_else(|| uri.to_string(), |p| p.to_string_lossy().into_owned());
-        let resolver = self.resolver(path.as_deref()).map(|r| r as Arc<dyn ModuleResolver>);
+        let resolver = self.resolver(path.as_deref(), &doc.text).map(|r| r as Arc<dyn ModuleResolver>);
         let found = diagnose::diagnose(&doc.text, &source_id, resolver, &self.known);
         let index = LineIndex::new(&doc.text);
         let diagnostics: Vec<Value> = found
@@ -527,6 +532,11 @@ impl<W: Write> Server<W> {
         let _ = self.out.write_all(&encode_frame(&message));
         let _ = self.out.flush();
     }
+}
+
+/// What an import of a document asks for.
+fn request(import: &ImportOutline) -> ModuleRequest {
+    ModuleRequest { module_id: import.module_id.clone(), version: import.version }
 }
 
 fn string(v: Option<&Value>) -> String {

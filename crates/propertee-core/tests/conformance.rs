@@ -120,6 +120,8 @@ const FIXTURES: &[&str] = &[
     "198_progress",
     // spec v0.46.0: LIST_DIR / LIST_DIR_NAMES options — type and hidden (host-injected testDir)
     "199_list_dir_options",
+    // spec v0.47.0: an imported module imports other modules (host-resolved shop/*.tee)
+    "200_nested_imports",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -249,6 +251,20 @@ fn engine_for(name: &str, clock: ClockKind) -> Engine {
                 Ok(Some(ModuleSource {
                     module_id: req.module_id.clone(),
                     version: Some(version),
+                    source_id: format!("fixture:{resource}"),
+                    source: read_fixture(&resource),
+                }))
+            };
+            e.set_module_resolver(Some(Arc::new(resolver)));
+        }
+        "200_nested_imports" => {
+            let resolver = |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+                let version = req.version.or((req.module_id == "shop.text").then_some(2));
+                let path = req.module_id.replace('.', "/");
+                let resource = version.map_or_else(|| format!("{path}.tee"), |v| format!("{path}.{v}.tee"));
+                Ok(Some(ModuleSource {
+                    module_id: req.module_id.clone(),
+                    version,
                     source_id: format!("fixture:{resource}"),
                     source: read_fixture(&resource),
                 }))
@@ -491,11 +507,12 @@ fixture_tests! {
     f194_value_text => "194_value_text", f195_error_operand_types => "195_error_operand_types",
     f196_list_dir_patterns => "196_list_dir_patterns", f197_file_encodings => "197_file_encodings",
     f198_progress => "198_progress", f199_list_dir_options => "199_list_dir_options",
+    f200_nested_imports => "200_nested_imports",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 193);
+    assert_eq!(FIXTURES.len(), 194);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

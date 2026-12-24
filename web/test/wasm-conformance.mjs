@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Wasm conformance harness: the 193 fixtures of crates/propertee-core/tests/fixtures run through
+// Wasm conformance harness: the 194 fixtures of crates/propertee-core/tests/fixtures run through
 // web/propertee.js + propertee.wasm in Node, compared byte for byte with `.expected` — the same
 // files and host injections as crates/propertee-core/tests/conformance.rs (`engine_for`), with
-// file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util.
+// file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util and
+// fixtures/shop.
 //
 //   node web/test/wasm-conformance.mjs [--wasm dist/wasm/propertee.wasm] [--smoke]
 //        [--repeat N] [--clock real|virtual|both] [--only 01_variables_types,66_sort]
@@ -125,6 +126,8 @@ const FIXTURE_LIST = [
     '198_progress',
     // spec v0.46.0: LIST_DIR / LIST_DIR_NAMES options — type and hidden (host-injected testDir)
     '199_list_dir_options',
+    // spec v0.47.0: an imported module imports other modules (host-resolved shop/*.tee)
+    '200_nested_imports',
 ];
 
 /** Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property. */
@@ -207,6 +210,13 @@ function injectionsFor(name, clock, lines) {
                 const v = version ?? 2;
                 if (v !== 1 && v !== 2) return null;
                 const resource = `util/file.${v}.tee`;
+                return { moduleId, version: v, sourceId: `fixture:${resource}`, source: fs.readFileSync(path.join(FIXTURES, resource), 'utf8') };
+            };
+            break;
+        case '200_nested_imports':
+            host.resolveModule = ({ moduleId, version }) => {
+                const v = version ?? (moduleId === 'shop.text' ? 2 : null);
+                const resource = `${moduleId.replaceAll('.', '/')}${v === null ? '' : `.${v}`}.tee`;
                 return { moduleId, version: v, sourceId: `fixture:${resource}`, source: fs.readFileSync(path.join(FIXTURES, resource), 'utf8') };
             };
             break;
@@ -492,8 +502,8 @@ const SMOKE = {
         eq(again.ok, outcome.ok, 'second run behaves the same');
     },
 
-    'all 193 fixtures are listed': async () => {
-        eq(FIXTURE_LIST.length, 193, 'count');
+    'all 194 fixtures are listed': async () => {
+        eq(FIXTURE_LIST.length, 194, 'count');
         const onDisk = fs.readdirSync(FIXTURES).filter(f => f.endsWith('.tee')).map(f => f.slice(0, -4)).sort();
         eq(onDisk, [...FIXTURE_LIST].sort(), 'directory vs list');
         for (const name of FIXTURE_LIST) assert(fs.existsSync(path.join(FIXTURES, `${name}.expected`)), `${name}.expected`);

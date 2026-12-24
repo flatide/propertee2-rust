@@ -1,0 +1,6 @@
+tree (root (statement (expression (atom (functionCall PRINT ( (expression (atom "settings: top level must not run")) ))))) (statement (functionDef function init ( (parameterList currency) ) do (block (statement (assignment (lvalue :: currency) = (expression (atom currency))))) end)) (statement (functionDef function currency ( ) do (block (statement (flowControl return (expression (atom :: currency))))) end)) <EOF>)
+pos root@1:0[0,150) statement@1:0[0,41) expression@1:0[0,41) atom@1:0[0,41) functionCall@1:0[0,41) expression@1:6[6,40) atom@1:6[6,40) statement@3:0[43,99) functionDef@3:0[43,99) parameterList@3:14[57,65) block@4:4[74,95) statement@4:4[74,95) assignment@4:4[74,95) lvalue@4:4[74,84) expression@4:17[87,95) atom@4:17[87,95) statement@7:0[101,149) functionDef@7:0[101,149) block@8:4[128,145) statement@8:4[128,145) flowControl@8:4[128,145) expression@8:11[135,145) atom@8:11[135,145)
+load -
+gate -
+scan
+trace d6@0=10 d37@0=1 d38@0=2 d37@2=6 d34@3=2 d34@4=2 d6@4=4 d6@10=1 d15@12=2 d37@13=3 d34@14=2 d6@15=4 d6@20=9 d30@21=1 d37@21=2 d34@23=2

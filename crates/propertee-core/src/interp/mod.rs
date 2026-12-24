@@ -142,8 +142,9 @@
 //!   helper's texts when a `SHELL` launch runs out of resources) do not appear; the JDK's texts
 //!   are those of OpenJDK 25.0.3, the reference JDK (25.0.4.1, which the later checks ran on,
 //!   appends ` (connect failed)` to a refused connection's `Connection refused`);
-//! - a persistent session runs one snippet at a time, and its import preflight checks aliases in
-//!   import order (Java's order for several conflicts at once is unspecified);
+//! - a persistent session runs one snippet at a time;
+//! - a chain of modules, each importing the next, loads whatever its length (Java loads imports by
+//!   recursion: a chain of some thousands overflows its stack);
 //! - failures that are a non-script exception in Java (an uncaught crash at the top level, e.g.
 //!   SORT_BY's TimSort contract violation) are script errors here, with a position, so inside a
 //!   `monitor` iteration they are reported as `[MONITOR ERROR]` (Java stops the mid-run ticks
@@ -568,7 +569,9 @@ impl Engine {
         self
     }
 
-    /// The host resolver used by `import` (none by default: `import requires a module resolver`).
+    /// The host resolver used by `import` (none by default: `import requires a module resolver`),
+    /// in the script and in the modules it imports (spec v0.47.0). A run or a snippet asks it once
+    /// for each module id and version requested, however many sources import it.
     pub fn set_module_resolver(&mut self, resolver: Option<Arc<dyn ModuleResolver>>) -> &mut Self {
         self.module_resolver = resolver;
         self
@@ -778,7 +781,7 @@ impl Engine {
         stack::on_big_stack(self.stack_size, || {
             let program = crate::parser::parse(source, &self.source_id)?;
             self.load_gate(&program)?;
-            modules::load(&program, self.module_resolver.as_ref(), &self.hidden, &self.ignored)?;
+            modules::load(&program, self.module_resolver.as_ref(), &self.hidden, &self.ignored, HashMap::new())?;
             Ok(())
         })
     }
@@ -832,8 +835,7 @@ impl Engine {
         let run = Run::new(Arc::clone(&self.clock));
         let builtins = self.builtins(Some(run.abort_handle()));
         let interp = Interp::new(self.config(), builtins, builtin_props(props, &self.args)?, Sinks { out, err });
-        let loaded = modules::load(&program, self.module_resolver.as_ref(), &self.hidden, &self.ignored)?;
-        lock(&interp.modules).install(loaded, &interp.store)?;
+        interp.resolve_modules(&program, self.module_resolver.as_ref())?;
         interp.debug.reset_for_run(false);
         Ok(Execution::spawn(run, interp, program, false, self.stack_size))
     }
@@ -860,6 +862,11 @@ impl Engine {
 
     /// An interactive session (Java `Engine.Session`): one persistent interpreter whose globals,
     /// functions and imports accumulate across snippets; each snippet is its own root fiber.
+    ///
+    /// Importing a module again under the alias it is bound to loads its current source, with
+    /// empty module globals, and the modules of the session that import it use the new one from
+    /// then on (spec v0.47.0); the modules it imports are loaded again only when nothing else in
+    /// the session still uses them.
     ///
     /// A property holding Infinity or NaN is refused (spec v0.36.0): every evaluation of such a
     /// session fails with that error, where Java's constructor throws it.
@@ -1217,8 +1224,7 @@ impl Session {
             Snippet::Parsed(program) => program,
         };
         self.engine.load_gate(&program)?;
-        let loaded = modules::load(&program, self.engine.module_resolver.as_ref(), &self.engine.hidden, &self.engine.ignored)?;
-        lock(&self.interp.modules).install(loaded, &self.interp.store)?;
+        self.interp.resolve_modules(&program, self.engine.module_resolver.as_ref())?;
         let run = Run::with_abort(Arc::clone(&self.engine.clock), self.latch.clone());
         self.interp.builtins.set_abort_handle(Some(run.abort_handle()));
         self.interp.debug.reset_for_run(pause_at_entry);

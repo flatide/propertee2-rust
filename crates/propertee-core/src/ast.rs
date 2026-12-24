@@ -83,7 +83,7 @@ pub struct Program {
 }
 
 /// `importStmt : 'import' modulePath ('.' version=INTEGER)? 'as' alias=ID`
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Import {
     /// Starts at the `import` keyword.
     pub span: Span,

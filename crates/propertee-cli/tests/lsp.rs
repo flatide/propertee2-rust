@@ -388,6 +388,58 @@ fn imports_resolve_from_the_documents_directory_or_the_module_root() {
     assert_eq!(lsp.finish(), 0);
 }
 
+/// A module can import others (spec v0.47.0). Its own document's imports resolve from the directory
+/// above it that they resolve from in a run, and an error reached through another module goes on the
+/// import that leads there.
+#[test]
+fn a_module_that_imports_others() {
+    if is_reference() {
+        return;
+    }
+    let dir = TempDir::new("lsp-nested-imports");
+    dir.write("shop/text.tee", "// Writes it.\nfunction label(name) do\n  return name\nend\n");
+    dir.write("shop/invoice.tee", "import shop.text as text\nimport shop.settings as config\nfunction total() do\nend\n");
+    dir.write("shop/settings.tee", "function currency() do\nend\n");
+    let mut lsp = Lsp::start(&dir.path, &[]);
+    lsp.initialize(r#"{"capabilities":{}}"#);
+    let (main, invoice) = (uri_of(&dir, "main.tee"), uri_of(&dir, "shop/invoice.tee"));
+    assert_eq!(text(&get(&lsp.open(&main, 1, "import shop.invoice as i\ni::total()\n"), "diagnostics")), "[]");
+    // the module's document: `shop.text` is `shop/text.tee` below the directory of main.tee
+    let source = "import shop.text as text\nimport shop.settings as config\nfunction total() do\n  return text::label(config::currency())\nend\n";
+    assert_eq!(text(&get(&lsp.open(&invoice, 1, source), "diagnostics")), "[]");
+    assert_eq!(hover_text(&mut lsp, &invoice, 3, 16), "text::label(name)\nWrites it.");
+    assert_eq!(
+        text(&lsp.result("textDocument/definition", &at(&invoice, 3, 32))),
+        format!(r#"[{{"uri":"{}","range":{}}}]"#, uri_of(&dir, "shop/settings.tee"), span((0, 9), (0, 17)))
+    );
+    // one that is not there, among those that are
+    let missing = lsp.change(&invoice, 2, "import shop.text as text\nimport shop.nope as n\n");
+    assert_eq!(
+        text(&get(&missing, "diagnostics")),
+        format!("[{}]", diagnostic((1, 0, 1, 21), 1, "Module 'shop.nope' was not found"))
+    );
+    // an error further down: on the import that leads there
+    dir.write("shop/settings.tee", "import shop.invoice as i\n");
+    let source = "import shop.text as t\nimport shop.invoice as i\n";
+    let message = format!(
+        "Runtime Error at {}/shop/settings.tee line 1:1: Circular import: shop.invoice -> shop.settings -> shop.invoice",
+        dir.str()
+    );
+    assert_eq!(
+        text(&get(&lsp.change(&main, 2, source), "diagnostics")),
+        format!("[{}]", diagnostic((1, 0, 1, 24), 1, &message))
+    );
+    // --module-root keeps its word
+    assert_eq!(lsp.finish(), 0);
+    let mut lsp = Lsp::start(&dir.path, &["--module-root", &dir.file("shop")]);
+    lsp.initialize(r#"{"capabilities":{}}"#);
+    assert_eq!(
+        text(&get(&lsp.open(&invoice, 1, "import shop.text as text\n"), "diagnostics")),
+        format!("[{}]", diagnostic((0, 0, 0, 24), 1, "Module 'shop.text' was not found"))
+    );
+    assert_eq!(lsp.finish(), 0);
+}
+
 #[test]
 fn semantic_tokens() {
     if is_reference() {

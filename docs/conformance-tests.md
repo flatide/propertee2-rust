@@ -5,10 +5,10 @@ fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·�
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **193쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **194쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
-`util/file.1.tee`·`util/file.2.tee`도 함께 있다. `.expected`는 절대 고치지 않는다.
+`util/file.1.tee`·`util/file.2.tee`와 `shop/`의 넷도 함께 있다. `.expected`는 절대 고치지 않는다.
 
 ## 하네스
 
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 193개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 193개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 194개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 194개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 197개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 198개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 193개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 194개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,16 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-22, 0.12.0 — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 5–25):
+현재 결과(2026-12-24, 0.12.0 뒤의 `main` — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–30): 게이트가
+모두 통과한다 — 네이티브 198/198(5회 반복, 스레드 하나, 67 s), wasm 검사 388/388(두 시계 5회씩 1,940 run, 48 s)과 `--smoke` 84/84,
+`tools/diff-run.sh` 200개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 313개가 jar에 대고도 통과(jar의
+사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 200개·묶음 넷이 그대로, 테스트
+1,733개(doctest 25개는 debug에서, 나머지는 debug·release). 무작위 모듈 그래프의 스니펫 12,291개도 jar와 같다
+([아래](#spec-v0470-모듈의-import-200)). 언어 서버는 이웃 저장소의 `.tee` 889개로 만든 문서 판 12,283개에서 요청 406,618개에
+에러 없이 답하고, 에러 진단은 886개에서 `--check`와 판정·메시지·위치까지 같다. 다른 셋은 세 저장소의
+`shop/invoice.tee`로, 모듈로 연 문서의 import를 위의 디렉터리에서 찾기 때문이다(R-CLI-11).
+
+0.12.0 때의 결과(2026-12-22, 0.12.0 — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 5–25):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance`가 병렬(11 s)과
   `--test-threads=1`(72 s) 모두 197/197 통과(버전 번호를 올리기 전의, 같은 코드).
@@ -253,6 +262,7 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 | `111_thread_ignored_function` | `blocked_fn` 무시 | `set_ignored_functions(["blocked_fn"])` | `cfg.ignored` |
 | `130_args` | `_ARGS` = `["alpha", "beta", "42"]` | `set_args` | `cfg.args` |
 | `133_import_modules` | `ModuleResolver`: `util.file` latest → 2, exact `.1` → 1, 소스 id `fixture:util/file.<N>.tee` | 클로저 리졸버(`set_module_resolver`) | `host.resolveModule`(동기) |
+| `200_nested_imports` | `ModuleResolver`: `shop/*.tee`, `shop.text` latest → 2, exact `.1` → 1, 소스 id `fixture:shop/<이름>.tee` | 클로저 리졸버(`set_module_resolver`) | `host.resolveModule`(동기) |
 
 > `31_*`는 v1에서 **skip**(번호 결번)이었고 여기도 비운다. `79_task_cancel`과 `104`도 Java 목록에
 > 없다(`104_user_function_shadowing`은 v0.12.0에서 은퇴). `155`·`156`은 스펙 v0.36.0에서 지웠다(아래).
@@ -902,6 +912,42 @@ v0.45.0에 멈춰 있고 이 저장소의 것이 그 자리를 잇는다.
 240개(스레드 에러 1,123건)로 jar와 비교해 모두 같음을 보았고, 스레드의 함수가 호스트 함수인 경우까지 `tests/multi_thread_call.rs`로
 고정했다(기대값은 0.61.0 jar의 출력; 호스트 함수 스크립트 여섯은 wasm 엔진에서도 같다).
 
+## spec v0.47.0 모듈의 import (200)
+
+ProperTee `23b9f40`(v0.47.0)과 propertee2-java Release 0.62.0(`aa74fe7`)의 묶음이다. 문법은 바뀌지 않았다. 전에는
+import된 소스가 import를 가질 수 없었다(`Imported module '…' cannot contain import statements`). 이제 모듈도 자기
+소스의 맨 앞에서 다른 모듈을 몇 단계든 import하고, alias는 그 import를 쓴 소스의 것이다. run에는 모듈·버전마다
+인스턴스가 하나뿐이라 누가 import하든 같은 전역을 쓴다. 모두 첫 문장 전에 찾고 파싱하고 검사하며, 에러는 import를 쓴
+모듈의 소스와 위치로 나온다. 돌아서 자기에게 오는 import는 거부한다:
+`Circular import: report -> util.config -> report`.
+
+| fixture | 검증 내용 |
+|---|---|
+| `200_nested_imports` | 모듈이 다른 모듈을 import; Entry와 모듈이 같은 모듈 인스턴스와 전역을 함께 씀(양쪽에서 쓰고 읽음); 다른 버전은 다른 모듈; 같은 alias가 소스마다 다른 모듈; 모듈 사이의 인자·반환 deep-copy; worker와 모듈 안의 중첩 `multi`가 다른 모듈을 거쳐 읽는 전역의 snapshot(Entry가 import하지 않은 모듈 포함); import된 소스들의 top-level 미실행; Entry가 모듈의 alias를 쓰면 `Unknown module alias` |
+
+두 하네스 모두 Java와 같은 `shop/settings.tee`·`shop/invoice.tee`·`shop/text.1.tee`·`shop/text.2.tee`를 쓴다.
+
+Rust 쪽(`interp/modules.rs`, Java `ModuleLoader`·`ModuleInstance`·`Interpreter.resolveModules`): import를 적힌 순서대로 깊이
+우선으로 읽되 Java의 재귀 대신 명시적 스택을 쓴다(R-VAL-13). 모듈 자신의 검사(구문, 로드 시점 규칙, 함수 이름)가 그
+모듈의 import보다 먼저다. resolver의 답은 `ModuleRequest`마다, 인스턴스는 identity(`util.file.2`)마다 하나를 두므로
+resolver는 같은 요청을 run마다 한 번만 받는다 — 버전 없는 요청과, 그것이 고른 버전을 적은 요청은 둘이다. 호출은 자기가
+있는 소스의 alias에서 모듈을 찾고(`call.rs`의 `resolve_call_module`), run이 모든 모듈의 전역을 갖고 있어 `multi`는 다른
+모듈만 import한 모듈의 것까지 snapshot을 뜬다. 세션(REPL, `Engine::session`)에서는 나중에 import한 모듈이 이미 있는
+모듈과 인스턴스를 함께 쓰고, 같은 alias로 다시 import하면 지금 내용과 빈 전역으로 새로 읽으며 그 모듈만 쓰던 모듈도
+함께 새로 읽는다. 세션의 다른 모듈은 다시 읽은 모듈의 새 인스턴스를 쓰고, 옛 버전을 쓰던 것은 그 버전에 남는다. 그래서
+세션의 모듈끼리는 서로를 쓰게 될 수도 있어, alias는 인스턴스를 약한 참조로 가리킨다.
+
+검사: Java `ImportTest`의 새 테스트를 `tests/interp_import.rs`로 옮기고, 옛 버전에 남는 모듈, 서로 쓰게 되는 세션의 모듈,
+import 1,500단계의 사슬을 더했다. `Engine::check`는 `tests/engine_check.rs`(모듈 안의 import 에러, 자기를 import하는 모듈),
+CLI는 `tests/check.rs`(순환), `tests/dap.rs`의 `breakpoints_in_a_module_only_a_module_imports`(도는 동안 바꾼 중단점까지; jar에
+대고도 통과), `tests/lsp.rs`의 `a_module_that_imports_others`, wasm은 `run_tests.rs`(resolver가 받는 요청, 모듈 안의 에러)가
+본다. jar와의 차등 실행(2026-12-24; 처음 7,761개는 릴리스 직전의 작업 사본으로 빌드한, 클래스가 같은 jar로, 나머지는
+0.62.0 jar로): 무작위 모듈 그래프 4,100벌 — 모듈 7–14개, 버전, 같은 모듈을 함께 쓰는 여러 길, 순환, 없는·깨진 모듈, 겹친
+alias — 의 스니펫 12,291개를, 그 사이에 모듈의 내용을 바꾸고 버전을 더하고 지우며 `Engine::check`·`Engine::run`·세션으로
+돌려 출력, 에러의 문구와 위치, resolver가 받은 요청의 순서까지 모두 같았다(코드 사본에 결함을 하나씩 넣은 다섯 가지 —
+다시 묶지 않음, 바꾼 모듈까지 남김 등 — 는 모두 이 비교에 걸린다). 파서 참조는 200과 `shop/`의 덤프 다섯이 새로 생기고
+`adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다.
+
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
 ### 코어 언어 (순서 안정)
@@ -1035,8 +1081,8 @@ Java에 대응하는 단위 테스트가 없다.
 
 | 파일 | 검증 내용 |
 |---|---|
-| `tests/engine_check.rs` | `Engine::check`가 fixture 전부에서 `Engine::start`와 같은 판정(둘 다 통과, 또는 같은 에러로 거부)을 내고, 아무것도 실행하지 않으며(호스트 함수·스레드·루프), 실행해야만 드러나는 에러는 보지 않고, import의 에러(없는 모듈, 중복 별칭, 버전 표기, 모듈의 구문 에러·중첩 import·로드 시점 규칙·대문자 함수 이름·막힌 함수, resolver 없음)와 호스트 제한(죽은 가지 안의 것도)을 실행과 같은 문구로 낸다 |
-| `crates/propertee-cli/tests/check.rs` | `propertee2 --check`: 실행될 스크립트는 실행하지 않는다(`PRINT`·`SHELL`·파일 쓰기·스레드 없음, 스크립트 뒤의 인자·`-p`·`--show-shell`은 무관); 거부될 스크립트마다 stderr가 같은 스크립트를 실행했을 때 찍힌 것과 byte 단위로 같고 종료 코드 1, stdout은 비어 있다; 읽을 수 없는 스크립트와 모듈 루트, 기본 모듈 루트와 `--module-root`, 실행해야만 드러나는 에러, 사용법 에러 |
+| `tests/engine_check.rs` | `Engine::check`가 fixture 전부에서 `Engine::start`와 같은 판정(둘 다 통과, 또는 같은 에러로 거부)을 내고, 아무것도 실행하지 않으며(호스트 함수·스레드·루프), 실행해야만 드러나는 에러는 보지 않고, import의 에러(없는 모듈, 중복 별칭, 버전 표기, 모듈의 구문 에러·모듈 안의 import 에러·순환·로드 시점 규칙·대문자 함수 이름·막힌 함수, resolver 없음)와 호스트 제한(죽은 가지 안의 것도)을 실행과 같은 문구로 낸다 |
+| `crates/propertee-cli/tests/check.rs` | `propertee2 --check`: 실행될 스크립트는 실행하지 않는다(`PRINT`·`SHELL`·파일 쓰기·스레드 없음, 스크립트 뒤의 인자·`-p`·`--show-shell`은 무관); 거부될 스크립트마다 stderr가 같은 스크립트를 실행했을 때 찍힌 것과 byte 단위로 같고 종료 코드 1, stdout은 비어 있다; 읽을 수 없는 스크립트와 모듈 루트, 기본 모듈 루트와 `--module-root`, 순환 import, 실행해야만 드러나는 에러, 사용법 에러 |
 
 Java 0.55.0(`85cf487`)의 `--show-result` 테스트(Java `CliTest`의 `showResult…` 넷을 옮기고 경계를
 더했다; 모두 jar에 대고도 돈다):
@@ -1066,7 +1112,7 @@ Java 0.58.0(`8c31a6f`)의 디버거 쪽 CLI 테스트(Java `ReplTest`·`DapTest`
 
 | 파일 | 검증 내용 |
 |---|---|
-| `crates/propertee-cli/tests/lsp.rs` | 실제 바이너리의 stdio로: 초기화 전의 요청(-32002), `initialize` 응답(capabilities·legend·serverInfo) 전체, 두 번째 `initialize`·모르는 메서드·`shutdown` 뒤의 요청, 열리지 않은 문서에 대한 요청(`null`), 종료 코드(`shutdown` 뒤 `exit` 0, 없이 `exit`·입력 끝 1); 문서가 바뀔 때마다의 진단(구문 에러, 로드 시점 거부, 없는 대문자 함수의 경고와 제안, UTF-16 위치, 닫히지 않은 문자열, 닫을 때 비움), 부분 변경; import(문서 디렉터리, `--module-root`, `initializationOptions.moduleRoot`, 없는 모듈, 모듈의 구문 에러가 그 `import`에); 시맨틱 토큰 전체; 자동완성(내장 함수의 설명, 키워드, 문서의 함수·전역, 함수 안의 파라미터, 주석 안), 함수 파라미터 안내(문자열·위치 레이블, 한국어); hover(내장 함수의 짧은 설명 — 파라미터·반환·실패·예 — 과 범위, 함수의 파라미터와 위의 주석, 전역 변수의 바인딩 줄, 모듈 함수, import의 모듈 파일, 키워드는 `null`, 평문과 Markdown), 정의로 이동(함수, 변수, 별칭, 모듈 함수는 모듈 파일에서, import의 이름은 모듈 파일, 내장 함수는 `null`, 편집기에 열려 고쳐진 모듈은 그 글에서, `Location`과 `LocationLink`); 포맷팅(공백만 고치는 편집, 이미 된 문서는 `[]`, 탭·`tabSize`·`insertFinalNewline`, 렉서가 멈추는 문서는 `null`); locale이 없는 클라이언트는 환경(`LC_ALL`, `LC_MESSAGES`, `LANG`)의 언어; 사용법 에러 |
+| `crates/propertee-cli/tests/lsp.rs` | 실제 바이너리의 stdio로: 초기화 전의 요청(-32002), `initialize` 응답(capabilities·legend·serverInfo) 전체, 두 번째 `initialize`·모르는 메서드·`shutdown` 뒤의 요청, 열리지 않은 문서에 대한 요청(`null`), 종료 코드(`shutdown` 뒤 `exit` 0, 없이 `exit`·입력 끝 1); 문서가 바뀔 때마다의 진단(구문 에러, 로드 시점 거부, 없는 대문자 함수의 경고와 제안, UTF-16 위치, 닫히지 않은 문자열, 닫을 때 비움), 부분 변경; import(문서 디렉터리, `--module-root`, `initializationOptions.moduleRoot`, 없는 모듈, 모듈의 구문 에러가 그 `import`에, 모듈이 import한 모듈의 에러는 그리로 이어지는 `import`에, 모듈인 문서의 import는 위의 디렉터리에서); 시맨틱 토큰 전체; 자동완성(내장 함수의 설명, 키워드, 문서의 함수·전역, 함수 안의 파라미터, 주석 안), 함수 파라미터 안내(문자열·위치 레이블, 한국어); hover(내장 함수의 짧은 설명 — 파라미터·반환·실패·예 — 과 범위, 함수의 파라미터와 위의 주석, 전역 변수의 바인딩 줄, 모듈 함수, import의 모듈 파일, 키워드는 `null`, 평문과 Markdown), 정의로 이동(함수, 변수, 별칭, 모듈 함수는 모듈 파일에서, import의 이름은 모듈 파일, 내장 함수는 `null`, 편집기에 열려 고쳐진 모듈은 그 글에서, `Location`과 `LocationLink`); 포맷팅(공백만 고치는 편집, 이미 된 문서는 `[]`, 탭·`tabSize`·`insertFinalNewline`, 렉서가 멈추는 문서는 `null`); locale이 없는 클라이언트는 환경(`LC_ALL`, `LC_MESSAGES`, `LANG`)의 언어; 사용법 에러 |
 | `crates/propertee-cli/src/lsp/*.rs`의 단위 테스트 | 위치 변환(UTF-16, `\r\n`·`\r`, 런타임의 줄·열, 줄바꿈 수, 경로와 `file://` URI), 문서 구조(함수·본문·import, 깨진 머리, 닫히지 않은 본문, 식별자의 역할, 범위별 이름, 소수), 토큰 분류와 상대 인코딩, 자동완성이 원하는 것, 시그니처(열린 호출, 중첩, 모양 고르기), 진단; 포맷팅(flatcode 테스트의 배치 여섯 가지, 블록·괄호·공백, 탭, `;`, 렉서가 멈추는 곳, 최소 편집, `\r\n`을 가르지 않는 편집); 정의와 hover(flatcode 테스트의 경우들, 런타임의 스코프 — `multi` 설정은 함수의 지역 변수를 보고 monitor는 못 봄, 호출한 쪽의 이름은 정의 없음, 사용 뒤의 바인딩, `::`, 루프·`otherwise`의 이름 —, 정의·hover가 없는 곳, 문서 주석, Markdown 이스케이프, 내장 함수 hover의 꼴 — 파라미터의 열, 반환·실패·예, 한국어, Markdown) |
 | `crates/propertee-cli/src/args.rs`의 `lsp_takes_a_module_root_only` | `--lsp`는 `--module-root`만 받고, 다른 옵션·스크립트와는 사용법 에러, `-h`·`-v`는 여전히 바로 동작 |
 | `crates/propertee-core/src/parser/lexer.rs`의 `pieces_*` | `parser::pieces`가 렉서가 건너뛰는 것까지 빈틈없이 자르고, 읽지 못하는 글 뒤에도 이어 가며, fixture 전부에서 렉서와 같은 토큰 |
@@ -1100,7 +1146,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   `InvalidPathException`, `NullPointerException`, `DateTimeException`, `IllegalArgumentException`,
   `NumberFormatException`, `StringIndexOutOfBoundsException`, `TeeFormat$NotJsonException`)로 스택 트레이스를 찍고
   종료 코드 1로 죽는 입력에서, Rust는 평범한 런타임 에러·에러 Result·사용법 에러를 내거나 그냥 성공한다. 해당
-  항목: R-VAL-2, R-VAL-3, R-VAL-7, R-VAL-10, R-VAL-12, R-BI-5, R-BI-6, R-TIME-2, R-HOST-4, R-HOST-10, R-HOST-11, R-HOST-12, R-HOST-13,
+  항목: R-VAL-2, R-VAL-3, R-VAL-7, R-VAL-10, R-VAL-12, R-VAL-13, R-BI-5, R-BI-6, R-TIME-2, R-HOST-4, R-HOST-10, R-HOST-11, R-HOST-12, R-HOST-13,
   R-CLI-7, R-CLI-9, R-DBG-2, R-DAP-2. 깨진 JSON 숫자와 `-p`(R-VAL-4, R-CLI-4)에서 jar가 `NumberFormatException`으로
   죽던 것은 Java 0.44.0이 에러로 바꿔 차이가 없어졌다(같은 예외로 죽는 무한대 범위 경계는 R-VAL-7). 값의 표시·JSON·동등 비교·JSON 파싱·해제와 깊은 복사(모든 저장, 인자, 스냅샷,
   `materialize`)는 명시적 스택으로 돌아 깊이에 제한이 없다. Java의 재귀 `Values.deepCopy`는 수만 단계에서
@@ -1314,6 +1360,11 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   (`strings_parity::a_string_longer_than_java_s_longest_is_an_error`가 고정한다). 이 상한을 두기 전(검증 라운드가 본
   3584a2c)에는 네이티브 Rust가 그런 문자열을 계속 만들었다: 2,147,483,648단위를 찍으며 최대 8.6 GB를 썼고, 더 두
   배로 하면 약 17.4 GB에서 `SIGTRAP`(종료 코드 133)으로 죽었다.
+- **R-VAL-13 import 사슬의 길이.** 모듈이 다음 모듈을 import하기를 되풀이한 사슬(스펙 v0.47.0)에 Rust는 길이 제한이
+  없다: import를 재귀가 아니라 명시적 스택으로 읽는다(`interp/modules.rs`의 `load`). Java의 `ModuleLoader`는 재귀라 3,000단계는
+  되고 4,000단계에서 잡히지 않은 `StackOverflowError`로 죽는다(2026-12-24, 0.62.0, 메인 스레드, 3회 같음).
+  Rust는 CLI로 20,000단계까지 확인했다. 시간은 두 런타임 모두 파일 resolver가 import마다 디렉터리를 나열하느라 모듈 수의 제곱에
+  비례한다(1,000개 약 1.3 s). 영향: 모듈 수천 개가 한 줄로 이어진 스크립트.
 
 ### 빌트인 (R-BI)
 
@@ -1708,8 +1759,9 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   전달되고 panic은 호스트의 버그다. wasm은 `panic = "abort"` 빌드라 그 run이 트랩으로 끝난다.
 - **R-API-3 세션.** 세션은 한 번에 스니펫 하나만 돈다: 실행 중에 `start_eval`을 또 부르면
   `Another snippet of this session is still running` 에러다. `Session::globals()`는 스니펫 사이의 상태다(poll로
-  돌리는 스니펫이 도는 동안에는 비어 있고, 그동안의 `set_global`은 사라진다). 세션의 import 사전 검사는 alias
-  충돌을 import 순서대로 본다(충돌이 여럿일 때 Java가 고르는 에러는 `Map.copyOf` 순서라 정해져 있지 않다).
+  돌리는 스니펫이 도는 동안에는 비어 있고, 그동안의 `set_global`은 사라진다). 세션의 import에서 alias 충돌이 여럿일
+  때 고르는 에러의 차이는 없어졌다: Java도 스펙 v0.47.0부터 import 순서대로 본다(전에는 `Map.copyOf` 순서라 정해져
+  있지 않았다).
 - **R-API-4 끝나지 않은 run.** `Execution::finish`를 `Step::Done` 전에 부르거나 끝나지 않은 `Execution`·
   `SessionEval`을 drop하면 run을 중단하고(세션 latch가 아니라 그 run 자신의 abort handle이라 세션은 계속 쓸 수
   있다; `on_abort` 콜백이 돌고 실행 중인 SHELL 작업은 kill된다) 버린다. `finish`는 `EngineError::Aborted`를
@@ -1817,7 +1869,8 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   Editors). jar는 `propertee2: unknown option: --lsp`와 사용법, 종료 코드 2다. 사용법 텍스트에 이 옵션의 줄 다섯이
   늘어, CLI 테스트를 jar에 대고 돌릴 때는 jar의 사용법에 그 줄을 넣고 비교한다(`tests/common/mod.rs`의
   `with_our_usage`; `cli::usage_text_is_javas_and_lsp`는 그 줄을 빼면 Java의 텍스트임을 본다). 진단의 에러는
-  `--check`와 같은 판정이고(`Engine::check`), 경고(없는 대문자 함수)는 플레이그라운드의 `pt_validate`와 같은
+  `--check`와 같은 판정이고(`Engine::check`; 다만 모듈 루트를 주지 않고 `util/report.tee`처럼 모듈인 파일을 열면 그 import를
+  문서의 디렉터리가 아니라 `util`이 들어 있는 디렉터리에서 찾는다 — `--check`에는 `--module-root`로 그 디렉터리를 준 것과 같다), 경고(없는 대문자 함수)는 플레이그라운드의 `pt_validate`와 같은
   검사(코어의 `parser::lint`)다. 포맷팅은 flatcode의 Format과 같은 글을 내고(flatcode의 `format.rs`를 그대로 컴파일한
   것과 대조), 정의로 이동은 런타임의 스코프 규칙을 따른다(m9 (s)). `tests/lsp.rs`는 jar에 대고는 건너뛴다.
 - **R-DAP-1 응답 순서.** `continue`·`next`·`stepIn`·`stepOut`의 응답은 언제나 스크립트를 재개하기 전에 보낸다.

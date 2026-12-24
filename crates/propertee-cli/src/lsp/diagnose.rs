@@ -5,8 +5,9 @@
 //! `propertee_core::parser::lint`), each with the nearest known name.
 
 use super::text::runtime_offset;
+use crate::imports;
 use propertee_core::error::{EngineError, TeeError};
-use propertee_core::module::{ModuleRequest, ModuleResolver};
+use propertee_core::module::ModuleResolver;
 use propertee_core::parser::{self, lint, load_checks, pieces};
 use propertee_core::Engine;
 use std::collections::BTreeSet;
@@ -72,9 +73,10 @@ pub fn diagnose(
     out
 }
 
-/// Where a refusal goes: its position in the document. An error inside an imported module (named
-/// by its source id) goes on the import of that module, one with no position on the imports (the
-/// first line when there are none), the message then giving the position.
+/// Where a refusal goes: its position in the document. An error inside a module (named by its source
+/// id) goes on the first import that leads to that module, through other modules too, one with no
+/// position on the imports (the first line when there are none), the message then giving the
+/// position.
 fn refusal(
     text: &str,
     program: &propertee_core::ast::Program,
@@ -92,10 +94,10 @@ fn refusal(
         return Diagnostic { start, end, severity: ERROR, message: e.message.clone() };
     }
     let module = e.source_id.as_deref().zip(resolver).and_then(|(id, resolver)| {
-        program.imports.iter().find(|import| {
-            let request = ModuleRequest { module_id: import.module_id(), version: import.version.as_ref().and_then(|v| v.digits.parse().ok()) };
-            matches!(resolver.resolve(&request), Ok(Some(m)) if m.source_id == id)
-        })
+        program
+            .imports
+            .iter()
+            .find(|import| imports::reached(std::slice::from_ref(import), resolver).iter().any(|m| m.source_id == id))
     });
     let (start, end) = match (module, program.imports.first(), program.imports.last()) {
         (Some(import), _, _) => (import.span.start as usize, import.span.end as usize),

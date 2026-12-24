@@ -1,0 +1,6 @@
+tree (root (statement (functionDef function label ( (parameterList name) ) do (block (statement (flowControl return (expression (expression (atom name)) + (expression (atom " =")))))) end)) <EOF>)
+pos root@1:0[0,51) statement@1:0[0,50) functionDef@1:0[0,50) parameterList@1:15[15,19) block@2:4[28,46) statement@2:4[28,46) flowControl@2:4[28,46) expression@2:11[35,46) expression@2:11[35,39) atom@2:11[35,39) expression@2:18[42,46) atom@2:18[42,46)
+load -
+gate -
+scan
+trace d6@0=4 d6@6=9 d30@7=1 d37@7=3 d34@8=1 d33@8=2 d37@9=6 d34@10=2 d34@10=2

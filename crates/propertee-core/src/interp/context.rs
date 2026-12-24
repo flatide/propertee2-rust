@@ -39,14 +39,18 @@ pub(crate) enum Mode {
     Monitor,
 }
 
-/// The globals a run leaves behind: the entry globals and each module instance's globals, keyed
-/// by module identity (Java: `Interpreter.globals` + every `ModuleInstance.globals`). The root
-/// fiber takes them for the run and puts them back when its context is dropped.
+/// The globals a run leaves behind: the entry globals and those of every module instance of the
+/// run (Java: `Interpreter.globals` + `modulesByIdentity` with each `ModuleInstance.globals`). The
+/// root fiber takes them for the run and puts them back when its context is dropped.
 #[derive(Default)]
 pub(crate) struct GlobalsStore {
     pub(crate) root: Obj,
-    pub(crate) modules: Vec<(String, Obj)>,
+    pub(crate) modules: Vec<(Arc<ModuleInstance>, Obj)>,
 }
+
+/// Every module of the run with its globals, live or snapshots (Java `moduleGlobalsViews`): those
+/// the entry imports and those only other modules import (spec v0.47.0).
+pub(crate) type ModuleGlobals = Vec<(Arc<ModuleInstance>, Arc<Obj>)>;
 
 /// The current module of a context: the instance and its slot in `module_globals`.
 #[derive(Clone)]
@@ -86,8 +90,7 @@ pub(crate) struct ExecContext {
     pub(crate) thread_name: Arc<str>,
     /// The entry globals: live (root fiber) or a snapshot (worker/monitor) — Java `rootGlobalsView`.
     pub(crate) root_globals: Arc<Obj>,
-    /// Every module's globals by identity — Java `moduleGlobalsViews`.
-    pub(crate) module_globals: Vec<(String, Arc<Obj>)>,
+    pub(crate) module_globals: ModuleGlobals,
     /// The module whose code is executing (`None` while entry code executes).
     pub(crate) module: Option<ModuleRef>,
     /// Local call frames, innermost LAST (Java's deque head is the innermost).
@@ -129,7 +132,7 @@ impl ExecContext {
     pub(crate) fn root(coop: CoopHandle, store: &Arc<Mutex<GlobalsStore>>, entry_source_id: Arc<str>) -> ExecContext {
         let (root_globals, module_globals) = {
             let mut s = store.lock().unwrap_or_else(PoisonError::into_inner);
-            let modules = std::mem::take(&mut s.modules).into_iter().map(|(id, g)| (id, Arc::new(g))).collect();
+            let modules = std::mem::take(&mut s.modules).into_iter().map(|(m, g)| (m, Arc::new(g))).collect();
             (Arc::new(std::mem::take(&mut s.root)), modules)
         };
         ExecContext {
@@ -161,7 +164,7 @@ impl ExecContext {
     pub(crate) fn worker(
         coop: CoopHandle,
         root_snapshot: Arc<Obj>,
-        module_snapshots: Vec<(String, Arc<Obj>)>,
+        module_snapshots: ModuleGlobals,
         module: Option<Arc<ModuleInstance>>,
         thread_id: i32,
         thread_name: Arc<str>,
@@ -206,7 +209,7 @@ impl ExecContext {
     pub(crate) fn monitor(
         coop: CoopHandle,
         root_snapshot: Arc<Obj>,
-        module_snapshots: Vec<(String, Arc<Obj>)>,
+        module_snapshots: ModuleGlobals,
         module: Option<Arc<ModuleInstance>>,
         entry_source_id: Arc<str>,
         depth: u32,
@@ -241,10 +244,10 @@ impl ExecContext {
     /// The slot of `instance`'s globals (created empty if missing — Java fails with an
     /// `IllegalStateException` there, which no script can reach).
     pub(crate) fn module_ref(&mut self, instance: Arc<ModuleInstance>) -> ModuleRef {
-        let slot = match self.module_globals.iter().position(|(id, _)| *id == instance.identity) {
+        let slot = match self.module_globals.iter().position(|(m, _)| Arc::ptr_eq(m, &instance)) {
             Some(i) => i,
             None => {
-                self.module_globals.push((instance.identity.clone(), Arc::new(Obj::new())));
+                self.module_globals.push((Arc::clone(&instance), Arc::new(Obj::new())));
                 self.module_globals.len() - 1
             }
         };
@@ -346,7 +349,7 @@ impl Drop for ExecContext {
             let owned = |g: Arc<Obj>| Arc::try_unwrap(g).unwrap_or_else(|shared| (*shared).clone());
             let mut s = store.lock().unwrap_or_else(PoisonError::into_inner);
             s.root = owned(std::mem::take(&mut self.root_globals));
-            s.modules = std::mem::take(&mut self.module_globals).into_iter().map(|(id, g)| (id, owned(g))).collect();
+            s.modules = std::mem::take(&mut self.module_globals).into_iter().map(|(m, g)| (m, owned(g))).collect();
         }
     }
 }

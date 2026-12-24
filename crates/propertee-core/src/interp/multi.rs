@@ -45,7 +45,7 @@
 //! worker as its block announces it — all of them, in spawn order, before any runs — and as it
 //! ends, once, and of every `PROGRESS`, the main thread's as 0.
 
-use super::context::{put, ExecContext, Mode};
+use super::context::{put, ExecContext, Mode, ModuleGlobals};
 use super::eval::int_literal;
 use super::modules::{lock, ModuleInstance};
 use super::observation::WorkerShellObservation;
@@ -134,7 +134,7 @@ pub(crate) struct MultiPlan<'a> {
     /// The read-only multi-entry snapshot of the entry globals (Java `snapshot`).
     pub(crate) snapshot: Arc<Obj>,
     /// The multi-entry snapshots of every module's globals (Java `moduleSnapshots`).
-    pub(crate) module_snapshots: Vec<(String, Arc<Obj>)>,
+    pub(crate) module_snapshots: ModuleGlobals,
     /// The module of the code executing the `multi` (the monitor runs in it).
     pub(crate) enclosing_module: Option<Arc<ModuleInstance>>,
     /// The monitor's interval in milliseconds (0 without a monitor).
@@ -218,8 +218,8 @@ impl Interp {
         //    (fixture 121); every worker reads the same copy
         let snapshot = Arc::new(cx.root_globals.deep_copy()?);
         let mut module_snapshots = Vec::with_capacity(cx.module_globals.len());
-        for (id, g) in &cx.module_globals {
-            module_snapshots.push((id.clone(), Arc::new(g.deep_copy()?)));
+        for (module, g) in &cx.module_globals {
+            module_snapshots.push((Arc::clone(module), Arc::new(g.deep_copy()?)));
         }
         // 2. the setup phase: an isolated scope collecting thread statements
         cx.frames.push(Obj::new());
@@ -472,7 +472,7 @@ pub(crate) struct MultiRun {
     /// The multi-entry snapshots every worker and the monitor read (shared; the maps are never
     /// written, but a worker may hand one of their containers back as its result).
     snapshot: Arc<Obj>,
-    module_snapshots: Vec<(String, Arc<Obj>)>,
+    module_snapshots: ModuleGlobals,
     entry_source_id: Arc<str>,
     /// The call depth of the `multi` block: every worker and monitor iteration starts there, so
     /// a function cannot go deeper by starting itself as a thread.

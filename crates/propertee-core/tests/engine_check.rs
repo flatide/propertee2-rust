@@ -80,6 +80,17 @@ fn fixture_engine(name: &str) -> Engine {
             };
             e.set_module_resolver(Some(Arc::new(resolver)));
         }
+        "200_nested_imports" => {
+            let dir = fixtures_dir();
+            let resolver = move |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+                let version = req.version.or((req.module_id == "shop.text").then_some(2));
+                let path = req.module_id.replace('.', "/");
+                let resource = version.map_or_else(|| format!("{path}.tee"), |v| format!("{path}.{v}.tee"));
+                let source = std::fs::read_to_string(dir.join(&resource)).expect("module fixture");
+                Ok(Some(ModuleSource { module_id: req.module_id.clone(), version, source_id: format!("fixture:{resource}"), source }))
+            };
+            e.set_module_resolver(Some(Arc::new(resolver)));
+        }
         _ => {}
     }
     e
@@ -95,7 +106,7 @@ fn check_agrees_with_start_on_every_fixture() {
         .filter_map(|file| file.strip_suffix(".tee").map(str::to_string))
         .collect();
     names.sort();
-    assert!(names.len() >= 193, "{} fixtures", names.len());
+    assert!(names.len() >= 194, "{} fixtures", names.len());
     let mut refused = 0;
     for name in &names {
         let source = std::fs::read_to_string(fixtures_dir().join(format!("{name}.tee"))).expect("fixture");
@@ -150,7 +161,8 @@ fn imports_are_checked_as_a_run_checks_them() {
     let sources = [
         ("good", "PRINT(\"top level\")\nFAIL_AT_ONCE()\nfunction f() do\n    return 1\nend\n"),
         ("broken", "function f() do\n    x = (\nend\n"),
-        ("nested", "import good as g\n"),
+        ("nested", "import good as g\nimport caps as c\n"),
+        ("circle", "import circle as c\n"),
         ("loose", "break\n"),
         ("caps", "function FOO() do\nend\n"),
         ("blocked", "function f() do\n    SHELL(\"x\")\nend\n"),
@@ -166,7 +178,8 @@ fn imports_are_checked_as_a_run_checks_them() {
             "import broken as b\n",
             Some("runtime: Runtime Error at module:broken line 3:1: Invalid module 'broken': syntax error at 3:1 - mismatched input 'end' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}"),
         ),
-        ("import nested as n\n", Some("runtime: Runtime Error at module:nested line 1:1: Imported module 'nested' cannot contain import statements")),
+        ("import nested as n\n", Some("runtime: Runtime Error at module:caps line 1:1: Cannot define function 'FOO': all-uppercase names are reserved for built-in and host functions")),
+        ("import circle as c\n", Some("runtime: Runtime Error at module:circle line 1:1: Circular import: circle -> circle")),
         ("import loose as l\n", Some("runtime: Runtime Error at module:loose line 1:1: 'break' must be inside a loop")),
         ("import caps as c\n", Some("runtime: Runtime Error at module:caps line 1:1: Cannot define function 'FOO': all-uppercase names are reserved for built-in and host functions")),
         ("import blocked as b\n", Some("runtime: Runtime Error at module:blocked line 2:5: 'SHELL' is not available in this environment")),

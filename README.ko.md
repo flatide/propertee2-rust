@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.61.0(HEAD `740ae18`)을 옮긴 것으로,
-언어 명세 **v0.46.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.62.0(HEAD `aa74fe7`)을 옮긴 것으로,
+언어 명세 **v0.47.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,17 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.12.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.62.0과 명세 v0.47.0을 따른다: 모듈도 다른 모듈을 몇
+단계든 import할 수 있다. alias는 그 import를 쓴 소스의 것이고, 실행 하나에는 모듈·버전마다 인스턴스가 하나뿐이라
+스크립트가 `config::init(…)`으로 정한 것을 `config`를 import하는 모든 모듈이 본다. 돌아서 자기에게 오는 import는 첫
+문장 전에 거부한다(`Circular import: report -> util.config -> report`). 전에 돌던 스크립트는 모두 그대로
+돈다([`CHANGELOG.md`](CHANGELOG.md)). 호스트의 모듈 resolver는 이제 모듈들의 import에 대해서도 요청을 받고, 같은
+모듈·버전의 요청은 한 번만 온다. 디버거 서버와 언어 서버도 모듈을 거친 import를 따라간다. 2026-12-24에 0.62.0 jar와
+비교했다: fixture 194/194(네이티브와 wasm32), CLI로 스크립트 200개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP
+시나리오 313개, 기록 말뭉치 126개, 파서 참조, 테스트 1,733개, 그리고 무작위 모듈 그래프 4,100벌(함께 쓰는 모듈, 버전,
+순환, 깨지거나 없는 모듈, 세션 도중에 바뀌는 소스)의 스니펫 12,291개 — 검사, 실행, 세션 평가 모두 출력과 에러와 resolver가
+받은 요청이 같다. 아래 목록은 0.12.0의 것이다.
 
 **0.12.0**(2026-12-22). propertee2-java Release 0.61.0(명세 v0.45.0에서 v0.46.0까지)을 따른 판이다: `LIST_DIR`와
 `LIST_DIR_NAMES`가 나열할 종류와 숨김 항목을 정하는 옵션을 받는다 — `LIST_DIR(".", "*.png", {"type": "file",
@@ -167,7 +178,7 @@ Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 �
 
 | 경로 | 내용 |
 |---|---|
-| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 193개(`tests/fixtures/`) |
+| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 194개(`tests/fixtures/`) |
 | `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 언어 서버(`lsp/`), 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
@@ -219,7 +230,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--show-shell` | `SHELL` 명령이 찍는 것 — 명령의 stdout과 stderr를 바이트 그대로 — 을 실행 중에 stderr에도 줄 단위로 쓴다(`multi` 블록에서 함께 도는 명령들의 줄은 섞이지 않고 차례로 나오며, 줄바꿈 없이 끝난 마지막 줄에는 줄바꿈을 붙인다). `SHELL`이 돌려주는 값과 stdout은 옵션이 없을 때와 같으므로 `> out.txt`와 `--result-only`는 그대로 동작한다. 그 값을 찍는 스크립트라면 터미널에서 두 번 보인다. 스크립트 모드와 REPL에서 쓰고, Java 0.58.0부터 `--dap`에서도 쓴다(category `stderr`의 `output` 이벤트로 나간다) |
 | `--check` | 스크립트를 실행하지 않고 검사한다(Java 0.54.0에도 같은 옵션이 있다. 이 저장소에서 옮겨 갔다). 파싱하고, 로드 시점 규칙을 적용하고, import를 찾아 검사한다. 실행이 첫 문장 전에 하는 일까지만 하고 멈춘다. 실행될 스크립트라면 아무것도 찍지 않고 종료 코드 0이다. 아니면 실행이 멈췄을 에러를 실행과 같은 문구로 stderr에 쓰고 종료 코드 1이며, stdout은 비어 있다. 실행해야만 드러나는 에러(없는 함수, 타입 에러)는 알리지 않는다. `-i`나 `--result-only`와 함께 쓸 수 없다 |
 | `-i`, `--interactive` | 스크립트를 REPL 세션에서 실행한 뒤(그 안의 `debug` 문이 멈춘다) 그 상태로 REPL에 남는다 |
-| `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다 |
+| `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). 스크립트의 import와 그 모듈들의 import(명세 v0.47.0)를 모두 여기서 찾는다. `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다. `util/report.tee`처럼 모듈이기도 한 스크립트를 바로 실행하려면 `util`이 들어 있는 디렉터리를 준다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
 | `--lsp` | stdin/stdout 위의 Language Server Protocol 서버. 편집기용으로, 문서가 바뀔 때마다의 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내(signature help), hover 도움말, 정의로 이동, 코드 포맷팅을 준다([편집기](#편집기---lsp) 참고). 이 빌드에만 있는 옵션이다: jar에는 없다(R-CLI-11). `--module-root`(문서의 import를 찾는 곳)만 받고, 다른 옵션이나 스크립트는 받지 않는다 |
 | `-v`, `--version` | `propertee2 0.12.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
@@ -288,7 +299,7 @@ VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안
 
 - **진단**(`textDocument/publishDiagnostics`. `didOpen`·`didChange`·`didSave`마다, 문서의 `version`과 함께). 심각도
   1(Error): 실행이 거부될 이유를 `--check`처럼 찾은 것 — 첫 구문 에러(메시지에서 `syntax error at L:C - `를 뺀
-  것), 없으면 첫 로드 시점 위반이나 import 실패. 모듈 자신의 에러는 그 모듈의 `import`에 붙고, 위치는 메시지에
+  것), 없으면 첫 로드 시점 위반이나 import 실패. 모듈 자신의 에러는 그 모듈로 이어지는 `import`에 붙고, 위치는 메시지에
   있다. 심각도 2(Warning): 런타임에 없는 대문자 함수의 호출마다, 가장 가까운 아는 이름과 함께 —
   `unknown function 'PRNT' (did you mean 'PRINT'?)`, 플레이그라운드의 검사와 같다. `source`는 `propertee2`.
 - **시맨틱 토큰**(`textDocument/semanticTokens/full`). 종류: `keyword`, `string`, `number`, `comment`, `operator`,
@@ -332,9 +343,12 @@ VS Code는 진행 보고를 받으므로, 스크립트를 디버깅하는 동안
 
 문서는 통째로 동기화하고(`textDocumentSync.change` 1. 클라이언트가 그래도 보내는 부분 변경도 적용한다), 위치는 LSP
 기본인 UTF-16 코드 단위로 센다. import는 실행과 같은 규칙으로 찾는다: `--module-root <dir>`, 없으면
-`initializationOptions.moduleRoot`, 그것도 없으면 문서의 디렉터리. 자동완성, 함수 파라미터 안내, hover, 정의로
-이동은 편집기에 열린 모듈을 저장 여부와 상관없이 편집기에 있는 대로 읽는다(진단은 실행처럼 파일을 읽는다).
-`shutdown` 뒤 `exit`이면 종료 코드 0, `shutdown` 없는 `exit`이나 입력 끝이면 1이다.
+`initializationOptions.moduleRoot`, 그것도 없으면 문서의 디렉터리. 다만 문서의 이름과 디렉터리들이 `import`에 쓸 수
+있는 이름이면, 위의 디렉터리 가운데 문서의 import를 더 많이 찾는 가장 가까운 곳을 쓴다: `util/report.tee`는 `util`이 들어
+있는 디렉터리에서 `util.config`를 import하는 모듈이고(명세 v0.47.0), 바로 실행하려면 `--module-root`가 필요하다.
+자동완성, 함수 파라미터 안내, hover, 정의로 이동은 편집기에 열린 모듈을 저장 여부와 상관없이 편집기에 있는 대로
+읽는다(진단은 실행처럼 파일을 읽는다). `shutdown` 뒤 `exit`이면 종료 코드 0, `shutdown` 없는 `exit`이나 입력 끝이면
+1이다.
 
 편집기의 클라이언트는 ProperTee 문서에 `propertee2 --lsp`를 띄우고, 여느 언어 서버처럼 `didOpen`/`didChange`를 보내고
 진단을 읽는다. 강조에는 바뀔 때마다 `textDocument/semanticTokens/full`을 요청해 legend의 종류를 자기 색에 대응시키고,
@@ -481,8 +495,8 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,653개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 193개: 실시간·가상 시계, poll 예산 1-16
+cargo test --workspace                                                # 모든 crate (테스트 1,733개, ignore 4개)
+cargo test -p propertee-core --test conformance                       # fixture 194개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -506,7 +520,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 193개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 194개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

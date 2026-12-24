@@ -53,7 +53,8 @@ fn a_refused_script_gets_the_runs_error() {
     dir.write("nested.tee", "import lib.nested as n\nPRINT(\"before\")\n");
     dir.write("caps.tee", "import lib.caps as c\nPRINT(\"before\")\n");
     dir.write("lib/broken.tee", "function f() do\n    x = (\nend\n");
-    dir.write("lib/nested.tee", "import lib.caps as c\n");
+    dir.write("lib/nested.tee", "import lib.circle as c\n");
+    dir.write("lib/circle.tee", "import lib.nested as n\n");
     dir.write("lib/caps.tee", "function LOUD() do\nend\n");
     let cases = [
         ("syntax.tee", "propertee2: syntax.tee: syntax error at 3:1 - mismatched input '<EOF>' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}\n"),
@@ -62,7 +63,7 @@ fn a_refused_script_gets_the_runs_error() {
         ("on_error.tee", "Runtime error: Runtime Error at line 2:1: 'onerror' must come right after the imports\n"),
         ("missing.tee", "Runtime error: Runtime Error at line 1:1: Module 'nowhere' was not found\n"),
         ("broken.tee", "Runtime error: Runtime Error at {DIR}/lib/broken.tee line 3:1: Invalid module 'lib.broken': syntax error at 3:1 - mismatched input 'end' expecting {'(', '-', '{', '[', 'not', 'true', 'false', 'null', '::', ID, INTEGER, STRING}\n"),
-        ("nested.tee", "Runtime error: Runtime Error at {DIR}/lib/nested.tee line 1:1: Imported module 'lib.nested' cannot contain import statements\n"),
+        ("nested.tee", "Runtime error: Runtime Error at {DIR}/lib/circle.tee line 1:1: Circular import: lib.nested -> lib.circle -> lib.nested\n"),
         ("caps.tee", "Runtime error: Runtime Error at {DIR}/lib/caps.tee line 1:1: Cannot define function 'LOUD': all-uppercase names are reserved for built-in and host functions\n"),
     ];
     for (file, error) in cases {

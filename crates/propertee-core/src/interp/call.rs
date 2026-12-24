@@ -121,15 +121,17 @@ impl Interp {
         })
     }
 
-    /// Java `resolveCallModule`: the module a call (or `thread`) targets.
+    /// Java `resolveCallModule`: the module a call (or `thread`) targets. A source sees the aliases
+    /// of its own imports only (spec v0.47.0): a module the module's, the entry its own.
     pub(crate) fn resolve_call_module(&self, cx: &ExecContext, c: &Call) -> R<Option<Arc<ModuleInstance>>> {
         let Some(alias) = &c.alias else {
             return Ok(cx.module_instance().cloned());
         };
-        if cx.module.is_some() {
-            return Err(cx.err("Imported modules cannot call entry import aliases", &c.span));
-        }
-        match lock(&self.modules).alias(&alias.name) {
+        let module = match cx.module_instance() {
+            Some(current) => current.alias(&alias.name),
+            None => lock(&self.modules).alias(&alias.name),
+        };
+        match module {
             Some(m) => Ok(Some(m)),
             None => Err(cx.err(format!("Unknown module alias '{}'", alias.name), &c.span)),
         }

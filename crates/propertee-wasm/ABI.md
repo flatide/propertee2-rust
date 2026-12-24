@@ -264,6 +264,11 @@ host-gated builtins through `CoopHandle::blocking`, inline on wasm), so each ope
 | `file.delete` | `{"op":"file.delete","path"}` | anything (fails for a directory or a missing file) |
 | `module.resolve` | `{"op":"module.resolve","moduleId","version"\|null}` | `null` (not found → `Module '<request>' was not found`) or `{"moduleId","version","sourceId","source"}` |
 
+`module.resolve` calls come from `pt_run_new`, for the script's imports and for those of the
+modules it imports (spec v0.47.0), one for each id and version asked for however many sources
+import it; `"version":null` and the version it resolves to are two requests. `sourceId` names the
+module in errors, breakpoints and snapshots, so each module and version needs its own.
+
 Reply framing: one status byte, then the payload — `0` success (JSON, or raw bytes for
 `file.readAt`); `1` error with `{"kind","message"[,"reason"]}`. **Errors** carry an `io::ErrorKind`
 name — `NotFound`, `PermissionDenied`, `AlreadyExists`, `IsADirectory`, `NotADirectory`,

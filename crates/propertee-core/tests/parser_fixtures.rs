@@ -26,10 +26,12 @@ fn reference_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("parser_reference").join("fixtures")
 }
 
-/// (reference name, fixture path) for every `*.tee` fixture and `util/*.tee` module.
+/// (reference name, fixture path) for every `*.tee` fixture and `util/*.tee`, `shop/*.tee` module.
 fn fixture_files() -> Vec<(String, PathBuf)> {
     let mut out = Vec::new();
-    for (dir, prefix) in [(fixtures_dir(), ""), (fixtures_dir().join("util"), "util__")] {
+    for (dir, prefix) in
+        [(fixtures_dir(), ""), (fixtures_dir().join("util"), "util__"), (fixtures_dir().join("shop"), "shop__")]
+    {
         let mut names: Vec<String> = std::fs::read_dir(&dir)
             .unwrap_or_else(|e| panic!("cannot list {}: {e}", dir.display()))
             .filter_map(|e| e.ok())
@@ -60,16 +62,16 @@ fn parses_cleanly() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-/// Java `ParseAllFixturesTest.corpusIsComplete`: 193 fixtures, each with its `.expected`.
+/// Java `ParseAllFixturesTest.corpusIsComplete`: 194 fixtures, each with its `.expected`.
 #[test]
 fn corpus_is_complete() {
     let files = fixture_files();
-    let top: Vec<_> = files.iter().filter(|(n, _)| !n.starts_with("util__")).collect();
-    assert_eq!(top.len(), 193, "expected 193 fixtures");
+    let top: Vec<_> = files.iter().filter(|(n, _)| !n.contains("__")).collect();
+    assert_eq!(top.len(), 194, "expected 194 fixtures");
     for (_, p) in &top {
         assert!(p.with_extension("expected").is_file(), "{} has no .expected", p.display());
     }
-    assert_eq!(files.len() - top.len(), 2, "expected util/file.1.tee and util/file.2.tee");
+    assert_eq!(files.len() - top.len(), 6, "expected util/file.1.tee and util/file.2.tee, and four modules in shop/");
 }
 
 /// The dump of every fixture equals the stored dump of the ANTLR reference parser.

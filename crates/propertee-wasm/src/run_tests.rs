@@ -603,35 +603,82 @@ fn file_errors_name_their_reason_like_the_jar() {
     }
 }
 
-// Reference: fixture 133_import_modules.expected (resolver over tests/fixtures/util).
+// Reference: fixtures 133_import_modules and 200_nested_imports (resolver over tests/fixtures).
+// The host is asked for the imports of the modules too, and once for each id and version asked for
+// (spec v0.47.0).
 #[test]
 fn imports_through_the_host_resolver() {
     let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../propertee-core/tests/fixtures");
-    let dir = fixtures.clone();
-    let host = Host::new(move |req: &str| {
-        let o = codec::parse_object(req, "call").ok()?;
-        let f = Fields::new(&o, "call");
-        assert_eq!(f.string("op").ok().flatten(), Some("module.resolve"));
-        let version = f.integer("version").ok().flatten().unwrap_or(2);
-        let mut v = vec![REPLY_OK];
-        if f.string("moduleId").ok().flatten() != Some("util.file") || !(1..=2).contains(&version) {
-            v.extend_from_slice(b"null");
-        } else {
-            let source = std::fs::read_to_string(dir.join(format!("util/file.{version}.tee"))).ok()?;
+    for (name, requests) in [
+        ("133_import_modules", vec!["util.file", "util.file.1"]),
+        ("200_nested_imports", vec!["shop.invoice", "shop.settings", "shop.text", "shop.text.1"]),
+    ] {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let (log, dir) = (std::sync::Arc::clone(&asked), fixtures.clone());
+        let host = Host::new(move |req: &str| {
+            let o = codec::parse_object(req, "call").ok()?;
+            let f = Fields::new(&o, "call");
+            assert_eq!(f.string("op").ok().flatten(), Some("module.resolve"));
+            let id = f.string("moduleId").ok().flatten()?;
+            let version = f.integer("version").ok().flatten();
+            log.lock().unwrap().push(version.map_or_else(|| id.to_string(), |v| format!("{id}.{v}")));
+            let latest = matches!(id, "util.file" | "shop.text").then_some(2);
+            let version = version.or(latest);
+            let file = version.map_or_else(|| id.replace('.', "/"), |v| format!("{}.{v}", id.replace('.', "/")));
+            let source = std::fs::read_to_string(dir.join(format!("{file}.tee"))).ok()?;
+            let version = version.map_or_else(|| "null".to_string(), |v| v.to_string());
+            let mut v = vec![REPLY_OK];
             v.extend_from_slice(
                 format!(
-                    "{{\"moduleId\":\"util.file\",\"version\":{version},\"sourceId\":\"fixture:util/file.{version}.tee\",\"source\":{}}}",
+                    "{{\"moduleId\":\"{id}\",\"version\":{version},\"sourceId\":\"fixture:{file}.tee\",\"source\":{}}}",
                     quoted(&source)
                 )
                 .as_bytes(),
             );
-        }
-        Some(v)
-    });
-    let src = std::fs::read_to_string(fixtures.join("133_import_modules.tee")).unwrap();
-    let expected = std::fs::read_to_string(fixtures.join("133_import_modules.expected")).unwrap();
-    run(&host, &src, r#"{"modules":true}"#);
-    assert_eq!(merged(&host), expected);
+            Some(v)
+        });
+        let src = std::fs::read_to_string(fixtures.join(format!("{name}.tee"))).unwrap();
+        let expected = std::fs::read_to_string(fixtures.join(format!("{name}.expected"))).unwrap();
+        // the error that ends fixture 200 is in the outcome; the glue is what prints it
+        let (printed, error) = expected.split_once("Runtime error: ").unwrap_or((&expected, ""));
+        let r = run(&host, &src, r#"{"modules":true}"#);
+        assert_eq!(merged(&host), printed, "{name}");
+        assert_eq!(r.outcome.contains("\"ok\":true"), error.is_empty(), "{name}: {}", r.outcome);
+        assert!(error.is_empty() || r.outcome.contains(&format!("\"positioned\":{}", quoted(error.trim_end()))), "{}", r.outcome);
+        let mut asked = asked.lock().unwrap().clone();
+        asked.sort();
+        assert_eq!(asked, requests, "{name}");
+    }
+}
+
+// An error in a module's import names that module's source in the run's outcome, and a circle of
+// modules is refused before the first statement (spec v0.47.0).
+#[test]
+fn an_import_error_inside_a_module_names_its_source() {
+    for (b, message) in [
+        ("import a as back\n", "Circular import: a -> b -> a"),
+        ("import none as n\n", "Module 'none' was not found"),
+    ] {
+        let host = Host::new(move |req: &str| {
+            let o = codec::parse_object(req, "call").ok()?;
+            let id = Fields::new(&o, "call").string("moduleId").ok().flatten().map(str::to_string)?;
+            let source = match id.as_str() {
+                "a" => "\n  import b as b\n",
+                "b" => b,
+                _ => return Some([&[REPLY_OK], &b"null"[..]].concat()),
+            };
+            let mut v = vec![REPLY_OK];
+            v.extend_from_slice(
+                format!("{{\"moduleId\":\"{id}\",\"version\":null,\"sourceId\":\"lib/{id}.tee\",\"source\":{}}}", quoted(source))
+                    .as_bytes(),
+            );
+            Some(v)
+        });
+        let r = run(&host, "import a as a\nPRINT(\"not reached\")\n", r#"{"modules":true}"#);
+        let positioned = format!("Runtime Error at lib/b.tee line 1:1: {message}");
+        assert!(r.outcome.contains(&format!("\"positioned\":{}", quoted(&positioned))), "{}", r.outcome);
+        assert_eq!(merged(&host), "");
+    }
 }
 
 // Reference: t14_http.tee through the jar against a local server (`python3 -m http.server`,

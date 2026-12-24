@@ -1,4 +1,5 @@
-//! Java `interp/ImportTest`: imports, module instances, isolation, session rebinding.
+//! Java `interp/ImportTest`: imports, modules that import (spec v0.47.0), module instances,
+//! isolation, session rebinding. The last tests are this runtime's own.
 
 use propertee_core::interp::{Sink, DebugCommand, DebugFrame};
 use propertee_core::module::{ModuleRequest, ModuleResolver, ModuleSource, ResolveError};
@@ -75,14 +76,174 @@ fn exact_version_is_passed_to_resolver() {
     assert_eq!(out, "2\n");
 }
 
+/// Java `aModuleImportsAnotherAndKeepsItsAliasesToItself` (spec v0.47.0): a module imports too, sees
+/// its own aliases only, and passes nothing on.
 #[test]
-fn nested_import_fails_before_entry_side_effects() {
-    let out = run_with(
-        modules(&[("outer", "import inner as i\nfunction f() do return 1 end\n")]),
-        "import outer as o\nPRINT(\"must not run\")\n",
+fn a_module_imports_another_and_keeps_its_aliases_to_itself() {
+    let r = modules(&[
+        (
+            "outer",
+            r#"import inner as i
+PRINT("outer top level")
+function f(list) do
+    changed = i::touch(list)
+    changed.2 = "outer"
+    return [list, changed]
+end
+function entrys() do return e::anything() end
+"#,
+        ),
+        (
+            "inner",
+            r#"PRINT("inner top level")
+function touch(list) do
+    list.1 = "inner"
+    return list
+end
+"#,
+        ),
+    ]);
+    assert_eq!(run_with(Arc::clone(&r), "import outer as o\nPRINT(o::f([1, 2]))\n"), "[ [ 1, 2 ], [ 'inner', 'outer' ] ]\n");
+    assert_eq!(
+        run_with(Arc::clone(&r), "import outer as o\ni::touch([1])\n"),
+        "Runtime error: Runtime Error at line 2:1: Unknown module alias 'i'\n"
     );
-    assert!(out.starts_with("Runtime error: Runtime Error at module:outer line 1:1:"), "{out}");
-    assert!(!out.contains("must not run"), "{out}");
+    assert_eq!(
+        run_with(r, "import outer as o\nimport inner as e\no::entrys()\n"),
+        "Runtime error: Runtime Error at module:outer line 8:29: Unknown module alias 'e'\n"
+    );
+}
+
+/// Java `everyImporterSharesTheModule`: one instance of a module and version in a run, whoever
+/// imports it; another version is another module.
+#[test]
+fn every_importer_shares_the_module() {
+    let r = modules(&[
+        ("config", "function init(v) do ::v = v end\nfunction get() do return ::v end\n"),
+        ("config.1", "function get() do return \"version 1\" end\n"),
+        (
+            "report",
+            r#"import config as settings
+import config.1 as old
+function make() do return settings::get() + ", " + old::get() end
+function change(v) do settings::init(v) end
+"#,
+        ),
+    ]);
+    let out = run_with(
+        r,
+        r#"import report as r
+import config as c
+c::init("/etc/app")
+PRINT(r::make())
+r::change("/tmp")
+PRINT(c::get())
+"#,
+    );
+    assert_eq!(out, "/etc/app, version 1\n/tmp\n");
+}
+
+/// Java `aRunAsksTheHostOnceForEachImport`: an import without a version is one version all through
+/// the run.
+#[test]
+fn a_run_asks_the_host_once_for_each_import() {
+    let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+    let a = Arc::clone(&asked);
+    let resolver = move |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+        let mut asked = a.lock().unwrap();
+        asked.push(req.display_name());
+        let source = match req.module_id.as_str() {
+            "util" => format!("function version() do return {} end\n", asked.len()),
+            _ => "import util as u\nfunction version() do return u::version() end\n".to_string(),
+        };
+        let version = req.version.unwrap_or(7);
+        Ok(Some(ModuleSource {
+            module_id: req.module_id.clone(),
+            version: Some(version),
+            source_id: format!("module:{}", req.module_id),
+            source,
+        }))
+    };
+    let r: Arc<dyn ModuleResolver> = Arc::new(resolver);
+    let out = run_with(
+        Arc::clone(&r),
+        "import a as a\nimport b as b\nimport util as u\nPRINT(a::version(), b::version(), u::version())\n",
+    );
+    assert_eq!(out, "2 2 2\n");
+    assert_eq!(*asked.lock().unwrap(), ["a", "util", "b"]);
+    // the active version, named by its number, is that same module
+    assert_eq!(
+        run_with(r, "import util as u\nimport util.7 as v\n"),
+        "Runtime error: Runtime Error at line 2:1: Duplicate import of module 'util.7'\n"
+    );
+}
+
+/// Java `errorsInTheImportsOfAModuleNameThatModule`.
+#[test]
+fn errors_in_the_imports_of_a_module_name_that_module() {
+    let r = modules(&[
+        ("missing", "import nowhere as n\n"),
+        ("lead", "import b as b\n"),
+        ("twice", "import leaf as a\nimport leaf as b\n"),
+        ("alias", "import leaf as a\nimport missing as a\n"),
+        ("broken", "import syntax as s\n"),
+        ("syntax", "function f( do\n"),
+        ("leaf", "function f() do return 1 end\n"),
+        ("b", "\nimport c as c\n"),
+        ("c", "import leaf as l\n import b as b\n"),
+    ]);
+    for (module, error) in [
+        ("missing", "module:missing line 1:1: Module 'nowhere' was not found"),
+        ("twice", "module:twice line 2:1: Duplicate import of module 'leaf'"),
+        ("alias", "module:alias line 2:1: Duplicate import alias 'a'"),
+        ("b", "module:c line 2:2: Circular import: b -> c -> b"),
+        ("lead", "module:c line 2:2: Circular import: b -> c -> b"), // the circle, not the way to it
+    ] {
+        assert_eq!(
+            run_with(Arc::clone(&r), &format!("import {module} as x\nPRINT(\"must not run\")\n")),
+            format!("Runtime error: Runtime Error at {error}\n")
+        );
+    }
+    let out = run_with(r, "import broken as x\n");
+    assert!(out.starts_with("Runtime error: Runtime Error at module:syntax line 1:13: Invalid module 'syntax': "), "{out}");
+}
+
+/// Java `aWorkerReadsTheSnapshotOfAModuleItReachesThroughAnother`: of a module only another module
+/// imports, too, and it cannot write it.
+#[test]
+fn a_worker_reads_the_snapshot_of_a_module_it_reaches_through_another() {
+    let r = modules(&[
+        ("state", "function set(x) do ::x = x end\nfunction get() do return ::x end\n"),
+        (
+            "middle",
+            r#"import state as s
+function set(x) do s::set(x) end
+function get() do return s::get() end
+function both() do
+    multi r do
+        thread a: s::get()
+        thread b: get()
+    end
+    return [r.a.value, r.b.value]
+end
+"#,
+        ),
+    ]);
+    let out = run_with(
+        r,
+        r#"import middle as m
+m::set(1)
+multi r do
+    thread read: m::get()
+    thread inside: m::both()
+    thread write: m::set(2)
+    m::set(3)
+end
+PRINT(r.read.value, r.inside.value, r.write.status, m::get())
+"#,
+    );
+    assert!(out.starts_with("[THREAD ERROR] Runtime Error at module:state line 1:20: "), "{out}");
+    assert!(out.ends_with("1 [ 1, 1 ] error 3\n"), "{out}");
 }
 
 #[test]
@@ -234,11 +395,164 @@ fn module_diagnostics_carry_the_module_source_id() {
     );
     assert_eq!(
         run_with(Arc::clone(&r), "import calls as c\nPRINT(c::f())\n"),
-        "Runtime error: Runtime Error at module:calls line 1:24: Imported modules cannot call entry import aliases\n"
+        "Runtime error: Runtime Error at module:calls line 1:24: Unknown module alias 'x'\n"
     );
     assert_eq!(
         run_with(Arc::clone(&r), "import calls as c\nPRINT(c::nope())\n"),
         "Runtime error: Runtime Error at line 2:7: Unknown function 'c::nope'\n"
     );
     assert_eq!(run_with(r, "PRINT(q::f())\n"), "Runtime error: Runtime Error at line 1:7: Unknown module alias 'q'\n");
+}
+
+/// The sources a resolver answers from, which a test changes between two snippets of a session.
+#[cfg(not(target_arch = "wasm32"))]
+type Edited = Arc<Mutex<HashMap<String, String>>>;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn edited(sources: &[(&str, &str)]) -> (Edited, Arc<dyn ModuleResolver>) {
+    let map: Edited = Arc::new(Mutex::new(sources.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()));
+    let read = Arc::clone(&map);
+    let resolver = move |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+        let key = req.display_name();
+        Ok(read.lock().unwrap().get(&key).map(|source| ModuleSource {
+            module_id: req.module_id.clone(),
+            version: req.version,
+            source_id: format!("module:{key}"),
+            source: source.clone(),
+        }))
+    };
+    (map, Arc::new(resolver))
+}
+
+/// A session over a resolver, and the lines it prints.
+#[cfg(not(target_arch = "wasm32"))]
+fn session(resolver: Arc<dyn ModuleResolver>) -> (propertee_core::Session, Arc<Mutex<Vec<String>>>) {
+    let output = Arc::new(Mutex::new(Vec::<String>::new()));
+    let o = Arc::clone(&output);
+    let mut e = Engine::new();
+    e.set_module_resolver(Some(resolver));
+    let out: Sink = Box::new(move |l: &str| o.lock().unwrap().push(l.to_string()));
+    (e.session(&Obj::new(), out, Box::new(|_: &str| {})), output)
+}
+
+/// Java `aSessionLeavesNoOldInstanceBehind`: whatever the order of the imports, no module keeps the
+/// old one of a module loaded again.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn a_session_leaves_no_old_instance_behind() {
+    let (sources, resolver) = edited(&[
+        ("config", "function get() do return \"old\" end\n"),
+        ("report", "import config as c\nfunction get() do return c::get() end\n"),
+        ("summary", "import report as r\nfunction get() do return r::get() end\n"),
+    ]);
+    let (mut s, output) = session(resolver);
+    let script = "import summary as s\nimport config as c\nPRINT(c::get(), s::get())\n";
+    s.eval("import report as report\nimport config as c\n").unwrap();
+    s.eval(script).unwrap();
+    sources.lock().unwrap().insert("config".into(), "function get() do return \"new\" end\n".into());
+    s.eval(script).unwrap();
+    s.eval(script).unwrap();
+    s.eval("PRINT(report::get())\n").unwrap();
+    assert_eq!(*output.lock().unwrap(), ["old old", "new new", "new new", "new"]);
+}
+
+/// Java `aSessionHasOneInstanceOfAModuleToo`: a module imported later joins the ones already there,
+/// its globals with them.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn a_session_has_one_instance_of_a_module_too() {
+    let (sources, resolver) = edited(&[
+        ("util", "function init(n) do ::n = n end\nfunction get() do return ::n end\n"),
+        ("one", "import util as u\nfunction get() do return u::get() end\n"),
+        ("two", "import util as u\nfunction get() do return u::get() end\n"),
+    ]);
+    let (mut s, output) = session(resolver);
+    s.eval("import util as u\nu::init(1)\nimported = true\n").unwrap();
+    s.eval("import one as one\nPRINT(one::get())\n").unwrap();
+    s.eval("import two as two\nu::init(2)\nPRINT(one::get(), two::get())\n").unwrap();
+    // re-importing a module gives its new content to the modules that use it
+    sources
+        .lock()
+        .unwrap()
+        .insert("util".into(), "function init(n) do ::n = n end\nfunction get() do return \"new \" + ::n end\n".into());
+    s.eval("import util as u\nu::init(3)\nPRINT(one::get(), two::get(), u::get())\n").unwrap();
+    // a rejected snippet changes nothing
+    assert!(matches!(s.eval("import util as u\nimport nowhere as n\n"), Err(EngineError::Runtime(_))));
+    s.eval("PRINT(one::get(), u::get())\n").unwrap();
+    assert_eq!(*output.lock().unwrap(), ["1", "2 2", "new 3 new 3 new 3", "new 3 new 3"]);
+}
+
+/// A module loaded again under its alias may come in a newer version: one that uses the older
+/// version stays on it, with its globals, until it is loaded again itself.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn a_module_stays_on_the_older_version_it_uses() {
+    let latest = Arc::new(Mutex::new(1));
+    let l = Arc::clone(&latest);
+    let resolver = move |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+        let (version, source) = if req.module_id == "util" {
+            let v = req.version.unwrap_or(*l.lock().unwrap());
+            (Some(v), format!("function init() do ::n = 0 end\nfunction next() do\n    ::n = ::n + 1\n    return \"{v}:\" + ::n\nend\n"))
+        } else {
+            (None, "import util as u\nfunction next() do return u::next() end\n".to_string())
+        };
+        Ok(Some(ModuleSource { module_id: req.module_id.clone(), version, source_id: format!("module:{}", req.module_id), source }))
+    };
+    let (mut s, output) = session(Arc::new(resolver));
+    s.eval("import util as u\nimport one as one\nu::init()\nPRINT(one::next(), u::next())\n").unwrap();
+    *latest.lock().unwrap() = 2;
+    s.eval("import util as u\nu::init()\nPRINT(one::next(), u::next())\n").unwrap();
+    s.eval("import one as one\nPRINT(one::next(), u::next())\n").unwrap();
+    assert_eq!(*output.lock().unwrap(), ["1:1 1:2", "1:3 2:1", "2:2 2:3"]);
+}
+
+/// A run refuses a circle; in a session, a module loaded again may use one that uses it.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn modules_of_a_session_can_come_to_use_each_other() {
+    let (sources, resolver) = edited(&[
+        ("a", "function name() do return \"a\" end\n"),
+        ("b", "import a as a\nfunction names() do return a::name() + \" b\" end\n"),
+    ]);
+    let (mut s, output) = session(Arc::clone(&resolver));
+    s.eval("import a as a\nimport b as b\nPRINT(b::names())\n").unwrap();
+    let again = "import b as b\nfunction name() do return \"new a\" end\nfunction names() do return b::names() end\n";
+    sources.lock().unwrap().insert("a".into(), again.into());
+    s.eval("import a as a\nPRINT(a::names(), b::names())\n").unwrap();
+    assert_eq!(*output.lock().unwrap(), ["a b", "new a b new a b"]);
+    assert_eq!(
+        run_with(resolver, "import a as a\n"),
+        "Runtime error: Runtime Error at module:b line 1:1: Circular import: a -> b -> a\n"
+    );
+}
+
+/// How deep modules import each other is the host's business: a chain of them takes no stack, which
+/// would end the process where Java throws a `StackOverflowError`.
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn a_long_chain_of_imports_takes_no_stack() {
+    const LENGTH: usize = 1_500;
+    let resolver = |req: &ModuleRequest| -> Result<Option<ModuleSource>, ResolveError> {
+        let n: usize = req.module_id[1..].parse().expect("m<N>");
+        let source = match n {
+            LENGTH => "function f() do return \"the end\" end\n".to_string(),
+            _ => format!("import m{} as next\nfunction f() do return {n} end\nfunction last() do return next::f() end\n", n + 1),
+        };
+        Ok(Some(ModuleSource { module_id: req.module_id.clone(), version: None, source_id: req.module_id.clone(), source }))
+    };
+    let run = move || {
+        let mut e = Engine::new();
+        e.set_module_resolver(Some(Arc::new(resolver)));
+        let lines = Arc::new(Mutex::new(Vec::<String>::new()));
+        let l = Arc::clone(&lines);
+        let out: Sink = Box::new(move |line: &str| l.lock().unwrap().push(line.to_string()));
+        // `start` loads the modules on this thread
+        let script = format!("import m1 as first\nimport m{} as last\nPRINT(first::last(), last::last())\n", LENGTH - 1);
+        let run = e.start(&script, &Obj::new(), out, Box::new(|_: &str| {})).expect("loads");
+        run.block_on().expect("runs");
+        let printed = lines.lock().unwrap().clone();
+        printed
+    };
+    let thread = std::thread::Builder::new().stack_size(256 * 1024).spawn(run).expect("a thread");
+    assert_eq!(thread.join().expect("no overflow"), ["2 the end"]);
 }

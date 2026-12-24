@@ -16,8 +16,8 @@ Facts that hold everywhere below:
 - The only external dependency is the `regex` crate family, behind the `regex` feature.
 - The core never writes to stdout or stderr; output goes to the sinks you pass.
 - `propertee_core::VERSION` is the crate version (`0.12.0`) and `propertee_core::SPEC_VERSION` the
-  language specification it implements (`0.46.0`), for an About screen or `--version`;
-  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.61.0`).
+  language specification it implements (`0.47.0`), for an About screen or `--version`;
+  `JAVA_BASELINE` names the `propertee2-java` release it follows (`0.62.0`).
 
 ## Adding the dependency
 
@@ -250,12 +250,12 @@ such as a refused property. `SyntaxError` counts its column from 1 in its messag
 field from 0); `SyntaxError::at_eof` tells an unfinished input (an unclosed block) from a wrong
 one, which is how a REPL decides to keep reading.
 
-`Engine::check(source)` (Java `Engine.check`, 0.54.0; what `propertee2 --check` calls) does what `start` does before
-the first statement — parse, the load-time gate with the engine's hidden keywords and ignored
-functions, the imports through its module resolver — and stops: `Ok(())` when a run would start,
-otherwise the same `Syntax` or `Runtime` error that run would be refused with. Nothing runs, no
-host function is called, and no props are involved; errors only running finds (an unknown
-function, a type error) are not looked for.
+`Engine::check(source)` (Java `Engine.check`, 0.54.0; what `propertee2 --check` calls) does what
+`start` does before the first statement — parse, the load-time gate with the engine's hidden
+keywords and ignored functions, the imports through its module resolver, those of the modules
+included — and stops: `Ok(())` when a run would start, otherwise the same `Syntax` or `Runtime`
+error that run would be refused with. Nothing runs, no host function is called, and no props are
+involved; errors only running finds (an unknown function, a type error) are not looked for.
 
 ### Failures and the `onerror` handler
 
@@ -524,6 +524,15 @@ the potentially blocking ones through its blocking path (off the baton natively)
   `Ok(None)` is "not found"; `ResolveError::Resolution(msg)` is surfaced verbatim and
   `ResolveError::Other(detail)` as `Cannot resolve module '<request>': <detail>`.
   `ModuleRequest::version` is `None` for "the latest".
+
+  A module can import other modules (spec v0.47.0), so the resolver is asked for their imports as
+  well, all of them before the first statement. A run asks it once for each `ModuleRequest`,
+  however many sources import the module, and has one instance of each module and version, which
+  every importer shares; a request without a version and one that names the version it resolved to
+  are two requests. `source_id` names the module in errors (`Runtime Error at <source_id> line …`),
+  breakpoints and frames, so each module and version needs its own. A request does not say which
+  source imports: a module id means the same module everywhere. `ModuleRequest::of(&import)` makes
+  the request of an `ast::Import`, for a tool that follows the imports of a parsed script itself.
 - **TaskRunner.** With the `shell` feature, `SimpleTaskRunner::new()` runs `/bin/sh -c` in process,
   keeping the last 1 MiB of each stream; call its `shutdown()` when the host is done with it.
   `SimpleTaskRunner::with_live(writer)` (Java 0.48.0, what `propertee2 --show-shell` uses) also
@@ -637,6 +646,13 @@ top-level `return` value, else the session's `result` global, else `{}` — not 
 an `onerror` handler runs it and fails with `EngineError::Handled`. Props holding Infinity or NaN
 make every evaluation fail (see "Host values"). Only one snippet runs at a time. `Session::abort_handle()` is a latch: once triggered, it aborts the
 running snippet and every later one; `SessionEval::abort_handle()` aborts one snippet only.
+
+A snippet's imports join the session's: a module that a module of the session already uses is not
+loaded again, and shares its globals. Importing a module again under the alias it is bound to loads
+its current source, with empty module globals, and with it the modules only that one used; the
+other modules of the session that import it call the new one from then on, except one that asked
+for an older version, which stays on it (spec v0.47.0). A snippet whose imports fail leaves the
+session as it was.
 
 ## Debugger
 

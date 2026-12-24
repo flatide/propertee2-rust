@@ -5,28 +5,65 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows propertee2-java `399210f`, which corrects a fixture and leaves the runtime as it was:
-`SPEC_VERSION` stays 0.46.0 and `JAVA_BASELINE` 0.61.0, and scripts run as they did in 0.12.0.
-`dist/` is 0.12.0's.
+Follows propertee2-java Release 0.62.0 (`aa74fe7`) and specification v0.47.0 (ProperTee
+`23b9f40`): a module can import other modules. `SPEC_VERSION` is 0.47.0 and `JAVA_BASELINE` 0.62.0;
+the crates stay 0.12.0. No grammar change; the conformance suite has 194 fixtures (was 193:
+`200_nested_imports` is new, with its modules in `tests/fixtures/shop/`). `dist/wasm` is rebuilt;
+the native binaries in `dist/` are 0.12.0's.
 
-### Fixed
-
-- **Fixture `199_list_dir_options` no longer varies.** Its last `multi` block starts three threads
-  whose `LIST_DIR` call is refused. File functions run beside the other threads, the check of their
-  arguments included, so the order of the three error lines varied, here as in Java, and the test
-  could fail with nothing wrong: 3 of 36 batches of 25 runs did. The block has `limit 1` now, one
-  thread at a time, and none of 36 does; the expected text is the same.
-- **The reference of `READ_JSON_FILE` says that a path which is not a string is a runtime error**,
-  where it said only that the function does not stop the script; that of `WRITE_FILE`, `WRITE_LINES`
-  and `APPEND_FILE` says the same of the encoding. English and Korean, in the playground's panel and
-  in what `--lsp` shows.
+Every script that ran before runs the same. What was refused with `Imported module '…' cannot
+contain import statements` now runs.
 
 ### Added
 
+- **A module can import other modules (spec v0.47.0)**, to any depth, at the start of its own
+  source, under aliases only that source sees. All of them are resolved, parsed and checked before
+  the first statement, by `--check` too, and an error in a module's import is reported in that
+  module: `Runtime Error at <source id> line 1:1: Module 'util.file' was not found`.
+- **A run has one instance of each module and version**, whoever imports it: `config::init(…)` in
+  the script is seen by every module that imports `config`. Another version is another module, with
+  globals of its own. A thread sees the globals of every module of the run as they were when its
+  block started, those only another module imports included.
+- **A circular import is refused before the first statement**, and the error shows the way round:
+  `Circular import: report -> util.config -> report`.
+- **In a session** (the REPL, `Engine::session`), a module imported later joins the ones already
+  loaded and shares the instance of a module they use. Importing under a bound alias still loads the
+  current source with empty globals, and with it the modules only that one used. The other modules
+  of the session that use a module loaded again call the new instance from then on; one that asked
+  for an older version stays on it.
+- **`--dap`**: breakpoints may be set, and changed while the script runs, in a module that only
+  another module imports.
+- **`--lsp`**: an error in a module that another module imports is shown on the `import` of the
+  document that leads to it. The imports of a document that is a module itself are looked up from
+  the directory they are written for: `util/report.tee`, opened alone, finds the `util.config` it
+  imports in the directory that holds `util`.
+- **For hosts:** `ModuleRequest::of(&import)` makes the request of an `ast::Import`; `ModuleRequest`
+  is `Hash` and `ast::Import` `Clone`.
 - `tests/multi_thread_call.rs`: the call of a `thread` statement — an unknown function, `FAIL`, too
   many arguments and a built-in's error are that thread's error, placed where the statement stands,
   its arguments are copied at the statement, and a host function can be the thread's own. The
   runtime did all of it already; the expected texts are the 0.61.0 jar's.
+
+### Changed
+
+- **A host's module resolver is asked for the modules' imports too**, once for each `ModuleRequest`
+  in a run or a snippet, where it was asked once for each import of the script. A request without a
+  version and one that names the version it resolved to are two requests. The same holds for
+  `module.resolve` in the wasm engine's ABI.
+- A module that calls an alias it does not import gets `Unknown module alias '…'`, as the script
+  does; it was `Imported modules cannot call entry import aliases`.
+
+### Fixed
+
+- **Fixture `199_list_dir_options` no longer varies** (propertee2-java `399210f`). Its last `multi`
+  block starts three threads whose `LIST_DIR` call is refused. File functions run beside the other
+  threads, the check of their arguments included, so the order of the three error lines varied, here
+  as in Java, and the test could fail with nothing wrong: 3 of 36 batches of 25 runs did. The block
+  has `limit 1` now, one thread at a time, and none of 36 does; the expected text is the same.
+- **The reference of `READ_JSON_FILE` says that a path which is not a string is a runtime error**,
+  where it said only that the function does not stop the script; that of `WRITE_FILE`, `WRITE_LINES`
+  and `APPEND_FILE` says the same of the encoding. English and Korean, in the playground's panel and
+  in what `--lsp` shows.
 
 ## [0.12.0] - 2026-12-22
 

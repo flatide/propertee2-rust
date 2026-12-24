@@ -29,23 +29,23 @@
 //! `launch`; nothing about it is observable before the run). Until then this side keeps the
 //! session's breakpoint sets itself (a shadow registry); once the run starts the script thread
 //! hands back the live sets for mid-run `setBreakpoints` — the entry's and the shadowed modules'
-//! at once, then, after reading the program, those of every module it imports (resolved up
-//! front, so a breakpoint first set in a module mid-run still reaches it). No file is read
-//! before the first hand-back, so a program read that blocks never holds up a request.
+//! at once, then, after reading the program, those of every module the run loads, directly or
+//! through another module (resolved up front, so a breakpoint first set in a module mid-run still
+//! reaches it). No file is read before the first hand-back, so a program read that blocks never
+//! holds up a request.
 
 use crate::console::{io_message, lock};
 use crate::dap_wire::{as_list, as_map, echo_field, int_or_zero, obj, FrameError, FrameReader, Wire};
 use crate::file_module_resolver::FileModuleResolver;
 use crate::repl::show;
 use crate::script::{self, ResultLine};
-use crate::{java, wiring};
+use crate::{imports, java, wiring};
 use propertee_core::host::default::jstring::decode_lossy;
 use propertee_core::host::default::read_string;
 use propertee_core::interp::{
     BreakReason, BreakReply, Breakpoints, DebugCommand, DebugFrame, DebugHandler, EvalError, Sink, ThreadEnd,
     ThreadInfo, ThreadObserver,
 };
-use propertee_core::module::{ModuleRequest, ModuleResolver};
 use propertee_core::parser;
 use propertee_core::task::{SimpleTaskRunner, TaskRunner};
 use propertee_core::value::{format, Obj, Value};
@@ -249,7 +249,7 @@ impl LiveSlot {
         self.ready.notify_all();
     }
 
-    /// Make the session's sets of the modules the run imports the ones `setBreakpoints` edits
+    /// Make the session's sets of the modules the run loads the ones `setBreakpoints` edits
     /// (Java's `debugBreakpoints(sourceId)` is get-or-create on the live session). A set the
     /// request side created for one of them before the imports were known hands over its lines.
     fn adopt_modules(&self, ids: Vec<String>, live_for: impl Fn(&str) -> Breakpoints) {
@@ -951,8 +951,11 @@ impl ScriptRun {
         drop(guard);
         let source = read_string(&self.program_path);
         if let (false, Ok(text)) = (self.no_debug, &source) {
-            let imported = imported_source_ids(text, &self.config.source_id, &self.config.resolver);
-            self.slot.adopt_modules(imported, |id| session.debug_breakpoints_for(id));
+            // a program that does not parse imports nothing: the run reports it
+            let imports = parser::parse(text, &self.config.source_id).map(|p| p.imports).unwrap_or_default();
+            let modules = imports::reached(&imports, &*self.config.resolver);
+            let ids = modules.into_iter().map(|m| m.source_id).collect();
+            self.slot.adopt_modules(ids, |id| session.debug_breakpoints_for(id));
         }
 
         let mut exit_code = 0;
@@ -1016,27 +1019,6 @@ impl ScriptRun {
             }
         }
     }
-}
-
-/// The source ids of the modules `source` imports, resolved as the run will resolve them (an
-/// import that does not resolve is skipped; the run reports it).
-fn imported_source_ids(source: &str, source_id: &str, resolver: &FileModuleResolver) -> Vec<String> {
-    let Ok(program) = parser::parse(source, source_id) else { return Vec::new() };
-    program
-        .imports
-        .iter()
-        .filter_map(|import| {
-            let version = match &import.version {
-                None => None,
-                Some(v) => {
-                    let canonical = v.digits.starts_with(|c: char| ('1'..='9').contains(&c));
-                    Some(v.digits.parse::<i32>().ok().filter(|_| canonical)?)
-                }
-            };
-            let request = ModuleRequest { module_id: import.module_id(), version };
-            resolver.resolve(&request).ok().flatten().map(|s| s.source_id)
-        })
-        .collect()
 }
 
 /// The break, on the thread running the script (Java `onBreak`).
