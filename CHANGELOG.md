@@ -5,14 +5,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 Follows propertee2-java Release 0.62.0 (`aa74fe7`) and specification v0.47.0 (ProperTee
-`23b9f40`): a module can import other modules. `SPEC_VERSION` is 0.47.0 and `JAVA_BASELINE` 0.62.0;
-the crates stay 0.12.0. No grammar change; the conformance suite has 194 fixtures (was 193:
-`200_nested_imports` is new, with its modules in `tests/fixtures/shop/`). `dist/wasm` is rebuilt;
-the native binaries in `dist/` are 0.12.0's.
+`23b9f40`): a module can import other modules. `SPEC_VERSION` is 0.47.0 and `JAVA_BASELINE` 0.62.0.
+No grammar change; the conformance suite has 194 fixtures (was 193: `200_nested_imports` is new,
+with its modules in `tests/fixtures/shop/`). `dist/` is rebuilt: the two static Linux binaries, the
+macOS binary and the wasm engine are 0.13.0, and the playground on GitHub Pages runs that engine.
 
 Every script that ran before runs the same. What was refused with `Imported module '…' cannot
-contain import statements` now runs.
+contain import statements` now runs. A minor version: a host's module resolver gets requests it did
+not get before. A project that depends on the crates by path with a version requirement
+(`version = "0.12.0"`) has to raise it.
 
 ### Added
 

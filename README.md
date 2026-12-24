@@ -30,57 +30,52 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.12.0 (unreleased, on `main`):** this tree follows propertee2-java Release 0.62.0 and
-specification v0.47.0, in which a module can import other modules, to any depth. Each source has
-its own aliases; a run has one instance of each module and version, whoever imports it, so what the
-script sets with `config::init(…)` is seen by every module that imports `config`; a circular import
-is refused before the first statement (`Circular import: report -> util.config -> report`). Every
+Version **0.13.0** (2026-12-24) follows propertee2-java Release 0.62.0 (specification v0.46.0 to
+v0.47.0), in which a module can import other modules, to any depth. Each source has its own
+aliases; a run has one instance of each module and version, whoever imports it, so what the script
+sets with `config::init(…)` is seen by every module that imports `config`; a circular import is
+refused before the first statement (`Circular import: report -> util.config -> report`). Every
 script that ran before runs the same ([`CHANGELOG.md`](CHANGELOG.md)). A host's module resolver is
 now asked for the imports of the modules too, once for each module and version requested. The
-debugger server and the language server follow imports through modules as well. Checked on
-2026-12-24 against the 0.62.0 jar: 194/194 fixtures natively and on wasm32, all 200 scripts through
-the CLI, the 313 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios, the 126
-recorded corpora, the parser references, 1,733 tests, and 12,291 snippets over 4,100 random module
-graphs — shared modules, versions, circles, broken and missing modules, sources edited between the
-snippets of a session — checked, run, and evaluated in a session: the same output, errors and
-requests to the resolver. The list below is 0.12.0's.
+debugger server and the language server follow imports through modules as well. Measured on macOS
+arm64 against the 0.62.0 jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-24:
 
-Version **0.12.0** (2026-12-22) follows propertee2-java Release 0.61.0 (specification v0.45.0 to
-v0.46.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
-`LIST_DIR(".", "*.png", {"type": "file", "hidden": true})` — for the types to list and for hidden
-entries. **A behavior change:** an entry whose name starts with a dot is now left out unless
-`{"hidden": true}` asks for it, whatever the pattern, so a script that has to see such names needs
-the option ([`CHANGELOG.md`](CHANGELOG.md)). A host's `PlatformProvider` lists every entry as
-before; the built-ins apply the options. The reference that `--lsp` and the playground show has
-the options, and no longer says of eleven functions that an argument which is not a string gives
-an error Result (it is a runtime error). Measured on macOS arm64 against the 0.61.0 jar on
-OpenJDK 25.0.4.1 (Homebrew), on 2026-12-22:
-
-- **Conformance:** 193/193 fixtures byte-exact natively (the 197 tests of `tests/conformance.rs`,
-  5 repetitions, in parallel and on one thread) and on wasm32 (386/386 checks in 1,930 runs, real
-  and virtual clock); through the CLI the release binary prints what the jar prints for all 195
-  scripts (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
-- **Listings:** 36,000 random calls of the two functions, with and without patterns and options,
-  over a directory of files, directories, links and hidden entries give what the jar gives.
+- **Conformance:** 194/194 fixtures byte-exact natively (the 198 tests of `tests/conformance.rs`,
+  5 repetitions, on one thread) and on wasm32 (388/388 checks in 1,940 runs, real and virtual
+  clock); through the CLI the release binary prints what the jar prints for all 200 scripts
+  (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
+- **Imports:** 12,291 snippets over 4,100 random module graphs — shared modules, versions, circles,
+  broken and missing modules, sources edited between the snippets of a session — checked, run, and
+  evaluated in a session give the jar's output and errors, and ask the resolver what the jar asks.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 195 fixture scripts and the adversarial set) are the 0.61.0 jar's
+  references (the dumps of the 200 fixture scripts and the adversarial set) are the 0.62.0 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,709 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
+- **Tests:** 1,733 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
   language server's among them, run over the built binary, and one that runs each built-in example
   of the form `CALL → VALUE` (57) through the engine; the CLI, REPL, debugger-console, `--check`,
-  `--show-result` and DAP scenarios (312) also pass against the jar, whose usage text is given the
+  `--show-result` and DAP scenarios (313) also pass against the jar, whose usage text is given the
   `--lsp` lines first.
-- **The language server** is 0.11.1's but for the references it shows: over the 871 `.tee` files
-  of the neighboring repositories, cut at random points as typing leaves them, the macOS binary in
-  `dist/` answers 400,040 requests on 12,066 document versions, and on every file its errors
-  are `--check`'s.
+- **The language server:** over the 892 `.tee` files of the neighboring repositories, cut at
+  random points as typing leaves them, the macOS binary in `dist/` answers 408,320 requests on
+  12,326 document versions, and its errors are `--check`'s on every file but four, the copies of
+  `shop/invoice.tee`: it is a module, whose imports the server looks up from the directory above,
+  as `--check --module-root` does.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
   `PRINT("hello")` through the CLI takes 3.4–3.7 ms against 83–114 ms (medians of 40 and 20 runs,
   five sets on 2026-11-17 and 18 at a load average of about 5, measured on 0.2.0) with a peak RSS
   of 3.9 MB against 66 MB; the macOS binary is about 4.5 MB (3.8 MB stripped), the static musl
-  builds about 5.4 MB (x86_64) and 5.0 MB (aarch64), as `build-linux.sh` builds them — the
+  builds about 5.5 MB (x86_64) and 5.1 MB (aarch64), as `build-linux.sh` builds them — the
   language server and the built-ins' references take about 0.4–0.5 MB of each; `propertee.wasm`
-  is about 1.98 MB, 692 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+  is about 2.00 MB, 696 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+
+Release 0.12.0 (2026-12-22) followed propertee2-java Release 0.61.0 (specification v0.45.0 to
+v0.46.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
+`LIST_DIR(".", "*.png", {"type": "file", "hidden": true})` — for the types to list and for hidden
+entries, and leave out an entry whose name starts with a dot unless `{"hidden": true}` asks for it.
+It was checked against the 0.61.0 jar: 193/193 fixtures natively and on wasm32, all 195 scripts
+through the CLI and the `dist/` macOS binary, 312 CLI, REPL, debugger, `--check`, `--show-result`
+and DAP scenarios, 1,709 tests, 36,000 random calls of the two functions, and 400,040 requests to
+the language server on 871 `.tee` files.
 
 Release 0.11.1 (2026-12-19) added hover, go to definition and formatting to `propertee2 --lsp`
 ([Editors](#editors---lsp)), and the core's `builtin::docs::Brief`, the short references hover
@@ -225,9 +220,11 @@ gains the `PROGRESS` reference (English and Korean) and its highlighting, all ch
 page harness too; the 0.10.1 and 0.11.0 pages are the 0.10.0 one with their engines, and the
 0.11.1 one corrects the `FILE_EXISTS` reference and the Korean `LEN` one and carries the
 built-ins' short references (`FN_BRIEF`, `FN_BRIEF_KO`, which `tools/builtin-docs.mjs` reads for
-the core; the page does not show them), and the 0.12.0 one changes in the `LIST_DIR` and
+the core; the page does not show them), the 0.12.0 one changes in the `LIST_DIR` and
 `LIST_DIR_NAMES` reference, in what the reference says of eleven functions' failures, and in
-sample 17, all checked by the Node page harness. See
+sample 17, and the 0.13.0 one in what it says of the failures of `READ_JSON_FILE`, `WRITE_FILE`,
+`WRITE_LINES` and `APPEND_FILE` — with its engine a module of the virtual repository can import
+another — all checked by the Node page harness. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -290,7 +287,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL), for the script's imports and for those of the modules it imports (spec v0.47.0). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee`. A script that is a module itself, such as `util/report.tee`, needs the directory that holds `util` here to be run directly |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
 | `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion, signature help, hover, go to definition and formatting (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
-| `-v`, `--version` | print `propertee2 0.12.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.13.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

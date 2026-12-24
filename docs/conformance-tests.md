@@ -42,14 +42,21 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-24, 0.12.0 뒤의 `main` — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–30): 게이트가
-모두 통과한다 — 네이티브 198/198(5회 반복, 스레드 하나, 67 s), wasm 검사 388/388(두 시계 5회씩 1,940 run, 48 s)과 `--smoke` 84/84,
-`tools/diff-run.sh` 200개 `SAME`, CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 313개가 jar에 대고도 통과(jar의
-사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 200개·묶음 넷이 그대로, 테스트
-1,733개(doctest 25개는 debug에서, 나머지는 debug·release). 무작위 모듈 그래프의 스니펫 12,291개도 jar와 같다
-([아래](#spec-v0470-모듈의-import-200)). 언어 서버는 이웃 저장소의 `.tee` 889개로 만든 문서 판 12,283개에서 요청 406,618개에
-에러 없이 답하고, 에러 진단은 886개에서 `--check`와 판정·메시지·위치까지 같다. 다른 셋은 세 저장소의
-`shop/invoice.tee`로, 모듈로 연 문서의 import를 위의 디렉터리에서 찾기 때문이다(R-CLI-11).
+현재 결과(2026-12-24, 0.13.0 — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–28):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance -- --test-threads=1`이
+  198/198 통과(67 s; 버전 번호를 올리기 전의, 같은 코드).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`(0.13.0)으로 두 시계에서 검사
+  388/388(1,940 run, 실시간 56 s와 가상 시계 16 s를 동시에), `--smoke` 84/84.
+- CLI: `tools/diff-run.sh`가 jar 0.62.0과 release `propertee2`로, 그리고 `dist/`의 macOS 바이너리(0.13.0)로 `.tee` 200개
+  모두 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 313개가 jar에 대고도 통과하고(jar의 사용법에는
+  `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 126개와 파서 참조 덤프 200개·묶음 넷이 그대로다. 테스트
+  1,733개(doctest 25개는 debug에서, 나머지는 debug·release).
+- 모듈의 import: 무작위 모듈 그래프의 스니펫 12,291개가 jar와 같다([아래](#spec-v0470-모듈의-import-200)).
+- 언어 서버(R-CLI-11): 이웃 저장소의 `.tee` 892개를 무작위 지점에서 잘라 입력 중인 문서로 만들어 `dist/`의 macOS
+  바이너리로 시드 둘 — 문서 판 12,326개, 요청 408,320개 — 을 돌려 에러 0. 에러 진단은 888개에서 `--check`와
+  판정·메시지·위치까지 같다. 다른 4개는 네 저장소의 `shop/invoice.tee`로, 모듈로 연 문서의 import를 위의
+  디렉터리에서 찾기 때문이다(`--check --module-root`로 그 디렉터리를 주면 같다).
 
 0.12.0 때의 결과(2026-12-22, 0.12.0 — 스펙 v0.46.0, Java 0.61.0을 따름; jar 0.61.0; load average 약 5–25):
 

@@ -28,45 +28,40 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 
 ## 상태
 
-**0.12.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.62.0과 명세 v0.47.0을 따른다: 모듈도 다른 모듈을 몇
-단계든 import할 수 있다. alias는 그 import를 쓴 소스의 것이고, 실행 하나에는 모듈·버전마다 인스턴스가 하나뿐이라
+**0.13.0**(2026-12-24). propertee2-java Release 0.62.0(명세 v0.46.0에서 v0.47.0까지)을 따른 판이다: 모듈도 다른 모듈을
+몇 단계든 import할 수 있다. alias는 그 import를 쓴 소스의 것이고, 실행 하나에는 모듈·버전마다 인스턴스가 하나뿐이라
 스크립트가 `config::init(…)`으로 정한 것을 `config`를 import하는 모든 모듈이 본다. 돌아서 자기에게 오는 import는 첫
 문장 전에 거부한다(`Circular import: report -> util.config -> report`). 전에 돌던 스크립트는 모두 그대로
 돈다([`CHANGELOG.md`](CHANGELOG.md)). 호스트의 모듈 resolver는 이제 모듈들의 import에 대해서도 요청을 받고, 같은
-모듈·버전의 요청은 한 번만 온다. 디버거 서버와 언어 서버도 모듈을 거친 import를 따라간다. 2026-12-24에 0.62.0 jar와
-비교했다: fixture 194/194(네이티브와 wasm32), CLI로 스크립트 200개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP
-시나리오 313개, 기록 말뭉치 126개, 파서 참조, 테스트 1,733개, 그리고 무작위 모듈 그래프 4,100벌(함께 쓰는 모듈, 버전,
-순환, 깨지거나 없는 모듈, 세션 도중에 바뀌는 소스)의 스니펫 12,291개 — 검사, 실행, 세션 평가 모두 출력과 에러와 resolver가
-받은 요청이 같다. 아래 목록은 0.12.0의 것이다.
+모듈·버전의 요청은 한 번만 온다. 디버거 서버와 언어 서버도 모듈을 거친 import를 따라간다. 2026-12-24에 macOS arm64에서
+OpenJDK 25.0.4.1(Homebrew)의 0.62.0 jar와 비교해 측정했다:
 
-**0.12.0**(2026-12-22). propertee2-java Release 0.61.0(명세 v0.45.0에서 v0.46.0까지)을 따른 판이다: `LIST_DIR`와
-`LIST_DIR_NAMES`가 나열할 종류와 숨김 항목을 정하는 옵션을 받는다 — `LIST_DIR(".", "*.png", {"type": "file",
-"hidden": true})`. **동작이 바뀐다:** 이름이 점으로 시작하는 항목은 패턴과 상관없이 `{"hidden": true}`일 때만
-나열된다. 그런 이름까지 봐야 하는 스크립트에는 이 옵션이 필요하다([`CHANGELOG.md`](CHANGELOG.md)). 호스트의
-`PlatformProvider`는 전처럼 모든 항목을 나열하고, 옵션은 내장 함수가 적용한다. `--lsp`와 플레이그라운드가 보여 주는
-설명에 옵션이 들어갔고, 함수 열한 개의 설명이 이제 문자열이 아닌 인자가 error Result라고 하지 않는다(런타임 에러다).
-2026-12-22에 macOS arm64에서 OpenJDK 25.0.4.1(Homebrew)의 0.61.0 jar와 비교해 측정했다:
-
-- **Conformance:** fixture 193/193이 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 197개, 5회
-  반복, 병렬과 스레드 하나)와 wasm32(실시간·가상 시계, 1,930 run에서 검사 386/386) 모두이고, CLI로도 release
-  바이너리가 스크립트 195개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도
-  같다).
-- **목록 함수:** 파일·디렉터리·링크·숨김 항목이 든 디렉터리에서 두 함수를 패턴과 옵션을 넣거나 빼며 무작위로 부른
-  36,000건이 jar와 같다.
-- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 195개와
-  adversarial 묶음의 덤프)는 0.61.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
-- **테스트:** 워크스페이스의 테스트 1,709개가 통과한다(doctest 25개 포함, 4개는 제외). 빌드한 바이너리로 도는 언어
+- **Conformance:** fixture 194/194가 byte 단위로 일치한다. 네이티브(`tests/conformance.rs`의 테스트 198개, 5회 반복,
+  스레드 하나)와 wasm32(실시간·가상 시계, 1,940 run에서 검사 388/388) 모두이고, CLI로도 release 바이너리가 스크립트
+  200개 모두에서 jar와 같은 것을 찍는다(`tools/diff-run.sh`; `dist/`의 macOS 바이너리도 같다).
+- **모듈의 import:** 무작위 모듈 그래프 4,100벌(함께 쓰는 모듈, 버전, 순환, 깨지거나 없는 모듈, 세션 도중에 바뀌는
+  소스)의 스니펫 12,291개를 검사하고, 실행하고, 세션에서 평가한 출력과 에러, resolver가 받은 요청이 jar와 같다.
+- **파서와 로드 시점 검사:** 문법은 Java와 이 저장소 모두 0.5.0 때 그대로다. 파서 참조(fixture 스크립트 200개와
+  adversarial 묶음의 덤프)는 0.62.0 jar의 것이다([`tools/ast/`](tools/ast/README.md)).
+- **테스트:** 워크스페이스의 테스트 1,733개가 통과한다(doctest 25개 포함, 4개는 제외). 빌드한 바이너리로 도는 언어
   서버의 테스트와, 내장 함수의 `CALL → VALUE` 꼴 예 57개를 엔진으로 돌려 보는 테스트도 그 안에 있다.
-  CLI·REPL·디버거 콘솔·`--check`·`--show-result`·DAP 시나리오(312개)는 jar에 대고 돌려도 통과한다 — jar의 사용법에는
+  CLI·REPL·디버거 콘솔·`--check`·`--show-result`·DAP 시나리오(313개)는 jar에 대고 돌려도 통과한다 — jar의 사용법에는
   `--lsp` 줄을 넣고 비교한다.
-- **언어 서버**는 보여 주는 설명 말고는 0.11.1의 것이다. 이웃 저장소의 `.tee` 파일 871개를 무작위 지점에서 잘라 입력
-  중인 문서로 만들어, `dist/`의 macOS 바이너리가 문서 판 12,066개에 대한 요청 400,040개에 모두 답했고, 모든
-  파일에서 에러 진단이 `--check`와 같다.
+- **언어 서버:** 이웃 저장소의 `.tee` 파일 892개를 무작위 지점에서 잘라 입력 중인 문서로 만들어, `dist/`의 macOS
+  바이너리가 문서 판 12,326개에 대한 요청 408,320개에 모두 답했다. 에러 진단은 4개 말고는 모든 파일에서
+  `--check`와 같다. 그 4개는 `shop/invoice.tee`의 사본들로, 모듈인 이 파일의 import를 서버가 위의 디렉터리에서
+  찾기 때문이다(`--check --module-root`로 그 디렉터리를 준 것과 같다).
 - **자원**(release 빌드, JDK 25의 `java -jar propertee2.jar`와 비교): CLI로 돌린 `PRINT("hello")`가 3.4–3.7 ms 대
   83–114 ms 걸리고(40회와 20회의 중앙값, 2026-11-17·18에 다섯 번, load average 약 5; 0.2.0에서 잰 값) 최대 RSS는
-  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.5 MB(strip하면 3.8 MB), 정적 musl 빌드는 약 5.4 MB(x86_64)와
-  5.0 MB(aarch64)다(`build-linux.sh`로 빌드한 것) — 언어 서버와 내장 함수 설명이 각각 약 0.4–0.5 MB를 차지한다.
-  `propertee.wasm`은 약 1.98 MB(`gzip -9` 692 KB; 인코딩 변환표가 약 48 KB, gzip으로 30 KB를 차지한다).
+  3.9 MB 대 66 MB다. macOS 바이너리는 약 4.5 MB(strip하면 3.8 MB), 정적 musl 빌드는 약 5.5 MB(x86_64)와
+  5.1 MB(aarch64)다(`build-linux.sh`로 빌드한 것) — 언어 서버와 내장 함수 설명이 각각 약 0.4–0.5 MB를 차지한다.
+  `propertee.wasm`은 약 2.00 MB(`gzip -9` 696 KB; 인코딩 변환표가 약 48 KB, gzip으로 30 KB를 차지한다).
+
+0.12.0(2026-12-22)은 propertee2-java Release 0.61.0(명세 v0.45.0에서 v0.46.0까지)을 따른 판으로, `LIST_DIR`와
+`LIST_DIR_NAMES`가 나열할 종류와 숨김 항목을 정하는 옵션 — `LIST_DIR(".", "*.png", {"type": "file", "hidden": true})` —
+을 받고, 이름이 점으로 시작하는 항목은 `{"hidden": true}`일 때만 나열한다. 0.61.0 jar와 비교해 확인했다: fixture
+193/193(네이티브와 wasm32), CLI와 `dist/`의 macOS 바이너리로 스크립트 195개, CLI·REPL·디버거·`--check`·`--show-result`·DAP
+시나리오 312개, 테스트 1,709개, 두 함수를 무작위로 부른 36,000건, `.tee` 871개로 언어 서버에 보낸 요청 400,040개.
 
 0.11.1(2026-12-19)은 `propertee2 --lsp`에 hover, 정의로 이동, 포맷팅을([편집기](#편집기---lsp)), 코어에 hover가 보여
 주는 짧은 설명 `builtin::docs::Brief`를 더한 판이었다. 0.60.0 jar와 비교해 확인했다: fixture 192/192(네이티브와
@@ -171,7 +166,7 @@ fixture 175/175(네이티브와 wasm32), `HAS_KEY`·`GET`을 177,106번 부르�
 오른쪽 아래까지), 키워드 바와 색(`onerror`, `onstop`), 샘플 24·26, `STOP_THREAD`/`KILL_THREAD` 설명이 바뀌었고,
 Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 샘플 실행, 키워드 색, 영어·한국어 설명, 실패한
 요청 없음) — 역시 사람이 한 것은 아니다. 0.5.1에서는 그 설명의 글만, 0.6.0에서는 `TYPE_OF`·`JSON_PARSE` 설명만 바뀌었고, 둘 다 Node의 페이지 하네스로 확인했다. 0.6.1의 페이지는 0.6.0의 것에 엔진만 새것이고, 0.7.0에서는 `LIST_DIR` 설명과 새 예제만, 0.8.0에서는 파일을 바이트로 두고 파일 I/O 설명(영·한)에 인코딩
-인자를, 예제 17에 EUC-KR 줄을 더했으며, 0.9.0에서는 `READ_FILE` 설명(이름 열한 개)만 바뀌었고, 0.10.0에서는 `PROGRESS` 설명(영·한)과 그 강조가 더해졌으며, 모두 역시 Node의 페이지 하네스로 확인했다. 0.10.1과 0.11.0의 페이지는 0.10.0의 것에 엔진만 새것이고, 0.11.1에서는 `FILE_EXISTS`와 한국어 `LEN`의 설명을 고치고 내장 함수의 짧은 설명(`FN_BRIEF`, `FN_BRIEF_KO` — `tools/builtin-docs.mjs`가 코어용으로 읽고, 페이지는 보여 주지 않는다)을 더했으며, 0.12.0에서는 `LIST_DIR`·`LIST_DIR_NAMES`의 설명, 함수 열한 개의 실패 설명, 예제 17이 바뀌었고, 모두 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
+인자를, 예제 17에 EUC-KR 줄을 더했으며, 0.9.0에서는 `READ_FILE` 설명(이름 열한 개)만 바뀌었고, 0.10.0에서는 `PROGRESS` 설명(영·한)과 그 강조가 더해졌으며, 모두 역시 Node의 페이지 하네스로 확인했다. 0.10.1과 0.11.0의 페이지는 0.10.0의 것에 엔진만 새것이고, 0.11.1에서는 `FILE_EXISTS`와 한국어 `LEN`의 설명을 고치고 내장 함수의 짧은 설명(`FN_BRIEF`, `FN_BRIEF_KO` — `tools/builtin-docs.mjs`가 코어용으로 읽고, 페이지는 보여 주지 않는다)을 더했으며, 0.12.0에서는 `LIST_DIR`·`LIST_DIR_NAMES`의 설명, 함수 열한 개의 실패 설명, 예제 17이 바뀌었고, 0.13.0에서는 `READ_JSON_FILE`·`WRITE_FILE`·`WRITE_LINES`·`APPEND_FILE`의 실패 설명이 바뀌었으며(새 엔진에서는 가상 저장소의 모듈도 다른 모듈을 import할 수 있다), 모두 Node의 페이지 하네스로 확인했다. [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)
 참고.
 
 ## 저장소 구성
@@ -233,7 +228,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--module-root <dir>` | `import`의 루트(기본: 스크립트의 디렉터리, REPL은 현재 디렉터리). 스크립트의 import와 그 모듈들의 import(명세 v0.47.0)를 모두 여기서 찾는다. `import util.file`은 `<root>/util/file.<N>.tee` 중 가장 큰 N, 없으면 `file.tee`를 읽는다. `util/report.tee`처럼 모듈이기도 한 스크립트를 바로 실행하려면 `util`이 들어 있는 디렉터리를 준다 |
 | `--dap` | stdin/stdout 위의 Debug Adapter Protocol 서버. 스크립트와 그 props·인자는 `launch` 요청으로 받는다. 같은 명령줄의 `--show-shell`·`--show-result`는 그 스크립트에 적용되고(Java 0.58.0), 다른 옵션은 쓰지 않는다. 진행 보고를 받는 클라이언트(`initialize`의 `supportsProgressReporting`)에는 스레드마다의 `PROGRESS`를 진행 이벤트(`progressStart`·`progressUpdate`·`progressEnd`)로도 보낸다(Rust에만 있음, R-DAP-6) |
 | `--lsp` | stdin/stdout 위의 Language Server Protocol 서버. 편집기용으로, 문서가 바뀔 때마다의 진단, 시맨틱 토큰, 자동완성, 함수 파라미터 안내(signature help), hover 도움말, 정의로 이동, 코드 포맷팅을 준다([편집기](#편집기---lsp) 참고). 이 빌드에만 있는 옵션이다: jar에는 없다(R-CLI-11). `--module-root`(문서의 import를 찾는 곳)만 받고, 다른 옵션이나 스크립트는 받지 않는다 |
-| `-v`, `--version` | `propertee2 0.12.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
+| `-v`, `--version` | `propertee2 0.13.0 (<빌드 종류>)`(`macos`, `gnu`, `musl-static`)를 찍고 끝낸다 |
 | `-h`, `--help` | 사용법을 찍고 끝낸다 |
 
 옵션은 스크립트 경로 앞에 둔다. 경로 뒤의 인자는 모두 `_ARGS`가 된다. 스크립트 없이 실행하면 REPL이
