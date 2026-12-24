@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows propertee2-java `399210f`, which corrects a fixture and leaves the runtime as it was:
+`SPEC_VERSION` stays 0.46.0 and `JAVA_BASELINE` 0.61.0, and scripts run as they did in 0.12.0.
+`dist/` is 0.12.0's.
+
+### Fixed
+
+- **Fixture `199_list_dir_options` no longer varies.** Its last `multi` block starts three threads
+  whose `LIST_DIR` call is refused. File functions run beside the other threads, the check of their
+  arguments included, so the order of the three error lines varied, here as in Java, and the test
+  could fail with nothing wrong: 3 of 36 batches of 25 runs did. The block has `limit 1` now, one
+  thread at a time, and none of 36 does; the expected text is the same.
+- **The reference of `READ_JSON_FILE` says that a path which is not a string is a runtime error**,
+  where it said only that the function does not stop the script; that of `WRITE_FILE`, `WRITE_LINES`
+  and `APPEND_FILE` says the same of the encoding. English and Korean, in the playground's panel and
+  in what `--lsp` shows.
+
+### Added
+
+- `tests/multi_thread_call.rs`: the call of a `thread` statement — an unknown function, `FAIL`, too
+  many arguments and a built-in's error are that thread's error, placed where the statement stands,
+  its arguments are copied at the statement, and a host function can be the thread's own. The
+  runtime did all of it already; the expected texts are the 0.61.0 jar's.
+
 ## [0.12.0] - 2026-12-22
 
 Follows propertee2-java Release 0.61.0 (`740ae18`) and specification v0.46.0 (ProperTee

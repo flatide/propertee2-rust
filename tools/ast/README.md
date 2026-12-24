@@ -86,7 +86,8 @@ With the Release 0.61.0 jar (2026-12-22; spec v0.46.0, `LIST_DIR` options, no gr
 bundles and every fixture reference were regenerated again: of the 192 fixtures before it only
 `140_list_dir_pattern` changed (its script now asks for hidden entries), `199_list_dir_options` was added, the
 `tricky`, `charfuzz` and `programs` bundles came out byte for byte the same, and the `adversarial` sample changed
-with the fixtures it samples.
+with the fixtures it samples. On 2026-12-24 the reference of `199_list_dir_options` was made once more with that jar
+(its last block has `limit 1` since propertee2-java `399210f`); the four bundles came out the same.
 
 With a jar built from the propertee2-java working tree of 2026-12-18 (on `9067cf2`; its classes are those of
 Release 0.60.0, `4b424af`; spec v0.45.0, `PROGRESS`, no grammar change) all four stored bundles and every fixture

@@ -1358,3 +1358,14 @@ ProperTee `106b3ee`(v0.46.0)와 propertee2-java Release 0.61.0(`740ae18`, `dist/
      `0164ee39…`(5,432,696 B), aarch64 `0e59bfc9…`(5,014,976 B).
    - `SPEC_VERSION` 0.46.0, `JAVA_BASELINE` 0.61.0. 따르는 propertee2-java `740ae18`과 ProperTee `106b3ee`는 이 릴리스를 푸시하기
      전에 사용자가 푸시했다.
+8. **0.12.0 뒤: fixture 199의 순서와 `thread` 문의 에러 (2026-12-24).** 사용자가 Java의 스레드 관련 에러를 고쳤다고 해서
+   propertee2-java `399210f`를 반영했다.
+   - **Java에서 바뀐 것은 fixture 하나다.** 199의 마지막 `multi`에 `limit 1`이 들어갔고 `src/main`은 0.61.0 그대로다. 우리도 같은
+     이유로 흔들렸다(25회 묶음 36개 가운데 3개 실패, 고친 뒤 0개). `JAVA_BASELINE`은 그대로 둔다.
+   - **propertee-js의 수정은 여기 해당하지 않는다.** 같은 날 propertee-js의 작업 트리에는 `thread` 문의 호출이 실패할 때 실행
+     전체가 멈추던 것 등을 Java처럼 고치는 변경이 있다. 이 런타임은 이미 Java와 같다(무작위 스크립트 240개, 호스트 함수
+     스크립트 여섯). 다만 그것을 지키는 테스트가 없어 `tests/multi_thread_call.rs`를 더했다.
+   - **설명.** 같은 시각의 TeeBox 커밋(`baf1f79`)이 우리 (t) 6과 같은 잘못을 고치면서 `READ_JSON_FILE`도 들었다. 우리 것도 "스크립트를
+     중단하지 않음"이라고만 해서 고쳤고, 쓰는 함수 셋의 `encoding`도 문자열이 아니면 런타임 에러라고 적었다.
+   - **가져오지 않은 것.** propertee2-java에는 인자 개수를 검사하는 스펙 v0.47.0 작업이 stash로 남아 있다("set aside, back to
+     v0.46.0"). 사용자가 치워 둔 것이라 반영하지 않았다.

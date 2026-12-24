@@ -67,7 +67,7 @@ end
 function hiddenNotABoolean() do
     return LIST_DIR(::dir, {"hidden": "yes"})
 end
-multi result do
+multi result limit 1 do
     thread object: notAnObject()
     thread type: typeNotAString()
     thread hidden: hiddenNotABoolean()
