@@ -375,8 +375,10 @@ does; it reflects the state between snippets — while a poll-driven snippet run
 `set_global` made meanwhile is lost), a session's echo of a trailing expression (a top-level
 `return`'s is materialized), an `Outcome`'s `globals` and `return_value` (a clone of the `Outcome`
 shares them), a paused `DebugFrame`'s `locals()` and `globals()`, and the arguments of a builtin
-registered with `register_builtin` or `register_builtin_async`. A value given to `set_global` is
-stored as it is: the host keeps an alias. To keep a value apart, `deep_copy()` it
+registered with `register_builtin` or `register_builtin_async`. A loop goes over a copy of its
+collection (spec v0.48.0) and a thread's value is copied into the result of its block, so what a
+builtin does to such an argument changes the script's variable, not a loop that is going over it.
+A value given to `set_global` is stored as it is: the host keeps an alias. To keep a value apart, `deep_copy()` it
 (`Obj::deep_copy()` for a whole map such as `Session::globals()`). Lock a container (`ObjRef::lock()`,
 `ArrRef::lock()`, a `HandleGuard`) only briefly: never across an engine call and never while
 another container is locked (natively that deadlocks; on wasm32 the instance traps).

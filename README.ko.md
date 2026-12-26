@@ -3,8 +3,8 @@
 [English](README.md)
 
 `propertee-rust`는 [ProperTee](https://github.com/flatide/ProperTee) 스크립트 언어의 Rust 런타임이다.
-[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.62.0(HEAD `aa74fe7`)을 옮긴 것으로,
-언어 명세 **v0.47.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
+[`propertee2-java`](https://github.com/flatide/propertee2-java) Release 0.63.0(HEAD `348f7c7`)을 옮긴 것으로,
+언어 명세 **v0.48.0**을 구현한다(명세는 ProperTee 저장소의 [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md)이고, 이
 저장소는 그 사본을 두지 않는다).
 값(어떤 컨테이너를 공유하고 어디서 복사하는지까지), 에러 메시지, 에러 위치, 출력 포맷은 Java 런타임과
 byte 단위로 같고, 의도적으로 다른 몇 가지는
@@ -27,6 +27,14 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md)가 기준이다).
 
 ## 상태
+
+**0.13.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.63.0과 명세 v0.48.0을 따른다. **동작이 바뀐다:**
+루프는 시작할 때 뜬 컬렉션의 복사본을 돈다. 그래서 본문이 컬렉션에 한 일은, 아직 오지 않은 원소의 안을 고친 것까지도 루프
+변수에 보이지 않는다. 변수 자체는 그 자리에서 바뀌고 바뀐 채로 남는다. `multi` 결과에 담기는 스레드의 값도 저마다의
+복사본이다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-26에 0.63.0 jar와 비교했다: fixture 198/198(네이티브와 wasm32), CLI로
+스크립트 204개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오 313개, 기록 말뭉치 128개, 파서 참조, 테스트
+1,741개, 그리고 도는 것을 바꾸는 루프와 전역을 돌려주는 스레드로 된 무작위 프로그램 6,900개(세션의 스니펫 약
+136,000개)의 출력과 에러가 같다. 아래 목록은 0.13.0의 것이다.
 
 **0.13.0**(2026-12-24). propertee2-java Release 0.62.0(명세 v0.46.0에서 v0.47.0까지)을 따른 판이다: 모듈도 다른 모듈을
 몇 단계든 import할 수 있다. alias는 그 import를 쓴 소스의 것이고, 실행 하나에는 모듈·버전마다 인스턴스가 하나뿐이라
@@ -173,7 +181,7 @@ Claude가 macOS의 Chrome 154에서 브라우저 자동화로 확인했다(두 �
 
 | 경로 | 내용 |
 |---|---|
-| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 194개(`tests/fixtures/`) |
+| `crates/propertee-core/` | 런타임 라이브러리: `parser/`, `value/`, `builtin/`, `coop/`(실행기), `interp/`(인터프리터, `Engine`, 세션, 디버거), `host/`, `module/`, `task/`; `tests/`에 `conformance.rs`와 fixture 198개(`tests/fixtures/`) |
 | `crates/propertee-cli/` | `propertee2`: 스크립트 모드, REPL, 디버거 콘솔, DAP 서버, 언어 서버(`lsp/`), 파일 모듈 리졸버 |
 | `crates/propertee-wasm/` | wasm 엔진(C ABI, wasm-bindgen 없음). [`ABI.md`](crates/propertee-wasm/ABI.md)가 글루와의 계약 |
 | `web/` | `propertee.js`(글루), `playground/index.html`, `test/*.mjs`(Node 하네스) |
@@ -373,21 +381,16 @@ variable never affects any other variable"). Java 런타임의 실제 동작은 
 반환값, `OK`·`UNWRAP`처럼 인자를 돌려주는 빌트인)는 살아 있는 그 컨테이너를 넘기며, 깊은 복사는 복사 지점에서만
 한다:
 
-- 모든 저장: 변수·멤버·원소에 대입, 루프 변수와 매개변수, 프로퍼티 승격;
-- 스레드 인자(평가하는 대로 하나씩), 전역의 `multi` 스냅샷, monitor가 잡는 컬렉션;
+- 모든 저장: 변수·멤버·원소에 대입, 매개변수, 프로퍼티 승격;
+- 루프가 도는 컬렉션, 루프가 시작할 때(명세 v0.48.0);
+- 스레드 인자(평가하는 대로 하나씩), 전역의 `multi` 스냅샷, monitor가 잡는 컬렉션, 결과에 담기는 스레드의 값;
 - 모듈 경계를 넘는 반환과 외부 함수의 반환, 디버거 step의 반환값, 복사하는 빌트인(`PUSH`, `CONCAT`,
   `SLICE`, `VALUES`, `ENTRIES` 등);
-- 호스트 경계에서는 값을 materialize한다(`FILE_LINES` 배열은 통째로 읽는다);
-- 루프는 시작할 때 컬렉션 원소 목록의 얕은 복사를 돈다.
+- 호스트 경계에서는 값을 materialize한다(`FILE_LINES` 배열은 통째로 읽는다).
 
 복사 지점 사이에서는 한 컨테이너를 고친 것이 그것을 가진 모든 곳에 보인다:
 
 ```
-g = [{"a": 1}, {"a": 1}]
-loop e in g do
-    PRINT(e.a)          // 1, 그다음 99: 두 번째 원소를 제자리에서 고쳤다
-    g.2.a = 99
-end
 a = [1, 2]
 function m() do
     ::a.1 = 99
@@ -396,8 +399,8 @@ end
 PRINT(a, m())           // [ 99, 2 ] 0: 인자 a는 살아 있는 컨테이너다
 ```
 
-이 런타임은 jar와 똑같이 동작한다(별칭 스크립트 242개가 같다). 명세의 문장과 jar가 어긋나는 곳에서는 jar를
-따르고, 명세 수정안은 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (f)에 있다. 대입은 명세대로 여전히
+이 런타임은 jar와 똑같이 동작한다(`tests/alias/`의 별칭 스크립트는 jar의 출력을 기록한 것이다). 명세의 문장과 jar가
+어긋나는 곳에서는 jar를 따르고, 명세 수정안은 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (f)에 있다. 대입은 명세대로 여전히
 복사한다: `b = a` 뒤의 `b.1 = 5`는 `a`를 바꾸지 않는다. 임베더에게도 같은 규칙이다
 ([`docs/embedding.md`](docs/embedding.md)): `Value`를 clone하면 컨테이너를 공유하고, `Value::deep_copy()`가
 독립된 복사본을 만든다.
@@ -490,8 +493,8 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,733개, ignore 4개)
-cargo test -p propertee-core --test conformance                       # fixture 194개: 실시간·가상 시계, poll 예산 1-16
+cargo test --workspace                                                # 모든 crate (테스트 1,741개, ignore 4개)
+cargo test -p propertee-core --test conformance                       # fixture 198개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
 sh build-wasm.sh
@@ -515,7 +518,7 @@ tools/diff-run.sh crates/propertee-core/tests/fixtures                # jar와 �
 
 ## propertee2-java와의 차이
 
-fixture 194개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
+fixture 198개는 그대로 통과하고, 차이는 그 바깥에서만 드러난다. id가 붙은 전체 목록은
 [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이)에 있다. 요약:
 
 - **Java의 스택이 먼저 바닥나는 깊은 중첩.** 함수 호출은 두 런타임 모두 64단계까지만 중첩되고, 65번째 호출은

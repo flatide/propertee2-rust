@@ -84,6 +84,37 @@ fn a_later_multi_fails_only_when_its_snapshot_reaches_the_value_through_a_plain_
     s.eval("x.1.k = 0\nx.1.j = 0\n").expect("eval");
 }
 
+/// A loop copies its collection when it starts and a thread's value is copied into its result (spec
+/// v0.48.0, Java 0.63.0): a value that contains itself fails the loop before its first turn, and
+/// fails the thread, with an `onstop` block's value too. (The jar overflows its stack at the loop,
+/// reports `StackOverflowError` for the thread, and leaves the stopped thread `running`.) The copy of
+/// `x` itself is shallow, so a loop over it goes on, as on the jar.
+#[test]
+fn a_loop_and_a_thread_copy_what_they_give() {
+    let dir = Dir::new("loop");
+    let (mut s, out) = session(&dir);
+    s.eval("loop v in x do\n    PRINT(\"over x\", LEN(x))\nend\n").expect("a shallow copy");
+    assert_eq!(runtime_error(&mut s, "loop v in [1, x.1] do\n    PRINT(\"a turn\")\nend\n"), CONTAINS_ITSELF);
+    let own = "y = FILE_LINES(::path)\n    y.1 = {}\n    y.1.k = y\n";
+    let path = dir.0.join("two.txt").to_string_lossy().replace('\\', "\\\\");
+    s.eval(&format!(
+        "path = \"{path}\"\nfunction f() do\n    {own}    return y.1\nend\n\
+         function g(k) do\n    STOP_THREAD(k, \"enough\")\n    onstop do\n    {own}    return y.1\n    end\nend\n\
+         function h(k) do\n    STOP_THREAD(k, \"enough\")\nend\n\
+         multi q do\n    thread a: f()\n    thread b: g(\"b\")\n    thread c: h(\"c\")\nend\n\
+         loop k, e in q do\n    PRINT(k, e.status, e.value)\nend\n"
+    ))
+    .expect("eval");
+    assert_eq!(
+        out.lock().unwrap().as_str(),
+        format!(
+            "2 2\nover x 2\nover x 2\na error Runtime Error: {CONTAINS_ITSELF}\nb error Runtime Error: {CONTAINS_ITSELF}\nc stopped enough\n"
+        )
+    );
+    // break the cycles so the test does not leak them
+    s.eval("x.1.k = 0\nx.1.j = 0\ny.1.k = 0\ny.1.j = 0\n").expect("eval");
+}
+
 #[test]
 fn an_outcome_that_holds_a_value_inside_itself_can_be_logged() {
     let dir = Dir::new("outcome");

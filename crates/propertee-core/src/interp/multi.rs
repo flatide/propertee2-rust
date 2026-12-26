@@ -470,7 +470,7 @@ pub(crate) struct MultiRun {
     observations: Option<Vec<Arc<WorkerShellObservation>>>,
     admission: Mutex<Admission>,
     /// The multi-entry snapshots every worker and the monitor read (shared; the maps are never
-    /// written, but a worker may hand one of their containers back as its result).
+    /// written, and what a worker returns of them is copied into its entry).
     snapshot: Arc<Obj>,
     module_snapshots: ModuleGlobals,
     entry_source_id: Arc<str>,
@@ -713,9 +713,10 @@ impl MultiRun {
         // thread's function — `thread a: STOP_THREAD("a")` — ends stopped too, and what it
         // returned is dropped (a script function's end is one already: `call_user`)
         let r = r.and_then(|v| cx.coop.stop_point().map(|()| v).map_err(Flow::from));
+        // Java `Values.deepCopy(r)` (0.63.0): the entry's value is its own — what a thread returns
+        // may be the snapshot's (`return ::list`), a property or another entry's
+        let r = r.and_then(|v| v.into_copy().map_err(Flow::from));
         let end = match r {
-            // the returned value itself (Java `Result.ok(r)`): it may be shared with the
-            // snapshot, a built-in property or another entry
             Ok(v) => {
                 self.set_entry(&p.key, result::ok(v.clone()));
                 ThreadEnd::Done(v)
@@ -736,12 +737,14 @@ impl MultiRun {
             Err(Flow::Return(_)) => self.fail_entry(&p.key, failure_text("Return")),
             // another thread ended this one (spec v0.39.0): not an error, nothing reported; the
             // value is what its `onstop` block returned (`call_user` ran it), else the stop's
-            // message (spec v0.40.0)
-            Err(Flow::ThreadStop(_)) => {
-                let value = self.stopped_value(i);
-                self.set_entry(&p.key, result::stopped(value.clone()));
-                ThreadEnd::Stopped(value)
-            }
+            // message (spec v0.40.0) — a copy too
+            Err(Flow::ThreadStop(_)) => match self.stopped_value(i).into_copy() {
+                Ok(value) => {
+                    self.set_entry(&p.key, result::stopped(value.clone()));
+                    ThreadEnd::Stopped(value)
+                }
+                Err(e) => self.fail_entry(&p.key, e.positioned()),
+            },
         };
         self.end_slot(i);
         self.observe_end(i, &end);

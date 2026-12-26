@@ -14,16 +14,15 @@
 //! shared, mutable handles, and cloning a `Value` aliases its container. Every read — a variable,
 //! `::x`, a member or element, a function's return, a builtin that hands an argument back
 //! (`OK`, `ERR`, `ENV`'s default, `UNWRAP`) — yields the live container, so a write made through
-//! one alias shows through all of them, and an operand, a loop's element list or a `multi` result
-//! entry sees what happens to the container after it was read. Copies happen exactly where Java
-//! makes them: [`Value::deep_copy`] (Java `Values.deepCopy`) at every store — assignment, member
-//! and element writes, loop and parameter binding, the promotion of a property — and at thread
-//! arguments, `multi` snapshots, monitor captures, cross-module and external returns, debugger
-//! step returns and the copying builtins (`PUSH`, `SLICE`, …); [`Value::materialize`] (Java
-//! `Values.materialize`) at host boundaries; a shallow copy of the element list where Java takes
-//! one (a loop's collection). A store copies with [`Value::into_copy`], which reuses the parts of
-//! the value no one else holds (a fresh literal, a function's result): nobody can tell them from
-//! a copy.
+//! one alias shows through all of them, and an operand sees what happens to the container after it
+//! was read. Copies happen exactly where Java makes them: [`Value::deep_copy`] (Java
+//! `Values.deepCopy`) at every store — assignment, member and element writes, parameter binding,
+//! the promotion of a property — and of the collection a loop goes over, when it starts (spec
+//! v0.48.0), of a thread's value in a `multi` result, of thread arguments, `multi` snapshots,
+//! monitor captures, cross-module and external returns, debugger step returns and in the copying
+//! builtins (`PUSH`, `SLICE`, …); [`Value::materialize`] (Java `Values.materialize`) at host
+//! boundaries. A store copies with [`Value::into_copy`], which reuses the parts of the value no
+//! one else holds (a fresh literal, a function's result): nobody can tell them from a copy.
 //!
 //! **For a host**, the same rules hold:
 //! - Cloning a `Value` aliases its containers ([`Value::same`] tells whether two values are one
@@ -392,6 +391,15 @@ impl Handle<Obj> {
     pub fn snapshot(&self) -> Obj {
         self.lock().clone()
     }
+
+    /// [`Handle::entries`] of an object the caller gives up: moved out of it when no other handle
+    /// reaches it.
+    pub(crate) fn take_entries(&mut self) -> Vec<(Str, Value)> {
+        match self.unique_mut() {
+            Some(o) => std::mem::take(o).entries,
+            None => self.entries(),
+        }
+    }
 }
 
 impl Handle<Arr> {
@@ -413,6 +421,15 @@ impl Handle<Arr> {
     /// The elements (aliases; a `FILE_LINES` array is loaded first) — Java `new ArrayList<>(list)`.
     pub fn to_vec(&self) -> Result<Vec<Value>, TeeError> {
         Ok(self.lock().load()?.clone())
+    }
+
+    /// [`Handle::to_vec`] of an array the caller gives up: the elements are moved out of it when no
+    /// other handle reaches it.
+    pub(crate) fn take_elements(&mut self) -> Result<Vec<Value>, TeeError> {
+        match self.unique_mut() {
+            Some(a) => Ok(std::mem::take(a.load()?)),
+            None => self.to_vec(),
+        }
     }
 
     /// Java `set(i, v)` on the live array (0-based; a `FILE_LINES` array is loaded first): the

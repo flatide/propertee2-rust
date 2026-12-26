@@ -1,9 +1,10 @@
 //! Aliasing parity with the reference jar: values follow Java's reference semantics — a read
-//! yields the live container, a store copies (`Values.deepCopy`), a loop iterates a shallow copy
-//! of its collection's element list (see `propertee_core::value`). One test per aliasing form.
+//! yields the live container, a store copies (`Values.deepCopy`), a loop goes over a copy of its
+//! collection (spec v0.48.0; see `propertee_core::value`). One test per aliasing form.
 //!
-//! Every script in `tests/alias/` was run through the propertee2 jar (0.47.0, 3 identical runs);
-//! its `.expected` file is the jar's stdout (stderr was empty; the exit code is 1 where the script
+//! Every script in `tests/alias/` was run through the propertee2 jar (0.47.0, 3 identical runs, and
+//! again with 0.63.0, whose loops and `multi` results copy: 24 changed, two were added); its
+//! `.expected` file is the jar's stdout (stderr was empty; the exit code is 1 where the script
 //! ends in a runtime error). A `.props` file holds the `-p` JSON, an `.args` file the arguments
 //! after the script (`_ARGS`, one per line). Imports
 //! resolve to `tests/alias/<module>.tee`; a `FILE_LINES` script reads the file named by the
@@ -68,12 +69,12 @@ fn check(names: &[&str]) {
 // ---- loops ------------------------------------------------------------------------------------
 
 #[test]
-fn loops_over_arrays_see_in_place_writes_to_later_elements() {
+fn loops_over_arrays_do_not_see_writes_to_later_elements() {
     check(&["a1", "lp_arr_value_top", "lp_arr_kv_top", "lp_forward_propagation"]);
 }
 
 #[test]
-fn loops_over_objects_see_in_place_writes_to_later_values() {
+fn loops_over_objects_do_not_see_writes_to_later_values() {
     check(&["a2", "lp_obj_value_top", "lp_obj_kv_top", "lp_literal_live_var", "lp_ok_value_live"]);
 }
 
@@ -94,8 +95,7 @@ fn a_callee_mutates_the_iterated_collection_through_a_global() {
 
 #[test]
 fn an_element_replaced_mutated_or_appended_during_the_loop() {
-    // replaced: the loop keeps the old element; mutated in place: it sees the change; a key
-    // added to the object: not iterated (the element list was copied at the start)
+    // the loop has the elements of its start, whatever the body does to the collection
     check(&["a5", "lp_replace_vs_mutate", "lp_append_obj_not_seen"]);
 }
 
@@ -156,14 +156,14 @@ fn a_returned_global_is_live_as_an_operand_and_a_loop_source() {
 // ---- multi ------------------------------------------------------------------------------------
 
 #[test]
-fn multi_result_entries_alias_each_other_and_the_snapshot() {
+fn multi_result_entries_are_copies_of_their_own() {
     check(&["mt_entries_alias", "mt_snapshot_nested_alias", "mt_result_collection_put", "mt_entry_copy_assign"]);
 }
 
 #[test]
-fn a_worker_can_return_a_property_itself() {
-    // Java: the entry is `builtinProps`' own object, so writing it changes `cfg` for the rest of
-    // the run (`_PROPS` holds its own copy); `_ARGS` likewise
+fn a_property_a_worker_returns_is_a_copy() {
+    // writing the entry changes neither `cfg` nor `_ARGS` (until Java 0.63.0 it was the property's
+    // own object)
     check(&["mt_props_cfg", "mt_args_alias"]);
 }
 
@@ -253,8 +253,12 @@ fn file_lines_copies_share_the_recipe_and_loaded_copies_are_shallow() {
         "fl_loaded_param_shallow_prop",
         "fl_loop_unread_streams_prop",
         "fl_loop_loaded_list_prop",
+        // the loop's copy of a loaded array is shallow too: an object the script put into it is the
+        // loop variable's as well (Java `LazyLines.copy()`; until 0.63.0 the variable got a copy)
+        "fl_loop_loaded_objects_prop",
         "fl_eq_identity_prop",
         "fl_multi_snapshot_prop",
+        "fl_multi_loaded_objects_prop",
     ]);
 }
 
@@ -312,14 +316,14 @@ fn externals_get_copies_and_their_returns_are_copied() {
 }
 
 /// Java `Interpreter(props)`: the run's properties are copies of the host's map, which a script
-/// can never change — not even through a property it got back from a `multi` worker.
+/// can never change. A property that a `multi` worker returns is a copy as well (Java 0.63.0).
 #[test]
 fn host_properties_are_copied_into_the_run() {
     let cfg = Value::object(Obj::from_iter([("a", Value::Int(1))]));
     let props = Obj::from_iter([("cfg", cfg.clone())]);
     let e = Engine::new();
     let src = "function f() do\n    return ::cfg\nend\nmulti r do\n    thread a: f()\nend\nr.a.value.a = 99\nPRINT(cfg)\n";
-    assert_eq!(e.run(src, &props).unwrap(), "{ \"a\": 99 }\n");
+    assert_eq!(e.run(src, &props).unwrap(), "{ \"a\": 1 }\n");
     assert_eq!(propertee_core::value::format::display(&cfg).unwrap(), "{ \"a\": 1 }");
     assert_eq!(e.run("PRINT(cfg, _PROPS)\n", &props).unwrap(), "{ \"a\": 1 } { \"cfg\": { \"a\": 1 } }\n");
 }

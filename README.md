@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.62.0 (HEAD `aa74fe7`), implementing the language specification **v0.47.0** (the
+Release 0.63.0 (HEAD `348f7c7`), implementing the language specification **v0.48.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -29,6 +29,17 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 (Korean; the code and [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) supersede it).
 
 ## Status
+
+**Since 0.13.0 (unreleased, on `main`):** this tree follows propertee2-java Release 0.63.0 and
+specification v0.48.0. **Behavior change:** a loop goes over a copy of its collection, taken when it
+starts, so nothing its body does to the collection — not even inside an element still to come —
+shows in the loop variable; the variable itself is changed at once and keeps the change. A thread's
+value in the result of a `multi` block is a copy of its own as well ([`CHANGELOG.md`](CHANGELOG.md)).
+Checked on 2026-12-26 against the 0.63.0 jar: 198/198 fixtures natively and on wasm32, all 204
+scripts through the CLI, the 313 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios,
+the 128 recorded corpora, the parser references, 1,741 tests, and 6,900 random programs whose
+loops change what they go over and whose threads return globals, about 136,000 snippets in sessions:
+the same output and errors. The list below is 0.13.0's.
 
 Version **0.13.0** (2026-12-24) follows propertee2-java Release 0.62.0 (specification v0.46.0 to
 v0.47.0), in which a module can import other modules, to any depth. Each source has its own
@@ -231,7 +242,7 @@ another — all checked by the Node page harness. See
 
 | Path | Contents |
 |---|---|
-| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 194 fixtures in `tests/fixtures/` |
+| `crates/propertee-core/` | the runtime library: `parser/`, `value/`, `builtin/`, `coop/` (executor), `interp/` (interpreter, `Engine`, sessions, debugger), `host/`, `module/`, `task/`; `tests/` with `conformance.rs` and the 198 fixtures in `tests/fixtures/` |
 | `crates/propertee-cli/` | `propertee2`: script mode, REPL, debugger console, DAP server, language server (`lsp/`), file module resolver |
 | `crates/propertee-wasm/` | the wasm engine (C ABI, no wasm-bindgen); [`ABI.md`](crates/propertee-wasm/ABI.md) is the contract with the glue |
 | `web/` | `propertee.js` (the glue), `playground/index.html`, `test/*.mjs` (Node harnesses) |
@@ -466,23 +477,18 @@ an object or an array is a container with identity, a read (a variable, `::x`, a
 a function's return value, a builtin that hands its argument back, such as `OK` or `UNWRAP`)
 yields that live container, and a deep copy is made only at the copy points:
 
-- every store: an assignment to a variable, a member or an element, loop variables and
-  parameters, the promotion of a property;
+- every store: an assignment to a variable, a member or an element, parameters, the promotion of a
+  property;
+- the collection a loop goes over, when the loop starts (spec v0.48.0);
 - thread arguments (each copied as it is evaluated), the `multi` snapshot of the globals, a
-  monitor's captured collection;
+  monitor's captured collection, a thread's value in the result;
 - returns across a module boundary and from external functions, a debugger step's returns, and
   the builtins that copy (`PUSH`, `CONCAT`, `SLICE`, `VALUES`, `ENTRIES`, …);
-- at a host boundary the value is materialized (a `FILE_LINES` array is read in full);
-- a loop iterates a shallow copy of its collection's element list, taken when it starts.
+- at a host boundary the value is materialized (a `FILE_LINES` array is read in full).
 
 Between the copy points a change made to a container shows through everything that holds it:
 
 ```
-g = [{"a": 1}, {"a": 1}]
-loop e in g do
-    PRINT(e.a)          // 1, then 99: the second element was changed in place
-    g.2.a = 99
-end
 a = [1, 2]
 function m() do
     ::a.1 = 99
@@ -491,9 +497,9 @@ end
 PRINT(a, m())           // [ 99, 2 ] 0: the argument a is the live container
 ```
 
-This runtime does exactly what the jar does (a 242-script aliasing corpus is identical): where
-the specification's sentence and the jar disagree, it follows the jar. The proposed wording for
-the specification is in [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (f). An assignment
+This runtime does exactly what the jar does (the aliasing scripts of `tests/alias/` are recorded
+from it): where the specification's sentence and the jar disagree, it follows the jar. The
+proposed wording for the specification is in [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md) (f). An assignment
 still copies, as the specification says: after `b = a`, `b.1 = 5` leaves `a` unchanged. An
 embedder sees the same rules ([`docs/embedding.md`](docs/embedding.md)): cloning a `Value` aliases
 its containers, and `Value::deep_copy()` makes an independent copy.
@@ -594,8 +600,8 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,733 tests, 4 ignored)
-cargo test -p propertee-core --test conformance                       # the 194 fixtures: real and virtual clock, poll budgets 1-16
+cargo test --workspace                                                # every crate (1,741 tests, 4 ignored)
+cargo test -p propertee-core --test conformance                       # the 198 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
 sh build-wasm.sh
@@ -622,7 +628,7 @@ do not point it at scripts with side effects.
 
 ## Differences from propertee2-java
 
-All 194 fixtures pass unchanged; the differences show outside them. The full list, with stable
+All 198 fixtures pass unchanged; the differences show outside them. The full list, with stable
 ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) (Korean). In brief:
 
 - **Deep nesting where Java's stack runs out.** Function calls nest at most 64 deep in both

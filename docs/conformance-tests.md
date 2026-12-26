@@ -5,7 +5,7 @@ fixture 목록과 스펙 배치별 설명은 Java 문서와 같고, 하네스·�
 wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타임과 의도적으로 다르게 동작하는 지점의
 목록이다.
 
-기준은 Java `conformance/Fixtures.java`와 같은 **194쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
+기준은 Java `conformance/Fixtures.java`와 같은 **198쌍** `.tee/.expected`다(31·79·104·155·156·170은 결번).
 파일은 `../propertee2-java/propertee-core/src/test/resources/tests`에서 그대로 복사해
 `crates/propertee-core/tests/fixtures/`에 두었고, `import` fixture가 쓰는 모듈 소스
 `util/file.1.tee`·`util/file.2.tee`와 `shop/`의 넷도 함께 있다. `.expected`는 절대 고치지 않는다.
@@ -19,18 +19,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
 
 - **네이티브.** fixture 목록은 Java처럼 **하드코딩**한다(자동 발견이 아니다 — `all_fixtures_listed`가
   디렉터리와 목록이 어긋나면 실패한다). fixture마다 `#[test]` 하나(`f066_sort` 식 이름, 실시간 시계)가
-  있고, `all_fixtures_virtual_clock`이 194개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
-  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 194개 전부를 poll 방식
+  있고, `all_fixtures_virtual_clock`이 198개 전부를 `VirtualClock`으로 한 번 더 돌리며(SLEEP·monitor가
+  wall time 없이 결정적으로 돈다), `all_fixtures_sliced_by_every_poll_budget`이 198개 전부를 poll 방식
   (`Engine::start`)으로 poll 예산 1–16에서 가상 시계로 돌려 예산이 출력을 바꾸지 않는지 보고,
   `check_agrees_with_the_run_on_every_fixture`(Java 0.54.0)가 `Engine::check`가 거부하는 fixture는 실행도 같은
-  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 198개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
+  에러 한 줄로 거부됨을 본다 — 목록 검사 `all_fixtures_listed`까지 모두 202개 테스트다. 출력은 Java `Engine.run(source, props, platform)`과 같은
   버퍼 모드(`Engine::run`: 두 sink를 순서대로 합치고, 런타임 에러는 `Runtime error: <positioned>\n` 한 줄,
   `onerror` 핸들러가 이어지는 에러는 핸들러보다 먼저 같은 버퍼에 그 줄)이다.
   `PROPERTEE_CONFORMANCE_REPEAT=N`이면 run마다 N번 반복해 결정론을 확인한다. 한 fixture만:
   `cargo test -p propertee-core --test conformance f066_sort`. `regex` 기능 없이 빌드하면
   (`--no-default-features`) 그 기능이 필요한 다섯 개(`81_string_matching`, `141`–`144`)는 건너뛴다
   (`REGEX_FIXTURES`).
-- **wasm.** 같은 194개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
+- **wasm.** 같은 198개와 같은 `.expected`를 `web/propertee.js` 글루와 `propertee.wasm`으로 Node에서
   돌린다. `--repeat N`, `--clock real|virtual|both`, `--only 01_variables_types,66_sort`,
   `--wasm <파일>`(기본 `dist/wasm/propertee.wasm`), `--smoke`(ABI·글루·플레이그라운드·엔진 검사만).
   `cargo test -p propertee-wasm`은 `node`와 `dist/wasm/propertee.wasm`이 있으면 이 하네스를
@@ -42,7 +42,18 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-24, 0.13.0 — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–28):
+현재 결과(2026-12-26, 0.13.0 뒤의 `main` — 스펙 v0.48.0, Java 0.63.0을 따름; jar 0.63.0; load average 약 4–14):
+
+- 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance -- --test-threads=1`이
+  202/202 통과(60 s).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`으로 두 시계에서 검사
+  396/396(1,980 run, 실시간 47 s와 가상 시계 2 s), `--smoke` 모두 통과.
+- CLI: `tools/diff-run.sh`가 jar 0.63.0과 release `propertee2`로 `.tee` 204개 모두 `SAME`. CLI·REPL·디버거·`--check`·
+  `--show-result`·DAP 테스트 313개가 jar에 대고도 통과하고(jar의 사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11),
+  기록 말뭉치 128개와 파서 참조가 jar와 같다. 테스트 1,741개(doctest 25개는 debug에서, 나머지는 debug·release).
+- 루프와 스레드의 값: 무작위 프로그램 6,900개가 jar와 같다([아래](#spec-v0480-루프는-컬렉션의-복사본을-돈다-201-204-그리고-66-갱신)).
+
+0.13.0 때의 결과(2026-12-24, 0.13.0 — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–28):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance -- --test-threads=1`이
   198/198 통과(67 s; 버전 번호를 올리기 전의, 같은 코드).
@@ -955,6 +966,42 @@ alias — 의 스니펫 12,291개를, 그 사이에 모듈의 내용을 바꾸�
 다시 묶지 않음, 바꾼 모듈까지 남김 등 — 는 모두 이 비교에 걸린다). 파서 참조는 200과 `shop/`의 덤프 다섯이 새로 생기고
 `adversarial`만 표본으로 쓰는 fixture를 따라 바뀌었다.
 
+## spec v0.48.0 루프는 컬렉션의 복사본을 돈다 (201-204, 그리고 66 갱신)
+
+ProperTee `b347aea`·`aa68980`(v0.48.0)과 propertee2-java Release 0.63.0(`588c153`), 그리고 fixture 66에 줄을 더한
+`348f7c7`의 묶음이다. 문법은 바뀌지 않았다. **동작이 바뀐다:** 루프는 시작할 때 뜬 깊은 복사본을 돈다. 전에는 바깥 배열이나
+객체만 복사해서, 본문이 뒤 원소의 안을 고친 것(`a.2.x = 9`)은 루프 변수에 보이고 원소를 통째로 바꾼 것(`a.3 = 9`)은 보이지
+않았다. 이제 둘 다 보이지 않는다. 변수는 그 자리에서 바뀌고 루프가 끝난 뒤에도 바뀐 채이며, 지금의 원소는 키로
+읽는다(`a.$i`). 스펙은 문자열의 정렬 순서도 처음으로 적었다: 문자 코드 순서이고, 이 런타임은 전부터 그랬다.
+
+Java 0.63.0은 스펙 변경 없이 하나를 더 고쳤다: 스레드의 값은 결과에 복사되어 담긴다. 전에는 같은 전역을 돌려준 두 스레드가
+값 하나를 함께 가져서, `r.a.value.1 = 99` 뒤에 `r.b.value`도 바뀌었다.
+
+| fixture | 검증 내용 |
+|---|---|
+| `201_thread_values` | 같은 전역을 돌려준 스레드마다 값이 따로임(`onstop`이 돌려준 멈춘 스레드의 값, genuine Result, 중첩된 블록까지); 결과 변수가 없는 블록은 앞 블록의 결과를 건드리지 않음 |
+| `202_thread_turns` | 스레드의 차례가 끝나는 곳: `if`·루프·호출한 함수 안의 문장마다, 그리고 그것을 담은 문장 뒤; 반복 하나는 그 자체로 차례가 아님; `limit`에서 기다리던 스레드의 자리; 멈춤 지점과 `onstop`; monitor가 함께 멈춘 스레드들이 끝나는 순서 |
+| `203_loop_over_changed_collection` | 루프 중에 원소를 대입하거나 컬렉션을 통째로 바꿔도 루프는 시작할 때의 원소를 돎(배열·객체·멤버, 함수가 바꾼 전역, 같은 배열을 도는 안쪽 루프); 내장 함수가 준 배열은 원소의 복사본을 가짐 |
+| `204_loop_goes_over_a_copy` | 뒤 원소의 안을 고친 것도 루프에 보이지 않음(깊이와 상관없이, 리터럴 안의 변수, 함수가 고친 전역, 바깥 루프의 변수가 가진 배열, 스레드 안); 키로 원소를 하나씩 고치기; 배열에 더해도 루프가 길어지지 않음 |
+| `66_sort` | 문자열은 문자 코드 순서(숫자 글자, 대문자, 소문자, 악센트, 한글), `SORT_BY`도 같음; 대소문자를 가리지 않는 정렬은 `LOWERCASE` 키로 |
+
+`202`·`203`·`66`은 고치기 전의 Rust도 통과했다. `201`과 `204`가 새 동작이다.
+
+Rust 쪽: 루프(`interp/exec.rs`의 `collection_loop`)는 컬렉션을 `Value::into_copy`로 복사하고 — 루프만 가진 값(리터럴, 함수의 결과)은 그
+자체가 복사본이라 더 복사하지 않는다 — 원소를 하나씩 꺼내 루프 변수에 넣는다. 그래서 지나간 원소와 본문이 그 변수에 넣은 것은
+다음 반복에서 놓인다. 아직 읽지 않은 `FILE_LINES` 배열은 전처럼 흘려 읽는다. 스레드의 값(`interp/multi.rs`)은 결과에 넣기
+직전에 복사하고, `onstop`이 돌려준 값도 같다. 읽어 들인 `FILE_LINES` 배열의 복사는 Java처럼 얕으므로, 스크립트가 그 배열에 넣은
+객체는 루프 변수와 배열이 함께 가진다(`fl_loop_loaded_objects_prop`; 0.62.0까지는 루프 변수가 복사본이었다).
+
+검사: 별칭 말뭉치 `tests/alias/`를 0.63.0 jar로 다시 돌려 기대값 23개가 바뀌었다(모두 루프이거나 `multi` 결과). 처음부터 인자
+없이 기록되어 에러만 보던 `mt_args_alias`에 인자를 주어 다시 기록했고, 읽어 들인 `FILE_LINES` 배열의 스크립트 둘을 더했다.
+`tests/interp_loops.rs`는 Java `LoopMemoryTest`(지나간 원소를 붙들지 않음)와 호스트의 내장 함수가 루프 중에 컬렉션을 바꾸는
+경우를, `tests/value_cycles.rs`의 새 테스트는 자기 자신을 담은 값을 도는 루프와 돌려주는 스레드를 본다(R-VAL-10). jar와의
+차등 실행(2026-12-26): 루프 본문이 컬렉션을 바꾸고 스레드가 전역을 돌려주는 무작위 프로그램 6,900개(스니펫 약 136,000개, 그 가운데 에러가
+23,000개 넘음)를 조각마다 세션으로 돌려 출력과 에러가 모두 같았다(0.13.0 엔진은 300개 중 117개가 다르다). 이모지·한글·결합 문자를 섞은 무작위 문자열 배열
+1,500개의 `SORT`·`SORT_DESC`·`SORT_BY`·`SORT_BY_DESC`도 같다. 파서 참조는 새 fixture 넷과 `66_sort`의 덤프, 그리고 fixture를
+표본으로 쓰는 `adversarial`만 바뀌었다.
+
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
 ### 코어 언어 (순서 안정)
@@ -1010,10 +1057,11 @@ async 직전 선행 부작용 1회)은 Rust에서도 fixture가 아니라 테스
 
 jar의 출력을 기대값으로 저장해 둔 말뭉치 테스트(스크립트마다 jar를 3번 돌려 같은 출력만 담았다; 0.2.0에서
 모두 0.47.0 jar로 다시 만들었고, 0.3.0에서 `tests/alias/`·`tests/strings/`·`tests/numbers/`의 스크립트 126개를
-0.50.0 jar로 다시 돌려 저장된 출력과 byte 단위로 같음을 확인했다(2026-11-29)):
+0.50.0 jar로 다시 돌려 저장된 출력과 byte 단위로 같음을 확인했다(2026-11-29). 0.63.0에서 루프와 `multi` 결과가
+복사로 바뀌어 `tests/alias/`의 24개를 그 jar로 다시 기록했다(2026-12-26)):
 
-- `tests/alias_parity.rs`와 `tests/alias/`(스크립트 109개와 import 모듈 3개): 값의 별칭 — 읽기는 살아 있는
-  컨테이너를 넘기고, 저장은 복사하고(`Values.deepCopy`), 루프는 컬렉션 원소 목록의 얕은 복사를 돈다. 별칭
+- `tests/alias_parity.rs`와 `tests/alias/`(스크립트 111개와 import 모듈 3개): 값의 별칭 — 읽기는 살아 있는
+  컨테이너를 넘기고, 저장은 복사하고(`Values.deepCopy`), 루프는 컬렉션의 복사본을 돈다(스펙 v0.48.0). 별칭
   형태마다 테스트 하나, 모두 34개. 0.1.0 개발 중에는 이것을 포함한 별칭 스크립트 242개를 네이티브와 wasm
   빌드로 jar와 비교해 모두 같았다.
 - `tests/strings_parity.rs`와 `tests/strings/`: 문자열 길이·위치(`LEN`, `s.$i`, `SUBSTRING`, 연결)와 대소문자
@@ -1311,8 +1359,10 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   실패시키고, Rust의 워커는 이 에러로 끝난다(R-GEN-1). 훑지 않는 연산(동일성 비교, `LEN`, 얕은 복사인
   `FILE_LINES` 배열 복사)은 Java와 같다. 이후의 `multi`는 스냅샷(전역
   변수마다 깊은 복사)이 일반 컨테이너를 거쳐 그 값에 닿을 때만 같은 에러다: 전역 변수가 `y = x`나
-  `z = [x]`(`x`의 복사본은 `x.1`을 담은 일반 배열이다)이거나 `::x.1`을 돌려준 스레드 결과를 담을 때, 호스트가
-  그런 값을 전역 변수로 둘 때. 읽어 들인 `FILE_LINES` 배열(`x` 자신)을 거쳐서만 닿으면 그 배열의 복사가 얕아
+  `z = [x]`(`x`의 복사본은 `x.1`을 담은 일반 배열이다)일 때, 호스트가
+  그런 값을 전역 변수로 둘 때. 루프는 시작할 때, 스레드는 값을 돌려줄 때 그 값을 복사하므로(스펙 v0.48.0, Java 0.63.0)
+  `loop v in [1, x.1]`은 첫 반복 전에 이 에러이고, `::x.1`을 돌려준 스레드는 이 에러로 끝난다(jar는 루프에서 스택이
+  넘치고, 스레드는 `StackOverflowError`로 실패하며, `onstop`이 그런 값을 돌려준 스레드의 항목은 `running`인 채로 남는다). 읽어 들인 `FILE_LINES` 배열(`x` 자신)을 거쳐서만 닿으면 그 배열의 복사가 얕아
   `multi`는 Java처럼 돈다(jar는 앞의 경우에 스택이 넘치고 뒤의 경우에 돈다 — 2026-11-17에도 jar로 확인). 그런
   값은 해제되지 않는다(참조 계수). 자기 자신을 담은 호스트 프로퍼티와 디버거 step 반환값은 복사하지 않고
   공유한다. Rust의

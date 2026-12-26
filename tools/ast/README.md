@@ -82,6 +82,12 @@ strings and comments before an error), `exh3` / `exh4` (every sequence of up to 
 token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construct just within
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
 
+With the Release 0.63.0 jar (2026-12-26; spec v0.48.0, a loop goes over a copy of its collection, no grammar change)
+all four stored bundles and every fixture reference were regenerated again: of the 200 scripts before it only `66_sort`
+changed (its script is longer), `201_thread_values`, `202_thread_turns`, `203_loop_over_changed_collection` and
+`204_loop_goes_over_a_copy` were added, the `tricky`, `charfuzz` and `programs` bundles came out byte for byte the same,
+and the `adversarial` sample changed with the fixtures it samples.
+
 With the Release 0.62.0 jar (2026-12-24; spec v0.47.0, a module can import other modules, no grammar change; first
 made with a jar of the working tree before it, whose classes are the same) all four stored bundles and every fixture reference were regenerated
 again: the references of the 195 scripts before it and the `tricky`, `charfuzz` and `programs` bundles came out byte

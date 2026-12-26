@@ -122,6 +122,11 @@ const FIXTURES: &[&str] = &[
     "199_list_dir_options",
     // spec v0.47.0: an imported module imports other modules (host-resolved shop/*.tee)
     "200_nested_imports",
+    // What every runtime must agree on though no spec version changed it (Java 0.63.0): a thread's
+    // value in the result is its own, where a thread's turn ends, and what a loop goes over
+    "201_thread_values", "202_thread_turns", "203_loop_over_changed_collection",
+    // spec v0.48.0: a loop goes over a deep copy taken when it starts
+    "204_loop_goes_over_a_copy",
 ];
 
 /// Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property.
@@ -508,11 +513,14 @@ fixture_tests! {
     f196_list_dir_patterns => "196_list_dir_patterns", f197_file_encodings => "197_file_encodings",
     f198_progress => "198_progress", f199_list_dir_options => "199_list_dir_options",
     f200_nested_imports => "200_nested_imports",
+    f201_thread_values => "201_thread_values", f202_thread_turns => "202_thread_turns",
+    f203_loop_over_changed_collection => "203_loop_over_changed_collection",
+    f204_loop_goes_over_a_copy => "204_loop_goes_over_a_copy",
 }
 
 #[test]
 fn all_fixtures_listed() {
-    assert_eq!(FIXTURES.len(), 194);
+    assert_eq!(FIXTURES.len(), 198);
     let mut on_disk: Vec<String> = std::fs::read_dir(fixtures_dir())
         .expect("fixtures dir")
         .filter_map(|e| e.ok())

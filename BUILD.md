@@ -150,14 +150,15 @@ error`로 실행되지 않는다).
   인자는 아무것도 빌드하지 않고 `build-wasm.sh: usage: sh build-wasm.sh [--probe]`와 종료 코드 1로
   끝난다(`build-linux.sh`도 `--musl-only` 밖의 인자에 그렇다).
 
-크기(Rust 1.97.1, wasm-opt 없음, 경로 리매핑 후라 어느 체크아웃에서나 같다). 2026-12-24에 0.13.0의
-`dist/wasm`(sha256 `57dc3d45…`)을 잰 값이다(버전 문자열이 바뀌면 몇 바이트 달라진다). gzip 열은 `build-wasm.sh`가 찍는
+크기(Rust 1.97.1, wasm-opt 없음, 경로 리매핑 후라 어느 체크아웃에서나 같다). 2026-12-26에 스펙 v0.48.0을
+옮긴 `dist/wasm`(버전은 0.13.0, sha256 `74458dc4…`)을 잰 값이다(버전 문자열이 바뀌면 몇 바이트 달라진다). gzip 열은 `build-wasm.sh`가 찍는
 값이다(`gzip -9 -c dist/wasm/propertee.wasm`: gzip이 헤더에 파일 이름을 넣으므로 다른 이름으로 재면 몇 바이트
 다르고, `gzip -n`이면 15 B 작다):
 
 | 빌드 | raw | gzip -9 |
 |---|---|---|
-| 기본(이름 섹션 제거) | 1,998,622 B | 696,144 B |
+| 기본(이름 섹션 제거) | 1,999,677 B | 696,354 B |
+| 참고: 0.13.0(2026-12-24, sha256 `57dc3d45…`; 그 뒤로 루프와 스레드의 값이 복사로 바뀌었다) | 1,998,622 B | 696,144 B |
 | 참고: 0.12.0(2026-12-22, sha256 `810df189…`; 0.13.0은 모듈의 import가 더해졌다) | 1,980,631 B | 692,227 B |
 | 참고: 0.11.1(2026-12-19, sha256 `c7d4e68b…`; 0.12.0은 목록 함수의 옵션이 더해졌다) | 1,976,499 B | 689,869 B |
 | 참고: 0.11.0(2026-12-18, sha256 `ba6fce1a…`; 0.11.1은 버전 문자열만 다르다) | 1,976,499 B | 689,866 B |
@@ -343,7 +344,7 @@ Part C는 10,000단계 값으로 돌았다).
 
 ```sh
 node web/test/wasm-conformance.mjs --smoke           # ABI·글루·validate·핸들 수명·플레이그라운드 연동, 인터프리터가 있으면 엔진 검사(engine-checks.mjs)까지
-node web/test/wasm-conformance.mjs --repeat 5 --clock both   # 194 fixture × 5회, 실시간·가상 시계
+node web/test/wasm-conformance.mjs --repeat 5 --clock both   # 198 fixture × 5회, 실시간·가상 시계
 node web/test/playground-samples.mjs                 # 플레이그라운드 샘플 26개 vs 참조(jar) 출력 (--clock virtual도)
 node web/test/playground-page.mjs                    # 엔진을 찾는 순서(저장소·배포 배치에서 실패하는 요청 없음), 페이지 스크립트의 Run/Debug/Step/Stop 연동, 결과·변수 패널의 키 순서(jar 비교), multi에서 Stop 한 번, 세션 뒤 변수 패널 비움, 읽지 않은 FILE_LINES 배열의 표시, SHELL 모의의 키 순서, 키워드 강조(onerror·onstop·otherwise 포함, on은 이름)와 키워드 바, 1부터 세는 위치, 핸들러가 이어 돈 실패를 한 번만 보이기, 가상 저장소의 모듈이 import하는 모듈
 node web/test/engine-checks.mjs                      # 호출 깊이 한계·스택 예산(모든 재귀 모양, 500 KB 스택의 SMALL_STACK_BUDGET)·깊은 값·poll 예산과 Stop·디버거 스텝·fetch 어댑터·호스트를 거친 키 순서(jar 비교)·재진입한 pt_run_new
@@ -361,16 +362,17 @@ cargo test -p propertee-wasm                         # 같은 smoke와 fixture�
 에러 종류와 실패한 경로로 답한다(EPERM은 `Other`와 이유 `Operation not permitted`). 그래서 이 하네스들이 wasm의
 파일 에러 문구(`No such file or directory: <path>` 등)도 jar와 비교한다.
 
-fixture 하네스와 샘플 하네스는 fixture 194개(`140_list_dir_pattern`·`196_list_dir_patterns`·`197_file_encodings`·`199_list_dir_options`에도 다른 파일
+fixture 하네스와 샘플 하네스는 fixture 198개(`140_list_dir_pattern`·`196_list_dir_patterns`·`197_file_encodings`·`199_list_dir_options`에도 다른 파일
 fixture처럼 `testDir`을 주고, `133_import_modules`·`200_nested_imports`에는 fixture의 모듈 파일을 읽는 `resolveModule`을 준다)·샘플 26개를 모두 전체 비교한다(샘플 결과는 `outcome.resultJson` 텍스트로 비교하므로 키 순서도 본다).
 `--multi auto|prefix|full`(`PROPERTEE_WASM_MULTI`, 공용 목록 `web/test/stage2.mjs`)은 `multi`가 1단계 스텁이던
 빌드용으로 남은 것이다: `auto`가 스텁을 감지하면 `multi`를 쓰는 fixture 43개·샘플 6개(그때의 fixture 136개
 기준)를 첫 `multi`까지만 검사한다 — 지금 빌드에서는 `auto`가 전체 비교를 고른다.
 
-측정 결과(2026-12-24, `dist/wasm`의 0.13.0 엔진; load average 약 15–28; 두 시계를 동시에 돌림):
-fixture 194개 × 5회 × 실시간·가상 시계 = 1,940 run에서 검사 388개가 모두 일치했고 실시간 56 s, 가상 시계 16 s가 걸렸다.
+측정 결과(2026-12-26, 스펙 v0.48.0을 옮긴 `dist/wasm`의 엔진(버전 0.13.0); load average 약 5–14; 두 시계를 동시에 돌림):
+fixture 198개 × 5회 × 실시간·가상 시계 = 1,980 run에서 검사 396개가 모두 일치했고 실시간 47 s, 가상 시계 2 s가 걸렸다.
 샘플 26개, smoke 84개, `playground-page.mjs` 28개, `glue-run.mjs` 27개, `engine-checks.mjs` 18개, `abi-fuzz.mjs --seeds 20`,
-`build-scripts.mjs` 22개도 모두 통과한다. 0.12.0 빌드(2026-12-22)는 fixture 193개 × 5회 × 두 시계 1,930 run에서 검사 386개가
+`build-scripts.mjs` 22개도 모두 통과한다. 0.13.0 빌드(2026-12-24)는 fixture 194개 × 5회 × 두 시계 1,940 run에서 검사 388개가
+모두 일치했고 실시간 56 s, 가상 시계 16 s가 걸렸다(load average 약 15–28). 0.12.0 빌드(2026-12-22)는 fixture 193개 × 5회 × 두 시계 1,930 run에서 검사 386개가
 모두 일치했고 실시간 60 s, 가상 시계 22 s가 걸렸다(load average 약 15–30). 0.11.1 빌드(2026-12-19)는 fixture 192개 × 5회 × 두
 시계 1,920 run에서 검사 384개가 모두 일치했고 45 s가 걸렸다. 0.11.0 빌드(2026-12-18)는 같은 1,920 run에서
 검사 384개가 모두 일치했고 46 s가 걸렸다. 0.10.1 빌드(2026-12-18)는 같은 1,920 run에서

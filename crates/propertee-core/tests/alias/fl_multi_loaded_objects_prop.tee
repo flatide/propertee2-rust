@@ -1,0 +1,12 @@
+x = FILE_LINES(f)
+x.1 = {"k": 1}
+function w() do
+    return ::x
+end
+multi r do
+    thread a: w()
+    thread b: w()
+end
+r.a.value.1.k = 5
+r.a.value.2 = "a's own"
+PRINT(r.b.value, x)

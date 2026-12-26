@@ -8,10 +8,10 @@
 //! loop iteration, and wherever an expression suspends (SLEEP, blocking/host calls, user
 //! functions' own statements).
 //!
-//! Stores copy, reads alias (see [`crate::value`]): an assignment, a member or element write and
-//! a loop variable's binding store a copy of the value (Java `Values.deepCopy`), while the
-//! containers an assignment chain walks through are the live ones, written in place — Java's
-//! `assign` / `resolveContainer` / `readMember` / `setMember` order, step by step.
+//! Stores copy, reads alias (see [`crate::value`]): an assignment and a member or element write
+//! store a copy of the value (Java `Values.deepCopy`), and a loop goes over a copy of its
+//! collection, while the containers an assignment chain walks through are the live ones, written in
+//! place — Java's `assign` / `resolveContainer` / `readMember` / `setMember` order, step by step.
 
 use super::context::{put, ExecContext, Mode, ScopeId};
 use super::eval::{ev, Ready};
@@ -338,10 +338,9 @@ impl Interp {
         Ok(())
     }
 
-    /// Java `valueLoop` / `keyValueLoop`: an unread `FILE_LINES` array is streamed, anything else
-    /// iterates a shallow copy of the collection's element list taken at the start (values;
-    /// 1-based indices or keys as keys) — the elements themselves are the live ones, each copied
-    /// into the loop variable when its iteration starts.
+    /// Java `valueLoop` / `keyValueLoop`: an unread `FILE_LINES` array is streamed; over anything
+    /// else the loop goes over a deep copy taken when it starts (spec v0.48.0), so nothing its body,
+    /// or a function it calls, does to the collection reaches the elements still to come.
     #[allow(clippy::too_many_arguments)]
     async fn collection_loop(
         &self,
@@ -373,11 +372,10 @@ impl Interp {
         if let Some(lazy) = coll.array_ref().and_then(|a| a.unread_lines()) {
             return Box::pin(self.stream_loop(cx, s, lazy, key, var, infinite, body));
         }
-        let mut items = match Iterable::of(cx, &coll, s, key.is_some()) {
+        let mut items = match Iterable::of(cx, coll, s, key.is_some()) {
             Ok(items) => items,
             Err(e) => return Box::pin(std::future::ready(Err(e))),
         };
-        drop(coll); // the loop holds only its element list (a temporary's elements become its own)
         Box::pin(async move {
             let max = u64::from(self.cfg.max_iterations);
             // `i` is Java's iteration count: it grows after every completed (or continued) iteration
@@ -385,26 +383,19 @@ impl Interp {
                 if !infinite && i as u64 >= max && self.loop_limit_exceeded(cx, s)? {
                     break;
                 }
-                self.bind_entry(cx, &mut items, i, key, var)?;
+                // taken out of the loop's copy, so the variables' own from here (68 test 7); what the
+                // body puts into them goes with them, not when the loop ends
+                let (k, v) = items.take(i);
+                if let Some(key) = key {
+                    put(cx.current_scope_mut(), &key.name, k);
+                }
+                put(cx.current_scope_mut(), &var.name, v);
                 if Self::iteration_end(self.body_fut(cx, body).await)? {
                     break;
                 }
             }
             Ok(())
         })
-    }
-
-    /// Java `bindLocal` for one iteration: the key, then a copy of the element as it is now (the
-    /// loop variable is independent — 68 — but sees what happened to the element before its
-    /// iteration started).
-    fn bind_entry(&self, cx: &mut ExecContext, items: &mut Iterable, i: usize, key: Option<&Ident>, var: &Ident) -> R<()> {
-        let (k, v) = items.take(i);
-        if let Some(key) = key {
-            put(cx.current_scope_mut(), &key.name, k);
-        }
-        let v = v.into_copy()?;
-        put(cx.current_scope_mut(), &var.name, v);
-        Ok(())
     }
 
     /// Java `streamLoop`: one pass over an unread `FILE_LINES` file, chunk by chunk, with no file
@@ -741,9 +732,8 @@ fn root_global(lv: &LValue) -> Option<(&str, &Span)> {
     }
 }
 
-/// A loop's element list: Java `iterableValues` (`new ArrayList<>(list)`, `new
-/// ArrayList<>(map.values())`) / `iterableEntries` — a shallow copy of the collection taken at
-/// the start of the loop, holding the live elements.
+/// What a loop goes over (Java `iterableValues` / `iterableEntries`): the elements of a deep copy of
+/// its collection, taken when it starts.
 enum Iterable {
     /// An array's elements, or an object's values (a value loop).
     Values(Vec<Value>),
@@ -752,16 +742,18 @@ enum Iterable {
 }
 
 impl Iterable {
-    /// The element list of `coll` for a value loop, or a key-value loop (`keys`).
-    fn of(cx: &ExecContext, coll: &Value, s: &Stmt, keys: bool) -> R<Iterable> {
-        match coll {
-            Value::Array(a) => Ok(Iterable::Values(a.to_vec()?)),
-            Value::Object(o) if keys => Ok(Iterable::Entries(o.entries())),
-            Value::Object(o) => Ok(Iterable::Values(o.values())),
+    /// The elements of a copy of `coll` for a value loop, or a key-value loop (`keys`). What only
+    /// the loop holds — a literal, a function's result — is its own copy ([`Value::into_copy`]).
+    fn of(cx: &ExecContext, coll: Value, s: &Stmt, keys: bool) -> R<Iterable> {
+        let mut own = coll.into_copy()?;
+        match &mut own {
+            Value::Array(a) => Ok(Iterable::Values(a.take_elements()?)),
+            Value::Object(o) if keys => Ok(Iterable::Entries(o.take_entries())),
+            Value::Object(o) => Ok(Iterable::Values(o.take_entries().into_iter().map(|(_, v)| v).collect())),
             // the empty object (spec v0.41.0): zero times
             Value::Null if keys => Ok(Iterable::Entries(Vec::new())),
             Value::Null => Ok(Iterable::Values(Vec::new())),
-            _ => Err(cx.err(format!("Cannot iterate over {}", coll.type_name()), &s.span)),
+            _ => Err(cx.err(format!("Cannot iterate over {}", own.type_name()), &s.span)),
         }
     }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wasm conformance harness: the 194 fixtures of crates/propertee-core/tests/fixtures run through
+// Wasm conformance harness: the 198 fixtures of crates/propertee-core/tests/fixtures run through
 // web/propertee.js + propertee.wasm in Node, compared byte for byte with `.expected` — the same
 // files and host injections as crates/propertee-core/tests/conformance.rs (`engine_for`), with
 // file I/O over Node's fs, ENV from process.env and the module resolver over fixtures/util and
@@ -128,6 +128,11 @@ const FIXTURE_LIST = [
     '199_list_dir_options',
     // spec v0.47.0: an imported module imports other modules (host-resolved shop/*.tee)
     '200_nested_imports',
+    // what every runtime must agree on though no spec version changed it (Java 0.63.0): a thread's
+    // value in the result is its own, where a thread's turn ends, and what a loop goes over
+    '201_thread_values', '202_thread_turns', '203_loop_over_changed_collection',
+    // spec v0.48.0: a loop goes over a deep copy taken when it starts
+    '204_loop_goes_over_a_copy',
 ];
 
 /** Fixtures that do file I/O against a fresh temp dir injected as the `testDir` property. */
@@ -502,8 +507,8 @@ const SMOKE = {
         eq(again.ok, outcome.ok, 'second run behaves the same');
     },
 
-    'all 194 fixtures are listed': async () => {
-        eq(FIXTURE_LIST.length, 194, 'count');
+    'all 198 fixtures are listed': async () => {
+        eq(FIXTURE_LIST.length, 198, 'count');
         const onDisk = fs.readdirSync(FIXTURES).filter(f => f.endsWith('.tee')).map(f => f.slice(0, -4)).sort();
         eq(onDisk, [...FIXTURE_LIST].sort(), 'directory vs list');
         for (const name of FIXTURE_LIST) assert(fs.existsSync(path.join(FIXTURES, `${name}.expected`)), `${name}.expected`);

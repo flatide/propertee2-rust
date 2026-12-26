@@ -5,6 +5,42 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+Follows propertee2-java Release 0.63.0 (`588c153`, and `348f7c7`, which adds to a fixture) and
+specification v0.48.0 (ProperTee `aa68980`): a loop goes over a copy of its collection.
+`SPEC_VERSION` is 0.48.0 and `JAVA_BASELINE` 0.63.0; the crates stay 0.13.0. No grammar change; the
+conformance suite has 198 fixtures (was 194: `201_thread_values`, `202_thread_turns`,
+`203_loop_over_changed_collection` and `204_loop_goes_over_a_copy` are new, and `66_sort` has the
+order of strings). `dist/wasm` is rebuilt; the native binaries in `dist/` are 0.13.0's.
+
+### Changed
+
+- **Behavior change: a loop goes over a deep copy of its collection, taken when it starts (spec
+  v0.48.0).** The copy was of the outer array or object only, so a change the body made inside an
+  element still to come (`a.2.x = 9`) showed in the loop variable, while an element assigned
+  (`a.3 = 9`) did not. Neither does now, nor what a function that the body calls, or a builtin of the
+  host, does to the collection. The variable is changed at once and keeps the change after the loop.
+  A script that read such a change through the loop variable reads the element with its key instead:
+
+  ```
+  nodes = [{"seen": false}, {"seen": false}]
+  loop i, node in nodes do
+      nodes.2.seen = true
+      PRINT(node.seen, nodes.$i.seen)   // false false, false true (node.seen of the second was true)
+  end
+  ```
+
+  The copy takes the time and memory of an assignment, and a loop that ends early with `break` has
+  copied the rest too. An element goes with its iteration, and what the body put into the loop
+  variable with it. A `FILE_LINES` array that nothing has read yet is still streamed.
+- **A thread's value in the result of its `multi` block is its own.** Threads that returned the same
+  global (`return ::list`) shared one value: after `r.a.value.1 = 99`, `r.b.value` had changed too,
+  and a property that a thread returned could be changed through its entry. The value is now copied
+  into the result, as an assignment copies it, and so is what an `onstop` block returns.
+- **The references of `SORT`, `SORT_DESC`, `SORT_BY` and `SORT_BY_DESC` say how strings are ordered**,
+  which the specification now states: by character code — digits, capital letters, small letters,
+  then accented letters and other scripts. The runtime had that order; nothing in it changed. English
+  and Korean, in the playground's panel and in what `--lsp` shows.
+
 ## [0.13.0] - 2026-12-24
 
 Follows propertee2-java Release 0.62.0 (`aa74fe7`) and specification v0.47.0 (ProperTee

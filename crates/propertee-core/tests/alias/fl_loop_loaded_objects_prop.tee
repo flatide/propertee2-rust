@@ -1,0 +1,15 @@
+x = FILE_LINES(f)
+x.1 = {"k": 1}
+x.2 = {"k": 2}
+loop i, v in x do
+    x.2.k = 9
+    if i < 3 then v.k = v.k + 100 end
+    PRINT(i, v)
+end
+PRINT(x)
+n = 0
+loop v in x do
+    n = n + 1
+    if n < 3 then v.k = 0 end
+end
+PRINT(x)
