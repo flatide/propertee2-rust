@@ -5,12 +5,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-Follows propertee2-java Release 0.63.0 (`588c153`, and `348f7c7`, which adds to a fixture) and
-specification v0.48.0 (ProperTee `aa68980`): a loop goes over a copy of its collection.
+Follows propertee2-java Release 0.63.0 (`588c153`, and what followed it: `348f7c7`, which adds to a
+fixture, and the fix of the copy of a read `FILE_LINES` array) and specification v0.48.0 (ProperTee
+`aa68980`): a loop goes over a copy of its collection.
 `SPEC_VERSION` is 0.48.0 and `JAVA_BASELINE` 0.63.0; the crates stay 0.13.0. No grammar change; the
 conformance suite has 198 fixtures (was 194: `201_thread_values`, `202_thread_turns`,
-`203_loop_over_changed_collection` and `204_loop_goes_over_a_copy` are new, and `66_sort` has the
-order of strings). `dist/wasm` is rebuilt; the native binaries in `dist/` are 0.13.0's.
+`203_loop_over_changed_collection` and `204_loop_goes_over_a_copy` are new, `66_sort` has the order
+of strings, and `138_file_lines` what is put into such an array). `dist/wasm` is rebuilt; the native binaries in `dist/` are 0.13.0's.
 
 ### Changed
 
@@ -36,6 +37,15 @@ order of strings). `dist/wasm` is rebuilt; the native binaries in `dist/` are 0.
   global (`return ::list`) shared one value: after `r.a.value.1 = 99`, `r.b.value` had changed too,
   and a property that a thread returned could be changed through its entry. The value is now copied
   into the result, as an assignment copies it, and so is what an `onstop` block returns.
+- **A copy of a `FILE_LINES` array copies what the script put into it.** Once such an array is read
+  it is an ordinary array, but its copy was of the array only, as in Java until now: after
+  `lines.1 = {"n": 1}`, the object in it was shared by every copy, so `other = lines` and then
+  `other.1.n = 2` changed `lines.1.n` too, and so did a function that changed its argument, or a
+  loop its variable. A host function got the script's own object as well, and so did the host with a
+  run's result. All of them are deep copies now, as the specification says and as every other array
+  was. The lines themselves, which are texts, were never affected, and neither is an array that
+  nothing has read yet. So a script can no longer make a value that contains itself (`y.1.all = x`),
+  which ended in `The value contains itself`; a host still can.
 - **The references of `SORT`, `SORT_DESC`, `SORT_BY` and `SORT_BY_DESC` say how strings are ordered**,
   which the specification now states: by character code — digits, capital letters, small letters,
   then accented letters and other scripts. The runtime had that order; nothing in it changed. English

@@ -28,6 +28,20 @@ PRINT(JSON_FORMAT(lines))
 copy = rows
 copy.2 = "Zed,99"
 PRINT(copy.2, rows.2)
+// and what was put into the array is copied with it, as in any array
+rows.1 = {"n": 1}
+other = rows
+other.1.n = 2
+function change(table) do
+    table.1.n = 3
+    return table.1.n
+end
+PRINT(rows.1.n, other.1.n, change(rows), rows.1.n)
+loop row in rows do
+    rows.1.n = 4
+    PRINT(row, rows.1.n)
+    break
+end
 function ages(table) do
     sum = 0
     loop n, row in table do

@@ -40,9 +40,7 @@
 //!   To keep a value apart, [`Value::deep_copy`] it.
 //! - What crosses a host boundary is copied: an external function's arguments are materialized
 //!   and its return value is deep-copied, a top-level `return` is materialized, a debugger
-//!   step's returns are copies made at the return. As in Java, the copy of a loaded `FILE_LINES`
-//!   array is shallow, so a container the script stored in one reaches the host as the script's
-//!   own.
+//!   step's returns are copies made at the return.
 //! - One handle shared by several sessions or threads is memory-safe (each access locks the
 //!   container) but not transactional: each side sees the other's writes as they happen.
 //! - `Value` implements `Drop` (it takes deep values apart iteratively), so match on a
@@ -57,15 +55,11 @@
 //!   container like any other.
 //!
 //! Because every store copies its right-hand side, a script cannot make a container contain
-//! itself, with one exception that is Java's too: the copy of a loaded `FILE_LINES` array is
-//! shallow (see [`Arr`]), and through it a container can end up inside itself (`x.1 = {}` loads
-//! `x`, then `x.1.k = x` stores a plain copy of `x` that holds `x.1`). Java then overflows its
-//! stack when it walks the value; here every walk stops with the runtime error
-//! [`CONTAINS_ITSELF`] instead (documented deviation) — display, JSON, `==`, a copy, so also a
-//! later `multi` whose snapshot (a copy of every global) reaches it through plain containers
-//! (`y = x`, but not `x` alone: the copy of the `FILE_LINES` array is shallow, as in Java). Such
-//! a value is never freed (reference counting). `Debug` shows the container met again as
-//! `{<cycle>}` / `[<cycle>]`. A host can build one directly, with the same outcome.
+//! itself; a host that writes into live containers can. Java overflows its stack when it walks
+//! such a value; here every walk stops with the runtime error [`CONTAINS_ITSELF`] instead
+//! (documented deviation) — display, JSON, `==`, a copy, so also a later `multi` whose snapshot (a
+//! copy of every global) reaches it. Such a value is never freed (reference counting). `Debug`
+//! shows the container met again as `{<cycle>}` / `[<cycle>]`.
 //!
 //! **Locking.** A handle is an `Arc<RwLock<…>>` used as a mutex ([`Handle`]): values cross into
 //! worker fibers, helper threads and host callbacks. A guard ([`HandleGuard`], from
@@ -660,9 +654,9 @@ impl Value {
     /// `Values.deepCopy` — the independent copy every store makes: objects and arrays are copied
     /// at every depth (a genuine Result stays genuine), scalars are themselves. A `FILE_LINES`
     /// array is copied as Java's `LazyLines.copy()` does: not read yet, the copy shares the recipe
-    /// and is read on its own; read, the copy is a plain array of the same elements (shallow: an
-    /// element written into it is shared). Iterative, so any depth works; fails only for a value
-    /// that contains itself ([`CONTAINS_ITSELF`]). Never reads a file.
+    /// and is read on its own; read, it is copied like any array, into a plain one. Iterative, so
+    /// any depth works; fails only for a value that contains itself ([`CONTAINS_ITSELF`]). Never
+    /// reads a file.
     #[inline]
     pub fn deep_copy(&self) -> Result<Value, TeeError> {
         if !self.is_container() {
@@ -727,8 +721,8 @@ impl Value {
     }
 
     /// `Values.materialize` — the copy for a host boundary (a run's result, external-function
-    /// arguments): [`Value::deep_copy`], except that a `FILE_LINES` array is read in full into a
-    /// plain array (its whole-use limit applies; Java `new ArrayList<>(lazy)`, shallow).
+    /// arguments): [`Value::deep_copy`], except that a `FILE_LINES` array is read in full (its
+    /// whole-use limit applies), so the host only ever holds plain arrays.
     pub fn materialize(&self) -> Result<Value, TeeError> {
         copy_value(self, CopyMode::Materialize)
     }
@@ -785,8 +779,8 @@ impl Value {
 /// plain array of its lines, written in place like any other — and every alias of it sees that.
 /// What Java distinguishes, and this port with it: a loop over it streams the file while it is
 /// not loaded; its copy shares the recipe while it is not loaded (and is read on its own) and is
-/// a shallow plain copy once it is ([`Value::deep_copy`]); a host boundary reads it in full but
-/// does not copy its elements ([`Value::materialize`]).
+/// a plain array once it is, deep like any copy ([`Value::deep_copy`]); a host boundary reads it
+/// in full first ([`Value::materialize`]).
 #[derive(Default)]
 pub struct Arr {
     items: Vec<Value>,
@@ -872,12 +866,12 @@ impl From<Vec<Value>> for Arr {
 
 // ---- copies ----------------------------------------------------------------------------------
 
-/// The two copies differ only for a `FILE_LINES` array.
+/// The two copies differ only for a `FILE_LINES` array not read yet.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CopyMode {
-    /// `Values.deepCopy`: the recipe (not read yet) or a shallow plain copy (read).
+    /// `Values.deepCopy`: the recipe.
     Deep,
-    /// `Values.materialize`: read in full, a shallow plain copy.
+    /// `Values.materialize`: read in full, a plain array.
     Materialize,
 }
 
@@ -918,9 +912,9 @@ impl Building {
 }
 
 /// One level of a copy: the new container with its children still to be copied, or a finished
-/// copy (a container with no container inside, or a `FILE_LINES` array, which Java copies
-/// shallowly), or a scalar (immutable, its own copy), or an unread `FILE_LINES` array that a
-/// materialize reads before it copies it ([`copy_value`]).
+/// copy (a container with no container inside, or the recipe of an unread `FILE_LINES` array), or
+/// a scalar (immutable, its own copy), or an unread `FILE_LINES` array that a materialize reads
+/// before it copies it ([`copy_value`]).
 enum Level {
     Walk(usize, Building),
     Done(Value),
@@ -935,8 +929,8 @@ fn copy_level(v: &Value, mode: CopyMode, pool: &mut Pool) -> Level {
     match v {
         Value::Array(a) => {
             let g = a.lock();
-            if g.lines.is_some() {
-                return copy_lines(g, mode, pool);
+            if let Some(lazy) = g.unread() {
+                return copy_unread(lazy, mode, pool);
             }
             let mut items = pool.items(g.items.len());
             items.extend_from_slice(&g.items);
@@ -964,25 +958,16 @@ fn copy_level(v: &Value, mode: CopyMode, pool: &mut Pool) -> Level {
     }
 }
 
-/// [`copy_level`] of a `FILE_LINES` array: Java copies it shallowly.
+/// [`copy_level`] of a `FILE_LINES` array not read yet.
 #[inline(never)]
-fn copy_lines(g: HandleGuard<'_, Arr>, mode: CopyMode, pool: &mut Pool) -> Level {
-    match g.unread() {
-        // `new ArrayList<Object>(lazy)`: iterating reads the file — host code, which does not
-        // run while the pool is in use, so not here ([`copy_value`])
-        Some(_) if mode == CopyMode::Materialize => Level::Read,
+fn copy_unread(lazy: &LazyLines, mode: CopyMode, pool: &mut Pool) -> Level {
+    match mode {
         // Java `LazyLines.copy()`: the recipe, read on its own later
-        Some(lazy) => Level::Done(filled_lines(pool.array_cell(), lazy.clone())),
-        // `new ArrayList<Object>(loaded)` (Java: "strings: nothing deeper to copy")
-        None => Level::Done(shallow_copy(&g.items, pool)),
+        CopyMode::Deep => Level::Done(filled_lines(pool.array_cell(), lazy.clone())),
+        // Java `lazy.load()`: host code, which does not run while the pool is in use, so not here
+        // ([`copy_value`])
+        CopyMode::Materialize => Level::Read,
     }
-}
-
-/// A plain array of `items` (the elements themselves: Java's copy of a `FILE_LINES` array).
-fn shallow_copy(items: &[Value], pool: &mut Pool) -> Value {
-    let mut copy = pool.items(items.len());
-    copy.extend_from_slice(items);
-    filled_array(pool.array_cell(), copy)
 }
 
 /// Copy `v` with this thread's pool (with a spare one while it is in use, or on a thread that
@@ -991,8 +976,9 @@ fn shallow_copy(items: &[Value], pool: &mut Pool) -> Value {
 /// Host code does not run while the pool is in use ([`Pool`]), and reading a `FILE_LINES` file
 /// runs some: the host's file system, which on wasm32 may run other runs before it answers. So a
 /// materialize stops before each unread `FILE_LINES` array it meets ([`Level::Read`]); the array
-/// is read here, with the pool released, and the walk goes on where it stopped. The reads are
-/// the walk's own, in its order: those before a failing one are done, none after it.
+/// is read here, with the pool released, and the walk goes on where it stopped, now copying it
+/// like any array. The reads are the walk's own, in its order: those before a failing one are
+/// done, none after it.
 fn copy_value(v: &Value, mode: CopyMode) -> Result<Value, TeeError> {
     let mut walk = None;
     loop {
@@ -1004,14 +990,10 @@ fn copy_value(v: &Value, mode: CopyMode) -> Result<Value, TeeError> {
             return Ok(copy);
         }
         // the array to read: `v` itself, or the next child of the innermost container being copied
-        let Some(w) = walk.as_mut() else {
-            return read_lines(v);
+        let Some(Value::Array(unread)) = walk.as_ref().map_or(Some(v), Walk::next_child) else {
+            return Ok(v.clone()); // never: only such an array stops the walk
         };
-        let copy = match w.next_child() {
-            Some(lines) => read_lines(lines)?,
-            None => Value::Null, // never: the walk stopped before that child
-        };
-        w.deliver(copy);
+        unread.lock().load()?;
     }
 }
 
@@ -1039,18 +1021,6 @@ fn copy_some(v: &Value, mode: CopyMode, walk: &mut Option<Walk>, pool: &mut Pool
         w.end(pool);
     }
     Ok(walked?.map(|root| root.finish(pool)))
-}
-
-/// The copy a materialize makes of an unread `FILE_LINES` array (Java `new ArrayList<>(lazy)`:
-/// the file read in full, a plain array of its lines), with no pool in use while the file is
-/// read.
-fn read_lines(lines: &Value) -> Result<Value, TeeError> {
-    let Value::Array(a) = lines else {
-        return Ok(lines.clone()); // never: only an array is read
-    };
-    let mut g = a.lock();
-    let items: &[Value] = g.load()?;
-    Ok(with_pool(|pool| shallow_copy(items, pool)).unwrap_or_else(|| shallow_copy(items, &mut Pool::new())))
 }
 
 /// A container being copied ([`Walk`]): its copy so far, and the next child to look at.
@@ -1082,7 +1052,7 @@ impl Walk {
 
     /// Copy the children (and theirs) depth first: a child's copy lands in its parent's slot when
     /// the child is finished. The copied root, or `None` when the next child is an unread
-    /// `FILE_LINES` array to read first ([`Walk::next_child`], [`Walk::deliver`]).
+    /// `FILE_LINES` array to read first ([`Walk::next_child`]).
     fn run(&mut self, mode: CopyMode, pool: &mut Pool) -> Result<Option<Building>, TeeError> {
         loop {
             let Some(top) = self.stack.last_mut() else {
@@ -1118,14 +1088,6 @@ impl Walk {
     /// The child the walk stopped before ([`Walk::run`]).
     fn next_child(&self) -> Option<&Value> {
         self.stack.last().and_then(|top| top.building.child(top.next))
-    }
-
-    /// Put `copy`, the copy of the child the walk stopped before, in its place.
-    fn deliver(&mut self, copy: Value) {
-        if let Some(top) = self.stack.last_mut() {
-            top.building.set(top.next, copy);
-            top.next += 1;
-        }
     }
 
     /// Give the stack's room back to the pool (a failed walk's partial copies are dropped).
@@ -1186,10 +1148,9 @@ enum Opened {
     Kids(Kids),
 }
 
-/// Prepare an in-place copy of `v` ([`Value::into_copy`]): a `FILE_LINES` array no one else holds
-/// becomes what Java's `LazyLines.copy()` makes of it — itself while not read, a plain array of
-/// the same elements once read (shallow) — a unique container with no container inside is its
-/// own copy, and any other unique container gives up its children.
+/// Prepare an in-place copy of `v` ([`Value::into_copy`]): a unique `FILE_LINES` array is its own
+/// copy while not read, and a plain array once read (Java `LazyLines.copy()`); a unique container
+/// with no container inside is its own copy, and any other unique container gives up its children.
 fn open_unique(v: &mut Value) -> Opened {
     match v {
         Value::Object(h) => match h.unique_mut() {
@@ -1199,15 +1160,15 @@ fn open_unique(v: &mut Value) -> Opened {
         },
         Value::Array(h) => match h.unique_mut() {
             None => Opened::Shared,
-            Some(a) => match a.lines.as_ref().map(|l| l.loaded) {
-                Some(true) => {
-                    a.lines = None;
+            Some(a) if !a.is_loaded() => Opened::Done,
+            Some(a) => {
+                a.lines = None;
+                if a.items.iter().any(Value::is_container) {
+                    Opened::Kids(Kids::Arr(std::mem::take(&mut a.items)))
+                } else {
                     Opened::Done
                 }
-                Some(false) => Opened::Done,
-                None if a.items.iter().any(Value::is_container) => Opened::Kids(Kids::Arr(std::mem::take(&mut a.items))),
-                None => Opened::Done,
-            },
+            }
         },
         _ => Opened::Done,
     }
@@ -1661,8 +1622,8 @@ fn filled_object(cell: Option<Value>, obj: Obj) -> Value {
 const DEBUG_DEPTH: usize = 64;
 
 /// Containers one `Debug` shows before it abbreviates the rest (`{…}` / `[…]`). A value can hold
-/// one container in many places (a host can build one, and so can Java's shallow copy of a loaded
-/// `FILE_LINES` array): two places per level would otherwise print 2^64 containers.
+/// one container in many places (a host can build one): two places per level would otherwise print
+/// 2^64 containers.
 const DEBUG_CONTAINERS: usize = 100_000;
 
 impl fmt::Debug for Value {
@@ -2103,6 +2064,40 @@ mod tests {
     }
 
     #[test]
+    fn a_read_file_lines_array_is_copied_like_any_array() {
+        let lines = || {
+            let v = Value::file_lines(LazyLines::open("l.txt", Arc::new(MemIo(b"a\nb\n"))).expect("open"));
+            let k = Value::object(Obj::from_iter([("n", Value::array(vec![Value::Int(1)]))]));
+            v.array_ref().expect("array").set(0, k).expect("the array is read by the write");
+            v
+        };
+        let first = |v: &Value| v.array_ref().expect("array").get(0).expect("get").expect("an element");
+        let n = |v: &Value| first(v).as_object().expect("object").get("n").expect("n");
+        let src = lines();
+        let nested = Value::array(vec![src.clone()]);
+        let map = Obj::from_iter([("x", src.clone())]).deep_copy().expect("copy");
+        for copy in [
+            src.deep_copy().expect("copy"),
+            src.materialize().expect("materialize"),
+            src.clone().into_copy().expect("copy"), // held elsewhere
+            first(&nested.deep_copy().expect("copy")),
+            first(&nested.materialize().expect("materialize")),
+            first(&nested.into_copy().expect("copy")),
+            map.get("x").expect("x").clone(),
+        ] {
+            assert!(copy.array_ref().is_some_and(|a| !a.is_file_lines()), "a plain array");
+            assert!(!first(&copy).same(&first(&src)) && !n(&copy).same(&n(&src)));
+            assert_eq!(format::display(&copy).expect("display"), "[ { \"n\": [ 1 ] }, 'b' ]");
+        }
+        // what no one else holds is its own copy, but not the parts that someone does
+        let own = lines();
+        let (kept, inner) = (first(&own).addr(), n(&own));
+        let copy = own.into_copy().expect("copy");
+        assert!(copy.array_ref().is_some_and(|a| !a.is_file_lines()), "a plain array");
+        assert!(first(&copy).addr() == kept && !n(&copy).same(&inner));
+    }
+
+    #[test]
     fn copies_keep_the_result_brand() {
         let r = result::ok(Value::array(vec![Value::Int(1)]));
         assert!(r.deep_copy().expect("copy").is_result());
@@ -2115,7 +2110,7 @@ mod tests {
 
     #[test]
     fn walks_stop_at_a_value_that_contains_itself() {
-        // only a shallow FILE_LINES copy can build this from a script; a host can directly
+        // no script can build this; a host can
         let a = Value::empty_object();
         let b = Value::array(vec![a.clone()]);
         a.as_object().expect("object").insert("k", b.clone());

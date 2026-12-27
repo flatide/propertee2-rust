@@ -1,0 +1,17 @@
+// a FILE_LINES array put into a read one is copied as what it is: read on its own, or read already
+x = FILE_LINES(f)
+x.1 = FILE_LINES(f)
+x.2 = {"rows": FILE_LINES(f)}
+y = x
+y.1.1 = "first"
+y.2.rows.2 = {"k": 1}
+z = y
+z.1.1 = "z"
+z.2.rows.2.k = 2
+PRINT(x)
+PRINT(y)
+PRINT(z)
+loop v in x.2.rows do
+    x.2.rows.3 = "changed"
+    PRINT(v)
+end

@@ -34,12 +34,14 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 specification v0.48.0. **Behavior change:** a loop goes over a copy of its collection, taken when it
 starts, so nothing its body does to the collection — not even inside an element still to come —
 shows in the loop variable; the variable itself is changed at once and keeps the change. A thread's
-value in the result of a `multi` block is a copy of its own as well ([`CHANGELOG.md`](CHANGELOG.md)).
-Checked on 2026-12-26 against the 0.63.0 jar: 198/198 fixtures natively and on wasm32, all 204
-scripts through the CLI, the 313 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios,
-the 128 recorded corpora, the parser references, 1,741 tests, and 6,900 random programs whose
-loops change what they go over and whose threads return globals, about 136,000 snippets in sessions:
-the same output and errors. The list below is 0.13.0's.
+value in the result of a `multi` block is a copy of its own as well, and a copy of a `FILE_LINES`
+array copies the objects and arrays that the script put into it, a fix that followed Java's 0.63.0
+([`CHANGELOG.md`](CHANGELOG.md)). Checked on 2026-12-28 against a jar built with that fix: 198/198
+fixtures natively and on wasm32, all 204 scripts through the CLI, the 313 CLI, REPL, debugger,
+`--check`, `--show-result` and DAP scenarios, the 131 recorded corpora, the parser references,
+1,743 tests, and 11,100 random programs that copy such arrays in every way, whose loops change what
+they go over and whose threads return globals, about 203,000 snippets in sessions: the same output
+and errors. The list below is 0.13.0's.
 
 Version **0.13.0** (2026-12-24) follows propertee2-java Release 0.62.0 (specification v0.46.0 to
 v0.47.0), in which a module can import other modules, to any depth. Each source has its own
@@ -600,7 +602,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,741 tests, 4 ignored)
+cargo test --workspace                                                # every crate (1,743 tests, 4 ignored)
 cargo test -p propertee-core --test conformance                       # the 198 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture
@@ -667,7 +669,7 @@ ids, is in [`docs/conformance-tests.md`](docs/conformance-tests.md#rust-차이) 
   proportion to the call depth, which the limit of 64 keeps small (R-CONC-5).
 - Smaller ones: an abort releases logical threads blocked in host work at once and kills running
   `SHELL` processes, the debugger's frozen world while evaluating, a value that contains itself
-  (only reachable through a `FILE_LINES` array) is an error instead of a stack overflow, half of
+  (only a host can build one) is an error instead of a stack overflow, half of
   a surrogate pair as an object key or in an error message (it becomes `?` there; string values
   keep it as Java does — R-VAL-5), a few absurd `LIST_DIR` patterns, time zones, HTTP headers,
   `--version`, output that does not depend on the locale (UTF-8, case mapping, `:list` line

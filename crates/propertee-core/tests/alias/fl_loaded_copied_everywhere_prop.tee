@@ -1,0 +1,41 @@
+// what the script put into a read array is copied with it: by a member, an element, a literal,
+// a function's result, a thread's argument, a snapshot, a builtin, UNWRAP of a Result
+function made(path) do
+    t = FILE_LINES(path)
+    t.1 = {"items": [1, 2]}
+    return t
+end
+function change(t) do
+    t.1.items.1 = 9
+    return t
+end
+function same() do
+    return ::x
+end
+x = made(f)
+box = {"x": x}
+box.x.1.items.1 = "box"
+list = [0]
+list.1 = x
+list.1.1.items.1 = "list"
+pair = [x, x]
+pair.1.1.items.1 = "pair"
+PRINT(pair.2.1.items, list.1.1.items, box.x.1.items)
+r = change(x)
+PRINT(r.1.items)
+multi m do
+    thread a: change(::x)
+    thread b: same()
+end
+m.b.value.1.items.2 = "b"
+PRINT(m.a.value.1.items, m.b.value.1.items)
+p = PUSH(x, x)
+p.1.items.1 = "p"
+p.4.1.items.1 = "p4"
+s = SLICE(x, 1, 2)
+s.1.items.1 = "s"
+PRINT(p.1.items, p.4.1.items, s.1.items)
+u = UNWRAP(OK(x))
+u.1.items.1 = "u"
+PRINT(u.1.items)
+PRINT(x)

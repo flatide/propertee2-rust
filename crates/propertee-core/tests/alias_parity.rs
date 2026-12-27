@@ -247,14 +247,16 @@ fn reading_builtins_see_the_live_value() {
 // ---- FILE_LINES -------------------------------------------------------------------------------
 
 #[test]
-fn file_lines_copies_share_the_recipe_and_loaded_copies_are_shallow() {
+fn file_lines_copies_share_the_recipe_until_read_and_are_deep_after() {
     check(&[
-        "fl_loaded_copy_shallow_prop",
-        "fl_loaded_param_shallow_prop",
+        "fl_loaded_copy_prop",
+        "fl_loaded_param_prop",
+        "fl_loaded_copied_everywhere_prop",
+        "fl_loaded_holds_unread_prop",
+        // what no one can build any more: until the copy was deep, `x.1.all = x` held itself
+        "fl_loaded_into_itself_prop",
         "fl_loop_unread_streams_prop",
         "fl_loop_loaded_list_prop",
-        // the loop's copy of a loaded array is shallow too: an object the script put into it is the
-        // loop variable's as well (Java `LazyLines.copy()`; until 0.63.0 the variable got a copy)
         "fl_loop_loaded_objects_prop",
         "fl_eq_identity_prop",
         "fl_multi_snapshot_prop",

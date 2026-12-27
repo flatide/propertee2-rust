@@ -42,16 +42,17 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-26, 0.13.0 뒤의 `main` — 스펙 v0.48.0, Java 0.63.0을 따름; jar 0.63.0; load average 약 4–14):
+현재 결과(2026-12-28, 0.13.0 뒤의 `main` — 스펙 v0.48.0, Java 0.63.0과 그 뒤의 `FILE_LINES` 수정을 따름; 그 수정이 든 jar; load average 약 4–7):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance -- --test-threads=1`이
-  202/202 통과(60 s).
+  202/202 통과(62 s).
 - wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`으로 두 시계에서 검사
-  396/396(1,980 run, 실시간 47 s와 가상 시계 2 s), `--smoke` 모두 통과.
-- CLI: `tools/diff-run.sh`가 jar 0.63.0과 release `propertee2`로 `.tee` 204개 모두 `SAME`. CLI·REPL·디버거·`--check`·
+  396/396(1,980 run, 실시간 54 s와 가상 시계 10 s), `--smoke` 모두 통과.
+- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`로 `.tee` 204개 모두 `SAME`. CLI·REPL·디버거·`--check`·
   `--show-result`·DAP 테스트 313개가 jar에 대고도 통과하고(jar의 사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11),
-  기록 말뭉치 128개와 파서 참조가 jar와 같다. 테스트 1,741개(doctest 25개는 debug에서, 나머지는 debug·release).
-- 루프와 스레드의 값: 무작위 프로그램 6,900개가 jar와 같다([아래](#spec-v0480-루프는-컬렉션의-복사본을-돈다-201-204-그리고-66-갱신)).
+  기록 말뭉치 131개와 파서 참조가 jar와 같다. 테스트 1,743개(doctest 25개는 debug에서, 나머지는 debug·release).
+- 복사: 읽은 `FILE_LINES` 배열, 루프, 스레드의 값에 관한 무작위 프로그램 11,100개가 jar와 같다
+  ([아래](#0630-뒤-읽은-file_lines-배열의-복사-138-갱신)).
 
 0.13.0 때의 결과(2026-12-24, 0.13.0 — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–28):
 
@@ -410,7 +411,7 @@ BOM, C0 제어 문자 등)를 둘러싼 경우는 `.expected`를 ASCII로 유지
 
 | fixture | 검증 내용 |
 |---|---|
-| `138_file_lines` | (85처럼 `testDir` 주입) 키-값 루프와 값 루프의 스트리밍(헤더 `continue`, `break`), `LEN`, `TYPE_OF`·인덱스·`SLICE`·`SORT`·`JOIN`·`CONTAINS`·표시·`JSON_FORMAT`·`==`·`IS_RESULT`가 `UNWRAP(READ_LINES(path))` 배열과 동일, 아직 읽지 않은 값의 복사본 독립성(요소 할당), 함수 인자로 전달, `multi` 워커가 스냅샷 값과 setup에서 만든 값을 각자 스트리밍, 호출 뒤 `APPEND_FILE`한 줄은 기존 배열에 없고 새 호출에는 있음, `\r\n`·`\r`·빈 줄·끝 줄바꿈 없는 마지막 줄·빈 파일 |
+| `138_file_lines` | (85처럼 `testDir` 주입) 키-값 루프와 값 루프의 스트리밍(헤더 `continue`, `break`), `LEN`, `TYPE_OF`·인덱스·`SLICE`·`SORT`·`JOIN`·`CONTAINS`·표시·`JSON_FORMAT`·`==`·`IS_RESULT`가 `UNWRAP(READ_LINES(path))` 배열과 동일, 아직 읽지 않은 값의 복사본 독립성(요소 할당), 읽은 배열에 넣은 객체도 함께 복사됨(대입·함수 인자·루프), 함수 인자로 전달, `multi` 워커가 스냅샷 값과 setup에서 만든 값을 각자 스트리밍, 호출 뒤 `APPEND_FILE`한 줄은 기존 배열에 없고 새 호출에는 있음, `\r\n`·`\r`·빈 줄·끝 줄바꿈 없는 마지막 줄·빈 파일 |
 | `139_error_file_lines_missing` | 없는 파일의 `FILE_LINES("/no/such/dir/users.csv")` → 호출 시점 런타임 에러 `FILE_LINES() cannot read '/no/such/dir/users.csv': no such file` (Result가 아님) |
 
 파일이 호출 뒤 바뀐 경우(잘림·삭제·다시 쓰기·스크립트 자신의 `WRITE_FILE`), 잘못된 UTF-8, 줄 길이
@@ -990,8 +991,7 @@ Java 0.63.0은 스펙 변경 없이 하나를 더 고쳤다: 스레드의 값은
 Rust 쪽: 루프(`interp/exec.rs`의 `collection_loop`)는 컬렉션을 `Value::into_copy`로 복사하고 — 루프만 가진 값(리터럴, 함수의 결과)은 그
 자체가 복사본이라 더 복사하지 않는다 — 원소를 하나씩 꺼내 루프 변수에 넣는다. 그래서 지나간 원소와 본문이 그 변수에 넣은 것은
 다음 반복에서 놓인다. 아직 읽지 않은 `FILE_LINES` 배열은 전처럼 흘려 읽는다. 스레드의 값(`interp/multi.rs`)은 결과에 넣기
-직전에 복사하고, `onstop`이 돌려준 값도 같다. 읽어 들인 `FILE_LINES` 배열의 복사는 Java처럼 얕으므로, 스크립트가 그 배열에 넣은
-객체는 루프 변수와 배열이 함께 가진다(`fl_loop_loaded_objects_prop`; 0.62.0까지는 루프 변수가 복사본이었다).
+직전에 복사하고, `onstop`이 돌려준 값도 같다.
 
 검사: 별칭 말뭉치 `tests/alias/`를 0.63.0 jar로 다시 돌려 기대값 23개가 바뀌었다(모두 루프이거나 `multi` 결과). 처음부터 인자
 없이 기록되어 에러만 보던 `mt_args_alias`에 인자를 주어 다시 기록했고, 읽어 들인 `FILE_LINES` 배열의 스크립트 둘을 더했다.
@@ -1001,6 +1001,27 @@ Rust 쪽: 루프(`interp/exec.rs`의 `collection_loop`)는 컬렉션을 `Value::
 23,000개 넘음)를 조각마다 세션으로 돌려 출력과 에러가 모두 같았다(0.13.0 엔진은 300개 중 117개가 다르다). 이모지·한글·결합 문자를 섞은 무작위 문자열 배열
 1,500개의 `SORT`·`SORT_DESC`·`SORT_BY`·`SORT_BY_DESC`도 같다. 파서 참조는 새 fixture 넷과 `66_sort`의 덤프, 그리고 fixture를
 표본으로 쓰는 `adversarial`만 바뀌었다.
+
+### 0.63.0 뒤: 읽은 `FILE_LINES` 배열의 복사 (138 갱신)
+
+Java가 0.63.0 뒤에 고친 것이다(2026-12-28 기준 아직 릴리스 전; 스펙 변경 없음). 읽어 들인 `FILE_LINES` 배열의 복사는 배열만의
+것이어서, 스크립트가 거기에 넣은 객체를 복사본들이 함께 가졌다: `lines.1 = {"n": 1}`, `other = lines`, `other.1.n = 2` 뒤에
+`lines.1.n`이 2였다. 함수가 고친 인자, 루프 변수, 호스트 함수가 받은 값, 실행 결과도 같았고, `y.1.all = x` 뒤에는 배열이
+자기 자신을 담을 수 있었다. 이제 다른 배열처럼 안까지 복사한다(`LazyLines.copy`, `Values.materialize`). 아직 읽지 않은 배열은
+전처럼 읽는 방법만 나눠 가진다.
+
+Rust 쪽: `value/mod.rs`에서 읽은 `FILE_LINES` 배열만 따로 다루던 길을 없앴다. 세 복사(`deep_copy`, `into_copy`,
+`materialize`)가 모두 보통 배열과 같은 순회를 탄다. `materialize`는 읽지 않은 배열을 만나면 풀을 놓고 읽은 다음 그 자리에서
+순회를 잇는다.
+
+검사: `138_file_lines`(Java에서 복사)와 그 파서 참조, Java `FileLinesTest`의 새 테스트를 옮긴
+`tests/interp_file_lines.rs`의 `what_is_put_into_it_is_copied_with_it`, 복사하는 길마다 보는 `value/mod.rs`의 단위 테스트.
+별칭 말뭉치는 이 수정이 든 jar로 다시 돌려 셋이 바뀌었고(`fl_loop_loaded_objects_prop`, 그리고 이름에서 `shallow`를 뺀
+`fl_loaded_copy_prop`·`fl_loaded_param_prop`) 셋을 더했다(`fl_loaded_copied_everywhere_prop`, `fl_loaded_holds_unread_prop`,
+`fl_loaded_into_itself_prop`). 스크립트가 자기 자신을 담은 값을 만들 수 없게 되어 `tests/value_cycles.rs`는 호스트의 내장 함수가
+그런 값을 만든다(R-VAL-10). jar와의 차등 실행(2026-12-28): 무작위 프로그램 11,100개(스니펫 약 203,000개)의 출력과 에러가 모두
+같다. 그 가운데 5,400개는 그런 배열을 대입·멤버·인자·반환·스레드·스냅샷·내장 함수·호스트 함수·세션 결과로 복사하고 호스트가
+받은 값을 고치는 프로그램이다. 고치기 전의 Rust는 그 가운데 900개를 돌려 305개가 달랐다.
 
 ## 카테고리별 목록 (v1 유래 84 fixtures)
 
@@ -1060,7 +1081,7 @@ jar의 출력을 기대값으로 저장해 둔 말뭉치 테스트(스크립트�
 0.50.0 jar로 다시 돌려 저장된 출력과 byte 단위로 같음을 확인했다(2026-11-29). 0.63.0에서 루프와 `multi` 결과가
 복사로 바뀌어 `tests/alias/`의 24개를 그 jar로 다시 기록했다(2026-12-26)):
 
-- `tests/alias_parity.rs`와 `tests/alias/`(스크립트 111개와 import 모듈 3개): 값의 별칭 — 읽기는 살아 있는
+- `tests/alias_parity.rs`와 `tests/alias/`(스크립트 114개와 import 모듈 3개): 값의 별칭 — 읽기는 살아 있는
   컨테이너를 넘기고, 저장은 복사하고(`Values.deepCopy`), 루프는 컬렉션의 복사본을 돈다(스펙 v0.48.0). 별칭
   형태마다 테스트 하나, 모두 34개. 0.1.0 개발 중에는 이것을 포함한 별칭 스크립트 242개를 네이티브와 wasm
   빌드로 jar와 비교해 모두 같았다.
@@ -1080,7 +1101,7 @@ W4b와 W4b-2b에서 더한 그 밖의 회귀 테스트:
 
 | 파일 | 검증 내용 |
 |---|---|
-| `tests/value_cycles.rs` | 자기 자신을 담은 값(R-VAL-10): 모든 순회가 런타임 에러(빌트인과 값 API에서는 위치 없이, 스크립트에서는 그 호출이나 문장의 위치와 함께), `Debug`는 표시를 붙여 한 번만, 이후 `multi`는 스냅샷이 일반 컨테이너를 거쳐 그 값에 닿을 때만 실패; `SORT_BY`는 비교할 때만 키의 텍스트를 만들고, `CONTAINS`·`JOIN`은 컨테이너 원소를 배열의 잠금 밖에서 훑는다 |
+| `tests/value_cycles.rs` | 자기 자신을 담은 값(R-VAL-10): 모든 순회가 런타임 에러(빌트인과 값 API에서는 위치 없이, 스크립트에서는 그 호출이나 문장의 위치와 함께), `Debug`는 표시를 붙여 한 번만, 전역이 그 값을 담고 있는 동안의 `multi`는 실패; `SORT_BY`는 키를 보기 전에 배열의 복사에서 거절하고, `CONTAINS`·`JOIN`은 컨테이너 원소를 배열의 잠금 밖에서 훑는다 |
 | `tests/coop_head_start.rs` | 워커의 빠른 blocking 빌트인(`ENV`, `FILE_EXISTS`)이 jar와 같은 곳에서 재개되고, 느린 작업은 형제를 먼저 돌린다(R-CONC-7; 빠른 경우는 통계적이라 몇 번의 빗나감을 허용하고, 기준에 못 미친 20회 묶음은 두 번까지 다시 돈다) |
 | `tests/task_kill_scope.rs` | `SimpleTaskRunner::kill_task`가 jar의 `killTask`(spec v0.39.0부터 `destroyTree`)처럼 작업의 `/bin/sh`와 그 셸이 띄운 프로세스를 죽인다(R-CONC-2) |
 | `tests/interp_drop_shell.rs` | `Step::Done` 전의 `finish`, drop한 `Execution`·`SessionEval`이 중단으로 끝나고 SHELL 작업을 kill하며, 세션 latch는 건드리지 않는다(R-API-4) |
@@ -1223,7 +1244,7 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   large: more than 2147483647 elements`, jar `[THREAD ERROR] Runtime Error: OutOfMemoryError: Java heap space`이고,
   너무 긴 문자열은 Rust `[THREAD ERROR] Runtime Error at line 4:13: String is too long: more than 2147483647 UTF-16
   code units`, jar `[THREAD ERROR] Runtime Error: OutOfMemoryError: Overflow: String length out of range`이고(R-VAL-12),
-  자기 자신을 담은 값은 Rust `… The value contains itself`, jar `… StackOverflowError`다. 무한대(double 범위를 넘는
+  (호스트가 만든) 자기 자신을 담은 값은 Rust `… The value contains itself`, jar `… StackOverflowError`다. 무한대(double 범위를 넘는
   소수 리터럴)를 자릿수 반올림에 주면 Rust `… at line 3:12: Number overflow: the result is too large to represent`,
   jar `[THREAD ERROR] Runtime Error: Range [0, -1) out of bounds for length 8`(R-BI-6)이고, 범위 경계로 쓰면 Rust
   `… Range bounds must be finite numbers`, jar `[THREAD ERROR] Runtime Error: Infinite or NaN`이다(R-VAL-7). Rust의
@@ -1349,21 +1370,19 @@ Java 런타임(propertee2-java 0.50.0)과 **의도적으로** 다르게 동작�
   값의 `[lines of <path>]` 표기도 Java와 같다 — jar로 확인.)
 - **R-VAL-9** (폐지: W4b 값 모델. 참조 의미론에서 Java의 `assign`·`resolveContainer`·`readMember`·`setMember`
   순서를 그대로 옮겨, `a.$(f()).x = 1`이 jar처럼 키를 평가하기 전에 가져온 컨테이너에 쓴다 — jar로 확인.)
-- **R-VAL-10 자기 자신을 담은 값.** 스크립트가 그런 값을 얻는 길은 읽어 들인 `FILE_LINES` 배열을 Java가 얕게
-  복사하는 경우뿐이다(`x = FILE_LINES(f)`, `x.1 = {}`, `x.1.k = x`; 호스트는 직접 만들 수 있다). 그런 값을 훑는
+- **R-VAL-10 자기 자신을 담은 값.** 저장이 모두 깊은 복사라서 스크립트는 그런 값을 만들 수 없고, 실행 중인 컨테이너에 직접
+  쓰는 호스트(`register_builtin`의 인자, `Session::globals()` 등)만 만들 수 있다. Java가 읽어 들인 `FILE_LINES` 배열을 얕게
+  복사하던 0.63.0까지는 스크립트도 만들었다(`x = FILE_LINES(f)`, `x.1 = {}`, `x.1.k = x`). 그런 값을 훑는
   모든 연산(표시, JSON, `==`, 깊은 복사나 `materialize`, `String.valueOf`)은 런타임 에러
   `The value contains itself`(`value::CONTAINS_ITSELF`)다(값 API와 빌트인에서는 위치 없이, 스크립트에서는 스펙
   v0.37.0대로 그 호출이나 문장의 위치와 함께: `Runtime Error at line 6:1: The value contains itself`). Java는
-  스택이 넘친다(잡히지 않은 `StackOverflowError`, 종료 코드 1 — 위 세 문장 뒤의 `PRINT(x)`를 2026-11-17에도 jar로
+  스택이 넘친다(잡히지 않은 `StackOverflowError`, 종료 코드 1 — 위 세 문장 뒤의 `PRINT(x)`를 2026-11-17에도 그때의 jar로
   확인). `multi` 워커 안에서는 Java 0.47.0이 그 워커를 `[THREAD ERROR] Runtime Error: StackOverflowError`로
-  실패시키고, Rust의 워커는 이 에러로 끝난다(R-GEN-1). 훑지 않는 연산(동일성 비교, `LEN`, 얕은 복사인
-  `FILE_LINES` 배열 복사)은 Java와 같다. 이후의 `multi`는 스냅샷(전역
-  변수마다 깊은 복사)이 일반 컨테이너를 거쳐 그 값에 닿을 때만 같은 에러다: 전역 변수가 `y = x`나
-  `z = [x]`(`x`의 복사본은 `x.1`을 담은 일반 배열이다)일 때, 호스트가
-  그런 값을 전역 변수로 둘 때. 루프는 시작할 때, 스레드는 값을 돌려줄 때 그 값을 복사하므로(스펙 v0.48.0, Java 0.63.0)
-  `loop v in [1, x.1]`은 첫 반복 전에 이 에러이고, `::x.1`을 돌려준 스레드는 이 에러로 끝난다(jar는 루프에서 스택이
-  넘치고, 스레드는 `StackOverflowError`로 실패하며, `onstop`이 그런 값을 돌려준 스레드의 항목은 `running`인 채로 남는다). 읽어 들인 `FILE_LINES` 배열(`x` 자신)을 거쳐서만 닿으면 그 배열의 복사가 얕아
-  `multi`는 Java처럼 돈다(jar는 앞의 경우에 스택이 넘치고 뒤의 경우에 돈다 — 2026-11-17에도 jar로 확인). 그런
+  실패시키고, Rust의 워커는 이 에러로 끝난다(R-GEN-1). 훑지 않는 연산(동일성 비교, `LEN`)은 Java와 같다. 전역 변수가 그런
+  값을 담고 있는 동안의 `multi`는 스냅샷(전역 변수마다 깊은 복사)에서 같은 에러이고, 루프는 시작할 때, 스레드는 값을
+  돌려줄 때 그 값을 복사하므로(스펙 v0.48.0, Java 0.63.0) 루프는 첫 반복 전에, 스레드는 돌려주면서 이 에러가 된다(jar는
+  스냅샷과 루프에서 스택이 넘치고, 스레드는 `StackOverflowError`로 실패하며, `onstop`이 그런 값을 돌려준 스레드의 항목은
+  `running`인 채로 남는다 — 0.63.0 jar로 확인). 그런
   값은 해제되지 않는다(참조 계수). 자기 자신을 담은 호스트 프로퍼티와 디버거 step 반환값은 복사하지 않고
   공유한다. Rust의
   `Debug`는 그 값을 한 번만 보이고 `{<cycle>}` / `[<cycle>]` 표시를 붙인다.

@@ -117,10 +117,9 @@
 //! - `FILE_LINES` reads outside a streaming loop (member access, display, `==`, the copy a pure
 //!   external or a top-level `return` receives) happen on the baton, like the pure builtins'
 //!   reads; Java releases the baton around each of them — only `multi` interleaving can differ;
-//! - a value that contains itself (a script gets one only through the shallow copy Java makes of
-//!   a loaded `FILE_LINES` array; a host can build one) fails every walk over it — display, JSON,
-//!   `==`, a copy — with the runtime error `The value contains itself`, where Java overflows its
-//!   stack; such a value is never freed;
+//! - a value that contains itself (a host can build one, a script cannot) fails every walk over
+//!   it — display, JSON, `==`, a copy — with the runtime error `The value contains itself`, where
+//!   Java overflows its stack; such a value is never freed;
 //! - a value nested deeper than Java's stack allows is walked at any depth — display, JSON, `==`
 //!   and the copies (every store, arguments, snapshots, `materialize`; Java's recursive
 //!   `Values.deepCopy` overflows its stack at a few tens of thousands of nesting levels: 35,000–
@@ -205,8 +204,7 @@ pub type Sink = Box<dyn FnMut(&str) + Send>;
 
 /// A host function: the value becomes `Result.ok(value)`, `Err(message)` becomes
 /// `Result.error(message)` (Java `ExternalFunction`). Arguments arrive materialized (plain
-/// arrays) and the return value is copied, so both directions are isolated copies — except, as in
-/// Java, below a loaded `FILE_LINES` array, whose copy is shallow (see [`crate::value`]).
+/// arrays) and the return value is copied, so both directions are isolated copies.
 pub type ExternalFn = Arc<dyn Fn(Vec<Value>) -> Result<Value, String> + Send + Sync>;
 
 /// A host function completed asynchronously by the host (same Result wrapping).

@@ -1,0 +1,11 @@
+// a read array put into its own element is a copy, so it cannot come to hold itself
+x = FILE_LINES(f)
+x.1 = {"n": 1}
+x.1.all = x
+PRINT(x)
+y = x
+y.1.all.1.n = 2
+y.1.all.2 = y
+PRINT(x)
+PRINT(y)
+PRINT(x == y, x.1.all == x, JSON_FORMAT(x))

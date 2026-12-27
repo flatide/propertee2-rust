@@ -205,6 +205,65 @@ fn host_boundaries_receive_plain_arrays() {
     assert!(Builtins::standard(BuiltinsConfig::default()).names().contains(&"FILE_LINES".to_string()));
 }
 
+/// Once read it is an ordinary array: an object the script put into it is copied with it, everywhere
+/// (Java `whatIsPutIntoItIsCopiedWithIt`).
+#[test]
+fn what_is_put_into_it_is_copied_with_it() {
+    let d = Dir::new();
+    let f = d.file("o.txt", b"a\nb\n");
+    let mut e = Engine::new();
+    // a host that changes what it is given reaches neither the script's array nor a running loop
+    e.register_external("CHANGE", |a| {
+        let items = a[0].array_ref().unwrap().get(0).unwrap().unwrap().as_object().unwrap().get("items").unwrap();
+        items.array_ref().unwrap().set(1, Value::Int(99)).unwrap();
+        Ok(Value::Int(1))
+    })
+    .unwrap();
+    let put = "x = FILE_LINES(f)\nx.1 = {\"items\": [1, 2, 3]}\n";
+    assert_eq!(
+        run_engine(&e, &format!("{put}loop n in x.1.items do\n    CHANGE(x)\n    PRINT(n)\nend\nPRINT(x.1.items)\n"), &f),
+        "1\n2\n3\n[ 1, 2, 3 ]\n"
+    );
+
+    // nor does a FILE_LINES array put into another one reach the host unread
+    e.register_external("KIND", |a| {
+        let first = a[0].array_ref().unwrap().get(0).unwrap().unwrap();
+        Ok(Value::from(if first.array_ref().unwrap().is_file_lines() { "LazyLines" } else { "ArrayList" }))
+    })
+    .unwrap();
+    assert_eq!(run_engine(&e, "x = FILE_LINES(f)\nx.1 = FILE_LINES(f)\nPRINT(KIND(x).value)\n", &f), "ArrayList\n");
+
+    // a variable, a member, a thread's argument and its value in the result
+    assert_eq!(
+        run(
+            &format!(
+                "{put}function change(t) do\n    t.1.items.1 = 9\n    return t\nend\n\
+                 function same() do\n    return ::x\nend\n\
+                 y = x\ny.1.items.1 = 7\nbox = {{\"x\": x}}\nbox.x.1.items.1 = 8\n\
+                 multi r do\n    thread a: change(::x)\n    thread b: same()\nend\nr.b.value.1.items.1 = 10\n\
+                 PRINT(x.1.items, y.1.items, box.x.1.items, r.a.value.1.items, r.b.value.1.items)\n"
+            ),
+            &f
+        ),
+        "[ 1, 2, 3 ] [ 7, 2, 3 ] [ 8, 2, 3 ] [ 9, 2, 3 ] [ 10, 2, 3 ]\n"
+    );
+
+    // so the array cannot come to hold itself, which no display or copy would ever finish
+    assert_eq!(
+        run("x = FILE_LINES(f)\nx.1 = {\"n\": 1}\ny = x\ny.1.all = x\nPRINT(y)\n", &f),
+        "[ { \"n\": 1, \"all\": [ { \"n\": 1 }, 'b' ] }, 'b' ]\n"
+    );
+
+    // a top-level `return` and the `result` global are the host's own as well
+    let mut props = Obj::new();
+    props.insert("f", Value::from(f.to_string_lossy().to_string()));
+    let sink = || Box::new(|_: &str| {});
+    let o = e.execute(&format!("{put}result = x\nreturn result\n"), &props, sink(), sink()).unwrap();
+    let first = |v: &Value| v.array_ref().unwrap().get(0).unwrap().unwrap();
+    let live = first(o.globals.get("result").unwrap());
+    assert!(!first(&o.return_value).same(&live) && !first(&o.result().unwrap()).same(&live));
+}
+
 #[test]
 fn one_value_shared_by_many_threads() {
     let d = Dir::new();

@@ -288,8 +288,8 @@ struct ByKey {
 
 impl ByKey {
     /// Make the key's `String.valueOf` text if it is not made yet (a string is its own text). It
-    /// fails only for a key that contains itself ([`crate::value::CONTAINS_ITSELF`]; Java
-    /// overflows its stack there).
+    /// would fail only for a key that contains itself ([`crate::value::CONTAINS_ITSELF`]), which
+    /// the copy [`sort_by`] makes of its array has refused.
     fn make_text(&mut self) -> Result<(), TeeError> {
         if self.text.is_none() && !matches!(self.value, Value::Str(_)) {
             self.text = Some(java_to_text(&self.value)?);
@@ -309,9 +309,7 @@ impl ByKey {
 
 /// Java `sortBy(v, key, desc)`: every element must be an object holding `key`; the error names
 /// `SORT_BY` for both directions. The check runs over every element before any comparison, and
-/// a key's text is made only for a comparison of keys that are not both numbers, as in Java: a
-/// key whose text cannot be made (it contains itself) fails the sort only when such a comparison
-/// reaches it, and the first failure is the error.
+/// a key's text is made only for a comparison of keys that are not both numbers, as in Java.
 fn sort_by(v: &Value, key: &str, desc: bool) -> Result<Value, TeeError> {
     if !v.is_array() {
         return Err(TeeError::new("SORT_BY() requires an array argument"));

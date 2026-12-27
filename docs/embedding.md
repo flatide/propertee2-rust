@@ -383,14 +383,11 @@ A value given to `set_global` is stored as it is: the host keeps an alias. To ke
 `ArrRef::lock()`, a `HandleGuard`) only briefly: never across an engine call and never while
 another container is locked (natively that deadlocks; on wasm32 the instance traps).
 
-A value can contain itself only through Java's shallow copy of a loaded `FILE_LINES` array, or
-when a host builds one. Display, JSON, `==` and copies of it fail with the runtime error
-`value::CONTAINS_ITSELF` ("The value contains itself"), and so does a later `multi` whose
-snapshot (a copy of every global) reaches it through plain containers: a host-built one set as a
-global, or a script's `y = x` (`y` is a plain array with the elements of the `FILE_LINES` array
-`x`). A global that holds it only through the loaded `FILE_LINES` array itself does not stop a
-`multi`: that array's copy is shallow, as in Java. Such a value is never freed. `Debug` shows it
-once, with a `{<cycle>}` / `[<cycle>]` marker.
+A value can contain itself only when a host builds one: every store of a script copies. Display,
+JSON, `==` and copies of it fail with the runtime error `value::CONTAINS_ITSELF` ("The value
+contains itself"), and so does a later `multi` while a global holds it (the snapshot copies every
+global). Such a value is never freed. `Debug` shows it once, with a `{<cycle>}` / `[<cycle>]`
+marker.
 
 ## External functions
 
@@ -414,8 +411,7 @@ engine.register_external_future(
 
 - A return value `Ok(v)` reaches the script as `Result.ok(v)`, `Err(message)` as
   `Result.error(message)`. The arguments are materialized copies and the result is copied, so the
-  host and the script share nothing — except, as in Java, below a loaded `FILE_LINES` array, whose
-  copy is shallow: a container the script stored in one reaches the external as the script's own.
+  host and the script share nothing.
   A result holding Infinity or NaN becomes `Result.error("<NAME>() result is NaN, which ProperTee
   numbers cannot represent")`, and an integer outside the integer range the nearest decimal. A
   host function that panics (natively) gives `Result.error(<panic message>)`.
