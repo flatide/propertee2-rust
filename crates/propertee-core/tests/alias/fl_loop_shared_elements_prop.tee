@@ -1,0 +1,16 @@
+x = FILE_LINES(f)
+x.2 = {"v": 1}
+y = x
+z = {"a": 0, "b": x, "c": [x]}
+loop v in y do
+    x.2.v = 9
+    PRINT(v)
+end
+loop k, v in z do
+    x.2.v = 10
+    PRINT(k, v)
+end
+loop v in z.c do
+    y.2.v = 11
+    PRINT(v, z.b.2.v)
+end

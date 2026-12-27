@@ -35,11 +35,14 @@ specification v0.48.0. **Behavior change:** a loop goes over a copy of its colle
 starts, so nothing its body does to the collection — not even inside an element still to come —
 shows in the loop variable; the variable itself is changed at once and keeps the change. A thread's
 value in the result of a `multi` block is a copy of its own as well ([`CHANGELOG.md`](CHANGELOG.md)).
-Checked on 2026-12-26 against the 0.63.0 jar: 198/198 fixtures natively and on wasm32, all 204
+The loop's copy is made element by element, as the loop gets there, wherever a script cannot tell:
+a loop over 2,000 objects that ends at the third costs three copies, not 2,000.
+Checked on 2026-12-27 against the 0.63.0 jar: 198/198 fixtures natively and on wasm32, all 204
 scripts through the CLI, the 313 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios,
-the 128 recorded corpora, the parser references, 1,741 tests, and 6,900 random programs whose
-loops change what they go over and whose threads return globals, about 136,000 snippets in sessions:
-the same output and errors. The list below is 0.13.0's.
+the 131 recorded corpora, the parser references, 1,748 tests, and 11,400 random programs whose
+loops change what they go over, about 207,000 snippets in sessions: the same output and errors but
+for five programs, four where the jar dies of a stack overflow and one whose two threads print while
+they read files. The list below is 0.13.0's.
 
 Version **0.13.0** (2026-12-24) follows propertee2-java Release 0.62.0 (specification v0.46.0 to
 v0.47.0), in which a module can import other modules, to any depth. Each source has its own
@@ -479,7 +482,8 @@ yields that live container, and a deep copy is made only at the copy points:
 
 - every store: an assignment to a variable, a member or an element, parameters, the promotion of a
   property;
-- the collection a loop goes over, when the loop starts (spec v0.48.0);
+- the collection a loop goes over, when the loop starts (spec v0.48.0; where no one can tell, each
+  element is copied when its turn comes instead);
 - thread arguments (each copied as it is evaluated), the `multi` snapshot of the globals, a
   monitor's captured collection, a thread's value in the result;
 - returns across a module boundary and from external functions, a debugger step's returns, and
@@ -600,7 +604,7 @@ modes. The ABI, the configuration keys and the host contract are specified in
 ## Testing
 
 ```sh
-cargo test --workspace                                                # every crate (1,741 tests, 4 ignored)
+cargo test --workspace                                                # every crate (1,748 tests, 4 ignored)
 cargo test -p propertee-core --test conformance                       # the 198 fixtures: real and virtual clock, poll budgets 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # one fixture

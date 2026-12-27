@@ -1,0 +1,44 @@
+// every way an assignment reaches an element still to come
+function later(n) do
+    ::rows.$n.o.n = 90
+    return n
+end
+rows = [{"n": 1, "o": {"n": 1}}, {"n": 2, "o": {"n": 2}}, null, [1, [2]], {"n": 5}]
+loop i, r in rows do
+    if i == 1 then
+        rows.2.o.n = 20
+        rows.3.new = 30
+        rows.4.2.1 = 40
+        rows.5 = "replaced"
+        rows.2.o.$(later(2)) = later(1)
+    end
+    loop j, s in rows do
+        if j == 1 then rows.$i = [i, "inner"] end
+        if j == i then PRINT(i, r, s, rows.$i) end
+    end
+end
+PRINT(rows)
+t = {"list": [1, 2, 3], "map": {"a": [1], "b": [2]}}
+loop k, v in t.map do
+    t.map.b.1 = 9
+    t.map.c = "later"
+    t.map = {"gone": t.map}
+    PRINT(k, v)
+    t.map = t.map.gone
+end
+loop v in t.list do
+    t.list.3 = v
+    t = {"list": t.list, "map": t.map}
+    t.list.2 = "x"
+    PRINT(v, t)
+end
+loop v in (t.list) do
+    t.list.3 = [v]
+    if v == 1 then continue end
+    PRINT(v)
+    loop w in t.list do
+        t.list.3 = "w"
+        break
+    end
+end
+PRINT(t)

@@ -18,10 +18,10 @@
 //! was read. Copies happen exactly where Java makes them: [`Value::deep_copy`] (Java
 //! `Values.deepCopy`) at every store — assignment, member and element writes, parameter binding,
 //! the promotion of a property — and of the collection a loop goes over, when it starts (spec
-//! v0.48.0), of a thread's value in a `multi` result, of thread arguments, `multi` snapshots,
-//! monitor captures, cross-module and external returns, debugger step returns and in the copying
-//! builtins (`PUSH`, `SLICE`, …); [`Value::materialize`] (Java `Values.materialize`) at host
-//! boundaries. A store copies with [`Value::into_copy`], which reuses the parts of the value no
+//! v0.48.0; made element by element where no one can tell: `interp/loops.rs`), of a thread's
+//! value in a `multi` result, of thread arguments, `multi` snapshots, monitor captures,
+//! cross-module and external returns, debugger step returns and in the copying builtins (`PUSH`,
+//! `SLICE`, …); [`Value::materialize`] (Java `Values.materialize`) at host boundaries. A store copies with [`Value::into_copy`], which reuses the parts of the value no
 //! one else holds (a fresh literal, a function's result): nobody can tell them from a copy.
 //!
 //! **For a host**, the same rules hold:
@@ -100,6 +100,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::ops::{Deref, DerefMut};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock, RwLockWriteGuard};
 
 pub use lines::LazyLines;
@@ -375,6 +376,16 @@ impl Handle<Obj> {
     /// The entries in insertion order (the values are aliases).
     pub fn entries(&self) -> Vec<(Str, Value)> {
         self.lock().iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+    }
+
+    /// The entry at place `i` in insertion order (its value an alias).
+    pub(crate) fn entry_at(&self, i: usize) -> Option<(Str, Value)> {
+        self.lock().entries.get(i).cloned()
+    }
+
+    /// The place of `key` in insertion order, which a write to it does not change.
+    pub(crate) fn place_of(&self, key: &str) -> Option<usize> {
+        self.lock().position(key)
     }
 
     /// The keys in insertion order.
@@ -671,6 +682,15 @@ impl Value {
         copy_value(self, CopyMode::Deep)
     }
 
+    /// The copy [`Value::deep_copy`] would have made at `moment` ([`moment`]) of a value nothing
+    /// has been written into since: a `FILE_LINES` array read after it is copied as not read yet.
+    pub(crate) fn copy_as_of(&self, moment: u64) -> Result<Value, TeeError> {
+        if !self.is_container() {
+            return Ok(self.clone());
+        }
+        copy_value(self, CopyMode::AsOf(moment))
+    }
+
     /// [`Value::deep_copy`] for a value the caller gives up (the copy a store makes): containers
     /// no other handle reaches — a literal just built, a function's result, a builtin's fresh
     /// array — are their own copy, and only the parts of the value that are shared elsewhere are
@@ -798,7 +818,34 @@ pub struct Arr {
 /// The `FILE_LINES` part of an array: the recipe, and whether `items` holds the lines yet.
 struct FileLines {
     lazy: LazyLines,
-    loaded: bool,
+    /// The [`moment`] the lines were read at; 0: not yet.
+    read_at: u64,
+}
+
+impl FileLines {
+    fn loaded(&self) -> bool {
+        self.read_at != 0
+    }
+}
+
+/// Counts the `FILE_LINES` arrays read in this process, so that every read has its moment.
+static READS: AtomicU64 = AtomicU64::new(0);
+
+/// Counts the shallow copies made in this process whose elements their source goes on sharing.
+static SHARED_COPIES: AtomicU64 = AtomicU64::new(0);
+
+/// Now, as `FILE_LINES` arrays count it: one read later is read after this
+/// ([`Value::copy_as_of`]).
+pub(crate) fn moment() -> u64 {
+    READS.load(Ordering::Relaxed)
+}
+
+/// How many copies of a read `FILE_LINES` array holding objects or arrays have been made. Such a
+/// copy is shallow, so its elements are held in two places; no other copy leaves a stored container
+/// held twice. Counted for the process: a run that finds the number changed by another one takes
+/// more copies than it needs (`interp/loops.rs`), and gives the same output.
+pub(crate) fn shared_copies() -> u64 {
+    SHARED_COPIES.load(Ordering::Relaxed)
 }
 
 impl Arr {
@@ -809,7 +856,7 @@ impl Arr {
 
     /// A `FILE_LINES` array, not read yet.
     pub fn file_lines(lazy: LazyLines) -> Arr {
-        Arr { items: Vec::new(), lines: Some(Box::new(FileLines { lazy, loaded: false })) }
+        Arr { items: Vec::new(), lines: Some(Box::new(FileLines { lazy, read_at: 0 })) }
     }
 
     /// A `FILE_LINES` array (Java `instanceof LazyLines`), read or not?
@@ -819,12 +866,17 @@ impl Arr {
 
     /// False only for a `FILE_LINES` array whose lines are not in memory yet.
     pub fn is_loaded(&self) -> bool {
-        self.lines.as_ref().is_none_or(|l| l.loaded)
+        self.lines.as_ref().is_none_or(|l| l.loaded())
     }
 
     /// The recipe of a `FILE_LINES` array not read yet.
     pub fn unread(&self) -> Option<&LazyLines> {
-        self.lines.as_ref().filter(|l| !l.loaded).map(|l| &l.lazy)
+        self.lines.as_ref().filter(|l| !l.loaded()).map(|l| &l.lazy)
+    }
+
+    /// The recipe of a `FILE_LINES` array not read yet at `moment` ([`moment`]).
+    fn unread_at(&self, moment: u64) -> Option<&LazyLines> {
+        self.lines.as_ref().filter(|l| !l.loaded() || l.read_at > moment).map(|l| &l.lazy)
     }
 
     /// The path of a `FILE_LINES` array.
@@ -855,9 +907,9 @@ impl Arr {
     /// once — every alias of the array sees them; whole-use limit applies).
     pub fn load(&mut self) -> Result<&mut Vec<Value>, TeeError> {
         if let Some(fl) = &mut self.lines {
-            if !fl.loaded {
+            if !fl.loaded() {
                 self.items = fl.lazy.read_all()?;
-                fl.loaded = true;
+                fl.read_at = READS.fetch_add(1, Ordering::Relaxed) + 1;
             }
         }
         Ok(&mut self.items)
@@ -872,11 +924,13 @@ impl From<Vec<Value>> for Arr {
 
 // ---- copies ----------------------------------------------------------------------------------
 
-/// The two copies differ only for a `FILE_LINES` array.
+/// The copies differ only for a `FILE_LINES` array.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CopyMode {
     /// `Values.deepCopy`: the recipe (not read yet) or a shallow plain copy (read).
     Deep,
+    /// [`CopyMode::Deep`] as it was at that [`moment`]: the recipe if read later.
+    AsOf(u64),
     /// `Values.materialize`: read in full, a shallow plain copy.
     Materialize,
 }
@@ -967,7 +1021,11 @@ fn copy_level(v: &Value, mode: CopyMode, pool: &mut Pool) -> Level {
 /// [`copy_level`] of a `FILE_LINES` array: Java copies it shallowly.
 #[inline(never)]
 fn copy_lines(g: HandleGuard<'_, Arr>, mode: CopyMode, pool: &mut Pool) -> Level {
-    match g.unread() {
+    let unread = match mode {
+        CopyMode::AsOf(moment) => g.unread_at(moment),
+        CopyMode::Deep | CopyMode::Materialize => g.unread(),
+    };
+    match unread {
         // `new ArrayList<Object>(lazy)`: iterating reads the file — host code, which does not
         // run while the pool is in use, so not here ([`copy_value`])
         Some(_) if mode == CopyMode::Materialize => Level::Read,
@@ -980,6 +1038,9 @@ fn copy_lines(g: HandleGuard<'_, Arr>, mode: CopyMode, pool: &mut Pool) -> Level
 
 /// A plain array of `items` (the elements themselves: Java's copy of a `FILE_LINES` array).
 fn shallow_copy(items: &[Value], pool: &mut Pool) -> Value {
+    if items.iter().any(Value::is_container) {
+        SHARED_COPIES.fetch_add(1, Ordering::Relaxed);
+    }
     let mut copy = pool.items(items.len());
     copy.extend_from_slice(items);
     filled_array(pool.array_cell(), copy)
@@ -1199,7 +1260,7 @@ fn open_unique(v: &mut Value) -> Opened {
         },
         Value::Array(h) => match h.unique_mut() {
             None => Opened::Shared,
-            Some(a) => match a.lines.as_ref().map(|l| l.loaded) {
+            Some(a) => match a.lines.as_ref().map(|l| l.loaded()) {
                 Some(true) => {
                     a.lines = None;
                     Opened::Done

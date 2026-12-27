@@ -170,6 +170,7 @@ mod core;
 mod debugger;
 mod eval;
 mod exec;
+mod loops;
 mod modules;
 mod multi;
 mod observation;
@@ -470,6 +471,8 @@ pub struct Engine {
     loop_limit: u32,
     loop_limit_warns: bool,
     overrides: Vec<(String, BuiltinOverride)>,
+    /// See [`Engine::set_builtins_leave_arguments`].
+    builtins_leave_arguments: bool,
     stack_size: usize,
     max_call_depth: u32,
     failure_reporter: Option<FailureReporter>,
@@ -531,6 +534,7 @@ impl Engine {
             loop_limit: 1000,
             loop_limit_warns: false,
             overrides: Vec::new(),
+            builtins_leave_arguments: false,
             stack_size: DEFAULT_STACK_SIZE,
             max_call_depth: DEFAULT_MAX_CALL_DEPTH,
             failure_reporter: None,
@@ -731,6 +735,15 @@ impl Engine {
         Ok(self)
     }
 
+    /// The builtins registered on this engine neither change the arrays and objects they are given
+    /// nor keep them: loops need not copy their collections against that (`interp/loops.rs`). For
+    /// `propertee-wasm`, whose `RANDOM` and HTTP functions only read theirs.
+    #[doc(hidden)]
+    pub fn set_builtins_leave_arguments(&mut self, leave: bool) -> &mut Self {
+        self.builtins_leave_arguments = leave;
+        self
+    }
+
     /// The stack of the dedicated thread the blocking entry points run on (default
     /// [`DEFAULT_STACK_SIZE`], at least [`MIN_STACK_SIZE`]: a smaller value is raised to it;
     /// ignored on wasm32, which has no threads). A smaller stack does not change the depth limit;
@@ -871,12 +884,12 @@ impl Engine {
     /// A property holding Infinity or NaN is refused (spec v0.36.0): every evaluation of such a
     /// session fails with that error, where Java's constructor throws it.
     pub fn session(&self, props: &Obj, out: Sink, err: Sink) -> Session {
-        let builtins = self.builtins(None);
+        let (config, builtins) = (self.config(), self.builtins(None));
         let (props, refused) = match builtin_props(props, &self.args) {
             Ok(props) => (props, None),
             Err(e) => (Obj::new(), Some(e)),
         };
-        let interp = Interp::new(self.config(), builtins, props, Sinks { out, err });
+        let interp = Interp::new(config, builtins, props, Sinks { out, err });
         Session { engine: self.clone(), interp, latch: AbortHandle::new(), refused }
     }
 
@@ -900,6 +913,8 @@ impl Engine {
             max_call_depth: self.max_call_depth,
             failure_reporter: self.failure_reporter.clone(),
             thread_observer: self.thread_observer.clone(),
+            builtins_get_live: !self.overrides.is_empty() && !self.builtins_leave_arguments,
+            shared_copies: crate::value::shared_copies(),
         }
     }
 
@@ -1240,7 +1255,11 @@ impl Session {
     /// [`Value::deep_copy`] on one value). The echo of a trailing expression is live too; a
     /// top-level `return`'s is materialized (see [`crate::value`] on aliasing).
     pub fn globals(&self) -> Obj {
-        lock(&self.interp.store).root.clone()
+        let globals = lock(&self.interp.store).root.clone();
+        if globals.values().any(Value::is_container) {
+            self.interp.note_host_holds();
+        }
+        globals
     }
 
     /// What the last snippet left for its host, as [`Outcome::result`] gives it for a whole run
@@ -1281,12 +1300,18 @@ impl Session {
     /// Replace/inject a global between snippets. The value is stored as it is: the host keeps an
     /// alias of its containers (deep-copy it to keep it apart).
     pub fn set_global(&mut self, name: &str, value: Value) {
+        if value.is_container() {
+            self.interp.note_host_holds();
+        }
         context::put(&mut lock(&self.interp.store).root, name, value);
     }
 
     /// Attach (or detach) a debugger: `debug` statements, line breakpoints and stepping become
     /// active on the main thread and `multi` workers (never monitor iterations).
     pub fn set_debug_handler(&mut self, handler: Option<Box<dyn DebugHandler>>) -> &mut Self {
+        if handler.is_some() {
+            self.interp.note_host_holds(); // the scopes it is shown are live
+        }
         self.interp.debug.set_handler(handler);
         self
     }
@@ -1366,6 +1391,9 @@ impl SessionEval {
     pub fn finish(self) -> Result<Option<Value>, EngineError> {
         let SessionEval { exec, _busy } = self;
         let r = exec.root_result();
+        if matches!(&r, Ok(Some(echo)) if echo.is_container()) {
+            _busy.0.note_host_holds(); // the echo of `list` is the session's own array
+        }
         drop(_busy);
         r
     }

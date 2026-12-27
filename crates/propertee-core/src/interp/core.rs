@@ -14,7 +14,7 @@ use crate::value::{adopt, Adopted, Obj, Value};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::AtomicI32;
+use std::sync::atomic::{AtomicBool, AtomicI32};
 use std::sync::{Arc, Mutex, Weak};
 
 /// Everything that unwinds the tree walk.
@@ -105,6 +105,10 @@ pub(crate) struct Config {
     pub(crate) failure_reporter: Option<super::FailureReporter>,
     /// Java `threadObserver`: who is told of the workers and of every `PROGRESS`.
     pub(crate) thread_observer: Option<std::sync::Arc<dyn super::ThreadObserver>>,
+    /// The host registered builtins, which get live containers and may keep or change them.
+    pub(crate) builtins_get_live: bool,
+    /// [`crate::value::shared_copies`] before this interpreter had a value, its properties included.
+    pub(crate) shared_copies: u64,
 }
 
 /// The two output channels (Java `out` / `err`).
@@ -136,17 +140,20 @@ pub(crate) struct Interp {
     /// The globals between runs/snippets (the root fiber owns them during a run).
     pub(crate) store: Arc<Mutex<GlobalsStore>>,
     /// A session snippet is running (see `Session::start_eval`).
-    pub(crate) busy: std::sync::atomic::AtomicBool,
+    pub(crate) busy: AtomicBool,
     /// Java `workerIdSeq` (0 is the main thread).
     pub(crate) worker_seq: AtomicI32,
     /// Java `liveSlots` (spec v0.39.0): the `multi` workers that have not ended, by thread id, for
     /// a host's stop. Weak: a run dropped half-way leaves no cycle behind.
     pub(crate) live_workers: Mutex<HashMap<i32, (Weak<super::multi::MultiRun>, usize)>>,
+    /// The host may hold containers of the script ([`Interp::note_host_holds`]). Never false again.
+    pub(crate) host_holds: AtomicBool,
 }
 
 impl Interp {
     pub(crate) fn new(cfg: Config, builtins: Arc<Builtins>, props: Obj, sinks: Sinks) -> Arc<Interp> {
         let sync_names = sync_names(&cfg, &builtins);
+        let host_holds = cfg.builtins_get_live;
         Arc::new_cyclic(|me| Interp {
             me: me.clone(),
             cfg,
@@ -160,9 +167,10 @@ impl Interp {
             outcome: Mutex::new((false, Value::empty_object())),
             handled: Mutex::new(None),
             store: Arc::new(Mutex::new(GlobalsStore::default())),
-            busy: std::sync::atomic::AtomicBool::new(false),
+            busy: AtomicBool::new(false),
             worker_seq: AtomicI32::new(0),
             live_workers: Mutex::new(HashMap::new()),
+            host_holds: AtomicBool::new(host_holds),
         })
     }
 

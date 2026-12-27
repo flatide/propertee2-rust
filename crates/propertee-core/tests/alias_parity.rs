@@ -3,7 +3,7 @@
 //! collection (spec v0.48.0; see `propertee_core::value`). One test per aliasing form.
 //!
 //! Every script in `tests/alias/` was run through the propertee2 jar (0.47.0, 3 identical runs, and
-//! again with 0.63.0, whose loops and `multi` results copy: 24 changed, two were added); its
+//! again with 0.63.0, whose loops and `multi` results copy: 24 changed, five were added); its
 //! `.expected` file is the jar's stdout (stderr was empty; the exit code is 1 where the script
 //! ends in a runtime error). A `.props` file holds the `-p` JSON, an `.args` file the arguments
 //! after the script (`_ARGS`, one per line). Imports
@@ -71,6 +71,13 @@ fn check(names: &[&str]) {
 #[test]
 fn loops_over_arrays_do_not_see_writes_to_later_elements() {
     check(&["a1", "lp_arr_value_top", "lp_arr_kv_top", "lp_forward_propagation"]);
+}
+
+/// The loop copies its elements one at a time (`interp/loops.rs`): each way an assignment reaches
+/// one still to come, nested loops over one collection, a collection taken out of its variable.
+#[test]
+fn a_write_on_any_path_leaves_the_elements_to_come_as_they_were() {
+    check(&["lp_paths_in_place"]);
 }
 
 #[test]
@@ -256,6 +263,9 @@ fn file_lines_copies_share_the_recipe_and_loaded_copies_are_shallow() {
         // the loop's copy of a loaded array is shallow too: an object the script put into it is the
         // loop variable's as well (Java `LazyLines.copy()`; until 0.63.0 the variable got a copy)
         "fl_loop_loaded_objects_prop",
+        // what such a copy shares can be written into past the collection of a loop
+        "fl_loop_shared_elements_prop",
+        "fl_loop_elements_read_ahead_prop",
         "fl_eq_identity_prop",
         "fl_multi_snapshot_prop",
         "fl_multi_loaded_objects_prop",
