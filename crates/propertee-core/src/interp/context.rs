@@ -20,7 +20,6 @@
 //! switch the globals view to the module's own globals, keeping the setup builders, the call
 //! stack and the scheduler/debugger state (see `Interp::call_user`).
 
-use super::loops::LiveLoop;
 use super::modules::ModuleInstance;
 use super::multi::{MultiBuilder, MultiRun, WorkerSlot};
 use super::DebugCallSite;
@@ -108,9 +107,6 @@ pub(crate) struct ExecContext {
     pub(crate) call_depth: u32,
     /// Open `otherwise` blocks that may set a variable, innermost last (Java `setTrackers`).
     pub(crate) set_trackers: Vec<SetTracker>,
-    /// The loops running on this fiber that go over their collection where it is, innermost last
-    /// (`interp/loops.rs`; Java: each has its copy).
-    pub(crate) loops: Vec<LiveLoop>,
     /// Script function calls running on this fiber, for `set_trackers` (Java `calls`).
     pub(crate) calls: u32,
     /// The run's entry source id (Java `Interpreter.entrySourceId`): errors in this source are
@@ -153,7 +149,6 @@ impl ExecContext {
             shell_observation: None,
             call_depth: 0,
             set_trackers: Vec::new(),
-            loops: Vec::new(),
             calls: 0,
             entry_source_id,
             slot: None,
@@ -194,7 +189,6 @@ impl ExecContext {
             shell_observation,
             call_depth: depth,
             set_trackers: Vec::new(),
-            loops: Vec::new(),
             calls: 0,
             entry_source_id,
             slot: Some(slot),
@@ -236,7 +230,6 @@ impl ExecContext {
             shell_observation: None,
             call_depth: depth,
             set_trackers: Vec::new(),
-            loops: Vec::new(),
             calls: 0,
             entry_source_id,
             slot: None,

@@ -29,18 +29,9 @@ order of strings). `dist/wasm` is rebuilt; the native binaries in `dist/` are 0.
   end
   ```
 
-  An element goes with its iteration, and what the body put into the loop variable with it. A
-  `FILE_LINES` array that nothing has read yet is still streamed.
-- **The copy a loop goes over is made as it is needed.** A loop over a collection that a variable
-  holds copies each element when its turn comes, and one still to come just before an assignment
-  changes it, so a script sees exactly the copy taken at the start, but a loop that ends early with
-  `break` has copied only what it went over, and no second collection is held in memory. The loops a
-  thread is in are listed in that thread, not marked on the collection. A loop still copies the whole
-  collection at its start when that cannot be told apart otherwise: a collection no variable holds
-  (`loop x in SLICE(a, 1)`), one that is a `FILE_LINES` array already read, any collection once such
-  an array holding objects has been copied, and wherever the host may hold the script's containers: on
-  an engine with `register_builtin` builtins, and in a session from the time it has had a debugger, has
-  given out live containers (`globals()`, an echo) or was given one (`set_global`).
+  The copy takes the time and memory of an assignment, and a loop that ends early with `break` has
+  copied the rest too. An element goes with its iteration, and what the body put into the loop
+  variable with it. A `FILE_LINES` array that nothing has read yet is still streamed.
 - **A thread's value in the result of its `multi` block is its own.** Threads that returned the same
   global (`return ::list`) shared one value: after `r.a.value.1 = 99`, `r.b.value` had changed too,
   and a property that a thread returned could be changed through its entry. The value is now copied

@@ -213,7 +213,6 @@ fn engine_for(h: u32, bridge: &Arc<crate::bridge::Bridge>, cfg: &RunConfig) -> R
             e.register_builtin_async(name, http::builtin(name, Arc::clone(bridge)))?;
         }
     }
-    e.set_builtins_leave_arguments(true); // these two only read what they are given
     for name in &cfg.externals {
         e.register_external_future(name, externals::external(name, Arc::clone(bridge)))?;
     }

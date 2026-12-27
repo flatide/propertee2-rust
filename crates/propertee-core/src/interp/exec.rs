@@ -10,13 +10,11 @@
 //!
 //! Stores copy, reads alias (see [`crate::value`]): an assignment and a member or element write
 //! store a copy of the value (Java `Values.deepCopy`), and a loop goes over a copy of its
-//! collection (`loops.rs`), while the containers an assignment chain walks through are the live
-//! ones, written in place — Java's `assign` / `resolveContainer` / `readMember` / `setMember`
-//! order, step by step.
+//! collection, while the containers an assignment chain walks through are the live ones, written in
+//! place — Java's `assign` / `resolveContainer` / `readMember` / `setMember` order, step by step.
 
 use super::context::{put, ExecContext, Mode, ScopeId};
 use super::eval::{ev, Ready};
-use super::loops::{index_value, LiveLoop};
 use super::modules::{is_reserved_name, reserved_name_message, UserFunction};
 use super::otherwise::{Fallen, Target};
 use super::{BoxFut, Flow, Interp, R};
@@ -342,8 +340,7 @@ impl Interp {
 
     /// Java `valueLoop` / `keyValueLoop`: an unread `FILE_LINES` array is streamed; over anything
     /// else the loop goes over a deep copy taken when it starts (spec v0.48.0), so nothing its body,
-    /// or a function it calls, does to the collection reaches the elements still to come. Where no
-    /// one can tell, the elements are copied one at a time instead (`interp/loops.rs`).
+    /// or a function it calls, does to the collection reaches the elements still to come.
     #[allow(clippy::too_many_arguments)]
     async fn collection_loop(
         &self,
@@ -357,11 +354,7 @@ impl Interp {
     ) -> R<()> {
         self.require_keyword(cx, "loop", &s.span)?;
         let coll = ev!(self, cx, iter);
-        let outer = cx.loops.len();
-        let in_place = self.start_in_place(cx, iter, &coll)?;
-        let r = self.iterate(cx, s, coll, in_place, key, var, infinite, body).await;
-        cx.loops.truncate(outer); // however the loop was left
-        r
+        self.iterate(cx, s, coll, key, var, infinite, body).await
     }
 
     /// The iterations of a collection loop (see [`Interp::collection_loop`]).
@@ -371,7 +364,6 @@ impl Interp {
         cx: &'a mut ExecContext,
         s: &'a Stmt,
         coll: Value,
-        in_place: bool,
         key: Option<&'a Ident>,
         var: &'a Ident,
         infinite: bool,
@@ -380,8 +372,7 @@ impl Interp {
         if let Some(lazy) = coll.array_ref().and_then(|a| a.unread_lines()) {
             return Box::pin(self.stream_loop(cx, s, lazy, key, var, infinite, body));
         }
-        let items = if in_place { Ok(Iterable::in_place(cx)) } else { Iterable::of(cx, coll, s, key.is_some()) };
-        let mut items = match items {
+        let mut items = match Iterable::of(cx, coll, s, key.is_some()) {
             Ok(items) => items,
             Err(e) => return Box::pin(std::future::ready(Err(e))),
         };
@@ -394,7 +385,7 @@ impl Interp {
                 }
                 // taken out of the loop's copy, so the variables' own from here (68 test 7); what the
                 // body puts into them goes with them, not when the loop ends
-                let (k, v) = items.take(cx, i)?;
+                let (k, v) = items.take(i);
                 if let Some(key) = key {
                     put(cx.current_scope_mut(), &key.name, k);
                 }
@@ -524,7 +515,6 @@ impl Interp {
             let raw = self.access_raw_sync(cx, access)?;
             if i < last {
                 let next = self.read_member(cx, &container, access, raw.as_ref(), span)?;
-                self.keep_for_loops(cx, &container, access, raw.as_ref(), span)?;
                 held = self.held_in(cx, &container, &next, access, raw.as_ref(), span)?;
                 container = next;
             } else {
@@ -550,7 +540,6 @@ impl Interp {
                 let raw = self.access_raw(cx, access).await?;
                 if i < last {
                     let next = self.read_member(cx, &container, access, raw.as_ref(), span)?;
-                    self.keep_for_loops(cx, &container, access, raw.as_ref(), span)?;
                     held = self.held_in(cx, &container, &next, access, raw.as_ref(), span)?;
                     container = next;
                 } else {
@@ -650,7 +639,6 @@ impl Interp {
             Value::Object(o) => {
                 let key = self.object_key(cx, a, raw)?;
                 let copy = value.into_copy()?;
-                self.keep_for_loops(cx, container, a, raw, span)?;
                 o.put(&key, copy);
                 Ok(())
             }
@@ -668,7 +656,6 @@ impl Interp {
                     return Err(cx.err("Array index out of bounds", span));
                 }
                 let copy = value.into_copy()?;
-                self.keep_for_loops(cx, container, a, raw, span)?;
                 arr.set(idx as usize - 1, copy)?;
                 Ok(())
             }
@@ -746,22 +733,15 @@ fn root_global(lv: &LValue) -> Option<(&str, &Span)> {
 }
 
 /// What a loop goes over (Java `iterableValues` / `iterableEntries`): the elements of a deep copy of
-/// its collection, taken when it starts, or as if it were.
+/// its collection, taken when it starts.
 enum Iterable {
     /// An array's elements, or an object's values (a value loop).
     Values(Vec<Value>),
     /// An object's entries (a key-value loop).
     Entries(Vec<(Str, Value)>),
-    /// The collection where it is, each element copied in its turn: `cx.loops` at this place.
-    InPlace { at: usize, len: usize },
 }
 
 impl Iterable {
-    /// The loop just started in place.
-    fn in_place(cx: &ExecContext) -> Iterable {
-        Iterable::InPlace { at: cx.loops.len().saturating_sub(1), len: cx.loops.last().map_or(0, LiveLoop::len) }
-    }
-
     /// The elements of a copy of `coll` for a value loop, or a key-value loop (`keys`). What only
     /// the loop holds — a literal, a function's result — is its own copy ([`Value::into_copy`]).
     fn of(cx: &ExecContext, coll: Value, s: &Stmt, keys: bool) -> R<Iterable> {
@@ -781,25 +761,21 @@ impl Iterable {
         match self {
             Iterable::Values(v) => v.len(),
             Iterable::Entries(e) => e.len(),
-            Iterable::InPlace { len, .. } => *len,
         }
     }
 
-    /// The `i`-th (key, value), taken out of the list (each is bound once, in order): the 1-based
-    /// index for an array, the key for an object.
-    fn take(&mut self, cx: &mut ExecContext, i: usize) -> R<(Value, Value)> {
-        Ok(match self {
+    /// The `i`-th (key, value), taken out of the list (each is bound once): the 1-based index
+    /// for an array, the key for an object.
+    fn take(&mut self, i: usize) -> (Value, Value) {
+        match self {
             Iterable::Values(items) => {
-                (index_value(i), items.get_mut(i).map(|v| std::mem::replace(v, Value::Null)).unwrap_or(Value::Null))
+                let index = Value::Int(i64::from(i32::try_from(i + 1).unwrap_or(i32::MAX)));
+                (index, items.get_mut(i).map(|v| std::mem::replace(v, Value::Null)).unwrap_or(Value::Null))
             }
             Iterable::Entries(entries) => match entries.get_mut(i) {
                 Some((k, v)) => (Value::Str(Arc::clone(k).into()), std::mem::replace(v, Value::Null)),
                 None => (Value::Null, Value::Null),
             },
-            Iterable::InPlace { at, .. } => match cx.loops.get_mut(*at) {
-                Some(l) => l.take()?,
-                None => (Value::Null, Value::Null), // never: it is there until the loop is left
-            },
-        })
+        }
     }
 }

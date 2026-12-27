@@ -378,12 +378,6 @@ shares them), a paused `DebugFrame`'s `locals()` and `globals()`, and the argume
 registered with `register_builtin` or `register_builtin_async`. A loop goes over a copy of its
 collection (spec v0.48.0) and a thread's value is copied into the result of its block, so what a
 builtin does to such an argument changes the script's variable, not a loop that is going over it.
-The engine makes that copy element by element, as the loop gets there, unless a host may hold the
-script's containers and could change them meanwhile: on an engine with `register_builtin` or
-`register_builtin_async` builtins, and in a session from the time it has had a debugger, has given
-out live containers (`globals()`, an echo) or was given one with `set_global`, every loop copies its
-whole collection when it starts. Only the time and memory of large loops differ; a function that does
-not need the live arguments is better registered with `register_external` or `register_pure`.
 A value given to `set_global` is stored as it is: the host keeps an alias. To keep a value apart, `deep_copy()` it
 (`Obj::deep_copy()` for a whole map such as `Session::globals()`). Lock a container (`ObjRef::lock()`,
 `ArrRef::lock()`, a `HandleGuard`) only briefly: never across an engine call and never while

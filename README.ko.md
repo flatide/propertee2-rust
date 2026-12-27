@@ -31,11 +31,10 @@ byte 단위로 같고, 의도적으로 다른 몇 가지는
 **0.13.0 뒤(릴리스 전, `main`):** 이 트리는 propertee2-java Release 0.63.0과 명세 v0.48.0을 따른다. **동작이 바뀐다:**
 루프는 시작할 때 뜬 컬렉션의 복사본을 돈다. 그래서 본문이 컬렉션에 한 일은, 아직 오지 않은 원소의 안을 고친 것까지도 루프
 변수에 보이지 않는다. 변수 자체는 그 자리에서 바뀌고 바뀐 채로 남는다. `multi` 결과에 담기는 스레드의 값도 저마다의
-복사본이다([`CHANGELOG.md`](CHANGELOG.md)). 루프의 복사는 스크립트가 알 수 없는 한 차례가 온 원소마다 하나씩 한다: 객체 2,000개를
-돌다 세 번째에서 끝나는 루프는 2,000개가 아니라 셋만 복사한다. 2026-12-27에 0.63.0 jar와 비교했다: fixture 198/198(네이티브와
-wasm32), CLI로 스크립트 204개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오 313개, 기록 말뭉치 131개, 파서 참조,
-테스트 1,748개가 같다. 도는 것을 바꾸는 루프로 된 무작위 프로그램 11,400개(세션의 스니펫 약 207,000개)도 다섯을 빼고 출력과
-에러가 같다. 넷은 jar가 스택 오버플로로 죽는 것이고, 하나는 파일을 읽는 두 스레드의 출력 순서다. 아래 목록은 0.13.0의 것이다.
+복사본이다([`CHANGELOG.md`](CHANGELOG.md)). 2026-12-26에 0.63.0 jar와 비교했다: fixture 198/198(네이티브와 wasm32), CLI로
+스크립트 204개 전부, CLI·REPL·디버거·`--check`·`--show-result`·DAP 시나리오 313개, 기록 말뭉치 128개, 파서 참조, 테스트
+1,741개, 그리고 도는 것을 바꾸는 루프와 전역을 돌려주는 스레드로 된 무작위 프로그램 6,900개(세션의 스니펫 약
+136,000개)의 출력과 에러가 같다. 아래 목록은 0.13.0의 것이다.
 
 **0.13.0**(2026-12-24). propertee2-java Release 0.62.0(명세 v0.46.0에서 v0.47.0까지)을 따른 판이다: 모듈도 다른 모듈을
 몇 단계든 import할 수 있다. alias는 그 import를 쓴 소스의 것이고, 실행 하나에는 모듈·버전마다 인스턴스가 하나뿐이라
@@ -383,7 +382,7 @@ variable never affects any other variable"). Java 런타임의 실제 동작은 
 한다:
 
 - 모든 저장: 변수·멤버·원소에 대입, 매개변수, 프로퍼티 승격;
-- 루프가 도는 컬렉션, 루프가 시작할 때(명세 v0.48.0; 결과가 같을 때는 원소를 차례가 올 때 하나씩 복사한다);
+- 루프가 도는 컬렉션, 루프가 시작할 때(명세 v0.48.0);
 - 스레드 인자(평가하는 대로 하나씩), 전역의 `multi` 스냅샷, monitor가 잡는 컬렉션, 결과에 담기는 스레드의 값;
 - 모듈 경계를 넘는 반환과 외부 함수의 반환, 디버거 step의 반환값, 복사하는 빌트인(`PUSH`, `CONCAT`,
   `SLICE`, `VALUES`, `ENTRIES` 등);
@@ -494,7 +493,7 @@ CORS 제약을 받는다). run마다 새 인스턴스를 쓰므로 트랩은 그
 ## 테스트
 
 ```sh
-cargo test --workspace                                                # 모든 crate (테스트 1,748개, ignore 4개)
+cargo test --workspace                                                # 모든 crate (테스트 1,741개, ignore 4개)
 cargo test -p propertee-core --test conformance                       # fixture 198개: 실시간·가상 시계, poll 예산 1-16
 PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance
 cargo test -p propertee-core --test conformance f066_sort             # fixture 하나
