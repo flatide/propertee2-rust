@@ -42,17 +42,22 @@ wasm 기준으로 고쳤다. 끝의 [Rust 차이](#rust-차이)는 Java 런타�
   같은 스크립트를 jar와 `propertee2`로 돌려 stdout·stderr·종료 코드를 비교한다(jar는 세 번 돌려 jar 자신의
   출력이 달라지는 스크립트를 가려낸다).
 
-현재 결과(2026-12-28, 0.13.0 뒤의 `main` — 스펙 v0.48.0, Java 0.63.0과 그 뒤의 `FILE_LINES` 수정을 따름; 그 수정이 든 jar; load average 약 4–7):
+현재 결과(2026-12-28, 0.14.0 — 스펙 v0.48.0, Java 0.63.1을 따름; jar 0.63.1이나 릴리스 전에 그 소스로 만든, 클래스가 모두 같은
+jar; load average 약 4–8):
 
 - 네이티브: `PROPERTEE_CONFORMANCE_REPEAT=5 cargo test -p propertee-core --test conformance -- --test-threads=1`이
-  202/202 통과(62 s).
-- wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`으로 두 시계에서 검사
-  396/396(1,980 run, 실시간 54 s와 가상 시계 10 s), `--smoke` 모두 통과.
-- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`로 `.tee` 204개 모두 `SAME`. CLI·REPL·디버거·`--check`·
-  `--show-result`·DAP 테스트 313개가 jar에 대고도 통과하고(jar의 사용법에는 `--lsp` 줄을 넣고 비교한다 — R-CLI-11),
-  기록 말뭉치 131개와 파서 참조가 jar와 같다. 테스트 1,743개(doctest 25개는 debug에서, 나머지는 debug·release).
+  202/202 통과(62 s; 버전 번호를 올리기 전의, 같은 코드).
+- wasm: `node web/test/wasm-conformance.mjs --repeat 5`가 `dist/wasm/propertee.wasm`(0.14.0)으로 두 시계에서 검사
+  396/396(1,980 run, 실시간 54 s와 가상 시계 9 s를 동시에), `--smoke` 84/84.
+- CLI: `tools/diff-run.sh`가 그 jar와 release `propertee2`로, 그리고 jar 0.63.1과 `dist/`의 macOS 바이너리(0.14.0)로 `.tee`
+  204개 모두 `SAME`. CLI·REPL·디버거·`--check`·`--show-result`·DAP 테스트 313개가 jar에 대고도 통과하고(jar의 사용법에는
+  `--lsp` 줄을 넣고 비교한다 — R-CLI-11), 기록 말뭉치 131개와 파서 참조 덤프 204개·묶음 넷이 jar와 같다. 테스트
+  1,743개(doctest 25개는 debug에서, 나머지는 debug·release).
 - 복사: 읽은 `FILE_LINES` 배열, 루프, 스레드의 값에 관한 무작위 프로그램 11,100개가 jar와 같다
-  ([아래](#0630-뒤-읽은-file_lines-배열의-복사-138-갱신)).
+  ([아래](#java-0631-읽은-file_lines-배열의-복사-138-갱신)).
+- 언어 서버(R-CLI-11): 이웃 저장소의 `.tee` 909개를 무작위 지점에서 잘라 입력 중인 문서로 만들어 `dist/`의 macOS
+  바이너리로 시드 둘 — 문서 판 12,557개, 요청 416,562개 — 을 돌려 에러 0. 에러 진단은 905개에서 `--check`와
+  판정·메시지·위치까지 같다. 다른 4개는 아래 0.13.0 때와 같은 `shop/invoice.tee`의 사본들이다.
 
 0.13.0 때의 결과(2026-12-24, 0.13.0 — 스펙 v0.47.0, Java 0.62.0을 따름; jar 0.62.0; load average 약 15–28):
 
@@ -1002,9 +1007,9 @@ Rust 쪽: 루프(`interp/exec.rs`의 `collection_loop`)는 컬렉션을 `Value::
 1,500개의 `SORT`·`SORT_DESC`·`SORT_BY`·`SORT_BY_DESC`도 같다. 파서 참조는 새 fixture 넷과 `66_sort`의 덤프, 그리고 fixture를
 표본으로 쓰는 `adversarial`만 바뀌었다.
 
-### 0.63.0 뒤: 읽은 `FILE_LINES` 배열의 복사 (138 갱신)
+### Java 0.63.1: 읽은 `FILE_LINES` 배열의 복사 (138 갱신)
 
-Java가 0.63.0 뒤에 고친 것이다(2026-12-28 기준 아직 릴리스 전; 스펙 변경 없음). 읽어 들인 `FILE_LINES` 배열의 복사는 배열만의
+Java 0.63.1(`73e4c89`, 릴리스 `79d4ff3`)이 고친 것이다(스펙 변경 없음). 읽어 들인 `FILE_LINES` 배열의 복사는 배열만의
 것이어서, 스크립트가 거기에 넣은 객체를 복사본들이 함께 가졌다: `lines.1 = {"n": 1}`, `other = lines`, `other.1.n = 2` 뒤에
 `lines.1.n`이 2였다. 함수가 고친 인자, 루프 변수, 호스트 함수가 받은 값, 실행 결과도 같았고, `y.1.all = x` 뒤에는 배열이
 자기 자신을 담을 수 있었다. 이제 다른 배열처럼 안까지 복사한다(`LazyLines.copy`, `Values.materialize`). 아직 읽지 않은 배열은

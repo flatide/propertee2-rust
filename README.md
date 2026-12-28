@@ -4,7 +4,7 @@
 
 `propertee-rust` is a Rust runtime for the [ProperTee](https://github.com/flatide/ProperTee)
 scripting language: a port of [`propertee2-java`](https://github.com/flatide/propertee2-java)
-Release 0.63.0 (HEAD `348f7c7`), implementing the language specification **v0.48.0** (the
+Release 0.63.1 (HEAD `79d4ff3`), implementing the language specification **v0.48.0** (the
 specification is [`LANGUAGE.md`](https://github.com/flatide/ProperTee/blob/main/LANGUAGE.md) in the ProperTee repository; this repository keeps no
 copy of it). Values (including which
 containers are shared and where they are copied), error messages, error positions and output
@@ -30,47 +30,33 @@ plan is kept as a historical document: [`docs/PORTING_PLAN.ko.md`](docs/PORTING_
 
 ## Status
 
-**Since 0.13.0 (unreleased, on `main`):** this tree follows propertee2-java Release 0.63.0 and
-specification v0.48.0. **Behavior change:** a loop goes over a copy of its collection, taken when it
-starts, so nothing its body does to the collection — not even inside an element still to come —
-shows in the loop variable; the variable itself is changed at once and keeps the change. A thread's
-value in the result of a `multi` block is a copy of its own as well, and a copy of a `FILE_LINES`
-array copies the objects and arrays that the script put into it, a fix that followed Java's 0.63.0
-([`CHANGELOG.md`](CHANGELOG.md)). Checked on 2026-12-28 against a jar built with that fix: 198/198
-fixtures natively and on wasm32, all 204 scripts through the CLI, the 313 CLI, REPL, debugger,
-`--check`, `--show-result` and DAP scenarios, the 131 recorded corpora, the parser references,
-1,743 tests, and 11,100 random programs that copy such arrays in every way, whose loops change what
-they go over and whose threads return globals, about 203,000 snippets in sessions: the same output
-and errors. The list below is 0.13.0's.
+Version **0.14.0** (2026-12-28) follows propertee2-java Release 0.63.1 and specification v0.48.0.
+**Behavior change:** a loop goes over a copy of its collection, taken when it starts, so nothing its
+body does to the collection — not even inside an element still to come — shows in the loop variable;
+the variable itself is changed at once and keeps the change. A thread's value in the result of a
+`multi` block is a copy of its own as well, and a copy of a `FILE_LINES` array copies the objects and
+arrays that the script put into it ([`CHANGELOG.md`](CHANGELOG.md)). Measured on macOS arm64 against
+the 0.63.1 jar, or one built from its sources before the release, whose classes are the same, on
+OpenJDK 25.0.4.1 (Homebrew), on 2026-12-28:
 
-Version **0.13.0** (2026-12-24) follows propertee2-java Release 0.62.0 (specification v0.46.0 to
-v0.47.0), in which a module can import other modules, to any depth. Each source has its own
-aliases; a run has one instance of each module and version, whoever imports it, so what the script
-sets with `config::init(…)` is seen by every module that imports `config`; a circular import is
-refused before the first statement (`Circular import: report -> util.config -> report`). Every
-script that ran before runs the same ([`CHANGELOG.md`](CHANGELOG.md)). A host's module resolver is
-now asked for the imports of the modules too, once for each module and version requested. The
-debugger server and the language server follow imports through modules as well. Measured on macOS
-arm64 against the 0.62.0 jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-24:
-
-- **Conformance:** 194/194 fixtures byte-exact natively (the 198 tests of `tests/conformance.rs`,
-  5 repetitions, on one thread) and on wasm32 (388/388 checks in 1,940 runs, real and virtual
-  clock); through the CLI the release binary prints what the jar prints for all 200 scripts
+- **Conformance:** 198/198 fixtures byte-exact natively (the 202 tests of `tests/conformance.rs`,
+  5 repetitions, on one thread) and on wasm32 (396/396 checks in 1,980 runs, real and virtual
+  clock); through the CLI the release binary prints what the jar prints for all 204 scripts
   (`tools/diff-run.sh`), and so does the macOS binary in `dist/`.
-- **Imports:** 12,291 snippets over 4,100 random module graphs — shared modules, versions, circles,
-  broken and missing modules, sources edited between the snippets of a session — checked, run, and
-  evaluated in a session give the jar's output and errors, and ask the resolver what the jar asks.
+- **Copies:** 11,100 random programs, about 203,000 snippets in sessions — loops that change what
+  they go over, threads that return globals, `FILE_LINES` arrays copied in every way with objects in
+  them — give the jar's output and errors.
 - **Parser and load-time checks:** the grammar is the one of 0.5.0, in Java as here; the parser
-  references (the dumps of the 200 fixture scripts and the adversarial set) are the 0.62.0 jar's
+  references (the dumps of the 204 fixture scripts and the adversarial set) are the 0.63.1 jar's
   ([`tools/ast/`](tools/ast/README.md)).
-- **Tests:** 1,733 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
+- **Tests:** 1,743 tests pass in the workspace, 25 of them doctests (4 more are ignored): the
   language server's among them, run over the built binary, and one that runs each built-in example
   of the form `CALL → VALUE` (57) through the engine; the CLI, REPL, debugger-console, `--check`,
   `--show-result` and DAP scenarios (313) also pass against the jar, whose usage text is given the
-  `--lsp` lines first.
-- **The language server:** over the 892 `.tee` files of the neighboring repositories, cut at
-  random points as typing leaves them, the macOS binary in `dist/` answers 408,320 requests on
-  12,326 document versions, and its errors are `--check`'s on every file but four, the copies of
+  `--lsp` lines first, and so do the 131 recorded corpora.
+- **The language server:** over the 909 `.tee` files of the neighboring repositories, cut at
+  random points as typing leaves them, the macOS binary in `dist/` answers 416,562 requests on
+  12,557 document versions, and its errors are `--check`'s on every file but four, the copies of
   `shop/invoice.tee`: it is a module, whose imports the server looks up from the directory above,
   as `--check --module-root` does.
 - **Footprint** (release build, compared with `java -jar propertee2.jar` on JDK 25):
@@ -80,6 +66,16 @@ arm64 against the 0.62.0 jar on OpenJDK 25.0.4.1 (Homebrew), on 2026-12-24:
   builds about 5.5 MB (x86_64) and 5.1 MB (aarch64), as `build-linux.sh` builds them — the
   language server and the built-ins' references take about 0.4–0.5 MB of each; `propertee.wasm`
   is about 2.00 MB, 696 KB with `gzip -9` (the encoding tables take about 48 KB, 30 KB with gzip).
+
+Release 0.13.0 (2026-12-24) followed propertee2-java Release 0.62.0 (specification v0.46.0 to
+v0.47.0), in which a module can import other modules, to any depth: each source has its own aliases,
+a run has one instance of each module and version, and a circular import is refused before the first
+statement (`Circular import: report -> util.config -> report`). A host's module resolver is asked for
+the imports of the modules too, once for each module and version requested. It was checked against the
+0.62.0 jar: 194/194 fixtures natively and on wasm32, all 200 scripts through the CLI and the `dist/`
+macOS binary, 313 CLI, REPL, debugger, `--check`, `--show-result` and DAP scenarios, 1,733 tests,
+12,291 snippets over 4,100 random module graphs, and 408,320 requests to the language server on 892
+`.tee` files.
 
 Release 0.12.0 (2026-12-22) followed propertee2-java Release 0.61.0 (specification v0.45.0 to
 v0.46.0), in which `LIST_DIR` and `LIST_DIR_NAMES` take options —
@@ -235,9 +231,10 @@ page harness too; the 0.10.1 and 0.11.0 pages are the 0.10.0 one with their engi
 built-ins' short references (`FN_BRIEF`, `FN_BRIEF_KO`, which `tools/builtin-docs.mjs` reads for
 the core; the page does not show them), the 0.12.0 one changes in the `LIST_DIR` and
 `LIST_DIR_NAMES` reference, in what the reference says of eleven functions' failures, and in
-sample 17, and the 0.13.0 one in what it says of the failures of `READ_JSON_FILE`, `WRITE_FILE`,
+sample 17, the 0.13.0 one in what it says of the failures of `READ_JSON_FILE`, `WRITE_FILE`,
 `WRITE_LINES` and `APPEND_FILE` — with its engine a module of the virtual repository can import
-another — all checked by the Node page harness. See
+another — and the 0.14.0 one in the reference of `SORT`, `SORT_DESC`, `SORT_BY` and `SORT_BY_DESC`
+(the order of strings), all checked by the Node page harness. See
 [`docs/m9-decisions.ko.md`](docs/m9-decisions.ko.md).
 
 ## Repository layout
@@ -300,7 +297,7 @@ $ propertee2 -p '{"width": 50}' props.tee
 | `--module-root <dir>` | root for `import` (default: the script's directory; the current directory in the REPL), for the script's imports and for those of the modules it imports (spec v0.47.0). `import util.file` loads the highest `<root>/util/file.<N>.tee`, else `file.tee`. A script that is a module itself, such as `util/report.tee`, needs the directory that holds `util` here to be run directly |
 | `--dap` | Debug Adapter Protocol server on stdin/stdout; the script, its props and its arguments arrive in the `launch` request. `--show-shell` and `--show-result` on the same command line apply to that script (Java 0.58.0); the other options are not used. A client that reports progress (`supportsProgressReporting` in `initialize`) also gets each thread's `PROGRESS` as progress events (`progressStart`, `progressUpdate`, `progressEnd`; Rust only, R-DAP-6) |
 | `--lsp` | Language Server Protocol server on stdin/stdout, for editors: diagnostics as a document changes, semantic tokens, completion, signature help, hover, go to definition and formatting (see [Editors](#editors---lsp)). This build's own: the jar has no such option (R-CLI-11). Takes `--module-root` (where the documents' imports resolve) and no other option or script |
-| `-v`, `--version` | print `propertee2 0.13.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
+| `-v`, `--version` | print `propertee2 0.14.0 (<build kind>)` (`macos`, `gnu` or `musl-static`) and exit |
 | `-h`, `--help` | print the usage and exit |
 
 Options must come before the script path; everything after it becomes `_ARGS`. Without a script,

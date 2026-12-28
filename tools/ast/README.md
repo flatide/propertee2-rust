@@ -82,6 +82,9 @@ strings and comments before an error), `exh3` / `exh4` (every sequence of up to 
 token kinds, and of exactly 4 tokens over 33) and `deep` (every nesting construct just within
 `MAX_RULE_DEPTH`, parsing or failing at the deepest point).
 
+With the Release 0.63.1 jar (2026-12-28; no grammar change; made with a jar of the working tree before it, whose
+classes are the same) they were regenerated once more: only `138_file_lines` changed (its script is longer).
+
 With the Release 0.63.0 jar (2026-12-26; spec v0.48.0, a loop goes over a copy of its collection, no grammar change)
 all four stored bundles and every fixture reference were regenerated again: of the 200 scripts before it only `66_sort`
 changed (its script is longer), `201_thread_values`, `202_thread_turns`, `203_loop_over_changed_collection` and
